@@ -2222,15 +2222,26 @@ export interface MerchantSiteEditInput {
   "id": string;
   "instruction": string;
   "language"?: string;
+  "mode"?: "edit" | "create";
   "revision": number;
   "selection"?: Array<string>;
+  "variants"?: number;
+}
+
+/** Input of `merchant.site.commands`. */
+export interface MerchantSiteCommandsInputDecision {
+  "accepted"?: Array<string>;
+  "rejected"?: Array<string>;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.site.commands`. */
 export interface MerchantSiteCommandsInput {
   "commands": Array<JsonValue>;
+  "decision"?: MerchantSiteCommandsInputDecision;
   "id": string;
   "revision": number;
+  "taskId"?: string;
 }
 
 /** Input of `merchant.reports.read`. */

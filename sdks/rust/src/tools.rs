@@ -5317,10 +5317,14 @@ pub struct MerchantSiteEditInput {
     pub instruction: String,
     #[serde(rename = "language", default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    #[serde(rename = "mode", default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<String>,
     #[serde(rename = "revision")]
     pub revision: i64,
     #[serde(rename = "selection", default, skip_serializing_if = "Option::is_none")]
     pub selection: Option<Vec<String>>,
+    #[serde(rename = "variants", default, skip_serializing_if = "Option::is_none")]
+    pub variants: Option<i64>,
 }
 
 impl Tool for MerchantSiteEditInput {
@@ -5328,15 +5332,31 @@ impl Tool for MerchantSiteEditInput {
     type Output = Value;
 }
 
+/// Part of the `merchant.site.commands` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantSiteCommandsInputDecision {
+    #[serde(rename = "accepted", default, skip_serializing_if = "Option::is_none")]
+    pub accepted: Option<Vec<String>>,
+    #[serde(rename = "rejected", default, skip_serializing_if = "Option::is_none")]
+    pub rejected: Option<Vec<String>>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 /// Input of `merchant.site.commands`: Apply typed page edit commands to a private sandbox draft
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantSiteCommandsInput {
     #[serde(rename = "commands")]
     pub commands: Vec<Value>,
+    #[serde(rename = "decision", default, skip_serializing_if = "Option::is_none")]
+    pub decision: Option<MerchantSiteCommandsInputDecision>,
     #[serde(rename = "id")]
     pub id: String,
     #[serde(rename = "revision")]
     pub revision: i64,
+    #[serde(rename = "taskId", default, skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
 }
 
 impl Tool for MerchantSiteCommandsInput {

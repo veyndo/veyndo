@@ -1778,6 +1778,13 @@
             "maxLength": 35,
             "type": "string"
           },
+          "mode": {
+            "enum": [
+              "edit",
+              "create"
+            ],
+            "type": "string"
+          },
           "revision": {
             "type": "integer"
           },
@@ -1788,6 +1795,11 @@
             },
             "maxItems": 24,
             "type": "array"
+          },
+          "variants": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
           }
         },
         "required": [
@@ -2048,13 +2060,40 @@
                           "minimum": 1,
                           "type": "integer"
                         },
+                        "focalX": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "focalY": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
                         "hidden": {
                           "type": "boolean"
+                        },
+                        "motion": {
+                          "enum": [
+                            "none",
+                            "fade",
+                            "rise",
+                            "zoom"
+                          ]
                         },
                         "padding": {
                           "maximum": 160,
                           "minimum": 0,
                           "type": "integer"
+                        },
+                        "ratio": {
+                          "enum": [
+                            "auto",
+                            "square",
+                            "portrait",
+                            "landscape",
+                            "wide"
+                          ]
                         },
                         "tone": {
                           "enum": [
@@ -2067,7 +2106,9 @@
                         "width": {
                           "enum": [
                             "full",
-                            "half"
+                            "half",
+                            "third",
+                            "two-thirds"
                           ]
                         }
                       },
@@ -2346,14 +2387,33 @@
               ]
             },
             "maxItems": 40,
-            "minItems": 1,
             "type": "array"
+          },
+          "decision": {
+            "properties": {
+              "accepted": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "rejected": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
           },
           "id": {
             "type": "string"
           },
           "revision": {
             "type": "integer"
+          },
+          "taskId": {
+            "type": "string"
           }
         },
         "required": [

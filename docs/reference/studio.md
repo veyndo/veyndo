@@ -1584,8 +1584,10 @@ Apply typed page edit commands to a private sandbox draft.
 | Argument | Type | Required |
 | --- | --- | --- |
 | `commands` | array of any | yes |
+| `decision` | object | no |
 | `id` | string | yes |
 | `revision` | integer | yes |
+| `taskId` | string | no |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
@@ -1645,8 +1647,10 @@ Prepare typed page edit commands for tracked review in the designer.
 | `id` | string | yes |
 | `instruction` | string (min length 1, max length 2000) | yes |
 | `language` | string (max length 35) | no |
+| `mode` | `"edit"` \| `"create"` | no |
 | `revision` | integer | yes |
 | `selection` | array of string (max length 32) | no |
+| `variants` | integer (≥ 1, ≤ 3) | no |
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

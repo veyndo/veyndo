@@ -2741,7 +2741,17 @@ class MerchantSiteEditInput:
     revision: int = field(metadata={"json": "revision"})
     breakpoint: Optional[Literal["base", "tablet", "mobile"]] = field(default=None, metadata={"json": "breakpoint"})
     language: Optional[str] = field(default=None, metadata={"json": "language"})
+    mode: Optional[Literal["edit", "create"]] = field(default=None, metadata={"json": "mode"})
     selection: Optional[list[str]] = field(default=None, metadata={"json": "selection"})
+    variants: Optional[int] = field(default=None, metadata={"json": "variants"})
+
+
+@dataclass
+class MerchantSiteCommandsInputDecision:
+    """Part of the `MerchantSiteCommandsInputDecision` tool contract."""
+    accepted: Optional[list[str]] = field(default=None, metadata={"json": "accepted"})
+    rejected: Optional[list[str]] = field(default=None, metadata={"json": "rejected"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2751,6 +2761,8 @@ class MerchantSiteCommandsInput:
     commands: list[Any] = field(metadata={"json": "commands"})
     id: str = field(metadata={"json": "id"})
     revision: int = field(metadata={"json": "revision"})
+    decision: Optional[MerchantSiteCommandsInputDecision] = field(default=None, metadata={"json": "decision"})
+    task_id: Optional[str] = field(default=None, metadata={"json": "taskId"})
 
 
 @dataclass
