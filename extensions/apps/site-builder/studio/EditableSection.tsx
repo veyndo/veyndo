@@ -1,4 +1,4 @@
-/** Preview-only controls decorate the actual storefront renderer; the published renderer has no editor UI. */
+/** Preview-only controls decorate the actual storefront renderer (selection, toolbar, spacing handle, tracked-change and override badges); the published renderer has no editor UI. */
 import { useEffect, useRef, type DragEvent, type ReactNode } from "react";
 import type { Block, Page } from "../model";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
@@ -8,6 +8,11 @@ import { useInteractionText } from "./interaction-i18n";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import { useCanvasText } from "../../../../frontend/src/shared/canvas/canvas-i18n";
 import { useBlocks } from "./useBlockEditing";
+import CanvasToolbar, { SpacingHandle } from "./CanvasToolbar";
+import { useCanvas } from "./canvas-context";
+import { useWysiwygText } from "./wysiwyg-i18n";
+import { sectionStyle } from "../section-style";
+import { hasOverride } from "../commands";
 export function DropPosition({ at }: { at: number }) {
   const editing = useBlocks(),
     t = useInteractionText();
@@ -36,7 +41,9 @@ export default function EditableSection({
   selected: boolean;
   children: ReactNode;
 }) {
-  const c = useCanvasText();
+  const c = useCanvasText(),
+    canvas = useCanvas(),
+    x = useWysiwygText();
   const { language, mainLocale } = useContentLanguage();
   const editing = useBlocks(),
     t = useDesignText(),
@@ -55,11 +62,38 @@ export default function EditableSection({
       e.currentTarget.getBoundingClientRect().height / 2
       ? 1
       : 0);
+  const look = sectionStyle(block);
+  const pending = canvas?.d.pendingChanges.filter((t) => t.target === block.id) ?? [];
+  const inSelection = canvas?.d.selection.includes(block.id) ?? false;
+  const breakpoint = canvas?.breakpoint ?? "base";
+  const hidden = !!look.layout[`data-hidden-${breakpoint[0]}`];
   return (
     <div
-      className={`designer-editable-section ${selected ? "selected" : ""}`}
+      className={`designer-editable-section ${selected ? "selected" : ""}${inSelection && !selected ? " in-selection" : ""}${pending.length ? " is-tracked" : ""}`}
       data-editor-block={block.id}
+      style={look.layoutStyle}
+      {...look.layout}
     >
+      {(pending.length > 0 || hasOverride(block) || hidden) && (
+        <div className="designer-section-badges" aria-hidden={selected || undefined}>
+          {pending.length > 0 && (
+            <span className="designer-badge is-agent">
+              <Icon name="spark" size={12} />
+              {x("agentChange")}
+            </span>
+          )}
+          {breakpoint !== "base" && hasOverride(block, breakpoint) && (
+            <span className="designer-badge is-override">
+              {x("override", { viewport: x(breakpoint) })}
+            </span>
+          )}
+          {hidden && (
+            <span className="designer-badge">
+              {x("hiddenOn", { viewport: x(breakpoint) })}
+            </span>
+          )}
+        </div>
+      )}
       <DropPosition at={index} />
       <div
         ref={tools}
@@ -138,12 +172,14 @@ export default function EditableSection({
           </svg>
         </button>
       </div>
+      {selected && <CanvasToolbar block={block} />}
       <div
         onDragOver={(e) => editing.over(e, boundary(e))}
         onDrop={(e) => editing.drop(e, boundary(e))}
       >
         {children}
       </div>
+      {selected && <SpacingHandle block={block} />}
     </div>
   );
 }

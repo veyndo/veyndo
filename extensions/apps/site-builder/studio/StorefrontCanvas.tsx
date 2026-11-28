@@ -42,7 +42,13 @@ export default function StorefrontCanvas({
   onSnapshot,
   pageKey,
   previewOnly = false,
+  onChrome,
+  onKey,
 }: {
+  /** Key presses inside the frame, for designer shortcuts. */
+  onKey?: (event: KeyboardEvent) => void;
+  /** Selects the shop header or footer for editing. */
+  onChrome?: (id: "chrome.navigation" | "chrome.footer") => void;
   pageKey?: string;
   previewOnly?: boolean;
   request: RequestFn;
@@ -69,6 +75,8 @@ export default function StorefrontCanvas({
     if (canvas) canvas.scrollTop = 0;
   }, [pageKey, workspace, channel]);
   const width = device === "mobile" ? 390 : device === "tablet" ? 768 : 1280;
+  const keyListener = useRef(onKey);
+  keyListener.current = onKey;
   const snapshotListener = useRef(onSnapshot);
   snapshotListener.current = onSnapshot;
   const publicRequest: RequestFn = useMemo(
@@ -161,9 +169,12 @@ export default function StorefrontCanvas({
       event.preventDefault();
     };
     if (!previewOnly) doc.addEventListener("wheel", wheel, { passive: false });
+    const key = (event: KeyboardEvent) => keyListener.current?.(event);
+    if (!previewOnly) doc.addEventListener("keydown", key);
     return () => {
       observer.disconnect();
       doc.removeEventListener("wheel", wheel);
+      doc.removeEventListener("keydown", key);
     };
   }, [mount, previewOnly]);
   const snapshot = (): HomeSnapshot => {
@@ -242,6 +253,10 @@ export default function StorefrontCanvas({
                         else if (el.closest(".shop-collection"))
                           select("products");
                       }
+                    }
+                    if (onChrome && !el.closest(".is-design-preview")) {
+                      if (el.closest(".shop-nav")) onChrome("chrome.navigation");
+                      else if (el.closest(".shop-footer")) onChrome("chrome.footer");
                     }
                   }}
                   onSubmitCapture={(event) => {

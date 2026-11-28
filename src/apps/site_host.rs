@@ -1,4 +1,4 @@
-//! The server side of the site builder port: shared state, model context, catalogue page, proposal application, surface registry, design references and the coding-agent connection.
+//! The server side of the site builder port: shared state, model context, catalogue page, proposal application, page saves, surface registry, design references and the coding-agent connection.
 use crate::foundation::App;
 use axum::extract::{FromRef, State};
 use serde_json::Value;
@@ -45,6 +45,15 @@ impl SiteHost for Site {
         h: &'a RequestContext,
     ) -> PortFuture<'a, Value> {
         Box::pin(crate::proposal_apply::apply(&self.0, tenant, id, h))
+    }
+    fn save_page<'a>(&'a self, h: &'a RequestContext, v: &'a Value) -> PortFuture<'a, Value> {
+        Box::pin(crate::apps::gateway::invoke_app(
+            &self.0,
+            h,
+            "site_builder",
+            "save_page",
+            v,
+        ))
     }
     fn surfaces<'a>(&'a self, h: &'a RequestContext, public: bool) -> PortFuture<'a, Value> {
         Box::pin(crate::apps::surfaces::registry(&self.0, h, public))

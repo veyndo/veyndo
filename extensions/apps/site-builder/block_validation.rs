@@ -109,6 +109,26 @@ pub(super) fn validate(blocks: &[Block]) -> Result<()> {
             veyndo_catalog::domain::rich::validate_rich(&b.rich)
                 .map_err(|e| invalid(i, "rich", &e.1))?;
         }
+        if let Some(style) = &b.style {
+            let map = style
+                .as_object()
+                .ok_or_else(|| invalid(i, "style", "use base, tablet or mobile styles"))?;
+            for (breakpoint, value) in map {
+                if !["base", "tablet", "mobile"].contains(&breakpoint.as_str()) {
+                    return Err(invalid(i, "style", "use base, tablet or mobile styles"));
+                }
+                super::commands::style(value, "style").map_err(|r| {
+                    invalid(i, &format!("style.{breakpoint}"), &format!("{} {}", r.code, r.field))
+                })?;
+            }
+        }
+        if let Some(link) = &b.link {
+            if b.kind == "native" {
+                return Err(invalid(i, "link", "native sections keep their own controls"));
+            }
+            super::commands::link(link, "link")
+                .map_err(|r| invalid(i, "link", &format!("{} {}", r.code, r.field)))?;
+        }
         if !b.image.is_empty() && !safe_image(&b.image) {
             return Err(invalid(
                 i,

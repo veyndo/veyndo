@@ -17,7 +17,12 @@ import BlockPalette from "./BlockPalette";
 import { useDesignText } from "./design-i18n";
 import { useWorkspaceText } from "./workspace-i18n";
 import { useBlocks } from "./useBlockEditing";
-export type DesignerMode = "edit" | "blocks" | "agent" | "history";
+import LayersPanel from "./LayersPanel";
+import DesignChat from "./DesignChat";
+import ChromeInspector from "./ChromeInspector";
+import { useWysiwygText } from "./wysiwyg-i18n";
+import type { Breakpoint } from "../model";
+export type DesignerMode = "edit" | "layers" | "blocks" | "agent" | "history";
 export default function DesignerInspector({
   width,
   onWidth,
@@ -36,7 +41,9 @@ export default function DesignerInspector({
   scopeKey,
   onViewport,
   initialReference,
+  breakpoint = "base",
 }: {
+  breakpoint?: Breakpoint;
   width: number;
   onWidth: (value: number) => void;
   scopeKey: string;
@@ -57,6 +64,7 @@ export default function DesignerInspector({
 }) {
   const t = useDesignText(),
     w = useWorkspaceText(),
+    x = useWysiwygText(),
     { mainLocale } = useContentLanguage();
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -68,7 +76,7 @@ export default function DesignerInspector({
     <aside className="designer-inspector" aria-label={t("tools")}>
       <AppPanelHandle side="inspector" value={width} onChange={onWidth} />
       <div className="designer-modes" role="tablist" aria-label={t("tools")}>
-        {(["edit", "blocks", "agent", "history"] as const).map((value) => (
+        {(["edit", "layers", "blocks", "agent", "history"] as const).map((value) => (
           <button
             type="button"
             key={value}
@@ -80,7 +88,9 @@ export default function DesignerInspector({
               name={
                 value === "edit"
                   ? "settings"
-                  : value === "blocks"
+                  : value === "layers"
+                    ? "menu"
+                    : value === "blocks"
                     ? "layers"
                     : value === "agent"
                       ? "spark"
@@ -88,7 +98,7 @@ export default function DesignerInspector({
               }
               size={16}
             />
-            {w(value)}
+            {value === "layers" ? x("layers") : w(value)}
           </button>
         ))}
       </div>
@@ -96,9 +106,20 @@ export default function DesignerInspector({
         ref={panel}
         className="designer-panel-scroll"
         role="tabpanel"
-        aria-label={w(mode)}
+        aria-label={mode === "layers" ? x("layers") : w(mode)}
       >
         {setup}
+        {!setup && d.selection.length > 1 && (
+          <p className="designer-context-hint" role="status">
+            {x("hintMulti", { count: d.selection.length })}
+          </p>
+        )}
+        {!setup && d.draft && breakpoint !== "base" && mode === "edit" && (
+          <p className="designer-context-hint">
+            {x("hintViewport", { viewport: x(breakpoint) })}
+          </p>
+        )}
+        {!setup && mode === "layers" && <LayersPanel />}
         {mode === "blocks" && (
           <BlockPalette
             elements={d.context?.elements ?? []}
@@ -110,8 +131,22 @@ export default function DesignerInspector({
             onAdd={(block) => editing?.insert(block)}
           />
         )}
+        {!setup && mode === "agent" && d.draft && (
+          <DesignChat
+            request={request}
+            d={d}
+            breakpoint={breakpoint}
+            disabled={!writable || !rights.includes("assistant.use")}
+            onPrepare={onPrepare}
+          />
+        )}
         {!setup && (
-          <div hidden={mode !== "agent"}>
+          <details
+            className="designer-alternatives"
+            hidden={mode !== "agent"}
+            open={!d.draft || !!initialReference}
+          >
+            <summary>{x("alternatives")}</summary>
             <DesignAgent
               initialReference={initialReference}
               key={scopeKey}
@@ -132,7 +167,7 @@ export default function DesignerInspector({
                 if (response.elements[0]) d.open(response.elements[0], true);
               }}
             />
-          </div>
+          </details>
         )}
         {!setup && mode === "edit" && !d.draft && (
           <div className="designer-welcome">
@@ -158,7 +193,13 @@ export default function DesignerInspector({
             </Button>
           </div>
         )}
-        {!setup && mode === "edit" && d.draft && (
+        {!setup && mode === "edit" && d.draft && d.selected.startsWith("chrome.") && (
+          <>
+            <ContentLanguagePicker />
+            <ChromeInspector page={d.draft} focus={d.selected} />
+          </>
+        )}
+        {!setup && mode === "edit" && d.draft && !d.selected.startsWith("chrome.") && (
           <>
             <ContentLanguagePicker />
             <PageInspector

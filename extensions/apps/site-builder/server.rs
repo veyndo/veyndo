@@ -12,6 +12,7 @@ use veyndo_core::conflict;
 use veyndo_core::document::{lenient, view};
 mod block_validation;
 mod brand_theme;
+pub mod commands;
 mod context;
 pub mod design_agent;
 mod elements;
@@ -63,6 +64,12 @@ pub(crate) struct Block {
     pub extension: Option<ElementRef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part: Option<PartRef>,
+    /// Per-breakpoint appearance tokens (`base`, `tablet`, `mobile`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<Value>,
+    /// The section's call-to-action target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<Value>,
 }
 /// A storefront-kit part placed on a page; its configuration follows `part-schemas.json`.
 #[derive(Deserialize, Serialize)]
@@ -98,6 +105,18 @@ struct Theme {
     columns: Option<u8>,
     motion: Option<String>,
     brand: Option<brand_theme::BrandTheme>,
+    chrome: Option<Chrome>,
+}
+/// Header announcement, navigation and footer text; home pages only.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Chrome {
+    #[serde(default)]
+    announcement: Value,
+    #[serde(default)]
+    navigation: Vec<Value>,
+    #[serde(default)]
+    footer: Value,
 }
 pub fn normalize(v: &Value) -> Result<Value> {
     let mut next = v.clone();
@@ -171,6 +190,25 @@ pub fn validate(entity: &str, v: &Value) -> Result<()> {
             return Err(bad("Only the home page carries a brand theme"));
         }
         brand_theme::validate(brand)?;
+    }
+    if let Some(chrome) = &theme.chrome {
+        if slug != "home" {
+            return Err(bad("Only the home page carries the header and footer"));
+        }
+        let mut page = serde_json::json!({"slug":"home","content":{"blocks":[]},"theme":{}});
+        // The same rules as the commands that write these fields.
+        for (part, value) in [("announcement", &chrome.announcement), ("footer", &chrome.footer)] {
+            for (language, text) in value.as_object().into_iter().flatten() {
+                let command = serde_json::json!({"op":"setChrome","part":part,"language":language,"value":text});
+                commands::parse(&command)
+                    .and_then(|c| commands::apply(&mut page, &c, None))
+                    .map_err(|r| bad(format!("theme.chrome.{part}: {}", r.code)))?;
+            }
+        }
+        let command = serde_json::json!({"op":"setNavigation","items":chrome.navigation});
+        commands::parse(&command)
+            .and_then(|c| commands::apply(&mut page, &c, None))
+            .map_err(|r| bad(format!("theme.chrome.navigation: {} {}", r.code, r.field)))?;
     }
     Ok(())
 }
@@ -255,6 +293,9 @@ pub async fn validate_owned(
         for f in &b.fields {
             languages.extend(f.label.keys().cloned());
         }
+        if let Some(label) = b.link.as_ref().and_then(|l| l["label"].as_object()) {
+            languages.extend(label.keys().cloned());
+        }
         if languages.iter().any(|k| {
             !settings
                 .locales
@@ -271,7 +312,13 @@ pub async fn validate_owned(
             .as_ref()
             .and_then(|p| part_schemas::validate(&p.id, p.version, &p.config).ok())
             .unwrap_or_default();
-        for id in b.products.into_iter().chain(part_products) {
+        // A button may point at a product only of this shop, like product blocks.
+        let linked = b
+            .link
+            .as_ref()
+            .filter(|l| l["kind"] == "product")
+            .and_then(|l| l["target"].as_str().map(str::to_string));
+        for id in b.products.into_iter().chain(part_products).chain(linked) {
             if !sqlx::query_scalar::<_, bool>(
                 "SELECT EXISTS(SELECT 1 FROM products WHERE tenant=$1 AND id=$2)",
             )

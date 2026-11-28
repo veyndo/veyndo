@@ -13,6 +13,7 @@ import NativeCategoryPreview, {
   type PreviewCategory,
 } from "./NativeCategoryPreview";
 import EditableSection, { DropPosition } from "./EditableSection";
+import EmptyCanvas from "./EmptyCanvas";
 import type { Designer } from "./useDesigner";
 export default function DesignerPreview({
   d,
@@ -32,7 +33,9 @@ export default function DesignerPreview({
   previewId,
   onCategory,
   onCategories,
+  onKey,
 }: {
+  onKey?: (event: KeyboardEvent) => void;
   d: Designer;
   request: RequestFn;
   workspace: string;
@@ -86,30 +89,29 @@ export default function DesignerPreview({
         }
         trailing={
           !comparison ? (
-            <DropPosition at={page.content.blocks.length} />
+            <>
+              <DropPosition at={page.content.blocks.length} />
+              {writable && !page.content.blocks.length && <EmptyCanvas />}
+            </>
           ) : undefined
         }
         selected={d.selected}
-        onSelect={(id) => {
-          d.setSelected(id);
+        onSelect={(id, additive) => {
+          if (additive && !id.startsWith("chrome."))
+            d.setSelection(
+              d.selection.includes(id)
+                ? d.selection.filter((s) => s !== id)
+                : [...d.selection.filter((s) => !s.startsWith("chrome.")), id],
+            );
+          else d.setSelected(id);
           onEdit();
         }}
         onInline={
           writable && !comparison
             ? (id, text) =>
-                d.edit({
-                  ...d.draft!,
-                  content: {
-                    blocks: d.draft!.content.blocks.map((b) =>
-                      b.id === id
-                        ? {
-                            ...b,
-                            text: { ...b.text, [language]: text },
-                          }
-                        : b,
-                    ),
-                  },
-                })
+                d.dispatch([
+                  { op: "setText", target: id, language, value: text },
+                ])
             : undefined
         }
       />
@@ -167,6 +169,15 @@ export default function DesignerPreview({
       products={d.context!.catalogue.elements}
       onHome={onHome}
       onSnapshot={onSnapshot}
+      onKey={onKey}
+      onChrome={
+        d.draft && writable && !comparison
+          ? (id) => {
+              d.setSelected(id);
+              onEdit();
+            }
+          : undefined
+      }
     >
       {content}
     </StorefrontCanvas>

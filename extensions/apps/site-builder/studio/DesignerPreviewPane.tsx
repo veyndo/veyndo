@@ -48,6 +48,8 @@ type Props = {
   onHome: (snapshot: HomeSnapshot, section: "hero" | "products") => void;
   onSnapshot: (snapshot: HomeSnapshot) => void;
   onEdit: () => void;
+  /** Designer shortcuts for key presses inside the preview frame. */
+  onKey?: (event: KeyboardEvent) => void;
 };
 
 export default function DesignerPreviewPane({
@@ -83,6 +85,7 @@ export default function DesignerPreviewPane({
   onHome,
   onSnapshot,
   onEdit,
+  onKey,
 }: Props) {
   const o = useOverviewText(),
     previewProducts = d.context!.catalogue.elements;
@@ -189,6 +192,7 @@ export default function DesignerPreviewPane({
             onHome={onHome}
             onSnapshot={onSnapshot}
             onEdit={onEdit}
+            onKey={onKey}
           />
         </>
       ) : null}

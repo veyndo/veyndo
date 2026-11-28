@@ -14,6 +14,7 @@ import { useEditorText } from "./studio/editor-i18n";
 import AppElement from "./AppElement";
 import { layoutKind } from "./commerce-layout";
 import { SitePart } from "./site-parts";
+import { linkHref, sectionStyle } from "./section-style";
 import "./site.css";
 export type SiteProduct = {
   id: string;
@@ -74,7 +75,8 @@ export default function SiteRenderer({
   request: RequestFn;
   channel: string;
   selected?: string;
-  onSelect?: (id: string) => void;
+  /** `additive` (Shift/⌘/Ctrl) adds the section to a multi-selection. */
+  onSelect?: (id: string, additive?: boolean) => void;
   onInline?: (id: string, text: string) => void;
   onProduct?: (id: string) => void;
   onAdd?: (id: string, quantity?: number) => void;
@@ -87,6 +89,40 @@ export default function SiteRenderer({
   const commerce = !!nativeSections && layoutKind(page);
   const text = (map: Parameters<typeof contentText>[0]) =>
     contentText(map, language, mainLocale);
+  const chrome = theme.chrome;
+  /** Preview clicks select instead of navigating; the shop follows product links through its own route. */
+  const follow = (
+    event: { preventDefault: () => void; stopPropagation: () => void },
+    link: NonNullable<Block["link"]>,
+  ) => {
+    if (preview) {
+      event.preventDefault();
+      return;
+    }
+    if (link.kind === "product" && onProduct) {
+      event.preventDefault();
+      event.stopPropagation();
+      onProduct(link.target);
+    }
+  };
+  const chromeProps = (id: string) =>
+    preview
+      ? {
+          tabIndex: 0,
+          role: "button",
+          onClick: (e: { preventDefault: () => void; stopPropagation: () => void }) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onSelect?.(id);
+          },
+          onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelect?.(id);
+            }
+          },
+        }
+      : {};
   const money = (p: SiteProduct) =>
     new Intl.NumberFormat(language, {
       style: "currency",
@@ -99,7 +135,35 @@ export default function SiteRenderer({
       data-site-page={page.id}
       data-commerce-layout={commerce || undefined}
     >
+      {!nativeSections && text(chrome?.announcement ?? {}) && (
+        <p
+          className={`site-announcement site-chrome${selected === "chrome.announcement" ? " is-selected" : ""}`}
+          data-chrome="announcement"
+          {...chromeProps("chrome.announcement")}
+        >
+          {text(chrome!.announcement!)}
+        </p>
+      )}
+      {!nativeSections && chrome?.navigation?.length ? (
+        <nav
+          className={`site-navigation site-chrome${selected === "chrome.navigation" ? " is-selected" : ""}`}
+          aria-label={text(page.title)}
+          data-chrome="navigation"
+          {...chromeProps("chrome.navigation")}
+        >
+          {chrome.navigation.map((item) => (
+            <a
+              key={item.id}
+              href={linkHref(item.link)}
+              onClick={(e) => follow(e, item.link)}
+            >
+              {text(item.label) || item.link.target}
+            </a>
+          ))}
+        </nav>
+      ) : null}
       {!nativeSections &&
+        !chrome?.navigation?.length &&
         pages.filter((p) => p.kind !== "article" && !layoutKind(p)).length >
           1 && (
           <nav className="site-navigation" aria-label={text(page.title)}>
@@ -165,6 +229,21 @@ export default function SiteRenderer({
               : products;
         const photo =
           b.image || (b.kind === "hero" ? mediaImage(rows[0]?.media) : "");
+        const look = sectionStyle(b);
+        const cta = b.link && (
+          <a
+            className="site-cta"
+            href={linkHref(b.link)}
+            data-link-kind={b.link.kind}
+            onClick={(e) => follow(e, b.link!)}
+          >
+            {text(b.link.label ?? {}) ||
+              (b.link.kind === "product"
+                ? (products.find((p) => p.id === b.link!.target)?.name ?? t("buy"))
+                : t("more"))}{" "}
+            ↗
+          </a>
+        );
         const section = (
           <section
             key={b.id}
@@ -173,11 +252,14 @@ export default function SiteRenderer({
             tabIndex={preview ? 0 : undefined}
             aria-label={preview ? title || b.kind : undefined}
             className={`site-section site-${b.kind}${selected === b.id ? " is-selected" : ""}`}
+            style={{ ...look.style, ...(decorate ? {} : look.layoutStyle) }}
+            {...look.attrs}
+            {...(decorate ? {} : look.layout)}
             onClick={
               preview
                 ? (e) => {
                     e.stopPropagation();
-                    onSelect(b.id);
+                    onSelect(b.id, e.shiftKey || e.metaKey || e.ctrlKey);
                   }
                 : undefined
             }
@@ -213,7 +295,8 @@ export default function SiteRenderer({
                   }
                 />
               )}
-              {b.kind === "hero" && rows[0] && (
+              {cta}
+              {b.kind === "hero" && !b.link && rows[0] && (
                 <button
                   className="site-cta"
                   type="button"
@@ -336,6 +419,15 @@ export default function SiteRenderer({
         return decorate ? decorate(b, index, section) : section;
       })}
       {trailing}
+      {!nativeSections && text(chrome?.footer ?? {}) && (
+        <p
+          className={`site-footer-note site-chrome${selected === "chrome.footer" ? " is-selected" : ""}`}
+          data-chrome="footer"
+          {...chromeProps("chrome.footer")}
+        >
+          {text(chrome!.footer!)}
+        </p>
+      )}
       {!preview && page.slug === "home" && (
         <AppSurfaceSlot
           location="storefront.home"

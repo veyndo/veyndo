@@ -186,6 +186,7 @@ const words = {
     "Tous les produits du canal",
     "Todos los productos del canal",
   ],
+  more: ["Discover more", "Mehr entdecken", "En savoir plus", "Descubrir más"],
   buy: [
     "Add to bag",
     "In den Warenkorb",

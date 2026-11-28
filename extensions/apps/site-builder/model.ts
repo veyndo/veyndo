@@ -23,6 +23,32 @@ export type PartRef = {
   version: number;
   config: Record<string, unknown>;
 };
+/** Viewport a style applies to: `base` for every viewport, `tablet` and `mobile` override it. */
+export type Breakpoint = "base" | "tablet" | "mobile";
+export const breakpoints: Breakpoint[] = ["base", "tablet", "mobile"];
+/** Bounded section appearance; no CSS strings, every value is a token the renderer maps. */
+export type SectionStyle = {
+  padding?: number;
+  align?: "start" | "center" | "end";
+  columns?: number;
+  width?: "full" | "half";
+  tone?: "default" | "muted" | "accent" | "inverted";
+  hidden?: boolean;
+};
+/** A button or link target: an owned product, page, category or a safe URL. */
+export type SiteLink = {
+  kind: "product" | "page" | "category" | "url";
+  target: string;
+  label?: LocalizedText;
+};
+/** One shop navigation entry in the header. */
+export type NavItem = { id: string; label: LocalizedText; link: SiteLink };
+/** Header announcement, navigation and footer text the home page carries for the whole shop. */
+export type Chrome = {
+  announcement?: LocalizedText;
+  navigation?: NavItem[];
+  footer?: LocalizedText;
+};
 export type Block = {
   id: string;
   kind: BlockKind;
@@ -36,6 +62,10 @@ export type Block = {
   fields: FormField[];
   extension?: { app: string; surface: string } | null;
   part?: PartRef | null;
+  /** Per-breakpoint appearance; `tablet`/`mobile` override `base`. */
+  style?: Partial<Record<Breakpoint, SectionStyle>>;
+  /** The section's call-to-action target. */
+  link?: SiteLink;
 };
 export type Theme = {
   accent?: string | null;
@@ -49,6 +79,8 @@ export type Theme = {
   motion?: MotionIntensity | null;
   /** The brand token document; only home pages carry one, and it themes the whole shop. */
   brand?: BrandTheme | null;
+  /** Header announcement, navigation and footer; home pages only, like the brand. */
+  chrome?: Chrome | null;
 };
 export type PageFields = {
   channel: string;
@@ -79,6 +111,7 @@ export const defaultTheme: Required<Theme> = {
   columns: 3,
   motion: null,
   brand: null,
+  chrome: null,
 };
 export const appPath = "/api/apps/site_builder/actions/";
 export function newBlock(

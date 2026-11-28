@@ -424,6 +424,60 @@ pub fn applied(
     })
 }
 
+/// One explained page edit: the model's untrusted reason for one typed command and its target.
+pub struct EditReason<'a> {
+    pub target: &'a str,
+    pub reason: &'a str,
+}
+
+/// The explanation of designer-agent page edits: one action per command, each relying on the instruction,
+/// the page revision it was planned against, the selection and the model output.
+pub fn edits(
+    instruction: &Value,
+    page: &str,
+    revision: i64,
+    model: &str,
+    output: &Value,
+    reasons: &[EditReason<'_>],
+) -> Explanation {
+    let mut sources = Sources {
+        list: vec![],
+        omitted: 0,
+    };
+    let instruction = sources.add(
+        "instruction",
+        "merchant",
+        None,
+        Some(digest(instruction)),
+        "assistant.use",
+    );
+    let document = sources.add("document", page, Some(revision), None, "channels.read");
+    let model = sources.add("model", model, None, Some(digest(output)), "assistant.use");
+    let used: Vec<String> = [instruction, document, model].into_iter().flatten().collect();
+    let actions = reasons
+        .iter()
+        .map(|r| Action {
+            kind: "edit".into(),
+            tool: Some("merchant.site.commands".into()),
+            at: None,
+            actor: None,
+            rationale: Rationale {
+                origin: "model".into(),
+                untrusted: true,
+                text: Some(r.reason.chars().take(300).collect()),
+                code: Some(format!("target:{}", r.target.chars().take(64).collect::<String>())),
+            },
+            source_ids: used.clone(),
+        })
+        .collect();
+    Explanation {
+        version: VERSION,
+        actions,
+        sources: sources.list,
+        omitted_sources: sources.omitted,
+    }
+}
+
 /// The history reason recorded with every change an applied proposal writes.
 pub fn history_reason(task: &str) -> String {
     format!("agent-proposal:{task}")

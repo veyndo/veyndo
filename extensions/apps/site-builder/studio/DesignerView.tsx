@@ -39,6 +39,16 @@ import type { Props } from "./ShopDesigner";
 import useCommerceCanvas from "./useCommerceCanvas";
 import { preparePage } from "./prepare-page";
 import useDesignResume from "./useDesignResume";
+import { CanvasContext, breakpointOf } from "./canvas-context";
+import useAutosave from "./useAutosave";
+import useDesignerShortcuts from "./useDesignerShortcuts";
+import CommandPalette, { type PaletteAction } from "./CommandPalette";
+import DesignerCoach, { coachSeen } from "./DesignerCoach";
+import DesignerStatus from "./DesignerStatus";
+import { useWysiwygText } from "./wysiwyg-i18n";
+import { newBlock } from "../model";
+import { presetBlocks, presetCommands, presets } from "./section-library";
+import "./wysiwyg.css";
 export default function DesignerView({
   request,
   workspace,
@@ -52,6 +62,7 @@ export default function DesignerView({
   d,
 }: Props & { d: Designer }) {
   const t = useDesignText(),
+    x = useWysiwygText(),
     e = useEditorText(),
     panels = useAppPanelSizing(),
     { language, mainLocale } = useContentLanguage();
@@ -189,13 +200,111 @@ export default function DesignerView({
           )
         : undefined,
     onSelect: () => {
-      setMode("edit");
+      setMode((m) => (m === "agent" || m === "layers" ? m : "edit"));
       setToolsOpen(true);
     },
   });
   const theme = {
     ...inheritedTheme(d.pages, d.channel),
     ...explicitTheme(d.draft?.theme),
+  };
+  const breakpoint = breakpointOf(device);
+  const [palette, setPalette] = useState(false),
+    [coach, setCoach] = useState(false),
+    [spoken, setSpoken] = useState("");
+  useEffect(() => {
+    if (writable && d.draft && !coachSeen()) setCoach(true);
+  }, [writable, !!d.draft]);
+  useAutosave(d, writable && !comparison);
+  const openAgent = () => {
+    setOverview(false);
+    commerce.setVisible(false);
+    setToolsOpen(true);
+    if (!writable || missing) beginSetup("agent");
+    else setMode("agent");
+  };
+  const showMode = (next: DesignerMode) => {
+    setOverview(false);
+    commerce.setVisible(false);
+    setToolsOpen(true);
+    setMode(next);
+  };
+  const frameKeys = useDesignerShortcuts({
+    d,
+    editing,
+    enabled: writable && !comparison,
+    onPalette: () => setPalette(true),
+    announce: setSpoken,
+    words: {
+      copied: (count) => x("copied", { count }),
+      pasted: (count) => x("pasted", { count }),
+      undone: x("undone"),
+      redone: x("redone"),
+    },
+  });
+  const canEdit = writable && !!d.draft && !comparison;
+  const insertAt = () => {
+    const at = d.draft?.content.blocks.findIndex((b) => b.id === d.selected) ?? -1;
+    return at < 0 ? (d.draft?.content.blocks.length ?? 0) : at + 1;
+  };
+  const paletteActions: PaletteAction[] = [
+    { id: "undo", group: "groupEdit", label: x("undo"), shortcut: "⌘Z", disabled: !canEdit || !d.canUndo, run: d.undo },
+    { id: "redo", group: "groupEdit", label: x("redo"), shortcut: "⇧⌘Z", disabled: !canEdit || !d.canRedo, run: d.redo },
+    { id: "save", group: "groupEdit", label: x("saveNow"), shortcut: "⌘S", disabled: !canEdit || !d.dirty, run: () => void d.save() },
+    { id: "duplicate", group: "groupEdit", label: x("duplicate"), shortcut: "⌘D", disabled: !canEdit || !d.selection.length, run: () => editing.duplicate() },
+    { id: "copy", group: "groupEdit", label: x("copy"), shortcut: "⌘C", disabled: !canEdit || !d.selection.length, run: () => editing.copy() },
+    { id: "paste", group: "groupEdit", label: x("paste"), shortcut: "⌘V", disabled: !canEdit || !editing.canPaste(), run: () => editing.paste() },
+    { id: "remove", group: "groupEdit", label: x("remove"), shortcut: "⌫", disabled: !canEdit || !d.selection.length, run: () => editing.remove() },
+    { id: "up", group: "groupEdit", label: x("moveUp"), shortcut: "⌥↑", disabled: !canEdit || !d.selected, run: () => editing.move(d.selected, -1) },
+    { id: "down", group: "groupEdit", label: x("moveDown"), shortcut: "⌥↓", disabled: !canEdit || !d.selected, run: () => editing.move(d.selected, 1) },
+    { id: "all", group: "groupEdit", label: x("selectAll"), shortcut: "⌘A", disabled: !canEdit, run: () => d.setSelection(d.draft!.content.blocks.map((b) => b.id)) },
+    { id: "none", group: "groupEdit", label: x("deselect"), shortcut: "Esc", disabled: !d.selection.length, run: () => d.setSelection([]) },
+    ...(["hero", "text", "products", "image", "form", "articles"] as const).map(
+      (kind): PaletteAction => ({
+        id: `insert-${kind}`,
+        group: "groupInsert",
+        label: x("insert", { element: t(kind) }),
+        disabled: !canEdit || (d.draft?.content.blocks.length ?? 24) >= 24,
+        run: () => editing.insert(newBlock(kind, mainLocale, t(kind))),
+      }),
+    ),
+    ...presets.map(
+      (preset): PaletteAction => ({
+        id: `preset-${preset.id}`,
+        group: "groupInsert",
+        label: x("insert", { element: x(preset.id) }),
+        disabled: !canEdit,
+        run: () => {
+          const blocks = presetBlocks(preset.id, mainLocale, x);
+          if (d.dispatch(presetCommands(blocks, insertAt())))
+            d.setSelection(blocks.map((b) => b.id));
+        },
+      }),
+    ),
+    ...(["desktop", "tablet", "mobile"] as const).map(
+      (kind): PaletteAction => ({
+        id: `view-${kind}`,
+        group: "groupView",
+        label: x("view", { viewport: x(kind) }),
+        run: () => setDevice(kind),
+      }),
+    ),
+    { id: "layers", group: "groupView", label: x("openLayers"), run: () => showMode("layers") },
+    { id: "tour", group: "groupView", label: x("showTour"), run: () => setCoach(true) },
+    { id: "agent", group: "groupPage", label: x("openAgent"), run: openAgent },
+    { id: "theme", group: "groupPage", label: x("openTheme"), disabled: !d.draft, run: () => { d.setSelected(""); showMode("edit"); } },
+    { id: "chrome", group: "groupPage", label: x("openChrome"), disabled: d.draft?.slug !== "home", run: () => { d.setSelected("chrome.navigation"); showMode("edit"); } },
+    { id: "review", group: "groupPage", label: x("review"), disabled: !rights.includes("environments.read"), run: onEnvironments },
+    { id: "preview", group: "groupPage", label: x("previewTwin"), disabled: !sandbox, run: () => window.open(`/?shop=${encodeURIComponent(workspace)}`, "_blank", "noopener") },
+  ];
+  const canvasControls = {
+    d,
+    breakpoint,
+    products: d.context!.catalogue.elements,
+    pages: effectivePages(d.pages, d.channel),
+    writable: canEdit,
+    onAgent: openAgent,
+    announce: setSpoken,
   };
   const selection = usePageProducts(
     comparison ?? d.draft,
@@ -224,6 +333,7 @@ export default function DesignerView({
     ) : null;
   return (
     <BlockEditingContext.Provider value={editing}>
+      <CanvasContext.Provider value={canvasControls}>
       <div className="shop-designer">
         <DesignerHeader
           d={d}
@@ -248,14 +358,9 @@ export default function DesignerView({
           }
           onEnvironments={onEnvironments}
           onTest={onTest}
-          onAgent={() => {
-            setOverview(false);
-            commerce.setVisible(false);
-            setToolsOpen(true);
-            if (!writable || missing) beginSetup("agent");
-            else setMode("agent");
-          }}
+          onAgent={openAgent}
           agentOpen={mode === "agent"}
+          status={<DesignerStatus d={d} workspace={workspace} sandbox={sandbox} />}
         />
 
         <div
@@ -312,9 +417,10 @@ export default function DesignerView({
                 setSnapshotScope(scopeKey);
               },
               onEdit: () => {
-                setMode("edit");
+                setMode((m) => (m === "agent" || m === "layers" ? m : "edit"));
                 setToolsOpen(true);
               },
+              onKey: frameKeys,
             }}
           />
           <div
@@ -343,7 +449,7 @@ export default function DesignerView({
               mode={mode}
               onMode={(next) => {
                 if (!writable || missing)
-                  beginSetup(next === "history" ? "edit" : next);
+                  beginSetup(next === "history" || next === "layers" ? "edit" : next);
                 else {
                   setMode(next);
                   setToolsOpen(true);
@@ -361,9 +467,17 @@ export default function DesignerView({
                 )
               }
               onPreview={setComparison}
+              breakpoint={breakpoint}
             />
           </div>
         </div>
+        <p className="visually-hidden-status" role="status" aria-live="polite">
+          {spoken}
+        </p>
+        {palette && (
+          <CommandPalette actions={paletteActions} onClose={() => setPalette(false)} />
+        )}
+        {coach && <DesignerCoach onClose={() => setCoach(false)} />}
         {(commerce.pending || pendingHome || pendingChannel !== undefined) && (
           <ConfirmDialog
             title={t("discardTitle")}
@@ -388,6 +502,7 @@ export default function DesignerView({
           </ConfirmDialog>
         )}
       </div>
+      </CanvasContext.Provider>
     </BlockEditingContext.Provider>
   );
 }

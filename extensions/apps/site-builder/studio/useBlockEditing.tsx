@@ -1,4 +1,4 @@
-/** Local editor gestures share one bounded document mutation path; drag payloads never contain executable/app data. */
+/** Canvas gestures (palette, drag, keyboard, clipboard) become typed edit commands; drag payloads never contain executable/app data. */
 import {
   createContext,
   useContext,
@@ -8,6 +8,7 @@ import {
   type DragEvent,
 } from "react";
 import type { Block, Page } from "../model";
+import { maxBlocks, newSectionId, type Command } from "../commands";
 import type { Designer } from "./useDesigner";
 import usePointerPlacement from "./usePointerPlacement";
 const mime = "application/x-veyndo-site-element";
@@ -52,6 +53,7 @@ export function useBlockEditing({
   const [dragging, setDragging] = useState(false),
     [target, setTarget] = useState<number | null>(null);
   const source = useRef<Source | undefined>(undefined);
+  const clipboard = useRef<Block[] | undefined>(undefined);
   const live = useRef({ d, enabled, scope });
   live.current = { d, enabled, scope };
   const cancel = () => {
@@ -81,16 +83,19 @@ export function useBlockEditing({
     const page = d.draft ?? prepare();
     if (!page) return;
     const selected = page.content.blocks.findIndex((b) => b.id === d.selected);
-    const blocks = placeBlock(
-      page.content.blocks,
-      block,
-      at ?? (selected < 0 ? page.content.blocks.length : selected + 1),
-      false,
-    );
-    if (blocks === page.content.blocks) return;
+    const position =
+      at ?? (selected < 0 ? page.content.blocks.length : selected + 1);
+    if (
+      !Number.isInteger(position) ||
+      position < 0 ||
+      position > page.content.blocks.length ||
+      page.content.blocks.length >= maxBlocks ||
+      page.content.blocks.some((b) => b.id === block.id)
+    )
+      return;
     if (!d.draft) d.open(page);
-    d.edit({ ...page, content: { blocks } }, page);
-    select(block.id);
+    if (d.dispatch([{ op: "insertSection", at: position, block }], { base: page }))
+      select(block.id);
   };
   const move = (id: string, delta: number) => {
     const page = d.draft;
@@ -98,34 +103,75 @@ export function useBlockEditing({
     const from = page.content.blocks.findIndex((b) => b.id === id);
     const to = from + delta;
     if (from < 0 || to < 0 || to >= page.content.blocks.length) return;
-    const blocks = placeBlock(
-      page.content.blocks,
-      page.content.blocks[from],
-      to + (delta > 0 ? 1 : 0),
-      true,
-    );
-    d.edit({ ...page, content: { blocks } });
+    d.dispatch([{ op: "moveSection", target: id, to }]);
     select(id);
   };
-  const remove = (id: string) => {
+  /** Removes every selected ordinary section in one undoable step; native commerce sections stay. */
+  const remove = (id?: string) => {
     const page = d.draft;
-    if (
-      !enabled ||
-      !page ||
-      !page.content.blocks.some((b) => b.id === id && b.kind !== "native")
-    )
-      return;
-    const blocks = page.content.blocks.filter((b) => b.id !== id);
-    d.edit({ ...page, content: { blocks } });
-    select(blocks[0]?.id ?? "");
+    const ids = id ? [id] : d.selection;
+    if (!enabled || !page) return;
+    const targets = page.content.blocks.filter(
+      (b) => ids.includes(b.id) && b.kind !== "native",
+    );
+    if (!targets.length) return;
+    const next = d.dispatch(
+      targets.map((b) => ({ op: "removeSection", target: b.id }) as Command),
+    );
+    if (next) select(next.content.blocks[0]?.id ?? "");
   };
-  const duplicate = (id: string) => {
-    const block = d.draft?.content.blocks.find((b) => b.id === id);
-    if (block && block.kind !== "native")
-      insert({
-        ...structuredClone(block),
-        id: "block_" + crypto.randomUUID().replaceAll("-", "").slice(0, 12),
-      });
+  /** Duplicates the selected sections right after each original. */
+  const duplicate = (id?: string) => {
+    const page = d.draft;
+    const ids = id ? [id] : d.selection;
+    if (!enabled || !page) return;
+    const targets = page.content.blocks.filter(
+      (b) => ids.includes(b.id) && b.kind !== "native",
+    );
+    if (!targets.length || page.content.blocks.length + targets.length > maxBlocks)
+      return;
+    const copies = targets.map((b) => ({ from: b.id, id: newSectionId() }));
+    if (
+      d.dispatch(
+        copies.map(
+          (c) => ({ op: "duplicateSection", target: c.from, id: c.id }) as Command,
+        ),
+      )
+    )
+      d.setSelection(copies.map((c) => c.id));
+  };
+  /** Copies the selected sections into the designer clipboard and, as JSON, the system clipboard. */
+  const copy = () => {
+    const page = d.draft;
+    if (!page) return 0;
+    const blocks = page.content.blocks.filter(
+      (b) => d.selection.includes(b.id) && b.kind !== "native",
+    );
+    if (!blocks.length) return 0;
+    clipboard.current = structuredClone(blocks);
+    void navigator.clipboard
+      ?.writeText?.(JSON.stringify({ veyndoSections: blocks }))
+      .catch(() => {});
+    return blocks.length;
+  };
+  /** Pastes copied sections after the selection with fresh ids. */
+  const paste = () => {
+    const page = d.draft;
+    const blocks = clipboard.current;
+    if (!enabled || !page || !blocks?.length) return 0;
+    if (page.content.blocks.length + blocks.length > maxBlocks) return 0;
+    const anchor = page.content.blocks.findIndex((b) => b.id === d.selected);
+    const at = anchor < 0 ? page.content.blocks.length : anchor + 1;
+    const copies = blocks.map((b) => ({ ...structuredClone(b), id: newSectionId() }));
+    if (
+      d.dispatch(
+        copies.map(
+          (block, i) => ({ op: "insertSection", at: at + i, block }) as Command,
+        ),
+      )
+    )
+      d.setSelection(copies.map((b) => b.id));
+    return copies.length;
   };
   const start = (block: Block, moving: boolean) => {
     const { d, enabled, scope } = live.current;
@@ -168,9 +214,17 @@ export function useBlockEditing({
         value.moving,
       );
       if (blocks !== page.content.blocks) {
-        current.d.edit({ ...page, content: { blocks } });
-        current.d.setSelected(value.block.id);
-        onSelect();
+        const command: Command = value.moving
+          ? {
+              op: "moveSection",
+              target: value.block.id,
+              to: blocks.findIndex((b) => b.id === value.block.id),
+            }
+          : { op: "insertSection", at, block: value.block };
+        if (current.d.dispatch([command])) {
+          current.d.setSelected(value.block.id);
+          onSelect();
+        }
       }
     }
     cancel();
@@ -219,6 +273,9 @@ export function useBlockEditing({
     move,
     remove,
     duplicate,
+    copy,
+    paste,
+    canPaste: () => !!clipboard.current?.length,
   };
 }
 export type BlockEditing = ReturnType<typeof useBlockEditing>;

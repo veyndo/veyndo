@@ -237,3 +237,163 @@
     grid-template-columns: repeat(var(--site-columns), minmax(0, 1fr));
   }
 }
+
+/* Section style tokens per breakpoint (`section-style.ts`): base, tablet up to 1024px, mobile up to 640px.
+   Values are renderer-owned variables; merchant data never becomes CSS text. */
+.site-document:not([data-commerce-layout]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  --site-tone-muted: color-mix(
+    in srgb,
+    var(--site-foreground, #14283d) 6%,
+    var(--site-background, #fff)
+  );
+}
+.site-document:not([data-commerce-layout]) > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.site-document > [data-width] {
+  grid-column: var(--span-b, 1 / -1);
+}
+[data-pad] {
+  padding-block: var(--pad-b, var(--site-spacing, 40px));
+}
+[data-align] > .site-section-content,
+[data-align] > .site-product-grid {
+  text-align: var(--al-b, start);
+}
+[data-align] > .site-section-content > h2,
+[data-align] > .site-section-content > .site-cta {
+  margin-inline: var(--mi-b, 0);
+}
+[data-align] > .site-section-content > .site-cta {
+  display: flex;
+  width: fit-content;
+}
+[data-cols] .site-product-grid {
+  grid-template-columns: repeat(var(--cols-b, 3), minmax(0, 1fr));
+}
+[data-tone] {
+  background: var(--bg-b, transparent);
+  color: var(--fg-b, inherit);
+}
+@container (min-width: 1025px) {
+  .site-document > [data-hidden-b="true"] {
+    display: none;
+  }
+}
+@container (max-width: 1024px) {
+  .site-document > [data-width] {
+    grid-column: var(--span-t, 1 / -1);
+  }
+  [data-pad] {
+    padding-block: var(--pad-t, var(--site-spacing, 40px));
+  }
+  [data-align] > .site-section-content,
+  [data-align] > .site-product-grid {
+    text-align: var(--al-t, start);
+  }
+  [data-align] > .site-section-content > h2,
+  [data-align] > .site-section-content > .site-cta {
+    margin-inline: var(--mi-t, 0);
+  }
+  [data-cols] .site-product-grid {
+    grid-template-columns: repeat(var(--cols-t, 2), minmax(0, 1fr));
+  }
+  [data-tone] {
+    background: var(--bg-t, transparent);
+    color: var(--fg-t, inherit);
+  }
+}
+@container (min-width: 641px) and (max-width: 1024px) {
+  .site-document > [data-hidden-t="true"] {
+    display: none;
+  }
+}
+@container (max-width: 640px) {
+  .site-document > [data-width] {
+    grid-column: var(--span-m, 1 / -1);
+  }
+  [data-pad] {
+    padding-block: var(--pad-m, 28px);
+  }
+  [data-align] > .site-section-content,
+  [data-align] > .site-product-grid {
+    text-align: var(--al-m, start);
+  }
+  [data-align] > .site-section-content > h2,
+  [data-align] > .site-section-content > .site-cta {
+    margin-inline: var(--mi-m, 0);
+  }
+  [data-cols] .site-product-grid {
+    grid-template-columns: repeat(var(--cols-m, 1), minmax(0, 1fr));
+  }
+  [data-tone] {
+    background: var(--bg-m, transparent);
+    color: var(--fg-m, inherit);
+  }
+  .site-document > [data-hidden-m="true"] {
+    display: none;
+  }
+}
+/* Studio keeps hidden sections selectable: dimmed and hatched instead of removed. */
+.is-design-preview > [data-hidden-b="true"],
+.is-design-preview > [data-hidden-t="true"],
+.is-design-preview > [data-hidden-m="true"] {
+  display: block !important;
+}
+@container (min-width: 1025px) {
+  .is-design-preview > [data-hidden-b="true"] {
+    opacity: 0.4;
+    background-image: repeating-linear-gradient(
+      135deg,
+      transparent 0 10px,
+      color-mix(in srgb, currentColor 8%, transparent) 10px 20px
+    );
+  }
+}
+@container (min-width: 641px) and (max-width: 1024px) {
+  .is-design-preview > [data-hidden-t="true"] {
+    opacity: 0.4;
+  }
+}
+@container (max-width: 640px) {
+  .is-design-preview > [data-hidden-m="true"] {
+    opacity: 0.4;
+  }
+}
+
+/* Shop chrome the home page carries: announcement, navigation and footer note. */
+.site-announcement {
+  margin: 0;
+  padding: 10px clamp(16px, 4%, 64px);
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9375em;
+  background: var(--site-accent);
+  color: var(--site-accent-text);
+}
+.site-footer-note {
+  margin: 0;
+  padding: 28px clamp(20px, 5%, 80px);
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 0.9375em;
+  opacity: 0.85;
+}
+.is-design-preview .site-chrome {
+  cursor: pointer;
+  outline: 1px dashed transparent;
+  outline-offset: -2px;
+}
+.is-design-preview .site-chrome:hover {
+  outline-color: #63b8ff;
+}
+.is-design-preview .site-chrome.is-selected {
+  outline: 3px solid #0877e8;
+  outline-offset: -3px;
+}
+.site-section > .site-section-content > .site-cta + .site-cta {
+  margin-top: 12px;
+}

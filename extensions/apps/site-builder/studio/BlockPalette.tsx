@@ -13,6 +13,9 @@ import BlockPreview from "./BlockPreview";
 import { useBlocks } from "./useBlockEditing";
 import { useInteractionText } from "./interaction-i18n";
 import { newPartRef, partWords, siteParts } from "../site-parts";
+import { useCanvas } from "./canvas-context";
+import { useWysiwygText } from "./wysiwyg-i18n";
+import { presetBlocks, presetCommands, presets } from "./section-library";
 const builtIn = [
   "hero",
   "text",
@@ -35,7 +38,21 @@ export default function BlockPalette({
     w = useWorkspaceText(),
     i = useInteractionText(),
     editing = useBlocks(),
+    canvas = useCanvas(),
+    x = useWysiwygText(),
     { language, mainLocale } = useContentLanguage();
+  /** Inserts a preset after the selection (or at the end) as one undoable step. */
+  const addPreset = (blocks: Block[]) => {
+    const page = canvas?.d.draft;
+    if (!page || !canvas) {
+      if (blocks.length === 1) onAdd(blocks[0]);
+      return;
+    }
+    const anchor = page.content.blocks.findIndex((b) => b.id === canvas.d.selected);
+    const at = anchor < 0 ? page.content.blocks.length : anchor + 1;
+    if (canvas.d.dispatch(presetCommands(blocks, at)))
+      canvas.d.setSelection(blocks.map((b) => b.id));
+  };
   const matches = (label: string) =>
     label.toLocaleLowerCase().includes(query.toLocaleLowerCase());
   const create = (kind: BlockKind, label: string, element?: AppSurface) => {
@@ -84,6 +101,26 @@ export default function BlockPalette({
               <span>
                 <strong>{t(kind)}</strong>
                 <small>{w(`${kind}Hint`)}</small>
+              </span>
+              <Icon name="plus" size={15} />
+            </button>
+          ))}
+      </div>
+      <h3 className="designer-palette-section">{x("library")}</h3>
+      <div className="designer-palette-grid">
+        {presets
+          .filter((preset) => matches(x(preset.id)))
+          .map((preset) => (
+            <button
+              className="designer-element-card"
+              key={preset.id}
+              disabled={disabled}
+              onClick={() => addPreset(presetBlocks(preset.id, mainLocale, x))}
+            >
+              <BlockPreview kind={preset.kind} />
+              <span>
+                <strong>{x(preset.id)}</strong>
+                <small>{x(preset.hint)}</small>
               </span>
               <Icon name="plus" size={15} />
             </button>
