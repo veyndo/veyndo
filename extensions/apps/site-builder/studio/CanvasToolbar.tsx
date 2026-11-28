@@ -72,15 +72,26 @@ export default function CanvasToolbar({ block }: { block: Block }) {
           // Roving arrow-key focus between toolbar buttons.
           if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
           const buttons = [
-            ...e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled),select"),
+            ...e.currentTarget.querySelectorAll<HTMLElement>(
+              "button:not(:disabled),select",
+            ),
           ];
           const at = buttons.indexOf(document.activeElement as HTMLElement);
-          buttons[(at + (e.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+          buttons[
+            (at + (e.key === "ArrowRight" ? 1 : -1) + buttons.length) %
+              buttons.length
+          ]?.focus();
           e.preventDefault();
         }}
       >
-        {block.text[language] !== undefined || Object.keys(block.text).length ? (
-          <button type="button" title={w("editText")} aria-label={w("editText")} onClick={focusText}>
+        {block.text[language] !== undefined ||
+        Object.keys(block.text).length ? (
+          <button
+            type="button"
+            title={w("editText")}
+            aria-label={w("editText")}
+            onClick={focusText}
+          >
             <Icon name="text" size={16} />
           </button>
         ) : null}
@@ -112,19 +123,36 @@ export default function CanvasToolbar({ block }: { block: Block }) {
           <button
             key={align}
             type="button"
-            aria-label={w(align === "start" ? "alignStart" : align === "center" ? "alignCenter" : "alignEnd")}
-            title={w(align === "start" ? "alignStart" : align === "center" ? "alignCenter" : "alignEnd")}
+            aria-label={w(
+              align === "start"
+                ? "alignStart"
+                : align === "center"
+                  ? "alignCenter"
+                  : "alignEnd",
+            )}
+            title={w(
+              align === "start"
+                ? "alignStart"
+                : align === "center"
+                  ? "alignCenter"
+                  : "alignEnd",
+            )}
             aria-pressed={(style.align ?? "start") === align}
             onClick={() => set({ align })}
           >
-            <span aria-hidden="true" className={`designer-align-glyph is-${align}`} />
+            <span
+              aria-hidden="true"
+              className={`designer-align-glyph is-${align}`}
+            />
           </button>
         ))}
         <span className="designer-toolbar-select">
           <select
             aria-label={w("tone")}
             value={style.tone ?? "default"}
-            onChange={(e) => set({ tone: e.target.value as SectionStyle["tone"] })}
+            onChange={(e) =>
+              set({ tone: e.target.value as SectionStyle["tone"] })
+            }
           >
             <option value="default">{w("toneDefault")}</option>
             <option value="muted">{w("toneMuted")}</option>
@@ -137,18 +165,26 @@ export default function CanvasToolbar({ block }: { block: Block }) {
           aria-pressed={style.width === "half"}
           aria-label={style.width === "half" ? w("widthFull") : w("widthHalf")}
           title={style.width === "half" ? w("widthFull") : w("widthHalf")}
-          onClick={() => set({ width: style.width === "half" ? undefined : "half" })}
+          onClick={() =>
+            set({ width: style.width === "half" ? undefined : "half" })
+          }
         >
           <Icon name={style.width === "half" ? "box" : "frame"} size={16} />
         </button>
         {block.kind === "products" && (
-          <span className="designer-toolbar-columns" role="group" aria-label={w("columns", { count: style.columns ?? 3 })}>
+          <span
+            className="designer-toolbar-columns"
+            role="group"
+            aria-label={w("columns", { count: style.columns ?? 3 })}
+          >
             <button
               type="button"
               aria-label={w("columnsLess")}
               title={w("columnsLess")}
               disabled={(style.columns ?? 3) <= 1}
-              onClick={() => set({ columns: Math.max(1, (style.columns ?? 3) - 1) })}
+              onClick={() =>
+                set({ columns: Math.max(1, (style.columns ?? 3) - 1) })
+              }
             >
               −
             </button>
@@ -158,7 +194,9 @@ export default function CanvasToolbar({ block }: { block: Block }) {
               aria-label={w("columnsMore")}
               title={w("columnsMore")}
               disabled={(style.columns ?? 3) >= 4}
-              onClick={() => set({ columns: Math.min(4, (style.columns ?? 3) + 1) })}
+              onClick={() =>
+                set({ columns: Math.min(4, (style.columns ?? 3) + 1) })
+              }
             >
               +
             </button>
@@ -167,8 +205,12 @@ export default function CanvasToolbar({ block }: { block: Block }) {
         <button
           type="button"
           aria-pressed={!!style.hidden}
-          aria-label={style.hidden ? w("show", { viewport }) : w("hide", { viewport })}
-          title={style.hidden ? w("show", { viewport }) : w("hide", { viewport })}
+          aria-label={
+            style.hidden ? w("show", { viewport }) : w("hide", { viewport })
+          }
+          title={
+            style.hidden ? w("show", { viewport }) : w("hide", { viewport })
+          }
           onClick={() => set({ hidden: style.hidden ? undefined : true })}
         >
           <Icon name="eye" size={16} />
@@ -180,21 +222,35 @@ export default function CanvasToolbar({ block }: { block: Block }) {
             aria-label={w("resetOverride", { viewport })}
             title={w("resetOverride", { viewport })}
             onClick={() =>
-              d.dispatch([{ op: "setStyle", target: block.id, breakpoint, style: null }])
+              d.dispatch([
+                { op: "setStyle", target: block.id, breakpoint, style: null },
+              ])
             }
           >
             {w("override", { viewport })} ✕
           </button>
         )}
         <span className="designer-toolbar-divider" aria-hidden="true" />
-        <button type="button" aria-label={w("copy")} title={w("copy")} onClick={() => {
-          d.setSelection(d.selection.includes(block.id) ? d.selection : [block.id]);
-          const count = editing.copy();
-          if (count) canvas.announce(w("copied", { count }));
-        }}>
+        <button
+          type="button"
+          aria-label={w("copy")}
+          title={w("copy")}
+          onClick={() => {
+            d.setSelection(
+              d.selection.includes(block.id) ? d.selection : [block.id],
+            );
+            const count = editing.copy();
+            if (count) canvas.announce(w("copied", { count }));
+          }}
+        >
           <Icon name="copy" size={16} />
         </button>
-        <button type="button" aria-label={w("askAgent")} title={w("askAgent")} onClick={canvas.onAgent}>
+        <button
+          type="button"
+          aria-label={w("askAgent")}
+          title={w("askAgent")}
+          onClick={canvas.onAgent}
+        >
           <Icon name="spark" size={16} />
         </button>
       </div>
@@ -212,22 +268,34 @@ export default function CanvasToolbar({ block }: { block: Block }) {
 export function SpacingHandle({ block }: { block: Block }) {
   const canvas = useCanvas(),
     w = useWysiwygText();
-  const start = useRef<{ y: number; value: number; scale: number } | null>(null);
+  const start = useRef<{ y: number; value: number; scale: number } | null>(
+    null,
+  );
   const [preview, setPreview] = useState<number | null>(null);
   if (!canvas || block.kind === "native") return null;
   const { d, breakpoint } = canvas;
   const value = effectiveStyle(block, breakpoint).padding ?? 40;
   const commit = (padding: number) =>
-    d.dispatch([styleCommand(block, breakpoint, { padding: Math.round(Math.max(0, Math.min(160, padding))) })]);
+    d.dispatch([
+      styleCommand(block, breakpoint, {
+        padding: Math.round(Math.max(0, Math.min(160, padding))),
+      }),
+    ]);
   const down = (e: PointerEvent<HTMLDivElement>) => {
-    const frame = e.currentTarget.closest(".designer-storefront")?.querySelector("iframe");
-    const scale = frame ? frame.getBoundingClientRect().width / frame.offsetWidth || 1 : 1;
+    const frame = e.currentTarget
+      .closest(".designer-storefront")
+      ?.querySelector("iframe");
+    const scale = frame
+      ? frame.getBoundingClientRect().width / frame.offsetWidth || 1
+      : 1;
     start.current = { y: e.clientY, value, scale };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (!start.current) return;
-    const next = start.current.value + (e.clientY - start.current.y) / start.current.scale / 2;
+    const next =
+      start.current.value +
+      (e.clientY - start.current.y) / start.current.scale / 2;
     setPreview(Math.round(Math.max(0, Math.min(160, next))));
   };
   const up = () => {
@@ -282,20 +350,34 @@ function ImagePanel({ block, onClose }: { block: Block; onClose: () => void }) {
   const valid = !image || safeImage(image);
   const media = canvas.products
     .map((p) => ({ id: p.id, name: p.name, url: mediaImage(p.media) }))
-    .filter((p) => p.url)
+    // Only owned media the page contract stores (HTTPS or product-media paths).
+    .filter((p) => p.url && safeImage(p.url))
     .slice(0, 8);
   const apply = () => {
     if (!valid) return;
     const commands: Command[] = [];
-    if (image !== block.image) commands.push({ op: "setImage", target: block.id, image });
-    for (const key of new Set([...Object.keys(alt), ...Object.keys(block.imageAlt ?? {})]))
+    if (image !== block.image)
+      commands.push({ op: "setImage", target: block.id, image });
+    for (const key of new Set([
+      ...Object.keys(alt),
+      ...Object.keys(block.imageAlt ?? {}),
+    ]))
       if ((alt[key] ?? null) !== (block.imageAlt?.[key] ?? null))
-        commands.push({ op: "setAlt", target: block.id, language: key, value: alt[key] ?? null });
+        commands.push({
+          op: "setAlt",
+          target: block.id,
+          language: key,
+          value: alt[key] ?? null,
+        });
     if (commands.length) canvas.d.dispatch(commands);
     onClose();
   };
   return (
-    <div className="designer-toolbar-panel" role="group" aria-label={w("image")}>
+    <div
+      className="designer-toolbar-panel"
+      role="group"
+      aria-label={w("image")}
+    >
       <label>
         {w("imageUrl")}
         <input
@@ -321,7 +403,13 @@ function ImagePanel({ block, onClose }: { block: Block; onClose: () => void }) {
           ))}
         </fieldset>
       )}
-      <LocalizedField label={w("alt")} value={alt} maxLength={400} onChange={setAlt} key={language} />
+      <LocalizedField
+        label={w("alt")}
+        value={alt}
+        maxLength={400}
+        onChange={setAlt}
+        key={language}
+      />
       <div className="designer-toolbar-actions">
         {block.image && (
           <button type="button" onClick={() => setImage("")}>
@@ -331,7 +419,12 @@ function ImagePanel({ block, onClose }: { block: Block; onClose: () => void }) {
         <button type="button" onClick={onClose}>
           {w("cancel")}
         </button>
-        <button type="button" className="is-primary" disabled={!valid} onClick={apply}>
+        <button
+          type="button"
+          className="is-primary"
+          disabled={!valid}
+          onClick={apply}
+        >
           {w("apply")}
         </button>
       </div>
@@ -358,7 +451,11 @@ export function LinkEditor({
         <select
           value={value.kind}
           onChange={(e) =>
-            onChange({ ...value, kind: e.target.value as SiteLink["kind"], target: "" })
+            onChange({
+              ...value,
+              kind: e.target.value as SiteLink["kind"],
+              target: "",
+            })
           }
         >
           <option value="product">{w("kindProduct")}</option>
@@ -370,7 +467,10 @@ export function LinkEditor({
       <label>
         {w("linkTarget")}
         {value.kind === "product" ? (
-          <select value={value.target} onChange={(e) => onChange({ ...value, target: e.target.value })}>
+          <select
+            value={value.target}
+            onChange={(e) => onChange({ ...value, target: e.target.value })}
+          >
             <option value="">{w("notSet")}</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
@@ -379,7 +479,10 @@ export function LinkEditor({
             ))}
           </select>
         ) : value.kind === "page" ? (
-          <select value={value.target} onChange={(e) => onChange({ ...value, target: e.target.value })}>
+          <select
+            value={value.target}
+            onChange={(e) => onChange({ ...value, target: e.target.value })}
+          >
             <option value="">{w("notSet")}</option>
             {pages
               .filter((p) => !p.slug.startsWith("layout-"))
@@ -392,8 +495,12 @@ export function LinkEditor({
         ) : (
           <input
             value={value.target}
-            aria-invalid={value.kind === "url" && !!value.target && !safeHref(value.target)}
-            onChange={(e) => onChange({ ...value, target: e.target.value.trim() })}
+            aria-invalid={
+              value.kind === "url" && !!value.target && !safeHref(value.target)
+            }
+            onChange={(e) =>
+              onChange({ ...value, target: e.target.value.trim() })
+            }
           />
         )}
       </label>
@@ -418,8 +525,12 @@ function LinkPanel({ block, onClose }: { block: Block; onClose: () => void }) {
   );
   const valid = !!link.target && (link.kind !== "url" || safeHref(link.target));
   const clean = (l: SiteLink): SiteLink => {
-    const label = Object.fromEntries(Object.entries(l.label ?? {}).filter(([, v]) => v != null));
-    return Object.keys(label).length ? { ...l, label } : { kind: l.kind, target: l.target };
+    const label = Object.fromEntries(
+      Object.entries(l.label ?? {}).filter(([, v]) => v != null),
+    );
+    return Object.keys(label).length
+      ? { ...l, label }
+      : { kind: l.kind, target: l.target };
   };
   return (
     <div className="designer-toolbar-panel" role="group" aria-label={w("link")}>
@@ -429,7 +540,9 @@ function LinkPanel({ block, onClose }: { block: Block; onClose: () => void }) {
           <button
             type="button"
             onClick={() => {
-              canvas.d.dispatch([{ op: "setLink", target: block.id, link: null }]);
+              canvas.d.dispatch([
+                { op: "setLink", target: block.id, link: null },
+              ]);
               onClose();
             }}
           >
@@ -444,7 +557,9 @@ function LinkPanel({ block, onClose }: { block: Block; onClose: () => void }) {
           className="is-primary"
           disabled={!valid}
           onClick={() => {
-            canvas.d.dispatch([{ op: "setLink", target: block.id, link: clean(link) }]);
+            canvas.d.dispatch([
+              { op: "setLink", target: block.id, link: clean(link) },
+            ]);
             onClose();
           }}
         >

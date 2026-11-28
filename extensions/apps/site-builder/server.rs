@@ -197,7 +197,10 @@ pub fn validate(entity: &str, v: &Value) -> Result<()> {
         }
         let mut page = serde_json::json!({"slug":"home","content":{"blocks":[]},"theme":{}});
         // The same rules as the commands that write these fields.
-        for (part, value) in [("announcement", &chrome.announcement), ("footer", &chrome.footer)] {
+        for (part, value) in [
+            ("announcement", &chrome.announcement),
+            ("footer", &chrome.footer),
+        ] {
             for (language, text) in value.as_object().into_iter().flatten() {
                 let command = serde_json::json!({"op":"setChrome","part":part,"language":language,"value":text});
                 commands::parse(&command)

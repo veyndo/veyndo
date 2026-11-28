@@ -26,7 +26,10 @@ export default function DesignerStatus({
         ? w("unsaved")
         : d.savedAt
           ? w("savedAt", {
-              time: d.savedAt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),
+              time: d.savedAt.toLocaleTimeString(locale, {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
             })
           : d.draft.revision
             ? w("revision", { revision: d.draft.revision })
@@ -49,7 +52,11 @@ export default function DesignerStatus({
         {w("previewTwin")}
       </a>
       {d.conflict && (
-        <div className="designer-conflict" role="alertdialog" aria-labelledby="designer-conflict-title">
+        <div
+          className="designer-conflict"
+          role="alertdialog"
+          aria-labelledby="designer-conflict-title"
+        >
           <h2 id="designer-conflict-title">{w("conflictTitle")}</h2>
           <p>
             {w("conflictHint", {
@@ -58,10 +65,17 @@ export default function DesignerStatus({
             })}
           </p>
           <div className="designer-toolbar-actions">
-            <button type="button" onClick={() => void d.resolveConflict("discard")}>
+            <button
+              type="button"
+              onClick={() => void d.resolveConflict("discard")}
+            >
               {w("discardMine")}
             </button>
-            <button type="button" className="is-primary" onClick={() => void d.resolveConflict("rebase")}>
+            <button
+              type="button"
+              className="is-primary"
+              onClick={() => void d.resolveConflict("rebase")}
+            >
               {w("rebase")}
             </button>
           </div>

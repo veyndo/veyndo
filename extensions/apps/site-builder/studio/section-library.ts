@@ -4,12 +4,13 @@ import { newSectionId, type Command } from "../commands";
 import type { WysiwygWord } from "./wysiwyg-i18n";
 
 export type Preset = "testimonial" | "split" | "banner" | "featured";
-export const presets: { id: Preset; hint: WysiwygWord; kind: Block["kind"] }[] = [
-  { id: "testimonial", hint: "testimonialHint", kind: "text" },
-  { id: "split", hint: "splitHint", kind: "image" },
-  { id: "banner", hint: "bannerHint", kind: "text" },
-  { id: "featured", hint: "featuredHint", kind: "products" },
-];
+export const presets: { id: Preset; hint: WysiwygWord; kind: Block["kind"] }[] =
+  [
+    { id: "testimonial", hint: "testimonialHint", kind: "text" },
+    { id: "split", hint: "splitHint", kind: "image" },
+    { id: "banner", hint: "bannerHint", kind: "text" },
+    { id: "featured", hint: "featuredHint", kind: "products" },
+  ];
 const fresh = (block: Block): Block => ({ ...block, id: newSectionId() });
 
 /** The sections of a preset in the main content language, labelled in the editor's interface language. */

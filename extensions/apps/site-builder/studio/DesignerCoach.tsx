@@ -48,7 +48,9 @@ export default function DesignerCoach({ onClose }: { onClose: () => void }) {
           type="button"
           className="is-primary"
           autoFocus
-          onClick={() => (step + 1 < steps.length ? setStep(step + 1) : close())}
+          onClick={() =>
+            step + 1 < steps.length ? setStep(step + 1) : close()
+          }
         >
           {step + 1 < steps.length ? w("next") : w("done")}
         </button>

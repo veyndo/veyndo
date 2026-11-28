@@ -59,7 +59,9 @@ export default function CommandPalette({
             role="combobox"
             aria-expanded="true"
             aria-controls={`${id}-list`}
-            aria-activedescendant={shown[active] ? `${id}-${shown[active].id}` : undefined}
+            aria-activedescendant={
+              shown[active] ? `${id}-${shown[active].id}` : undefined
+            }
             aria-label={w("palette")}
             placeholder={w("paletteSearch")}
             value={query}
@@ -68,7 +70,10 @@ export default function CommandPalette({
               if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                 e.preventDefault();
                 setActive((i) =>
-                  shown.length ? (i + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length : 0,
+                  shown.length
+                    ? (i + (e.key === "ArrowDown" ? 1 : -1) + shown.length) %
+                      shown.length
+                    : 0,
                 );
               } else if (e.key === "Enter") {
                 e.preventDefault();
@@ -81,7 +86,9 @@ export default function CommandPalette({
           />
         </label>
         <ul id={`${id}-list`} role="listbox" aria-label={w("palette")}>
-          {!shown.length && <li className="designer-palette-empty">{w("noCommands")}</li>}
+          {!shown.length && (
+            <li className="designer-palette-empty">{w("noCommands")}</li>
+          )}
           {groups.map((group) => (
             <li key={group} role="presentation">
               <span className="designer-palette-group" aria-hidden="true">

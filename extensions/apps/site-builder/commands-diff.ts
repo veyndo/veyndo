@@ -179,7 +179,11 @@ export function canonicalPage(page: EditablePage | PageFields) {
           ([, x]) =>
             x !== undefined &&
             x !== null &&
-            !(typeof x === "object" && !Array.isArray(x) && !Object.keys(x).length),
+            !(
+              typeof x === "object" &&
+              !Array.isArray(x) &&
+              !Object.keys(x).length
+            ),
         )
         .sort(([a], [b]) => a.localeCompare(b));
       return Object.fromEntries(entries);

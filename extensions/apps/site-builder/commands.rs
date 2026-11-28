@@ -205,10 +205,7 @@ fn locale_key(v: &str) -> bool {
 }
 fn language(v: &str, enabled: Option<&[String]>) -> Outcome<()> {
     if !locale_key(v)
-        || enabled.is_some_and(|l| {
-            !l.iter()
-                .any(|l| l == v || l.split('-').next() == Some(v))
-        })
+        || enabled.is_some_and(|l| !l.iter().any(|l| l == v || l.split('-').next() == Some(v)))
     {
         return fail("invalidLanguage", "language");
     }
@@ -224,7 +221,9 @@ fn localized(v: &Value, limit: usize, field: &str) -> Outcome<()> {
     if v.is_null() {
         return Ok(());
     }
-    let map = v.as_object().map_or_else(|| fail("invalidValue", field), Ok)?;
+    let map = v
+        .as_object()
+        .map_or_else(|| fail("invalidValue", field), Ok)?;
     if map.len() > 100 {
         return fail("invalidValue", field);
     }
@@ -240,7 +239,10 @@ fn localized(v: &Value, limit: usize, field: &str) -> Outcome<()> {
 }
 fn safe_href(s: &str) -> bool {
     if s.starts_with('/') {
-        return !s.starts_with("//") && !s.chars().any(|c| c == '\\' || c.is_whitespace() || c.is_control());
+        return !s.starts_with("//")
+            && !s
+                .chars()
+                .any(|c| c == '\\' || c.is_whitespace() || c.is_control());
     }
     super::safe_image(s) && !s.starts_with('/')
 }
@@ -251,15 +253,23 @@ fn slug(s: &str) -> bool {
 }
 /// A button or navigation target: owned product/category IDs, a page slug or a same-origin/HTTPS URL.
 pub(crate) fn link(v: &Value, field: &str) -> Outcome<()> {
-    let map = v.as_object().map_or_else(|| fail("invalidValue", field), Ok)?;
-    if map.keys().any(|k| !["kind", "target", "label"].contains(&k.as_str())) {
+    let map = v
+        .as_object()
+        .map_or_else(|| fail("invalidValue", field), Ok)?;
+    if map
+        .keys()
+        .any(|k| !["kind", "target", "label"].contains(&k.as_str()))
+    {
         return fail("invalidValue", field);
     }
     let kind = map.get("kind").and_then(Value::as_str).unwrap_or_default();
     if !["product", "page", "category", "url"].contains(&kind) {
         return fail("invalidValue", format!("{field}.kind"));
     }
-    let target = map.get("target").and_then(Value::as_str).unwrap_or_default();
+    let target = map
+        .get("target")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     if target.is_empty()
         || target.len() > 200
         || (kind == "url" && !safe_href(target))
@@ -267,13 +277,20 @@ pub(crate) fn link(v: &Value, field: &str) -> Outcome<()> {
     {
         return fail("invalidValue", format!("{field}.target"));
     }
-    localized(map.get("label").unwrap_or(&Value::Null), 100, &format!("{field}.label"))
+    localized(
+        map.get("label").unwrap_or(&Value::Null),
+        100,
+        &format!("{field}.label"),
+    )
 }
 /// Bounded section appearance tokens; no CSS strings.
 pub(crate) fn style(v: &Value, field: &str) -> Outcome<()> {
-    let map = v.as_object().map_or_else(|| fail("invalidValue", field), Ok)?;
+    let map = v
+        .as_object()
+        .map_or_else(|| fail("invalidValue", field), Ok)?;
     for (k, x) in map {
-        let int = |lo: i64, hi: i64| x.as_i64().is_some_and(|n| (lo..=hi).contains(&n)) && x.is_i64();
+        let int =
+            |lo: i64, hi: i64| x.as_i64().is_some_and(|n| (lo..=hi).contains(&n)) && x.is_i64();
         let one = |options: &[&str]| x.as_str().is_some_and(|s| options.contains(&s));
         let ok = match k.as_str() {
             "padding" => int(0, 160),
@@ -297,13 +314,19 @@ fn theme_value(token: &str, v: &Value) -> Outcome<()> {
     let int = |lo: i64, hi: i64| v.is_i64() && v.as_i64().is_some_and(|n| (lo..=hi).contains(&n));
     let ok = match token {
         "accent" | "background" | "foreground" => v.as_str().is_some_and(|c| {
-            c.len() == 7 && c.starts_with('#') && c.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
+            c.len() == 7
+                && c.starts_with('#')
+                && c.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
         }),
-        "font" => v.as_str().is_some_and(|f| ["sans", "serif", "mono"].contains(&f)),
+        "font" => v
+            .as_str()
+            .is_some_and(|f| ["sans", "serif", "mono"].contains(&f)),
         "radius" => int(0, 32),
         "spacing" => int(12, 96),
         "columns" => int(1, 4),
-        "motion" => v.as_str().is_some_and(|m| super::brand_theme::MOTION.contains(&m)),
+        "motion" => v
+            .as_str()
+            .is_some_and(|m| super::brand_theme::MOTION.contains(&m)),
         _ => v.is_object(),
     };
     if !ok {
@@ -344,7 +367,10 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
     if !page["content"]["blocks"].is_array() {
         return fail("invalidValue", "content.blocks");
     }
-    let blocks = page["content"]["blocks"].as_array().cloned().unwrap_or_default();
+    let blocks = page["content"]["blocks"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
     let find = |id: &str| -> Outcome<usize> {
         blocks
             .iter()
@@ -364,11 +390,12 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
         Ok(())
     };
     // Every block edit replaces one block object; the inverse is computed from the old one.
-    let edit_block = |page: &mut Value, index: usize, change: &mut dyn FnMut(&mut Map<String, Value>)| {
-        if let Some(object) = page["content"]["blocks"][index].as_object_mut() {
-            change(object);
-        }
-    };
+    let edit_block =
+        |page: &mut Value, index: usize, change: &mut dyn FnMut(&mut Map<String, Value>)| {
+            if let Some(object) = page["content"]["blocks"][index].as_object_mut() {
+                change(object);
+            }
+        };
     let inverse = match c {
         InsertSection { at, block } => {
             if *at < 0 || *at as usize > blocks.len() {
@@ -409,7 +436,10 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
         RemoveSection { target } => {
             let index = find(target)?;
             editable(index)?;
-            let removed = page["content"]["blocks"].as_array_mut().unwrap().remove(index);
+            let removed = page["content"]["blocks"]
+                .as_array_mut()
+                .unwrap()
+                .remove(index);
             json!({"op":"insertSection","at":index,"block":removed})
         }
         DuplicateSection { target, id } => {
@@ -442,7 +472,11 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
             text(value, 2000)?;
             let old = blocks[index]["text"][l].clone();
             edit_block(page, index, &mut |b| {
-                let mut map = b.get("text").and_then(Value::as_object).cloned().unwrap_or_default();
+                let mut map = b
+                    .get("text")
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default();
                 match value {
                     Some(v) => {
                         map.insert(l.clone(), json!(v));
@@ -484,7 +518,10 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
             if !image.is_empty() && !super::safe_image(image) {
                 return fail("invalidValue", "image");
             }
-            let old = blocks[index]["image"].as_str().unwrap_or_default().to_string();
+            let old = blocks[index]["image"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
             edit_block(page, index, &mut |b| {
                 b.insert("image".into(), json!(image));
             });
@@ -526,9 +563,13 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
             if let Some(s) = s {
                 style(s, "style")?;
             }
-            let value = s.clone().filter(|s| s.as_object().is_some_and(|m| !m.is_empty()));
+            let value = s
+                .clone()
+                .filter(|s| s.as_object().is_some_and(|m| !m.is_empty()));
             let old = blocks[index]["style"][breakpoint].clone();
-            edit_block(page, index, &mut |b| set_key(b, "style", breakpoint, value.clone()));
+            edit_block(page, index, &mut |b| {
+                set_key(b, "style", breakpoint, value.clone())
+            });
             json!({"op":"setStyle","target":target,"breakpoint":breakpoint,"style":old})
         }
         SetProducts {
@@ -614,7 +655,10 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
             language(l, enabled)?;
             text(value, 300)?;
             let old = page["theme"]["chrome"][part][l].clone();
-            let mut chrome = page["theme"]["chrome"].as_object().cloned().unwrap_or_default();
+            let mut chrome = page["theme"]["chrome"]
+                .as_object()
+                .cloned()
+                .unwrap_or_default();
             set_key(&mut chrome, part, l, opt(value.clone()));
             set_theme(page, "chrome", Some(Value::Object(chrome)));
             json!({"op":"setChrome","part":part,"language":l,"value":old})
@@ -630,10 +674,10 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
                 if !item.is_object() || !identifier(id) || !ids.insert(id) {
                     return fail("invalidId", format!("items[{i}].id"));
                 }
-                if item
-                    .as_object()
-                    .is_some_and(|m| m.keys().any(|k| !["id", "label", "link"].contains(&k.as_str())))
-                {
+                if item.as_object().is_some_and(|m| {
+                    m.keys()
+                        .any(|k| !["id", "label", "link"].contains(&k.as_str()))
+                }) {
                     return fail("invalidValue", format!("items[{i}]"));
                 }
                 localized(&item["label"], 100, &format!("items[{i}].label"))?;
@@ -643,7 +687,10 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
                 .get("navigation")
                 .cloned()
                 .unwrap_or(json!([]));
-            let mut chrome = page["theme"]["chrome"].as_object().cloned().unwrap_or_default();
+            let mut chrome = page["theme"]["chrome"]
+                .as_object()
+                .cloned()
+                .unwrap_or_default();
             if items.is_empty() {
                 chrome.remove("navigation");
             } else {
@@ -701,7 +748,9 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
             let v = value.as_deref();
             let ok = match field.as_str() {
                 "slug" => v.is_some_and(slug),
-                "kind" => v.is_some_and(|k| ["page", "landing", "blog", "article", "form"].contains(&k)),
+                "kind" => {
+                    v.is_some_and(|k| ["page", "landing", "blog", "article", "form"].contains(&k))
+                }
                 "status" => v.is_some_and(|s| ["draft", "published", "archived"].contains(&s)),
                 "starts_at" => v.is_none_or(|s| {
                     s.len() <= 40 && chrono::DateTime::parse_from_rfc3339(s).is_ok()
@@ -761,6 +810,89 @@ pub fn apply_all(
     Ok(applied)
 }
 
+/// The fields each operation defines; everything else a model adds is dropped before parsing.
+fn fields_of(op: &str) -> &'static [&'static str] {
+    match op {
+        "insertSection" => &["at", "block"],
+        "moveSection" => &["target", "to"],
+        "removeSection" => &["target"],
+        "duplicateSection" => &["target", "id"],
+        "setText" | "setRichText" | "setAlt" | "setCaption" => &["target", "language", "value"],
+        "setImage" => &["target", "image"],
+        "setStyle" => &["target", "breakpoint", "style"],
+        "setProducts" => &["target", "mode", "products"],
+        "setLink" => &["target", "link"],
+        "setPart" => &["target", "config"],
+        "setFields" => &["target", "fields"],
+        "setChrome" => &["part", "language", "value"],
+        "setNavigation" => &["items"],
+        "setTheme" => &["token", "value"],
+        "setPageText" => &["field", "language", "value"],
+        "setPageMeta" => &["field", "value"],
+        _ => &[],
+    }
+}
+/// A model-written command reduced to its operation's own fields (constrained decoding fills a flat object);
+/// a text command without a language uses the language the merchant is editing. The result is untrusted and
+/// still goes through `parse` and `apply`.
+pub fn for_operation(v: &Value, editing: &str) -> Value {
+    let Some(object) = v.as_object() else {
+        return v.clone();
+    };
+    let op = object.get("op").and_then(Value::as_str).unwrap_or_default();
+    let mut kept = Map::new();
+    kept.insert("op".into(), json!(op));
+    for key in fields_of(op) {
+        let value = match object.get(*key) {
+            Some(Value::String(s)) if *key == "language" && s.is_empty() => Value::Null,
+            Some(value) => value.clone(),
+            None => Value::Null,
+        };
+        let value = if *key == "language" && value.is_null() && !editing.is_empty() {
+            json!(editing)
+        } else {
+            value
+        };
+        kept.insert((*key).into(), value);
+    }
+    Value::Object(kept)
+}
+/// One flat object schema for model output: `op` plus every field an operation may use.
+pub fn model_schema() -> Value {
+    let ops = [
+        "insertSection",
+        "moveSection",
+        "removeSection",
+        "duplicateSection",
+        "setText",
+        "setRichText",
+        "setImage",
+        "setAlt",
+        "setCaption",
+        "setStyle",
+        "setProducts",
+        "setLink",
+        "setPart",
+        "setFields",
+        "setChrome",
+        "setNavigation",
+        "setTheme",
+        "setPageText",
+        "setPageMeta",
+    ];
+    json!({"type":"object","additionalProperties":false,"required":["op"],"properties":{
+        "op":{"enum":ops},
+        "target":{"type":"string"},"at":{"type":"integer"},"to":{"type":"integer"},"id":{"type":"string"},
+        "language":{"type":"string"},"value":{},"breakpoint":{"enum":["base","tablet","mobile"]},
+        "style":{"type":["object","null"]},"image":{"type":"string"},"mode":{"enum":["all","selected",null]},
+        "products":{"type":"array","items":{"type":"string"}},"link":{"type":["object","null"]},
+        "config":{"type":"object"},"fields":{"type":"array"},"part":{"enum":["announcement","footer"]},
+        "items":{"type":"array"},"token":{"enum":THEME_TOKENS},
+        "field":{"enum":["title","description","slug","kind","status","starts_at","author","category"]},
+        "block":{"type":"object"}
+    }})
+}
+
 /// The JSON Schema of one command for operation inputs and model output.
 pub fn schema() -> Value {
     let s = |t: &str| json!({"type":t});
@@ -817,13 +949,16 @@ mod tests {
 
     #[test]
     fn browser_and_server_apply_refuse_and_invert_identically() {
-        let fixture: Value = serde_json::from_str(include_str!("tests/command-fixtures.json")).unwrap();
-        let languages: Vec<String> = serde_json::from_value(fixture["limits"]["languages"].clone()).unwrap();
+        let fixture: Value =
+            serde_json::from_str(include_str!("tests/command-fixtures.json")).unwrap();
+        let languages: Vec<String> =
+            serde_json::from_value(fixture["limits"]["languages"].clone()).unwrap();
         for case in fixture["cases"].as_array().unwrap() {
             let name = case["name"].as_str().unwrap();
             let mut page = fixture["pages"][case["page"].as_str().unwrap()].clone();
             let before = page.clone();
-            let outcome = parse(&case["command"]).and_then(|c| apply(&mut page, &c, Some(&languages)));
+            let outcome =
+                parse(&case["command"]).and_then(|c| apply(&mut page, &c, Some(&languages)));
             if let Some(code) = case["error"].as_str() {
                 assert_eq!(outcome.unwrap_err().code, code, "{name}");
                 assert_eq!(page, before, "{name}: refused commands change nothing");
@@ -831,15 +966,24 @@ mod tests {
             }
             let inverse = outcome.unwrap_or_else(|r| panic!("{name}: {r:?}"));
             assert_eq!(canonical(&page), canonical(&case["result"]), "{name}");
-            assert_eq!(canonical(&inverse), canonical(&case["inverse"]), "{name}: inverse");
+            assert_eq!(
+                canonical(&inverse),
+                canonical(&case["inverse"]),
+                "{name}: inverse"
+            );
             apply(&mut page, &parse(&inverse).unwrap(), Some(&languages)).unwrap();
-            assert_eq!(canonical(&page), canonical(&before), "{name}: inverse restores");
+            assert_eq!(
+                canonical(&page),
+                canonical(&before),
+                "{name}: inverse restores"
+            );
         }
     }
 
     #[test]
     fn lists_are_atomic_bounded_and_name_the_refused_index() {
-        let fixture: Value = serde_json::from_str(include_str!("tests/command-fixtures.json")).unwrap();
+        let fixture: Value =
+            serde_json::from_str(include_str!("tests/command-fixtures.json")).unwrap();
         let mut page = fixture["pages"]["home"].clone();
         let before = page.clone();
         let list = vec![
@@ -854,7 +998,36 @@ mod tests {
         let applied = apply_all(&mut page, &list[..1], None).unwrap();
         assert_eq!(applied[0].command.target(), "hero");
         assert!(!applied[0].command.structural());
-        assert_eq!(parse(&json!({"op":"setText","target":1})).unwrap_err().code, "invalidValue");
+        assert_eq!(
+            parse(&json!({"op":"setText","target":1})).unwrap_err().code,
+            "invalidValue"
+        );
         assert_eq!(schema()["oneOf"].as_array().unwrap().len(), 19);
+        // A flat model object keeps only its operation's fields; the rest of the checks still apply.
+        let flat = json!({"op":"setText","target":"hero","language":"en-GB","value":"Hi","breakpoint":"base","at":0});
+        let kept = for_operation(&flat, "de-DE");
+        assert_eq!(
+            kept,
+            json!({"op":"setText","target":"hero","language":"en-GB","value":"Hi"})
+        );
+        assert!(parse(&kept).is_ok());
+        let missing = for_operation(
+            &json!({"op":"setText","target":"hero","value":"Hallo"}),
+            "de-DE",
+        );
+        assert_eq!(missing["language"], "de-DE");
+        assert_eq!(
+            parse(&for_operation(&json!({"op":"runScript"}), ""))
+                .unwrap_err()
+                .code,
+            "unknownCommand"
+        );
+        assert!(
+            model_schema()["properties"]["op"]["enum"]
+                .as_array()
+                .unwrap()
+                .len()
+                == 19
+        );
     }
 }

@@ -25,14 +25,23 @@ export function useTargetLabel(page?: Page) {
             ? "footer"
             : "navigation",
       );
-    if (target.startsWith("theme.")) return `${w("globalStyles")} · ${target.slice(6)}`;
+    if (target.startsWith("theme."))
+      return `${w("globalStyles")} · ${target.slice(6)}`;
     if (target.startsWith("page.")) return target.slice(5);
     const block = page?.content.blocks.find((b) => b.id === target);
-    return block ? contentText(block.text, language, mainLocale) || t(block.kind) : target;
+    return block
+      ? contentText(block.text, language, mainLocale) || t(block.kind)
+      : target;
   };
 }
 
-export default function TrackedChanges({ d, revision }: { d: Designer; revision?: number }) {
+export default function TrackedChanges({
+  d,
+  revision,
+}: {
+  d: Designer;
+  revision?: number;
+}) {
   const w = useWysiwygText(),
     label = useTargetLabel(d.draft);
   const list = d.tracked;
@@ -40,27 +49,44 @@ export default function TrackedChanges({ d, revision }: { d: Designer; revision?
   const pending = list.filter((c) => c.status === "pending");
   const reason = (change: TrackedChange) => change.reason;
   return (
-    <section className="designer-tracked" aria-labelledby="designer-tracked-title">
+    <section
+      className="designer-tracked"
+      aria-labelledby="designer-tracked-title"
+    >
       <header>
         <h3 id="designer-tracked-title">
           {w("tracked")} <span>{pending.length}</span>
         </h3>
         <div className="designer-toolbar-actions">
-          <button type="button" disabled={!pending.length} onClick={() => d.rejectAll()}>
+          <button
+            type="button"
+            disabled={!pending.length}
+            onClick={() => d.rejectAll()}
+          >
             {w("rejectAll")}
           </button>
-          <button type="button" className="is-primary" disabled={!pending.length} onClick={d.acceptAll}>
+          <button
+            type="button"
+            className="is-primary"
+            disabled={!pending.length}
+            onClick={d.acceptAll}
+          >
             {w("acceptAll")}
           </button>
         </div>
       </header>
       <ol>
         {list.map((change) => (
-          <li key={change.id} className={`designer-tracked-change is-${change.status}`}>
+          <li
+            key={change.id}
+            className={`designer-tracked-change is-${change.status}`}
+          >
             <button
               type="button"
               className="designer-tracked-target"
-              onClick={() => !change.target.includes(".") && d.setSelected(change.target)}
+              onClick={() =>
+                !change.target.includes(".") && d.setSelected(change.target)
+              }
             >
               <strong>{w(opWord(change.command.op))}</strong>
               <span>{label(change.target)}</span>
@@ -78,7 +104,11 @@ export default function TrackedChanges({ d, revision }: { d: Designer; revision?
                   <Icon name="close" size={14} />
                   {w("reject")}
                 </button>
-                <button type="button" className="is-primary" onClick={() => d.accept(change.id)}>
+                <button
+                  type="button"
+                  className="is-primary"
+                  onClick={() => d.accept(change.id)}
+                >
                   <Icon name="check" size={14} />
                   {w("accept")}
                 </button>

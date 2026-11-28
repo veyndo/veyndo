@@ -35,12 +35,7 @@ export const themeTokens: ThemeToken[] = [
   "brand",
 ];
 export type PageMetaField =
-  | "slug"
-  | "kind"
-  | "status"
-  | "starts_at"
-  | "author"
-  | "category";
+  "slug" | "kind" | "status" | "starts_at" | "author" | "category";
 
 /** Every change the designer can make. Each command names one stable target and has an exact inverse. */
 export type Command =
@@ -270,11 +265,17 @@ function themeValue(token: ThemeToken, value: unknown) {
       : token === "font"
         ? ["sans", "serif", "mono"].includes(value as string)
         : token === "radius"
-          ? Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 32
+          ? Number.isInteger(value) &&
+            (value as number) >= 0 &&
+            (value as number) <= 32
           : token === "spacing"
-            ? Number.isInteger(value) && (value as number) >= 12 && (value as number) <= 96
+            ? Number.isInteger(value) &&
+              (value as number) >= 12 &&
+              (value as number) <= 96
             : token === "columns"
-              ? Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 4
+              ? Number.isInteger(value) &&
+                (value as number) >= 1 &&
+                (value as number) <= 4
               : token === "motion"
                 ? ["off", "subtle", "expressive"].includes(value as string)
                 : typeof value === "object" && !Array.isArray(value);
@@ -334,14 +335,18 @@ export function applyCommand<P extends EditablePage>(
   };
   const chrome = (next: Chrome): P => {
     const empty = !Object.keys(next).length;
-    return { ...page, theme: setOptional(page.theme, "chrome", empty ? undefined : next) };
+    return {
+      ...page,
+      theme: setOptional(page.theme, "chrome", empty ? undefined : next),
+    };
   };
   switch (c.op) {
     case "insertSection": {
       if (!Number.isInteger(c.at) || c.at < 0 || c.at > blocks.length)
         fail("outOfRange", "at");
       if (blocks.length >= maxBlocks) fail("pageFull", "content.blocks");
-      if (!c.block || typeof c.block !== "object") fail("invalidValue", "block");
+      if (!c.block || typeof c.block !== "object")
+        fail("invalidValue", "block");
       if (!identifier.test(c.block.id)) fail("invalidId", "block.id");
       if (blocks.some((b) => b.id === c.block.id))
         fail("duplicateId", "block.id");
@@ -430,7 +435,11 @@ export function applyCommand<P extends EditablePage>(
         c.style && Object.keys(c.style).length ? clone(c.style) : null;
       return replace(
         index,
-        setOptional(block, "style", withLanguage(block.style, c.breakpoint, value)),
+        setOptional(
+          block,
+          "style",
+          withLanguage(block.style, c.breakpoint, value),
+        ),
       );
     }
     case "setProducts": {
@@ -553,7 +562,10 @@ export function applyCommand<P extends EditablePage>(
             : c.field === "status"
               ? ["draft", "published", "archived"].includes(v ?? "")
               : c.field === "starts_at"
-                ? v === null || (typeof v === "string" && !Number.isNaN(Date.parse(v)) && v.length <= 40)
+                ? v === null ||
+                  (typeof v === "string" &&
+                    !Number.isNaN(Date.parse(v)) &&
+                    v.length <= 40)
                 : c.field === "author" || c.field === "category"
                   ? v === null || (typeof v === "string" && bytes(v) <= 100)
                   : fail("invalidValue", "field");

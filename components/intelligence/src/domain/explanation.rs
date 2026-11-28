@@ -453,7 +453,10 @@ pub fn edits(
     );
     let document = sources.add("document", page, Some(revision), None, "channels.read");
     let model = sources.add("model", model, None, Some(digest(output)), "assistant.use");
-    let used: Vec<String> = [instruction, document, model].into_iter().flatten().collect();
+    let used: Vec<String> = [instruction, document, model]
+        .into_iter()
+        .flatten()
+        .collect();
     let actions = reasons
         .iter()
         .map(|r| Action {
@@ -465,7 +468,10 @@ pub fn edits(
                 origin: "model".into(),
                 untrusted: true,
                 text: Some(r.reason.chars().take(300).collect()),
-                code: Some(format!("target:{}", r.target.chars().take(64).collect::<String>())),
+                code: Some(format!(
+                    "target:{}",
+                    r.target.chars().take(64).collect::<String>()
+                )),
             },
             source_ids: used.clone(),
         })
@@ -517,6 +523,46 @@ pub fn visible(explanation: &Value, allowed: impl Fn(&str) -> bool) -> Value {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn page_edits_explain_each_command_with_untrusted_bounded_reasons() {
+        let long = "x".repeat(400);
+        let e = edits(
+            &json!("Make it shorter"),
+            "home",
+            7,
+            "synthetic",
+            &json!({"changes":[]}),
+            &[
+                EditReason {
+                    target: "hero",
+                    reason: "Shorter headline",
+                },
+                EditReason {
+                    target: "theme.accent",
+                    reason: &long,
+                },
+            ],
+        );
+        assert_eq!(e.actions.len(), 2);
+        assert!(
+            e.actions
+                .iter()
+                .all(|a| a.rationale.untrusted && a.rationale.origin == "model")
+        );
+        assert_eq!(e.actions[1].rationale.text.as_ref().unwrap().len(), 300);
+        assert_eq!(e.actions[0].rationale.code.as_deref(), Some("target:hero"));
+        let document = e.sources.iter().find(|s| s.kind == "document").unwrap();
+        assert_eq!(
+            (document.reference.as_str(), document.revision),
+            ("home", Some(7))
+        );
+        assert!(
+            e.sources
+                .iter()
+                .all(|s| s.kind != "instruction" || s.digest.is_some())
+        );
+    }
+
     use super::*;
 
     fn evidence() -> RunEvidence {

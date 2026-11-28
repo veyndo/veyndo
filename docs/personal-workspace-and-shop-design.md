@@ -137,6 +137,91 @@ explicit failed preparations without a new executable task.
 
 ![Current shop preview and editing tools](assets/product-tour-20261102/shop-editor.jpg)
 
+### Edit the page directly
+
+What you see in the designer is the storefront itself: the same renderer, the same
+header and footer, at the size of the chosen viewport. Everything in it can be
+edited where it is.
+
+1. **Click anything.** A section shows a toolbar above it. Type into the headline
+   in place; use the toolbar for the image and its screen-reader description, the
+   button (product, page, collection or web address), alignment, background tone,
+   half or full width, product columns and visibility. Drag the blue handle under
+   the section (or focus it and use the arrow keys) to change its spacing.
+2. **Style per viewport.** Desktop styles apply everywhere. Switch to **Tablet** or
+   **Mobile** and every appearance change applies only there; the section shows a
+   *tablet override* or *mobile override* badge and the toolbar offers **Reset to all
+   viewports**. Hidden sections stay visible in the designer, dimmed, so you can still
+   select them.
+3. **Header and footer.** Click the shop header or open **Layers → Announcement,
+   Navigation, Footer note**. The announcement bar, navigation links and footer note
+   are kept on the home page, shown on every page and published with it. Text uses the
+   selected content language; other languages inherit.
+4. **Layers.** The **Layers** tab lists header, sections and footer in page order,
+   synced with the preview. Shift- or ⌘-click to select several sections; drag rows to
+   reorder; marks show viewport overrides, hidden sections and agent changes to review.
+5. **Section library.** **Elements** adds ready-made sections (testimonial, image and
+   text side by side, banner, featured products) next to the single elements and your
+   installed apps' elements. An empty page offers a first section or the agent.
+6. **Keyboard and command palette.** Press **⌘K** (Ctrl+K) for every action: insert
+   any element, undo, redo, duplicate, copy and paste sections, move them, switch the
+   viewport, open layers, the agent, the theme, header and footer, review or the private
+   preview. Shortcuts: ⌘Z/⇧⌘Z undo and redo, ⌘D duplicate, ⌘C/⌘V copy and paste
+   sections, ⌥↑/⌥↓ move, Delete removes, Esc clears the selection, ⌘S saves. Text
+   fields keep their own editing keys.
+7. **Saved privately as you go.** The draft saves itself about a second and a half
+   after your last change, only in the private sandbox. The status beside **Save draft**
+   shows *Saving…*, *Saved 14:32* or the number of agent changes waiting for review,
+   and says that customers see nothing until you review and publish. **Open private
+   preview** opens the sandbox storefront in a new tab.
+8. **When someone else saved first.** If the page was saved elsewhere (another tab, a
+   colleague, an external agent), the save is refused and the designer explains it.
+   **Load newest and reapply mine** replays your unsaved changes on the newest version
+   and tells you if any no longer fit; **Load newest, discard mine** keeps theirs.
+
+The first time you open the designer, a four-step introduction explains these
+gestures; **⌘K → Show the introduction** brings it back.
+
+![Shop designer with the section toolbar, light theme, English](assets/wysiwyg-20261128/designer-toolbar-light-en.png)
+
+![Shop designer in the mobile viewport with a mobile override and the layers panel, dark theme, German](assets/wysiwyg-20261128/designer-layers-dark-de.png)
+
+### Edit with the agent: tracked changes
+
+Open **Agent** with a section selected and write what you want: *make this headline
+shorter*, *add a testimonial section after this*, *use our brand colours on all
+buttons*. The agent sees the page, your selection and the viewport. It does not write
+the page: it returns a list of the same typed changes you make by hand. The server
+checks every one of them against the page and the shop (enabled languages, owned
+products, bounded styles, no scripts or raw CSS) and refuses the invalid ones; the
+answer says how many it refused.
+
+The valid changes appear in the preview straight away, outlined and badged as *Agent
+change*. **Tracked changes** lists each with what it changes, the model's reason
+(marked as written by the model) and what it was based on: your instruction, the
+page revision and the model output. **Accept** keeps a change; **Reject** undoes
+exactly that change (later changes to the same field are rejected first); **Accept
+all** and **Reject all** do the whole list. While changes wait for review, autosave
+pauses; once they are decided, the draft saves privately as usual.
+
+![Agent rail with tracked changes beside the edited preview, light theme, German](assets/wysiwyg-20261128/designer-agent-light-de.png)
+
+![Agent rail with tracked changes, dark theme, English](assets/wysiwyg-20261128/designer-agent-dark-en.png)
+
+**Design alternatives** (whole-page proposals from references and screenshots) remain
+available below the chat; see [References and reviewed alternatives](#references-and-reviewed-alternatives).
+
+### External agents edit drafts with the same commands
+
+Coding agents and other MCP clients use `merchant.site.commands`: the page ID, the
+revision they read and up to 40 typed commands. The server applies them with the same
+checks, saves the private sandbox draft with revision CAS (a stale revision is refused
+with 409) and returns the inverse commands, so the change can be undone exactly.
+`merchant.site.edit` is the designer agent's planning step (instruction, selection,
+viewport) and writes nothing. Both are typed operations with facts: `merchant.site.edit`
+reads and calls the model; `merchant.site.commands` writes, is reversible, low risk and
+sandbox-only. Neither publishes: publication is the reviewed release.
+
 ### Create a theme from your brand
 
 1. Open the home page in **Shop design** (the global home themes every channel; a
@@ -352,6 +437,16 @@ content/theme changes, selected-section scope, owned references and the current 
 The returned proposal uses the same native review tasks as built-in AI. **Apply** writes
 the approved revision to the private sandbox; public release remains separate. HTTP and
 MCP share the same handlers and current `channels.read/manage` + `assistant.use` checks.
+
+The real Rust/PostgreSQL suite `site_commands` covers a manual command list with exact
+inverses → an agent command list for a selection (synthetic model) with per-change
+explanations and refused invalid commands → accept some, reject some → one private save
+→ stale-revision refusal for commands and agent edits → refusal of native-section
+injection, raw CSS and foreign products → MCP parity → review and selective publication.
+Component tests cover the toolbar per viewport, the spacing handle, inline text, layers
+with multi-select, clipboard and shortcuts, the command palette, header and footer,
+tracked changes and the autosave conflict; `command-fixtures.json` makes the browser and
+server apply, refuse and invert every command identically.
 
 The real Rust/PostgreSQL suite `visual_workspace` covers export → validation → explicit
 apply, omitted/foreign/current/stale rights/revisions, no secret export, app placement,

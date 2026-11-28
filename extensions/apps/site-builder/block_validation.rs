@@ -118,13 +118,21 @@ pub(super) fn validate(blocks: &[Block]) -> Result<()> {
                     return Err(invalid(i, "style", "use base, tablet or mobile styles"));
                 }
                 super::commands::style(value, "style").map_err(|r| {
-                    invalid(i, &format!("style.{breakpoint}"), &format!("{} {}", r.code, r.field))
+                    invalid(
+                        i,
+                        &format!("style.{breakpoint}"),
+                        &format!("{} {}", r.code, r.field),
+                    )
                 })?;
             }
         }
         if let Some(link) = &b.link {
             if b.kind == "native" {
-                return Err(invalid(i, "link", "native sections keep their own controls"));
+                return Err(invalid(
+                    i,
+                    "link",
+                    "native sections keep their own controls",
+                ));
             }
             super::commands::link(link, "link")
                 .map_err(|r| invalid(i, "link", &format!("{} {}", r.code, r.field)))?;

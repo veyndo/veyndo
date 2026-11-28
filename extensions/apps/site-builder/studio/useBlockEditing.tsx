@@ -94,7 +94,9 @@ export function useBlockEditing({
     )
       return;
     if (!d.draft) d.open(page);
-    if (d.dispatch([{ op: "insertSection", at: position, block }], { base: page }))
+    if (
+      d.dispatch([{ op: "insertSection", at: position, block }], { base: page })
+    )
       select(block.id);
   };
   const move = (id: string, delta: number) => {
@@ -128,13 +130,17 @@ export function useBlockEditing({
     const targets = page.content.blocks.filter(
       (b) => ids.includes(b.id) && b.kind !== "native",
     );
-    if (!targets.length || page.content.blocks.length + targets.length > maxBlocks)
+    if (
+      !targets.length ||
+      page.content.blocks.length + targets.length > maxBlocks
+    )
       return;
     const copies = targets.map((b) => ({ from: b.id, id: newSectionId() }));
     if (
       d.dispatch(
         copies.map(
-          (c) => ({ op: "duplicateSection", target: c.from, id: c.id }) as Command,
+          (c) =>
+            ({ op: "duplicateSection", target: c.from, id: c.id }) as Command,
         ),
       )
     )
@@ -162,7 +168,10 @@ export function useBlockEditing({
     if (page.content.blocks.length + blocks.length > maxBlocks) return 0;
     const anchor = page.content.blocks.findIndex((b) => b.id === d.selected);
     const at = anchor < 0 ? page.content.blocks.length : anchor + 1;
-    const copies = blocks.map((b) => ({ ...structuredClone(b), id: newSectionId() }));
+    const copies = blocks.map((b) => ({
+      ...structuredClone(b),
+      id: newSectionId(),
+    }));
     if (
       d.dispatch(
         copies.map(

@@ -48,7 +48,9 @@ export default function BlockPalette({
       if (blocks.length === 1) onAdd(blocks[0]);
       return;
     }
-    const anchor = page.content.blocks.findIndex((b) => b.id === canvas.d.selected);
+    const anchor = page.content.blocks.findIndex(
+      (b) => b.id === canvas.d.selected,
+    );
     const at = anchor < 0 ? page.content.blocks.length : anchor + 1;
     if (canvas.d.dispatch(presetCommands(blocks, at)))
       canvas.d.setSelection(blocks.map((b) => b.id));

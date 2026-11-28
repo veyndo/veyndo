@@ -255,8 +255,10 @@ export default function StorefrontCanvas({
                       }
                     }
                     if (onChrome && !el.closest(".is-design-preview")) {
-                      if (el.closest(".shop-nav")) onChrome("chrome.navigation");
-                      else if (el.closest(".shop-footer")) onChrome("chrome.footer");
+                      if (el.closest(".shop-nav"))
+                        onChrome("chrome.navigation");
+                      else if (el.closest(".shop-footer"))
+                        onChrome("chrome.footer");
                     }
                   }}
                   onSubmitCapture={(event) => {

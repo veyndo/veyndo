@@ -7,11 +7,17 @@ import type { Breakpoint } from "../model";
 import type { Designer } from "./useDesigner";
 import TrackedChanges, { useTargetLabel } from "./TrackedChanges";
 import { useWysiwygText } from "./wysiwyg-i18n";
+import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 
 type Reply = {
   summary: string;
   revision: number;
-  changes: { id: string; command: Command; reason: string; outsideSelection?: boolean }[];
+  changes: {
+    id: string;
+    command: Command;
+    reason: string;
+    outsideSelection?: boolean;
+  }[];
   refused: { index: number; code: string; field: string }[];
   explanation?: { actions?: unknown[] };
 };
@@ -34,7 +40,8 @@ export default function DesignChat({
   onPrepare: () => Promise<{ id: string; revision: number } | undefined>;
 }) {
   const w = useWysiwygText(),
-    label = useTargetLabel(d.draft);
+    label = useTargetLabel(d.draft),
+    { language } = useContentLanguage();
   const [instruction, setInstruction] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -69,9 +76,12 @@ export default function DesignChat({
         instruction: value,
         selection: sections,
         breakpoint,
+        language,
       });
       setRevision(reply.revision);
-      const shown = reply.changes.length ? d.track(reply.changes, reply.explanation) : false;
+      const shown = reply.changes.length
+        ? d.track(reply.changes, reply.explanation)
+        : false;
       setMessages((m) => [
         ...m,
         {
@@ -106,7 +116,9 @@ export default function DesignChat({
             ) : (
               <>
                 {message.text && <p title={w("modelText")}>{message.text}</p>}
-                {message.count > 0 && <p>{w("changesAdded", { count: message.count })}</p>}
+                {message.count > 0 && (
+                  <p>{w("changesAdded", { count: message.count })}</p>
+                )}
                 {message.refused > 0 && (
                   <p role="status" className="designer-chat-refused">
                     {w("refused", { count: message.refused })}
@@ -170,7 +182,11 @@ export default function DesignChat({
             </button>
           ))}
         </div>
-        <button type="submit" className="is-primary" disabled={disabled || busy || !instruction.trim()}>
+        <button
+          type="submit"
+          className="is-primary"
+          disabled={disabled || busy || !instruction.trim()}
+        >
           <Icon name="send" size={14} />
           {w("send")}
         </button>

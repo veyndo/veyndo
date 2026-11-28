@@ -113,14 +113,30 @@ export function aspect(page: Page, c: Command): string {
 /** The field a command writes: operation, target and its language, breakpoint, part or token. */
 const fieldKey = (c: Command) => {
   const k = c as Record<string, unknown>;
-  return [c.op, commandTarget(c), k.language, k.breakpoint, k.part, k.token, k.field].join("|");
+  return [
+    c.op,
+    commandTarget(c),
+    k.language,
+    k.breakpoint,
+    k.part,
+    k.token,
+    k.field,
+  ].join("|");
 };
 /** Text commands that typing sends per keystroke; consecutive ones on one field merge into one undo step. */
-const typingOps = ["setText", "setRichText", "setAlt", "setCaption", "setChrome", "setPageText"];
+const typingOps = [
+  "setText",
+  "setRichText",
+  "setAlt",
+  "setCaption",
+  "setChrome",
+  "setPageText",
+];
 /** Changes that write the same field, or edit a section the earlier change created. */
 const overlaps = (earlier: TrackedChange, later: TrackedChange) =>
   later.target === earlier.target &&
-  (structural(earlier.command) || fieldKey(later.command) === fieldKey(earlier.command));
+  (structural(earlier.command) ||
+    fieldKey(later.command) === fieldKey(earlier.command));
 
 export default function useDesigner(request: RequestFn, workspace: string) {
   const [context, setContext] = useState<Context>(),
@@ -303,7 +319,9 @@ export default function useDesigner(request: RequestFn, workspace: string) {
             : "";
         const now = Date.now();
         const merge =
-          !!key && typing.current?.key === key && now - typing.current.at < 1200;
+          !!key &&
+          typing.current?.key === key &&
+          now - typing.current.at < 1200;
         typing.current = key ? { key, at: now } : undefined;
         setPast((p) =>
           merge && p.length
@@ -347,9 +365,7 @@ export default function useDesigner(request: RequestFn, workspace: string) {
       setSaved(false);
       if (entry.batch)
         setTracked((all) =>
-          back
-            ? all.filter((t) => t.batch !== entry.batch)
-            : all,
+          back ? all.filter((t) => t.batch !== entry.batch) : all,
         );
       return true;
     } catch (e) {
@@ -478,8 +494,17 @@ export default function useDesigner(request: RequestFn, workspace: string) {
       setError((e as Error).message);
       return false;
     }
-    if (!dispatch(changes.map((c) => c.command), { batch })) return false;
-    setTracked((all) => [...all.filter((t) => t.status === "pending"), ...items]);
+    if (
+      !dispatch(
+        changes.map((c) => c.command),
+        { batch },
+      )
+    )
+      return false;
+    setTracked((all) => [
+      ...all.filter((t) => t.status === "pending"),
+      ...items,
+    ]);
     return true;
   };
   const resolve = (id: string, status: "accepted" | "rejected") =>
@@ -619,14 +644,19 @@ export default function useDesigner(request: RequestFn, workspace: string) {
           t.status === "pending" ? { ...t, status: "accepted" } : t,
         ),
       ),
-    reject: (id: string) => reject(id, tracked.map((t) => ({ ...t }))),
+    reject: (id: string) =>
+      reject(
+        id,
+        tracked.map((t) => ({ ...t })),
+      ),
     rejectAll: () => {
       const list = tracked.map((t) => ({ ...t }));
       for (const t of [...list].reverse())
         if (t.status === "pending" && !reject(t.id, list)) return false;
       return true;
     },
-    clearTracked: () => setTracked((all) => all.filter((t) => t.status === "pending")),
+    clearTracked: () =>
+      setTracked((all) => all.filter((t) => t.status === "pending")),
   };
 }
 function inverseFor(page: Page, command: Command) {

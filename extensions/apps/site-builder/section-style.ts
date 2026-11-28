@@ -3,7 +3,11 @@ import type { CSSProperties } from "react";
 import type { Block, Breakpoint, SectionStyle, SiteLink } from "./model";
 import { effectiveStyle } from "./commands";
 
-const suffix: Record<Breakpoint, string> = { base: "b", tablet: "t", mobile: "m" };
+const suffix: Record<Breakpoint, string> = {
+  base: "b",
+  tablet: "t",
+  mobile: "m",
+};
 const tone = {
   default: ["transparent", "inherit"],
   muted: ["var(--site-tone-muted)", "inherit"],

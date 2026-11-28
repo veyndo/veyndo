@@ -110,7 +110,10 @@ export default function SiteRenderer({
       ? {
           tabIndex: 0,
           role: "button",
-          onClick: (e: { preventDefault: () => void; stopPropagation: () => void }) => {
+          onClick: (e: {
+            preventDefault: () => void;
+            stopPropagation: () => void;
+          }) => {
             e.preventDefault();
             e.stopPropagation();
             onSelect?.(id);
@@ -239,7 +242,8 @@ export default function SiteRenderer({
           >
             {text(b.link.label ?? {}) ||
               (b.link.kind === "product"
-                ? (products.find((p) => p.id === b.link!.target)?.name ?? t("buy"))
+                ? (products.find((p) => p.id === b.link!.target)?.name ??
+                  t("buy"))
                 : t("more"))}{" "}
             ↗
           </a>

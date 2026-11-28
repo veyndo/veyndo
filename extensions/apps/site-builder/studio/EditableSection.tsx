@@ -63,7 +63,8 @@ export default function EditableSection({
       ? 1
       : 0);
   const look = sectionStyle(block);
-  const pending = canvas?.d.pendingChanges.filter((t) => t.target === block.id) ?? [];
+  const pending =
+    canvas?.d.pendingChanges.filter((t) => t.target === block.id) ?? [];
   const inSelection = canvas?.d.selection.includes(block.id) ?? false;
   const breakpoint = canvas?.breakpoint ?? "base";
   const hidden = !!look.layout[`data-hidden-${breakpoint[0]}`];
@@ -75,7 +76,10 @@ export default function EditableSection({
       {...look.layout}
     >
       {(pending.length > 0 || hasOverride(block) || hidden) && (
-        <div className="designer-section-badges" aria-hidden={selected || undefined}>
+        <div
+          className="designer-section-badges"
+          aria-hidden={selected || undefined}
+        >
           {pending.length > 0 && (
             <span className="designer-badge is-agent">
               <Icon name="spark" size={12} />

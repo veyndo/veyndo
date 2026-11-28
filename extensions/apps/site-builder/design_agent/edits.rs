@@ -24,7 +24,11 @@ const MAX_CHANGES: usize = 20;
 
 /// The enabled content languages of the shop, which every localized command must use.
 async fn languages(site: &dyn SiteHost, tenant: &str) -> Result<Vec<String>> {
-    Ok(settings(site.core(), tenant, "default").await?.0.locales.clone())
+    Ok(settings(site.core(), tenant, "default")
+        .await?
+        .0
+        .locales
+        .clone())
 }
 fn refusal(index: usize, r: &commands::Refusal) -> Error {
     bad(format!("commands[{index}]: {} {}", r.code, r.field))
@@ -35,6 +39,22 @@ fn checked(entity: &Entity, fields: Value) -> Result<Value> {
     crate::validate("pages", &next)?;
     field_values::validate(entity, &next)?;
     Ok(next)
+}
+
+/// Reads one model-written command: whitespace, a Markdown fence or a second JSON string layer are
+/// presentation, not content, and are removed; the result is still parsed and checked like any command.
+fn command_value(text: &str) -> Option<Value> {
+    let text = text.trim();
+    let text = text
+        .strip_prefix("```json")
+        .or_else(|| text.strip_prefix("```"))
+        .and_then(|t| t.strip_suffix("```"))
+        .unwrap_or(text)
+        .trim();
+    match serde_json::from_str::<Value>(text).ok()? {
+        Value::String(inner) => serde_json::from_str(&inner).ok(),
+        value => Some(value),
+    }
 }
 
 /// Applies commands to the saved sandbox draft at the expected revision and saves it through the page owner.
@@ -81,7 +101,10 @@ pub(super) async fn propose(
 ) -> Result<Value> {
     let a = site.core();
     let tenant = merchant(h)?;
-    let blocks = fields["content"]["blocks"].as_array().cloned().unwrap_or_default();
+    let blocks = fields["content"]["blocks"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
     let selection = v.selection.clone().unwrap_or_default();
     if selection.len() > 24
         || selection
@@ -95,6 +118,12 @@ pub(super) async fn propose(
         return Err(bad("Use the base, tablet or mobile breakpoint"));
     }
     let enabled = languages(site, &tenant).await?;
+    let editing = v
+        .language
+        .clone()
+        .filter(|l| enabled.contains(l))
+        .or_else(|| enabled.first().cloned())
+        .unwrap_or_default();
     let registry = site.surfaces(h, true).await?;
     let elements = registry["surfaces"]
         .as_array()
@@ -106,11 +135,11 @@ pub(super) async fn propose(
         .collect::<Vec<_>>();
     let schema = json!({"type":"object","additionalProperties":false,"required":["summary","changes"],"properties":{
         "summary":{"type":"string","maxLength":500},
-        "changes":{"type":"array","maxItems":MAX_CHANGES,"items":{"type":"object","additionalProperties":false,"required":["command_json","reason"],"properties":{
-            "command_json":{"type":"string","maxLength":8192},
+        "changes":{"type":"array","maxItems":MAX_CHANGES,"items":{"type":"object","additionalProperties":false,"required":["command","reason"],"properties":{
+            "command":commands::model_schema(),
             "reason":{"type":"string","maxLength":300}}}}}});
     let prompt = format!(
-        "Instruction: {instruction}\nSelected sections (in order): {selection:?}. Viewport breakpoint: {breakpoint}. Enabled content languages: {enabled:?}. Current page fields: {fields}. Registered app elements: {elements:?}. Page block contract: {}. Command schema (one JSON object per command_json): {}. Reply in {}.",
+        "Instruction: {instruction}\nSelected sections (in order): {selection:?}. Viewport breakpoint: {breakpoint}. Editing language: {editing}. Enabled content languages: {enabled:?}. Current page fields: {fields}. Registered app elements: {elements:?}. Page block contract: {}. Command schema (each change's command is one of these): {}. Reply in {}.",
         crate::planning_contract(),
         commands::schema(),
         language_context(a, h).await?.0
@@ -141,10 +170,22 @@ pub(super) async fn propose(
     let mut next = fields.clone();
     let (mut changes, mut refused, mut reasons) = (vec![], vec![], vec![]);
     for (index, change) in proposed.iter().enumerate() {
-        let reason = change["reason"].as_str().unwrap_or("").chars().take(300).collect::<String>();
+        let reason = change["reason"]
+            .as_str()
+            .unwrap_or("")
+            .chars()
+            .take(300)
+            .collect::<String>();
         // Untrusted text: parse, then check against the page as it stands after the accepted ones.
-        let parsed = serde_json::from_str::<Value>(change["command_json"].as_str().unwrap_or(""))
-            .map_err(|_| commands::Refusal {
+        // A model may return the command as an object or as JSON text.
+        let raw = match &change["command"] {
+            Value::String(text) => command_value(text),
+            Value::Object(_) => Some(change["command"].clone()),
+            _ => None,
+        };
+        let parsed = raw
+            .map(|value| commands::for_operation(&value, &editing))
+            .ok_or_else(|| commands::Refusal {
                 code: "invalidValue",
                 field: "command".into(),
             })
@@ -201,4 +242,25 @@ pub(super) async fn propose(
         "untrusted": true,
         "approvalRequired": true
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::command_value;
+    use serde_json::json;
+
+    #[test]
+    fn model_formatting_is_removed_but_content_stays_untrusted() {
+        let plain = json!({"op":"setText","target":"hero","language":"en-GB","value":"Hi"});
+        for text in [
+            plain.to_string(),
+            format!("  {plain}\n"),
+            format!("```json\n{plain}\n```"),
+            serde_json::to_string(&plain.to_string()).unwrap(),
+        ] {
+            assert_eq!(command_value(&text), Some(plain.clone()), "{text}");
+        }
+        assert_eq!(command_value("<script>"), None);
+        assert_eq!(command_value(""), None);
+    }
 }

@@ -244,21 +244,99 @@ export default function DesignerView({
   });
   const canEdit = writable && !!d.draft && !comparison;
   const insertAt = () => {
-    const at = d.draft?.content.blocks.findIndex((b) => b.id === d.selected) ?? -1;
+    const at =
+      d.draft?.content.blocks.findIndex((b) => b.id === d.selected) ?? -1;
     return at < 0 ? (d.draft?.content.blocks.length ?? 0) : at + 1;
   };
   const paletteActions: PaletteAction[] = [
-    { id: "undo", group: "groupEdit", label: x("undo"), shortcut: "⌘Z", disabled: !canEdit || !d.canUndo, run: d.undo },
-    { id: "redo", group: "groupEdit", label: x("redo"), shortcut: "⇧⌘Z", disabled: !canEdit || !d.canRedo, run: d.redo },
-    { id: "save", group: "groupEdit", label: x("saveNow"), shortcut: "⌘S", disabled: !canEdit || !d.dirty, run: () => void d.save() },
-    { id: "duplicate", group: "groupEdit", label: x("duplicate"), shortcut: "⌘D", disabled: !canEdit || !d.selection.length, run: () => editing.duplicate() },
-    { id: "copy", group: "groupEdit", label: x("copy"), shortcut: "⌘C", disabled: !canEdit || !d.selection.length, run: () => editing.copy() },
-    { id: "paste", group: "groupEdit", label: x("paste"), shortcut: "⌘V", disabled: !canEdit || !editing.canPaste(), run: () => editing.paste() },
-    { id: "remove", group: "groupEdit", label: x("remove"), shortcut: "⌫", disabled: !canEdit || !d.selection.length, run: () => editing.remove() },
-    { id: "up", group: "groupEdit", label: x("moveUp"), shortcut: "⌥↑", disabled: !canEdit || !d.selected, run: () => editing.move(d.selected, -1) },
-    { id: "down", group: "groupEdit", label: x("moveDown"), shortcut: "⌥↓", disabled: !canEdit || !d.selected, run: () => editing.move(d.selected, 1) },
-    { id: "all", group: "groupEdit", label: x("selectAll"), shortcut: "⌘A", disabled: !canEdit, run: () => d.setSelection(d.draft!.content.blocks.map((b) => b.id)) },
-    { id: "none", group: "groupEdit", label: x("deselect"), shortcut: "Esc", disabled: !d.selection.length, run: () => d.setSelection([]) },
+    {
+      id: "undo",
+      group: "groupEdit",
+      label: x("undo"),
+      shortcut: "⌘Z",
+      disabled: !canEdit || !d.canUndo,
+      run: d.undo,
+    },
+    {
+      id: "redo",
+      group: "groupEdit",
+      label: x("redo"),
+      shortcut: "⇧⌘Z",
+      disabled: !canEdit || !d.canRedo,
+      run: d.redo,
+    },
+    {
+      id: "save",
+      group: "groupEdit",
+      label: x("saveNow"),
+      shortcut: "⌘S",
+      disabled: !canEdit || !d.dirty,
+      run: () => void d.save(),
+    },
+    {
+      id: "duplicate",
+      group: "groupEdit",
+      label: x("duplicate"),
+      shortcut: "⌘D",
+      disabled: !canEdit || !d.selection.length,
+      run: () => editing.duplicate(),
+    },
+    {
+      id: "copy",
+      group: "groupEdit",
+      label: x("copy"),
+      shortcut: "⌘C",
+      disabled: !canEdit || !d.selection.length,
+      run: () => editing.copy(),
+    },
+    {
+      id: "paste",
+      group: "groupEdit",
+      label: x("paste"),
+      shortcut: "⌘V",
+      disabled: !canEdit || !editing.canPaste(),
+      run: () => editing.paste(),
+    },
+    {
+      id: "remove",
+      group: "groupEdit",
+      label: x("remove"),
+      shortcut: "⌫",
+      disabled: !canEdit || !d.selection.length,
+      run: () => editing.remove(),
+    },
+    {
+      id: "up",
+      group: "groupEdit",
+      label: x("moveUp"),
+      shortcut: "⌥↑",
+      disabled: !canEdit || !d.selected,
+      run: () => editing.move(d.selected, -1),
+    },
+    {
+      id: "down",
+      group: "groupEdit",
+      label: x("moveDown"),
+      shortcut: "⌥↓",
+      disabled: !canEdit || !d.selected,
+      run: () => editing.move(d.selected, 1),
+    },
+    {
+      id: "all",
+      group: "groupEdit",
+      label: x("selectAll"),
+      shortcut: "⌘A",
+      disabled: !canEdit,
+      run: () => d.setSelection(d.draft!.content.blocks.map((b) => b.id)),
+    },
+    {
+      id: "none",
+      group: "groupEdit",
+      label: x("deselect"),
+      shortcut: "Esc",
+      disabled: !d.selection.length,
+      run: () => d.setSelection([]),
+    },
     ...(["hero", "text", "products", "image", "form", "articles"] as const).map(
       (kind): PaletteAction => ({
         id: `insert-${kind}`,
@@ -268,19 +346,17 @@ export default function DesignerView({
         run: () => editing.insert(newBlock(kind, mainLocale, t(kind))),
       }),
     ),
-    ...presets.map(
-      (preset): PaletteAction => ({
-        id: `preset-${preset.id}`,
-        group: "groupInsert",
-        label: x("insert", { element: x(preset.id) }),
-        disabled: !canEdit,
-        run: () => {
-          const blocks = presetBlocks(preset.id, mainLocale, x);
-          if (d.dispatch(presetCommands(blocks, insertAt())))
-            d.setSelection(blocks.map((b) => b.id));
-        },
-      }),
-    ),
+    ...presets.map((preset): PaletteAction => ({
+      id: `preset-${preset.id}`,
+      group: "groupInsert",
+      label: x("insert", { element: x(preset.id) }),
+      disabled: !canEdit,
+      run: () => {
+        const blocks = presetBlocks(preset.id, mainLocale, x);
+        if (d.dispatch(presetCommands(blocks, insertAt())))
+          d.setSelection(blocks.map((b) => b.id));
+      },
+    })),
     ...(["desktop", "tablet", "mobile"] as const).map(
       (kind): PaletteAction => ({
         id: `view-${kind}`,
@@ -289,13 +365,58 @@ export default function DesignerView({
         run: () => setDevice(kind),
       }),
     ),
-    { id: "layers", group: "groupView", label: x("openLayers"), run: () => showMode("layers") },
-    { id: "tour", group: "groupView", label: x("showTour"), run: () => setCoach(true) },
+    {
+      id: "layers",
+      group: "groupView",
+      label: x("openLayers"),
+      run: () => showMode("layers"),
+    },
+    {
+      id: "tour",
+      group: "groupView",
+      label: x("showTour"),
+      run: () => setCoach(true),
+    },
     { id: "agent", group: "groupPage", label: x("openAgent"), run: openAgent },
-    { id: "theme", group: "groupPage", label: x("openTheme"), disabled: !d.draft, run: () => { d.setSelected(""); showMode("edit"); } },
-    { id: "chrome", group: "groupPage", label: x("openChrome"), disabled: d.draft?.slug !== "home", run: () => { d.setSelected("chrome.navigation"); showMode("edit"); } },
-    { id: "review", group: "groupPage", label: x("review"), disabled: !rights.includes("environments.read"), run: onEnvironments },
-    { id: "preview", group: "groupPage", label: x("previewTwin"), disabled: !sandbox, run: () => window.open(`/?shop=${encodeURIComponent(workspace)}`, "_blank", "noopener") },
+    {
+      id: "theme",
+      group: "groupPage",
+      label: x("openTheme"),
+      disabled: !d.draft,
+      run: () => {
+        d.setSelected("");
+        showMode("edit");
+      },
+    },
+    {
+      id: "chrome",
+      group: "groupPage",
+      label: x("openChrome"),
+      disabled: d.draft?.slug !== "home",
+      run: () => {
+        d.setSelected("chrome.navigation");
+        showMode("edit");
+      },
+    },
+    {
+      id: "review",
+      group: "groupPage",
+      label: x("review"),
+      disabled: !rights.includes("environments.read"),
+      run: onEnvironments,
+    },
+    {
+      id: "preview",
+      group: "groupPage",
+      label: x("previewTwin"),
+      disabled: !sandbox,
+      run: () =>
+        window.open(
+          `/?shop=${encodeURIComponent(workspace)}`,
+          "_blank",
+          "noopener",
+        ),
+    },
   ];
   const canvasControls = {
     d,
@@ -334,174 +455,189 @@ export default function DesignerView({
   return (
     <BlockEditingContext.Provider value={editing}>
       <CanvasContext.Provider value={canvasControls}>
-      <div className="shop-designer">
-        <DesignerHeader
-          d={d}
-          dataEditing={commerce.visible && !overview}
-          rights={rights}
-          sandbox={sandbox}
-          writable={writable}
-          creating={false}
-          selectionError={!!selection.error}
-          onChannel={(channel) => {
-            if (d.hasUnsaved || commerce.dirty) setPendingChannel(channel);
-            else d.changeChannel(channel);
-          }}
-          onSandbox={() =>
-            beginSetup(
-              layout === "product"
-                ? "product-layout"
-                : layout === "category"
-                  ? "category-layout"
-                  : "edit",
-            )
-          }
-          onEnvironments={onEnvironments}
-          onTest={onTest}
-          onAgent={openAgent}
-          agentOpen={mode === "agent"}
-          status={<DesignerStatus d={d} workspace={workspace} sandbox={sandbox} />}
-        />
+        <div className="shop-designer">
+          <DesignerHeader
+            d={d}
+            dataEditing={commerce.visible && !overview}
+            rights={rights}
+            sandbox={sandbox}
+            writable={writable}
+            creating={false}
+            selectionError={!!selection.error}
+            onChannel={(channel) => {
+              if (d.hasUnsaved || commerce.dirty) setPendingChannel(channel);
+              else d.changeChannel(channel);
+            }}
+            onSandbox={() =>
+              beginSetup(
+                layout === "product"
+                  ? "product-layout"
+                  : layout === "category"
+                    ? "category-layout"
+                    : "edit",
+              )
+            }
+            onEnvironments={onEnvironments}
+            onTest={onTest}
+            onAgent={openAgent}
+            agentOpen={mode === "agent"}
+            status={
+              <DesignerStatus d={d} workspace={workspace} sandbox={sandbox} />
+            }
+          />
 
-        <div
-          className={`designer-layout ${overview || commerce.visible || !toolsOpen ? "is-overview" : showPages ? "with-pages" : ""}`}
-          style={panels.style}
-        >
-          {showPages && !overview && !commerce.visible && (
-            <PageTree
-              d={d}
-              writable={writable}
-              onOpen={open}
-              onAdd={() => setMode("blocks")}
-              onEdit={() => setMode("edit")}
-              onHome={() => {
-                if (d.dirty) setPendingHome(true);
-                else d.close();
+          <div
+            className={`designer-layout ${overview || commerce.visible || !toolsOpen ? "is-overview" : showPages ? "with-pages" : ""}`}
+            style={panels.style}
+          >
+            {showPages && !overview && !commerce.visible && (
+              <PageTree
+                d={d}
+                writable={writable}
+                onOpen={open}
+                onAdd={() => setMode("blocks")}
+                onEdit={() => setMode("edit")}
+                onHome={() => {
+                  if (d.dirty) setPendingHome(true);
+                  else d.close();
+                }}
+              />
+            )}
+            <DesignerPreviewPane
+              {...{
+                d,
+                workspace,
+                shopName,
+                request,
+                language,
+                mainLocale,
+                rights,
+                sandbox,
+                overview,
+                setOverview,
+                commerce,
+                showPages,
+                setShowPages,
+                toolsOpen,
+                setToolsOpen,
+                writable,
+                device,
+                setDevice,
+                scopeKey,
+                openLayout,
+                open,
+                setPendingHome,
+                layout,
+                previewId: currentPreviewId,
+                setPreviewId,
+                setPreviewCategories,
+                theme,
+                products: selection.products,
+                comparison,
+                onHome: customizeHome,
+                onSnapshot: (snapshot) => {
+                  nativeSnapshot.current = snapshot;
+                  setSnapshotScope(scopeKey);
+                },
+                onEdit: () => {
+                  setMode((m) =>
+                    m === "agent" || m === "layers" ? m : "edit",
+                  );
+                  setToolsOpen(true);
+                },
+                onKey: frameKeys,
               }}
+            />
+            <div
+              hidden={overview || commerce.visible || !toolsOpen}
+              style={{
+                display:
+                  overview || commerce.visible || !toolsOpen
+                    ? "none"
+                    : "contents",
+              }}
+            >
+              <DesignerInspector
+                width={panels.widths.inspector}
+                onWidth={(value) => panels.resize("inspector", value)}
+                initialReference={initialReference}
+                onViewport={setDevice}
+                scopeKey={`${workspace}:${d.channel}`}
+                d={d}
+                request={request}
+                rights={rights}
+                writable={writable}
+                theme={theme}
+                products={selection.products}
+                setShowPages={setShowPages}
+                setup={setup}
+                mode={mode}
+                onMode={(next) => {
+                  if (!writable || missing)
+                    beginSetup(
+                      next === "history" || next === "layers" ? "edit" : next,
+                    );
+                  else {
+                    setMode(next);
+                    setToolsOpen(true);
+                  }
+                }}
+                onPrepare={() =>
+                  preparePage(
+                    d,
+                    !!writable,
+                    () => beginSetup("edit"),
+                    nativeSnapshot.current,
+                    mainLocale,
+                    language,
+                    e("unavailable"),
+                  )
+                }
+                onPreview={setComparison}
+                breakpoint={breakpoint}
+              />
+            </div>
+          </div>
+          <p
+            className="visually-hidden-status"
+            role="status"
+            aria-live="polite"
+          >
+            {spoken}
+          </p>
+          {palette && (
+            <CommandPalette
+              actions={paletteActions}
+              onClose={() => setPalette(false)}
             />
           )}
-          <DesignerPreviewPane
-            {...{
-              d,
-              workspace,
-              shopName,
-              request,
-              language,
-              mainLocale,
-              rights,
-              sandbox,
-              overview,
-              setOverview,
-              commerce,
-              showPages,
-              setShowPages,
-              toolsOpen,
-              setToolsOpen,
-              writable,
-              device,
-              setDevice,
-              scopeKey,
-              openLayout,
-              open,
-              setPendingHome,
-              layout,
-              previewId: currentPreviewId,
-              setPreviewId,
-              setPreviewCategories,
-              theme,
-              products: selection.products,
-              comparison,
-              onHome: customizeHome,
-              onSnapshot: (snapshot) => {
-                nativeSnapshot.current = snapshot;
-                setSnapshotScope(scopeKey);
-              },
-              onEdit: () => {
-                setMode((m) => (m === "agent" || m === "layers" ? m : "edit"));
-                setToolsOpen(true);
-              },
-              onKey: frameKeys,
-            }}
-          />
-          <div
-            hidden={overview || commerce.visible || !toolsOpen}
-            style={{
-              display:
-                overview || commerce.visible || !toolsOpen
-                  ? "none"
-                  : "contents",
-            }}
-          >
-            <DesignerInspector
-              width={panels.widths.inspector}
-              onWidth={(value) => panels.resize("inspector", value)}
-              initialReference={initialReference}
-              onViewport={setDevice}
-              scopeKey={`${workspace}:${d.channel}`}
-              d={d}
-              request={request}
-              rights={rights}
-              writable={writable}
-              theme={theme}
-              products={selection.products}
-              setShowPages={setShowPages}
-              setup={setup}
-              mode={mode}
-              onMode={(next) => {
-                if (!writable || missing)
-                  beginSetup(next === "history" || next === "layers" ? "edit" : next);
-                else {
-                  setMode(next);
-                  setToolsOpen(true);
-                }
+          {coach && <DesignerCoach onClose={() => setCoach(false)} />}
+          {(commerce.pending ||
+            pendingHome ||
+            pendingChannel !== undefined) && (
+            <ConfirmDialog
+              title={t("discardTitle")}
+              onCancel={() => {
+                commerce.cancel();
+                setPendingHome(false);
+                setPendingChannel(undefined);
               }}
-              onPrepare={() =>
-                preparePage(
-                  d,
-                  !!writable,
-                  () => beginSetup("edit"),
-                  nativeSnapshot.current,
-                  mainLocale,
-                  language,
-                  e("unavailable"),
-                )
-              }
-              onPreview={setComparison}
-              breakpoint={breakpoint}
-            />
-          </div>
+              onConfirm={() => {
+                commerce.confirm();
+                if (pendingHome) d.close();
+                setPendingHome(false);
+                if (pendingChannel !== undefined) {
+                  commerce.setDirty(false);
+                  d.changeChannel(pendingChannel);
+                }
+                setPendingChannel(undefined);
+              }}
+              confirmLabel={t("discardTitle")}
+            >
+              <p>{t("discardHint")}</p>
+            </ConfirmDialog>
+          )}
         </div>
-        <p className="visually-hidden-status" role="status" aria-live="polite">
-          {spoken}
-        </p>
-        {palette && (
-          <CommandPalette actions={paletteActions} onClose={() => setPalette(false)} />
-        )}
-        {coach && <DesignerCoach onClose={() => setCoach(false)} />}
-        {(commerce.pending || pendingHome || pendingChannel !== undefined) && (
-          <ConfirmDialog
-            title={t("discardTitle")}
-            onCancel={() => {
-              commerce.cancel();
-              setPendingHome(false);
-              setPendingChannel(undefined);
-            }}
-            onConfirm={() => {
-              commerce.confirm();
-              if (pendingHome) d.close();
-              setPendingHome(false);
-              if (pendingChannel !== undefined) {
-                commerce.setDirty(false);
-                d.changeChannel(pendingChannel);
-              }
-              setPendingChannel(undefined);
-            }}
-            confirmLabel={t("discardTitle")}
-          >
-            <p>{t("discardHint")}</p>
-          </ConfirmDialog>
-        )}
-      </div>
       </CanvasContext.Provider>
     </BlockEditingContext.Provider>
   );

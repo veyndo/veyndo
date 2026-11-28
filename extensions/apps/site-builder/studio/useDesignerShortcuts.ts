@@ -9,7 +9,12 @@ export type ShortcutActions = {
   enabled: boolean;
   onPalette: () => void;
   announce: (text: string) => void;
-  words: { copied: (n: number) => string; pasted: (n: number) => string; undone: string; redone: string };
+  words: {
+    copied: (n: number) => string;
+    pasted: (n: number) => string;
+    undone: string;
+    redone: string;
+  };
 };
 
 const editable = (target: EventTarget | null) => {
@@ -76,7 +81,11 @@ export function handleShortcut(e: KeyboardEvent, a: ShortcutActions): boolean {
     d.setSelection([]);
     return true;
   }
-  if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && d.selected) {
+  if (
+    e.altKey &&
+    (e.key === "ArrowUp" || e.key === "ArrowDown") &&
+    d.selected
+  ) {
     editing?.move(d.selected, e.key === "ArrowUp" ? -1 : 1);
     return true;
   }

@@ -39,7 +39,10 @@ class Model(BaseHTTPRequestHandler):
                     ({'op': 'setLink', 'target': 'hero', 'link': {'kind': 'product', 'target': 'not-our-product'}}, 'Invented product'),
                 ],
             }[state['mode']]
-            body = {'summary': 'Synthetic edit plan', 'changes': [{'command_json': json.dumps(c) if isinstance(c, dict) else c, 'reason': r} for c, r in changes]}
+            # Commands come back as objects (constrained decoding may add stray fields) or as JSON text.
+            body = {'summary': 'Synthetic edit plan', 'changes': [
+                {'command': json.dumps(c) if i == 1 else {**c, **({'breakpoint': 'base', 'at': 0} if c.get('op') == 'setText' else {})}, 'reason': r}
+                for i, (c, r) in enumerate(changes)]}
             out = {'message': {'content': json.dumps(body)}, 'done_reason': 'stop'}
         self.send_response(200)
         self.send_header('Content-Type', 'application/json')
@@ -130,6 +133,7 @@ try:
     assert len(seen) == calls + 1
     prompt = seen[-1]['messages'][-1]['content']
     assert 'Selected sections (in order): ["hero"]' in prompt and 'setStyle' in prompt
+    assert seen[-1]['format']['properties']['changes']['items']['properties']['command']['properties']['op']['enum'][0] == 'insertSection'
     assert [c['command']['op'] for c in plan['changes']] == ['setText', 'insertSection', 'setTheme'], json.dumps(plan)[:1500]
     assert [(r['index'], r['code']) for r in plan['refused']] == [(3, 'unknownTarget'), (4, 'invalidValue'), (5, 'invalidLanguage'), (6, 'unknownCommand')]
     assert plan['changes'][0]['inverse'] == {'op': 'setText', 'target': 'hero', 'language': 'en-GB', 'value': 'The spring collection is here'}

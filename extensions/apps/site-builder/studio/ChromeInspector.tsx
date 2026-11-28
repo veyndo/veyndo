@@ -15,7 +15,9 @@ function chromeCommands(
   after: LocalizedText,
 ): Command[] {
   return [...new Set([...Object.keys(before), ...Object.keys(after)])]
-    .filter((language) => (before[language] ?? null) !== (after[language] ?? null))
+    .filter(
+      (language) => (before[language] ?? null) !== (after[language] ?? null),
+    )
     .map((language) => ({
       op: "setChrome",
       part,
@@ -24,7 +26,13 @@ function chromeCommands(
     }));
 }
 
-export default function ChromeInspector({ page, focus }: { page: Page; focus: string }) {
+export default function ChromeInspector({
+  page,
+  focus,
+}: {
+  page: Page;
+  focus: string;
+}) {
   const canvas = useCanvas(),
     w = useWysiwygText();
   if (!canvas) return null;
@@ -41,21 +49,32 @@ export default function ChromeInspector({ page, focus }: { page: Page; focus: st
   const setItems = (next: NavItem[]) =>
     d.dispatch([{ op: "setNavigation", items: next }]);
   return (
-    <section className="designer-chrome-inspector" aria-labelledby="designer-chrome-title">
+    <section
+      className="designer-chrome-inspector"
+      aria-labelledby="designer-chrome-title"
+    >
       <h2 id="designer-chrome-title">{w("chromeTitle")}</h2>
       <p>{w("chromeHint")}</p>
-      <fieldset disabled={!writable} data-focus={focus === "chrome.announcement" || undefined}>
+      <fieldset
+        disabled={!writable}
+        data-focus={focus === "chrome.announcement" || undefined}
+      >
         <legend>{w("announcement")}</legend>
         <LocalizedField
           label={w("announcement")}
           value={chrome.announcement ?? {}}
           maxLength={300}
           onChange={(next) =>
-            d.dispatch(chromeCommands("announcement", chrome.announcement ?? {}, next))
+            d.dispatch(
+              chromeCommands("announcement", chrome.announcement ?? {}, next),
+            )
           }
         />
       </fieldset>
-      <fieldset disabled={!writable} data-focus={focus === "chrome.navigation" || undefined}>
+      <fieldset
+        disabled={!writable}
+        data-focus={focus === "chrome.navigation" || undefined}
+      >
         <legend>{w("navigation")}</legend>
         <ol className="designer-nav-items">
           {items.map((item, index) => (
@@ -65,7 +84,9 @@ export default function ChromeInspector({ page, focus }: { page: Page; focus: st
                 value={item.label}
                 maxLength={100}
                 onChange={(label) =>
-                  setItems(items.map((i) => (i.id === item.id ? { ...i, label } : i)))
+                  setItems(
+                    items.map((i) => (i.id === item.id ? { ...i, label } : i)),
+                  )
                 }
               />
               <LinkEditor
@@ -74,7 +95,12 @@ export default function ChromeInspector({ page, focus }: { page: Page; focus: st
                   link.target &&
                   setItems(
                     items.map((i) =>
-                      i.id === item.id ? { ...i, link: { kind: link.kind, target: link.target } } : i,
+                      i.id === item.id
+                        ? {
+                            ...i,
+                            link: { kind: link.kind, target: link.target },
+                          }
+                        : i,
                     ),
                   )
                 }
@@ -94,7 +120,9 @@ export default function ChromeInspector({ page, focus }: { page: Page; focus: st
                 </button>
                 <button
                   type="button"
-                  onClick={() => setItems(items.filter((i) => i.id !== item.id))}
+                  onClick={() =>
+                    setItems(items.filter((i) => i.id !== item.id))
+                  }
                 >
                   <Icon name="close" size={14} />
                   {w("removeNavItem")}
@@ -121,14 +149,19 @@ export default function ChromeInspector({ page, focus }: { page: Page; focus: st
           {w("addNavItem")}
         </button>
       </fieldset>
-      <fieldset disabled={!writable} data-focus={focus === "chrome.footer" || undefined}>
+      <fieldset
+        disabled={!writable}
+        data-focus={focus === "chrome.footer" || undefined}
+      >
         <legend>{w("footer")}</legend>
         <LocalizedField
           label={w("footer")}
           value={chrome.footer ?? {}}
           maxLength={300}
           multiline
-          onChange={(next) => d.dispatch(chromeCommands("footer", chrome.footer ?? {}, next))}
+          onChange={(next) =>
+            d.dispatch(chromeCommands("footer", chrome.footer ?? {}, next))
+          }
         />
       </fieldset>
     </section>

@@ -79,7 +79,7 @@ pub fn schema(name: &str) -> Option<Value> {
         }
         "merchant.site.apply" => json!({"taskId":{"type":"string"},"approve":{"type":"boolean"}}),
         "merchant.site.edit" => {
-            json!({"id":{"type":"string"},"revision":{"type":"integer"},"instruction":{"type":"string","minLength":1,"maxLength":2000},"selection":{"type":"array","maxItems":24,"items":{"type":"string","maxLength":32}},"breakpoint":{"type":"string","enum":["base","tablet","mobile"]}})
+            json!({"id":{"type":"string"},"revision":{"type":"integer"},"instruction":{"type":"string","minLength":1,"maxLength":2000},"selection":{"type":"array","maxItems":24,"items":{"type":"string","maxLength":32}},"breakpoint":{"type":"string","enum":["base","tablet","mobile"]},"language":{"type":"string","maxLength":35}})
         }
         "merchant.site.commands" => {
             json!({"id":{"type":"string"},"revision":{"type":"integer"},"commands":{"type":"array","minItems":1,"maxItems":crate::commands::MAX_COMMANDS,"items":crate::commands::schema()}})
@@ -123,6 +123,9 @@ pub(crate) struct DesignRequest {
     /// The viewport whose styles an agent edit changes.
     #[serde(deserialize_with = "lenient")]
     breakpoint: Option<String>,
+    /// The content language the merchant is editing; text commands without a language use it.
+    #[serde(deserialize_with = "lenient")]
+    language: Option<String>,
 }
 
 impl DesignRequest {
@@ -323,7 +326,9 @@ async fn commands_route(
     h: RequestContext,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    Ok(Json(invoke(&*site, &h, "merchant.site.commands", &v).await?))
+    Ok(Json(
+        invoke(&*site, &h, "merchant.site.commands", &v).await?,
+    ))
 }
 async fn apply_route(
     State(SiteState(site)): State<SiteState>,

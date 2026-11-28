@@ -53,12 +53,22 @@ export default function LayersPanel() {
       [Math.max(0, Math.min(rows.length - 1, index))]?.focus();
   const key = (e: KeyboardEvent, row: Row, index: number) => {
     // Handled here; the page-wide shortcuts must not act on the same key again.
-    if (["ArrowUp", "ArrowDown", "Enter", " ", "Delete", "Backspace"].includes(e.key))
+    if (
+      ["ArrowUp", "ArrowDown", "Enter", " ", "Delete", "Backspace"].includes(
+        e.key,
+      )
+    )
       e.stopPropagation();
-    if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && row.block) {
+    if (
+      e.altKey &&
+      (e.key === "ArrowUp" || e.key === "ArrowDown") &&
+      row.block
+    ) {
       e.preventDefault();
       editing?.move(row.id, e.key === "ArrowUp" ? -1 : 1);
-      requestAnimationFrame(() => focusRow(index + (e.key === "ArrowUp" ? -1 : 1)));
+      requestAnimationFrame(() =>
+        focusRow(index + (e.key === "ArrowUp" ? -1 : 1)),
+      );
     } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault();
       focusRow(index + (e.key === "ArrowUp" ? -1 : 1));
@@ -88,7 +98,9 @@ export default function LayersPanel() {
       >
         {rows.map((row, index) => {
           const block = row.block;
-          const pending = d.pendingChanges.filter((c) => c.target === row.id).length;
+          const pending = d.pendingChanges.filter(
+            (c) => c.target === row.id,
+          ).length;
           const hidden = block && effectiveStyle(block, breakpoint).hidden;
           const chosen = d.selection.includes(row.id);
           return (
@@ -120,7 +132,9 @@ export default function LayersPanel() {
                 ]);
                 setDragged(undefined);
               }}
-              onClick={(e) => select(row.id, e.shiftKey || e.metaKey || e.ctrlKey)}
+              onClick={(e) =>
+                select(row.id, e.shiftKey || e.metaKey || e.ctrlKey)
+              }
               onKeyDown={(e) => key(e, row, index)}
             >
               <Icon
@@ -141,17 +155,29 @@ export default function LayersPanel() {
               />
               <span className="designer-layer-label">{row.label}</span>
               {block && hasOverride(block) && (
-                <span className="designer-layer-mark is-override" title={w("overrides")} aria-label={w("overrides")}>
+                <span
+                  className="designer-layer-mark is-override"
+                  title={w("overrides")}
+                  aria-label={w("overrides")}
+                >
                   ◐
                 </span>
               )}
               {hidden && (
-                <span className="designer-layer-mark" title={w("hiddenOn", { viewport: w(breakpoint) })} aria-label={w("hiddenOn", { viewport: w(breakpoint) })}>
+                <span
+                  className="designer-layer-mark"
+                  title={w("hiddenOn", { viewport: w(breakpoint) })}
+                  aria-label={w("hiddenOn", { viewport: w(breakpoint) })}
+                >
                   <Icon name="eye" size={12} />
                 </span>
               )}
               {pending > 0 && (
-                <span className="designer-layer-mark is-agent" title={w("agentChange")} aria-label={w("agentChange")}>
+                <span
+                  className="designer-layer-mark is-agent"
+                  title={w("agentChange")}
+                  aria-label={w("agentChange")}
+                >
                   <Icon name="spark" size={12} />
                 </span>
               )}

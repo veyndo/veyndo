@@ -76,31 +76,33 @@ export default function DesignerInspector({
     <aside className="designer-inspector" aria-label={t("tools")}>
       <AppPanelHandle side="inspector" value={width} onChange={onWidth} />
       <div className="designer-modes" role="tablist" aria-label={t("tools")}>
-        {(["edit", "layers", "blocks", "agent", "history"] as const).map((value) => (
-          <button
-            type="button"
-            key={value}
-            role="tab"
-            aria-selected={mode === value}
-            onClick={() => onMode(value)}
-          >
-            <Icon
-              name={
-                value === "edit"
-                  ? "settings"
-                  : value === "layers"
-                    ? "menu"
-                    : value === "blocks"
-                    ? "layers"
-                    : value === "agent"
-                      ? "spark"
-                      : "history"
-              }
-              size={16}
-            />
-            {value === "layers" ? x("layers") : w(value)}
-          </button>
-        ))}
+        {(["edit", "layers", "blocks", "agent", "history"] as const).map(
+          (value) => (
+            <button
+              type="button"
+              key={value}
+              role="tab"
+              aria-selected={mode === value}
+              onClick={() => onMode(value)}
+            >
+              <Icon
+                name={
+                  value === "edit"
+                    ? "settings"
+                    : value === "layers"
+                      ? "menu"
+                      : value === "blocks"
+                        ? "layers"
+                        : value === "agent"
+                          ? "spark"
+                          : "history"
+                }
+                size={16}
+              />
+              {value === "layers" ? x("layers") : w(value)}
+            </button>
+          ),
+        )}
       </div>
       <div
         ref={panel}
@@ -193,30 +195,36 @@ export default function DesignerInspector({
             </Button>
           </div>
         )}
-        {!setup && mode === "edit" && d.draft && d.selected.startsWith("chrome.") && (
-          <>
-            <ContentLanguagePicker />
-            <ChromeInspector page={d.draft} focus={d.selected} />
-          </>
-        )}
-        {!setup && mode === "edit" && d.draft && !d.selected.startsWith("chrome.") && (
-          <>
-            <ContentLanguagePicker />
-            <PageInspector
-              canGenerate={rights.includes("assistant.use")}
-              page={d.draft}
-              appearance={theme}
-              block={block}
-              products={products}
-              request={request}
-              workspace={scopeKey.split(":")[0]}
-              onSearch={d.search}
-              disabled={!writable}
-              onChange={d.edit}
-              onSelect={d.setSelected}
-            />
-          </>
-        )}
+        {!setup &&
+          mode === "edit" &&
+          d.draft &&
+          d.selected.startsWith("chrome.") && (
+            <>
+              <ContentLanguagePicker />
+              <ChromeInspector page={d.draft} focus={d.selected} />
+            </>
+          )}
+        {!setup &&
+          mode === "edit" &&
+          d.draft &&
+          !d.selected.startsWith("chrome.") && (
+            <>
+              <ContentLanguagePicker />
+              <PageInspector
+                canGenerate={rights.includes("assistant.use")}
+                page={d.draft}
+                appearance={theme}
+                block={block}
+                products={products}
+                request={request}
+                workspace={scopeKey.split(":")[0]}
+                onSearch={d.search}
+                disabled={!writable}
+                onChange={d.edit}
+                onSelect={d.setSelected}
+              />
+            </>
+          )}
         {!setup && mode === "history" && d.draft && (
           <>
             <h2>{w("history")}</h2>

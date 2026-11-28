@@ -15,10 +15,17 @@ export default function EmptyCanvas() {
   const { d } = canvas;
   const start = (kind: "hero" | "products") =>
     d.dispatch([
-      { op: "insertSection", at: 0, block: newBlock(kind, mainLocale, t(kind)) },
+      {
+        op: "insertSection",
+        at: 0,
+        block: newBlock(kind, mainLocale, t(kind)),
+      },
     ]);
   return (
-    <section className="designer-empty-canvas" aria-labelledby="designer-empty-title">
+    <section
+      className="designer-empty-canvas"
+      aria-labelledby="designer-empty-title"
+    >
       <h2 id="designer-empty-title">{w("emptyTitle")}</h2>
       <p>{w("emptyHint")}</p>
       <div>

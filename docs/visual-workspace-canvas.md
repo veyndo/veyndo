@@ -158,6 +158,59 @@ version and return after reload. Raw image pixels and fetched HTML are not retai
 in the build record. The current dock shows uploaded thumbnails while reviewing;
 this is not a permanent original-design asset library.
 
+## One command model for people and agents
+
+Every change in the shop designer is a typed **edit command** with a stable target and
+an exact inverse. The canvas toolbar, inline text, drag and drop, the layers panel,
+keyboard shortcuts, the inspector forms, the designer agent and external agents all
+produce the same commands. The browser model is `extensions/apps/site-builder/commands.ts`;
+the server model is `commands.rs`; `tests/command-fixtures.json` is replayed by both, so
+they apply, refuse and invert every command identically.
+
+| Command | Target | Changes |
+| --- | --- | --- |
+| `insertSection`, `moveSection`, `removeSection`, `duplicateSection` | section ID | page structure; native commerce sections move but are never inserted or removed |
+| `setText`, `setRichText`, `setAlt`, `setCaption` | section ID + language | one content language; `null` inherits the main language |
+| `setImage` | section ID | owned product media or an HTTPS image |
+| `setStyle` | section ID + `base`/`tablet`/`mobile` | padding 0–160, align, columns 1–4, full/half width, tone, hidden |
+| `setProducts`, `setLink`, `setPart`, `setFields` | section ID | product source, button target, kit part configuration, form fields |
+| `setChrome`, `setNavigation` | `chrome.*` (home page) | announcement, navigation links, footer note |
+| `setTheme` | `theme.*` | accent/background/foreground, font, radius, spacing, columns, motion, brand |
+| `setPageText`, `setPageMeta` | `page.*` | title and description per language; slug, kind, status, schedule, author, category |
+
+Styles are bounded tokens, never CSS text: `section-style.ts` maps them to renderer-owned
+custom properties, and container queries on the page pick the base (above 1024 px), tablet
+(641–1024 px) or mobile (up to 640 px) value. Because the designer frame has the device
+width, what the designer shows at a viewport is what the shop shows there.
+
+Undo and redo apply inverse commands; typing into one field within a moment is one undo
+step. Autosave sends the commands' result through the ordinary `save_page` action with
+the page revision. A refused stale save opens a conflict choice: replay the unsaved
+commands on the newest revision (commands that no longer fit are skipped and counted) or
+keep the newest version.
+
+### Agent changes are tracked, not applied blindly
+
+`merchant.site.edit` gives the model the page, the selected sections, the viewport and
+the command schema (prompt `site-edit@1`). Model output is untrusted: each command is
+parsed and applied to a working copy in order; a refused command is reported with its
+index and a stable code and does not affect the others; the accepted set must still pass
+the full page and shop validation. Each accepted command carries its inverse, an
+`outsideSelection` flag and one explanation action (origin `model`, untrusted text,
+sources: instruction digest, page revision, model output digest), built with the same
+explanation type as other agent proposals. The designer applies the commands live and
+marks them; rejecting one applies its inverse after checking that the field still holds
+the agent's value.
+
+### Keyboard and screen readers
+
+The section toolbar is a labelled toolbar with arrow-key focus; the spacing handle is a
+slider with its value announced; the layers panel is a multi-select listbox (Enter
+selects, Shift+Enter adds, ⌥↑/⌥↓ moves, Delete removes); the command palette is a
+combobox with a listbox. Results of shortcuts (copied, pasted, undone) are announced in a
+polite live region; every control has a localized name in English, German, French and
+Spanish.
+
 ## Reference and verification
 
 Shopify documents the side-by-side overview, pan/zoom, fullscreen editing and
