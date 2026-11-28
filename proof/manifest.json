@@ -802,8 +802,8 @@
     },
     "components/apps/src/domain/bundled_contract_tests.rs": {
       "status": "unproved",
-      "sha256": "fc8f57818054b8ffb978e305c0cd916cbc183887f53de8aedfe214d033afaa89",
-      "review": "Batch F3: bundled app contract tests, the app view read and the catalogue evidence callback moved into the apps component"
+      "sha256": "0534d5e73654c84d79043beaa2f5ec476b38dbfa69c24669d968d6e8b057d037",
+      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
     },
     "components/apps/src/domain/business_capability_tests.rs": {
       "status": "unproved",
@@ -6577,8 +6577,8 @@
     },
     "extensions/apps/site-builder/commands.rs": {
       "status": "unproved",
-      "sha256": "572bc1a4d79a9ad1d902058aebb018758012b874317165cd5810c89859883f62",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "7e6c049061b2d504f646516db99605bc505f75c7a2567ea5525352448a4b4ccf",
+      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
     },
     "extensions/apps/site-builder/context.rs": {
       "status": "unproved",
@@ -6592,8 +6592,8 @@
     },
     "extensions/apps/site-builder/design_agent/edits.rs": {
       "status": "unproved",
-      "sha256": "56672e78f222ac3f6c5eb423512361ead2f126c2cd4c79b10202aa5a58a84ad9",
-      "review": "Designer second wave: review tasks, variants, page creation, structured agent output, reusable sections and crop/motion style tokens in the site-builder command model; covered by the command fixture and site_commands suite, not formally proved"
+      "sha256": "d072cf8f827253dadf9585ca0a60eeed6a4e840e4e8ecbf005df83c09398cfc0",
+      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
     },
     "extensions/apps/site-builder/design_agent/proposals.rs": {
       "status": "unproved",
@@ -6612,8 +6612,8 @@
     },
     "extensions/apps/site-builder/part_schemas.rs": {
       "status": "unproved",
-      "sha256": "86c9d706e5d3043f99e5b356537b6a3e7316d80e578ce4282e445454d2a0e717",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "a4900eae431cf1b1c4c579f4cd9bb0594ad9d2aa6338c837ae964af212146068",
+      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
     },
     "extensions/apps/site-builder/planning.rs": {
       "status": "unproved",
@@ -8317,8 +8317,8 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "27b7752d9db9b8374291580f73bb8c247cfbad13fa005df91d58c441e3054067",
-      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
+      "sha256": "7277dde32b52de62bab22e0036866c92799a4d251e471973dcfd66275fc3290e",
+      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",

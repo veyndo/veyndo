@@ -227,9 +227,13 @@ export const cinematicElements = [
                 surface: z.string().min(1).max(32),
               })
               .optional(),
-            tone: z.enum(["default", "accent", "inverted", "muted"]).default("default"),
+            tone: z
+              .enum(["default", "accent", "inverted", "muted"])
+              .default("default"),
             size: z.enum(["s", "m", "l", "xl"]).default("m"),
-            motion: z.enum(["none", "fade", "rise", "zoom", "slide", "blur"]).default("none"),
+            motion: z
+              .enum(["none", "fade", "rise", "zoom", "slide", "blur"])
+              .default("none"),
             delay: z.number().int().min(0).max(2000).default(0),
           }),
         )

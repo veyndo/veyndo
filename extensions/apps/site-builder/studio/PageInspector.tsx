@@ -225,7 +225,9 @@ export default function PageInspector({
                     products={products}
                     pages={canvasPages}
                     disabled={disabled}
-                    onChange={(config) => editBlock({ part: { ...ref, config } })}
+                    onChange={(config) =>
+                      editBlock({ part: { ...ref, config } })
+                    }
                   />
                 );
               })()}

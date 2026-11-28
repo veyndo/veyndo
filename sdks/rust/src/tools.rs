@@ -5302,7 +5302,7 @@ impl Tool for MerchantSiteApplyInput {
     type Output = Value;
 }
 
-/// Input of `merchant.site.edit`: Prepare typed page edit commands for tracked review in the designer
+/// Input of `merchant.site.edit`: Prepare typed page edit commands (sections, cinematic elements, scroll scenes) for tracked review in the designer
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantSiteEditInput {
     #[serde(
@@ -5344,7 +5344,7 @@ pub struct MerchantSiteCommandsInputDecision {
     pub extra: serde_json::Map<String, Value>,
 }
 
-/// Input of `merchant.site.commands`: Apply typed page edit commands to a private sandbox draft
+/// Input of `merchant.site.commands`: Apply typed page edit commands (including cinematic elements and scroll scenes) to a private sandbox draft
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantSiteCommandsInput {
     #[serde(rename = "commands")]

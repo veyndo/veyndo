@@ -167,6 +167,8 @@ export default function SiteRenderer({
   return (
     <article
       ref={root}
+      // A page's own motion intensity (for example a cinematic landing page) governs its scenes.
+      data-motion={!embedded && theme.motion ? theme.motion : undefined}
       className={`site-document${preview ? " is-design-preview" : ""}`}
       style={themeStyle(theme)}
       data-site-page={page.id}

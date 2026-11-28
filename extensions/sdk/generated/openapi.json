@@ -9750,7 +9750,9 @@
                                                 "none",
                                                 "fade",
                                                 "rise",
-                                                "zoom"
+                                                "zoom",
+                                                "blur",
+                                                "slide"
                                               ]
                                             },
                                             "padding": {
@@ -9765,6 +9767,103 @@
                                                 "portrait",
                                                 "landscape",
                                                 "wide"
+                                              ]
+                                            },
+                                            "scroll": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "end": {
+                                                  "maximum": 100,
+                                                  "minimum": 0,
+                                                  "type": "integer"
+                                                },
+                                                "from": {
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "blur": {
+                                                      "maximum": 24,
+                                                      "minimum": 0,
+                                                      "type": "integer"
+                                                    },
+                                                    "opacity": {
+                                                      "maximum": 100,
+                                                      "minimum": 0,
+                                                      "type": "integer"
+                                                    },
+                                                    "rotate": {
+                                                      "maximum": 30,
+                                                      "minimum": -30,
+                                                      "type": "integer"
+                                                    },
+                                                    "scale": {
+                                                      "maximum": 150,
+                                                      "minimum": 50,
+                                                      "type": "integer"
+                                                    },
+                                                    "x": {
+                                                      "maximum": 400,
+                                                      "minimum": -400,
+                                                      "type": "integer"
+                                                    },
+                                                    "y": {
+                                                      "maximum": 400,
+                                                      "minimum": -400,
+                                                      "type": "integer"
+                                                    }
+                                                  },
+                                                  "type": "object"
+                                                },
+                                                "start": {
+                                                  "maximum": 100,
+                                                  "minimum": 0,
+                                                  "type": "integer"
+                                                },
+                                                "to": {
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "blur": {
+                                                      "maximum": 24,
+                                                      "minimum": 0,
+                                                      "type": "integer"
+                                                    },
+                                                    "opacity": {
+                                                      "maximum": 100,
+                                                      "minimum": 0,
+                                                      "type": "integer"
+                                                    },
+                                                    "rotate": {
+                                                      "maximum": 30,
+                                                      "minimum": -30,
+                                                      "type": "integer"
+                                                    },
+                                                    "scale": {
+                                                      "maximum": 150,
+                                                      "minimum": 50,
+                                                      "type": "integer"
+                                                    },
+                                                    "x": {
+                                                      "maximum": 400,
+                                                      "minimum": -400,
+                                                      "type": "integer"
+                                                    },
+                                                    "y": {
+                                                      "maximum": 400,
+                                                      "minimum": -400,
+                                                      "type": "integer"
+                                                    }
+                                                  },
+                                                  "type": "object"
+                                                }
+                                              },
+                                              "required": [
+                                                "start",
+                                                "end",
+                                                "from",
+                                                "to"
+                                              ],
+                                              "type": [
+                                                "object",
+                                                "null"
                                               ]
                                             },
                                             "tone": {

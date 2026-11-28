@@ -307,7 +307,10 @@ export default function CanvasToolbar({ block }: { block: Block }) {
           aria-label={c("timeline")}
           title={c("timeline")}
           aria-expanded={panel === "timeline"}
-          aria-pressed={!!block.style?.base?.scroll || !!block.style?.[canvas.breakpoint]?.scroll}
+          aria-pressed={
+            !!block.style?.base?.scroll ||
+            !!block.style?.[canvas.breakpoint]?.scroll
+          }
           onClick={() => setPanel(panel === "timeline" ? null : "timeline")}
         >
           <Icon name="pulse" size={16} />

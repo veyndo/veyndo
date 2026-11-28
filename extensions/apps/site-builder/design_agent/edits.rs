@@ -181,7 +181,12 @@ pub(super) async fn propose(
         .take(24)
         .map(|p| {
             // Product facts the agent may reuse (it never adds its own).
-            let about = p["description"].as_str().unwrap_or_default().chars().take(240).collect::<String>();
+            let about = p["description"]
+                .as_str()
+                .unwrap_or_default()
+                .chars()
+                .take(240)
+                .collect::<String>();
             json!({"id":p["id"],"name":p["name"],"description":about,"images":product_images(p)})
         })
         .collect::<Vec<_>>();
@@ -197,7 +202,7 @@ pub(super) async fn propose(
             .into_iter()
             .map(|m| veyndo_catalog::service::page_media::url(&m.id)),
     );
-    collect_images(&fields, None, &mut media);
+    collect_images(fields, None, &mut media);
     let main = enabled.first().cloned().unwrap_or_default();
     let prompt = format!(
         "Mode: {}. Variants: {variants}. Instruction: {instruction}\nSelected sections (in order): {selection:?}. Viewport breakpoint: {breakpoint}. Editing language: {editing}. Shop main language: {main}. Enabled content languages: {enabled:?}. Current page fields: {fields}. Shop products (use only these IDs and only these images; never invent image paths): {}. Registered app elements: {elements:?}. Page block contract: {}. Command schema (each change's command is one of these): {}. Reply in {}.",

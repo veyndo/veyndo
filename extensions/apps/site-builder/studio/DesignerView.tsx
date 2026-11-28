@@ -93,7 +93,9 @@ export default function DesignerView({
     [pendingHome, setPendingHome] = useState(false);
   const [shopperRun, setShopperRun] = useState<ShopperRun | null>(null);
   const media = usePrivateMedia(workspace);
-  const [scrub, setScrub] = useState<{ id: string; value: number } | null>(null);
+  const [scrub, setScrub] = useState<{ id: string; value: number } | null>(
+    null,
+  );
 
   const [mode, setMode] = useState<DesignerMode>(
     initialReference || designIntent() === "agent"

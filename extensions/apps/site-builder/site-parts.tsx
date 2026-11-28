@@ -37,7 +37,8 @@ export function cinematicProducts(config: unknown): string[] {
     if (Array.isArray(value)) value.forEach((v) => walk(v));
     else if (value && typeof value === "object") {
       const v = value as Record<string, unknown>;
-      if (v.kind === "product" && typeof v.target === "string") found.push(v.target);
+      if (v.kind === "product" && typeof v.target === "string")
+        found.push(v.target);
       for (const [k, inner] of Object.entries(v)) walk(inner, k);
     } else if (key === "productId" && typeof value === "string" && value)
       found.push(value);

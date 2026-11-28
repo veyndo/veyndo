@@ -10,7 +10,12 @@ export type Frame = {
   rotate?: number;
   blur?: number;
 };
-export type ScrollScene = { start: number; end: number; from: Frame; to: Frame };
+export type ScrollScene = {
+  start: number;
+  end: number;
+  from: Frame;
+  to: Frame;
+};
 /** The neutral value of each animatable property. */
 export const neutral: Required<Frame> = {
   opacity: 100,
@@ -44,7 +49,10 @@ export function frameAt(scene: ScrollScene, k: number, scale = 1) {
   };
 }
 /** How far a section has passed through the viewport: 0 when its top enters at the bottom, 1 when its bottom leaves at the top. */
-export function passOf(rect: { top: number; height: number }, viewport: number) {
+export function passOf(
+  rect: { top: number; height: number },
+  viewport: number,
+) {
   return clamp((viewport - rect.top) / (viewport + rect.height));
 }
 
@@ -63,7 +71,9 @@ export function observeScenes(root: HTMLElement): () => void {
     const breakpoint = width > 1024 ? "b" : width > 640 ? "t" : "m";
     for (const el of root.querySelectorAll<HTMLElement>("[data-cine]")) {
       // The designer's timeline scrubbing pins a section to one progress value.
-      const scrub = el.closest("[data-cine-scrub]")?.getAttribute("data-cine-scrub");
+      const scrub = el
+        .closest("[data-cine-scrub]")
+        ?.getAttribute("data-cine-scrub");
       const pass =
         scrub != null
           ? Number(scrub) / 100
@@ -78,7 +88,10 @@ export function observeScenes(root: HTMLElement): () => void {
       if (raw) {
         try {
           const scene = JSON.parse(raw) as ScrollScene;
-          const k = scrub != null || allowed ? sceneProgress(pass, scene.start, scene.end) : 1;
+          const k =
+            scrub != null || allowed
+              ? sceneProgress(pass, scene.start, scene.end)
+              : 1;
           const css = frameAt(scene, k, scale);
           el.style.opacity = css.opacity;
           el.style.transform = css.transform;
@@ -102,7 +115,17 @@ export function observeScenes(root: HTMLElement): () => void {
   view.addEventListener("scroll", schedule, { passive: true, capture: true });
   view.addEventListener("resize", schedule);
   const mo = new view.MutationObserver(schedule);
-  mo.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-cine-scrub", "data-cine-scroll-b", "data-cine-scroll-t", "data-cine-scroll-m"] });
+  mo.observe(root, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: [
+      "data-cine-scrub",
+      "data-cine-scroll-b",
+      "data-cine-scroll-t",
+      "data-cine-scroll-m",
+    ],
+  });
   return () => {
     view.removeEventListener("scroll", schedule, { capture: true });
     view.removeEventListener("resize", schedule);

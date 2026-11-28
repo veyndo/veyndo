@@ -7970,6 +7970,630 @@
       "error": "invalidValue"
     },
     {
+      "name": "insert cinematic hero",
+      "page": "home",
+      "command": {
+        "op": "insertSection",
+        "at": 1,
+        "block": {
+          "id": "opening",
+          "kind": "part",
+          "text": {},
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": [],
+          "part": {
+            "id": "cinema-hero",
+            "version": 1,
+            "config": {
+              "headline": {
+                "en-GB": "Spring"
+              },
+              "image": "/media/demo/fashion/bag.webp",
+              "overlay": 40
+            }
+          }
+        }
+      },
+      "result": {
+        "channel": "default",
+        "slug": "home",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "Welcome",
+                "de-DE": "Willkommen"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "opening",
+              "kind": "part",
+              "text": {},
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "part": {
+                "id": "cinema-hero",
+                "version": 1,
+                "config": {
+                  "headline": {
+                    "en-GB": "Spring"
+                  },
+                  "image": "/media/demo/fashion/bag.webp",
+                  "overlay": 40
+                }
+              }
+            },
+            {
+              "id": "intro",
+              "kind": "text",
+              "text": {
+                "en-GB": "intro text"
+              },
+              "rich": {
+                "en-GB": [
+                  {
+                    "type": "paragraph",
+                    "text": "Hello"
+                  }
+                ]
+              },
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "grid",
+              "kind": "products",
+              "text": {
+                "en-GB": "grid text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [
+                "bag"
+              ],
+              "fields": [],
+              "productMode": "selected"
+            },
+            {
+              "id": "photo",
+              "kind": "image",
+              "text": {
+                "en-GB": "photo text"
+              },
+              "rich": null,
+              "image": "https://images.example/chair.jpg",
+              "products": [],
+              "fields": [],
+              "imageAlt": {
+                "en-GB": "Chair"
+              }
+            },
+            {
+              "id": "signup",
+              "kind": "form",
+              "text": {
+                "en-GB": "signup text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [
+                {
+                  "id": "email",
+                  "kind": "email",
+                  "required": true,
+                  "label": {
+                    "en-GB": "Email"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "spot",
+              "kind": "part",
+              "text": {
+                "en-GB": "spot text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "part": {
+                "id": "product-card",
+                "version": 1,
+                "config": {
+                  "productId": "bag"
+                }
+              }
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "removeSection",
+        "target": "opening"
+      }
+    },
+    {
+      "name": "insert cinematic hero without headline",
+      "page": "home",
+      "command": {
+        "op": "insertSection",
+        "at": 1,
+        "block": {
+          "id": "opening",
+          "kind": "part",
+          "text": {},
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": [],
+          "part": {
+            "id": "cinema-hero",
+            "version": 1,
+            "config": {
+              "overlay": 40
+            }
+          }
+        }
+      },
+      "error": "invalidValue"
+    },
+    {
+      "name": "insert cinematic marquee with too many items",
+      "page": "home",
+      "command": {
+        "op": "insertSection",
+        "at": 1,
+        "block": {
+          "id": "ticker",
+          "kind": "part",
+          "text": {},
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": [],
+          "part": {
+            "id": "cinema-marquee",
+            "version": 1,
+            "config": {
+              "items": [
+                {
+                  "en-GB": "x"
+                },
+                {
+                  "en-GB": "x"
+                },
+                {
+                  "en-GB": "x"
+                },
+                {
+                  "en-GB": "x"
+                },
+                {
+                  "en-GB": "x"
+                },
+                {
+                  "en-GB": "x"
+                },
+                {
+                  "en-GB": "x"
+                },
+                {
+                  "en-GB": "x"
+                },
+                {
+                  "en-GB": "x"
+                },
+                {
+                  "en-GB": "x"
+                },
+                {
+                  "en-GB": "x"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "error": "invalidValue"
+    },
+    {
+      "name": "scroll scene on base",
+      "page": "home",
+      "command": {
+        "op": "setStyle",
+        "target": "hero",
+        "breakpoint": "base",
+        "style": {
+          "scroll": {
+            "start": 0,
+            "end": 40,
+            "from": {
+              "opacity": 0,
+              "y": 80
+            },
+            "to": {}
+          },
+          "motion": "blur"
+        }
+      },
+      "result": {
+        "channel": "default",
+        "slug": "home",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "Welcome",
+                "de-DE": "Willkommen"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "style": {
+                "base": {
+                  "scroll": {
+                    "start": 0,
+                    "end": 40,
+                    "from": {
+                      "opacity": 0,
+                      "y": 80
+                    },
+                    "to": {}
+                  },
+                  "motion": "blur"
+                }
+              }
+            },
+            {
+              "id": "intro",
+              "kind": "text",
+              "text": {
+                "en-GB": "intro text"
+              },
+              "rich": {
+                "en-GB": [
+                  {
+                    "type": "paragraph",
+                    "text": "Hello"
+                  }
+                ]
+              },
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "grid",
+              "kind": "products",
+              "text": {
+                "en-GB": "grid text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [
+                "bag"
+              ],
+              "fields": [],
+              "productMode": "selected"
+            },
+            {
+              "id": "photo",
+              "kind": "image",
+              "text": {
+                "en-GB": "photo text"
+              },
+              "rich": null,
+              "image": "https://images.example/chair.jpg",
+              "products": [],
+              "fields": [],
+              "imageAlt": {
+                "en-GB": "Chair"
+              }
+            },
+            {
+              "id": "signup",
+              "kind": "form",
+              "text": {
+                "en-GB": "signup text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [
+                {
+                  "id": "email",
+                  "kind": "email",
+                  "required": true,
+                  "label": {
+                    "en-GB": "Email"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "spot",
+              "kind": "part",
+              "text": {
+                "en-GB": "spot text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "part": {
+                "id": "product-card",
+                "version": 1,
+                "config": {
+                  "productId": "bag"
+                }
+              }
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "setStyle",
+        "target": "hero",
+        "breakpoint": "base",
+        "style": null
+      }
+    },
+    {
+      "name": "scroll scene on mobile",
+      "page": "home",
+      "command": {
+        "op": "setStyle",
+        "target": "hero",
+        "breakpoint": "mobile",
+        "style": {
+          "scroll": {
+            "start": 10,
+            "end": 90,
+            "from": {
+              "scale": 120
+            },
+            "to": {
+              "scale": 100
+            }
+          }
+        }
+      },
+      "result": {
+        "channel": "default",
+        "slug": "home",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "Welcome",
+                "de-DE": "Willkommen"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "style": {
+                "mobile": {
+                  "scroll": {
+                    "start": 10,
+                    "end": 90,
+                    "from": {
+                      "scale": 120
+                    },
+                    "to": {
+                      "scale": 100
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": "intro",
+              "kind": "text",
+              "text": {
+                "en-GB": "intro text"
+              },
+              "rich": {
+                "en-GB": [
+                  {
+                    "type": "paragraph",
+                    "text": "Hello"
+                  }
+                ]
+              },
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "grid",
+              "kind": "products",
+              "text": {
+                "en-GB": "grid text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [
+                "bag"
+              ],
+              "fields": [],
+              "productMode": "selected"
+            },
+            {
+              "id": "photo",
+              "kind": "image",
+              "text": {
+                "en-GB": "photo text"
+              },
+              "rich": null,
+              "image": "https://images.example/chair.jpg",
+              "products": [],
+              "fields": [],
+              "imageAlt": {
+                "en-GB": "Chair"
+              }
+            },
+            {
+              "id": "signup",
+              "kind": "form",
+              "text": {
+                "en-GB": "signup text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [
+                {
+                  "id": "email",
+                  "kind": "email",
+                  "required": true,
+                  "label": {
+                    "en-GB": "Email"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "spot",
+              "kind": "part",
+              "text": {
+                "en-GB": "spot text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "part": {
+                "id": "product-card",
+                "version": 1,
+                "config": {
+                  "productId": "bag"
+                }
+              }
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "setStyle",
+        "target": "hero",
+        "breakpoint": "mobile",
+        "style": null
+      }
+    },
+    {
+      "name": "scroll scene that ends before it starts",
+      "page": "home",
+      "command": {
+        "op": "setStyle",
+        "target": "hero",
+        "breakpoint": "base",
+        "style": {
+          "scroll": {
+            "start": 60,
+            "end": 20,
+            "from": {},
+            "to": {}
+          }
+        }
+      },
+      "error": "invalidValue"
+    },
+    {
+      "name": "scroll scene beyond bounds",
+      "page": "home",
+      "command": {
+        "op": "setStyle",
+        "target": "hero",
+        "breakpoint": "base",
+        "style": {
+          "scroll": {
+            "start": 0,
+            "end": 50,
+            "from": {
+              "rotate": 90
+            },
+            "to": {}
+          }
+        }
+      },
+      "error": "invalidValue"
+    },
+    {
+      "name": "scroll scene with CSS",
+      "page": "home",
+      "command": {
+        "op": "setStyle",
+        "target": "hero",
+        "breakpoint": "base",
+        "style": {
+          "scroll": {
+            "start": 0,
+            "end": 50,
+            "from": {
+              "transform": "skew(9deg)"
+            },
+            "to": {}
+          }
+        }
+      },
+      "error": "invalidValue"
+    },
+    {
       "name": "unknown command",
       "page": "home",
       "command": {

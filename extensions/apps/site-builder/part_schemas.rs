@@ -36,15 +36,21 @@ pub(crate) fn validate(id: &str, version: u64, config: &Value) -> Result<Vec<Str
             v.as_str().is_some_and(|s| {
                 s.len() <= 32
                     && s.starts_with(|c: char| c.is_ascii_lowercase())
-                    && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+                    && s.bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
             })
         };
         for (i, item) in config["items"].as_array().into_iter().flatten().enumerate() {
             let element = &item["element"];
             if item["kind"] == "app"
-                && !(ident(&element["app"]) && ident(&element["surface"]) && element["app"] != "site_builder")
+                && !(ident(&element["app"])
+                    && ident(&element["surface"])
+                    && element["app"] != "site_builder")
             {
-                return Err(fail(&format!("part.config.items[{i}].element"), "name an installed app element"));
+                return Err(fail(
+                    &format!("part.config.items[{i}].element"),
+                    "name an installed app element",
+                ));
             }
         }
     }
@@ -145,7 +151,9 @@ fn check(
             if (items.len() as u64) < min || (items.len() as u64) > max {
                 return Err(fail(path, &format!("use {min}–{max} entries")));
             }
-            let spec = schema.get("items").ok_or_else(|| fail(path, "unsupported part schema"))?;
+            let spec = schema
+                .get("items")
+                .ok_or_else(|| fail(path, "unsupported part schema"))?;
             for (i, item) in items.iter().enumerate() {
                 check(spec, item, &format!("{path}[{i}]"), products)?;
             }
@@ -253,6 +261,86 @@ mod tests {
             assert!(entry["version"].as_u64().is_some());
             keywords(&entry["config"]);
         }
+    }
+
+    #[test]
+    fn cinematic_elements_are_checked_with_lists_text_media_links_and_cross_rules() {
+        let hero = |extra: Value| {
+            let mut v = json!({"headline":{"en-GB":"Spring"}});
+            v.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            validate("cinema-hero", 1, &v)
+        };
+        assert!(hero(json!({"image":"/media/demo/fashion/bag.webp"})).is_ok());
+        assert!(hero(json!({"image":"javascript:alert(1)"})).is_err());
+        assert!(
+            hero(json!({"video":"https://cdn.example/a.mp4"})).is_err(),
+            "a video needs a poster"
+        );
+        assert!(
+            hero(
+                json!({"video":"https://cdn.example/a.mp4","poster":"/media/demo/fashion/bag.webp"})
+            )
+            .is_ok()
+        );
+        assert!(
+            hero(
+                json!({"video":"http://cdn.example/a.mp4","poster":"/media/demo/fashion/bag.webp"})
+            )
+            .is_err()
+        );
+        assert!(hero(json!({"headline":{"en-GB":"x".repeat(121)}})).is_err());
+        assert!(hero(json!({"cta":{"kind":"url","target":"javascript:alert(1)"}})).is_err());
+        assert_eq!(
+            hero(json!({"cta":{"kind":"product","target":"bag"}})),
+            Ok(vec!["bag".to_string()]),
+            "product buttons are owned-product checked"
+        );
+        let looks = validate(
+            "cinema-lookbook",
+            1,
+            &json!({"image":"/media/demo/fashion/bag.webp","hotspots":[{"productId":"coat","x":40,"y":50}]}),
+        );
+        assert_eq!(looks, Ok(vec!["coat".to_string()]));
+        assert!(
+            validate(
+                "cinema-lookbook",
+                1,
+                &json!({"image":"/media/demo/a.webp","hotspots":[]})
+            )
+            .is_err()
+        );
+        assert!(
+            validate(
+                "cinema-countdown",
+                1,
+                &json!({"headline":{},"endsAt":"tomorrow-ish-and-long"})
+            )
+            .is_err()
+        );
+        assert!(
+            validate(
+                "cinema-countdown",
+                1,
+                &json!({"headline":{},"endsAt":"2026-12-01T00:00:00Z"})
+            )
+            .is_ok()
+        );
+        let stage = |item: Value| validate("cinema-stage", 1, &json!({"items":[item]}));
+        assert!(
+            stage(json!({"kind":"text","x":1,"y":1,"w":4,"h":1,"text":{"en-GB":"New"}})).is_ok()
+        );
+        assert!(stage(json!({"kind":"app","x":1,"y":1,"w":4,"h":2,"element":{"app":"cinema_highlights","surface":"highlight_cards"}})).is_ok());
+        assert!(stage(json!({"kind":"app","x":1,"y":1,"w":4,"h":2})).is_err());
+        assert!(stage(json!({"kind":"app","x":1,"y":1,"w":4,"h":2,"element":{"app":"site_builder","surface":"x"}})).is_err());
+        assert!(
+            stage(
+                json!({"kind":"app","x":1,"y":1,"w":4,"h":2,"element":{"app":"../x","surface":"x"}})
+            )
+            .is_err()
+        );
+        assert!(stage(json!({"kind":"text","x":13,"y":1,"w":4,"h":1})).is_err());
     }
 
     #[test]

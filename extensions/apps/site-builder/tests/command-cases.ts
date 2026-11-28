@@ -700,6 +700,107 @@ const cases: Case[] = [
     "invalidValue",
     "columns",
   ),
+  // Cinematic elements are checked when placed; scroll scenes are bounded tokens per viewport.
+  ok("insert cinematic hero", {
+    op: "insertSection",
+    at: 1,
+    block: block("opening", "part", {
+      text: {},
+      part: {
+        id: "cinema-hero",
+        version: 1,
+        config: {
+          headline: { "en-GB": "Spring" },
+          image: "/media/demo/fashion/bag.webp",
+          overlay: 40,
+        },
+      },
+    }),
+  }),
+  no(
+    "insert cinematic hero without headline",
+    {
+      op: "insertSection",
+      at: 1,
+      block: block("opening", "part", {
+        text: {},
+        part: { id: "cinema-hero", version: 1, config: { overlay: 40 } },
+      }),
+    },
+    "invalidValue",
+  ),
+  no(
+    "insert cinematic marquee with too many items",
+    {
+      op: "insertSection",
+      at: 1,
+      block: block("ticker", "part", {
+        text: {},
+        part: {
+          id: "cinema-marquee",
+          version: 1,
+          config: {
+            items: Array.from({ length: 11 }, () => ({ "en-GB": "x" })),
+          },
+        },
+      }),
+    },
+    "invalidValue",
+  ),
+  ok("scroll scene on base", {
+    op: "setStyle",
+    target: "hero",
+    breakpoint: "base",
+    style: {
+      scroll: { start: 0, end: 40, from: { opacity: 0, y: 80 }, to: {} },
+      motion: "blur",
+    },
+  }),
+  ok("scroll scene on mobile", {
+    op: "setStyle",
+    target: "hero",
+    breakpoint: "mobile",
+    style: {
+      scroll: { start: 10, end: 90, from: { scale: 120 }, to: { scale: 100 } },
+    },
+  }),
+  no(
+    "scroll scene that ends before it starts",
+    {
+      op: "setStyle",
+      target: "hero",
+      breakpoint: "base",
+      style: { scroll: { start: 60, end: 20, from: {}, to: {} } },
+    },
+    "invalidValue",
+  ),
+  no(
+    "scroll scene beyond bounds",
+    {
+      op: "setStyle",
+      target: "hero",
+      breakpoint: "base",
+      style: { scroll: { start: 0, end: 50, from: { rotate: 90 }, to: {} } },
+    },
+    "invalidValue",
+  ),
+  no(
+    "scroll scene with CSS",
+    {
+      op: "setStyle",
+      target: "hero",
+      breakpoint: "base",
+      style: {
+        scroll: {
+          start: 0,
+          end: 50,
+          from: { transform: "skew(9deg)" },
+          to: {},
+        },
+      } as never,
+    },
+    "invalidValue",
+  ),
   no(
     "unknown command",
     { op: "runScript", target: "hero" } as never,

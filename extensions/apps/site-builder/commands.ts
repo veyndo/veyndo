@@ -315,14 +315,20 @@ export function validLink(link: SiteLink, field = "link") {
 export function validScene(v: unknown): boolean {
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
   const s = v as Record<string, unknown>;
-  const pct = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 100;
+  const pct = (n: unknown) =>
+    Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 100;
   const frame = (f: unknown) =>
     !!f &&
     typeof f === "object" &&
     !Array.isArray(f) &&
     Object.entries(f as Record<string, unknown>).every(([k, n]) => {
       const b = sceneBounds[k as keyof typeof sceneBounds];
-      return !!b && Number.isInteger(n) && (n as number) >= b[0] && (n as number) <= b[1];
+      return (
+        !!b &&
+        Number.isInteger(n) &&
+        (n as number) >= b[0] &&
+        (n as number) <= b[1]
+      );
     });
   return (
     Object.keys(s).every((k) => ["start", "end", "from", "to"].includes(k)) &&

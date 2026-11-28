@@ -405,7 +405,7 @@ export default function DesignChat({
             <option value={3}>{w("variantsCount", { count: 3 })}</option>
           </select>
         </label>
-        {(
+        {
           <div className="designer-chat-suggestions">
             {(mode === "create"
               ? (["suggestLaunchPage", "suggestLookbookPage"] as const)
@@ -423,7 +423,7 @@ export default function DesignChat({
               </button>
             ))}
           </div>
-        )}
+        }
         <button
           type="submit"
           className="is-primary"

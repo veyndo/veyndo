@@ -1565,7 +1565,7 @@ let result = client.mcp().call_raw("merchant.site.apply", json!({"taskId": "<str
 
 ### `merchant.site.commands` {: #tool-merchant-site-commands }
 
-Apply typed page edit commands to a private sandbox draft.
+Apply typed page edit commands (including cinematic elements and scroll scenes) to a private sandbox draft.
 
 | Fact | Value |
 | --- | --- |
@@ -1625,7 +1625,7 @@ let result = client.mcp().call_raw("merchant.site.commands", json!({"id": "<stri
 
 ### `merchant.site.edit` {: #tool-merchant-site-edit }
 
-Prepare typed page edit commands for tracked review in the designer.
+Prepare typed page edit commands (sections, cinematic elements, scroll scenes) for tracked review in the designer.
 
 | Fact | Value |
 | --- | --- |

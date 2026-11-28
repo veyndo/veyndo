@@ -339,7 +339,8 @@ pub(crate) fn scene(v: &Value) -> bool {
             })
         })
     };
-    map.keys().all(|k| ["start", "end", "from", "to"].contains(&k.as_str()))
+    map.keys()
+        .all(|k| ["start", "end", "from", "to"].contains(&k.as_str()))
         && matches!((pct("start"), pct("end")), (Some(a), Some(b)) if a < b)
         && frame("from")
         && frame("to")
@@ -1288,7 +1289,9 @@ fn decodable(schema: &Value) -> Value {
     match schema {
         Value::Object(map) => Value::Object(
             map.iter()
-                .filter(|(k, _)| !["$schema", "propertyNames", "format", "default"].contains(&k.as_str()))
+                .filter(|(k, _)| {
+                    !["$schema", "propertyNames", "format", "default"].contains(&k.as_str())
+                })
                 .map(|(k, v)| (k.clone(), decodable(v)))
                 .collect(),
         ),
@@ -1324,7 +1327,12 @@ fn scene_schema() -> Value {
     let frame = Value::Object(
         SCENE
             .iter()
-            .map(|(k, lo, hi)| (k.to_string(), json!({"type":"integer","minimum":lo,"maximum":hi})))
+            .map(|(k, lo, hi)| {
+                (
+                    k.to_string(),
+                    json!({"type":"integer","minimum":lo,"maximum":hi}),
+                )
+            })
             .collect(),
     );
     let frame = json!({"type":"object","additionalProperties":false,"properties":frame});
@@ -1463,6 +1471,24 @@ mod tests {
             ),
             other => other.clone(),
         }
+    }
+
+    #[test]
+    fn scroll_scenes_are_bounded_tokens() {
+        assert!(scene(
+            &json!({"start":0,"end":40,"from":{"opacity":0,"y":80},"to":{}})
+        ));
+        assert!(!scene(&json!({"start":40,"end":40,"from":{},"to":{}})));
+        assert!(!scene(
+            &json!({"start":0,"end":40,"from":{"rotate":31},"to":{}})
+        ));
+        assert!(!scene(
+            &json!({"start":0,"end":40,"from":{"transform":"skew(1deg)"},"to":{}})
+        ));
+        assert!(!scene(
+            &json!({"start":0,"end":40,"from":{},"to":{},"css":"x"})
+        ));
+        assert!(!scene(&json!({"start":0.5,"end":40,"from":{},"to":{}})));
     }
 
     #[test]

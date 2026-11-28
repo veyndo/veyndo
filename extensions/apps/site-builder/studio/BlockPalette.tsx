@@ -58,7 +58,8 @@ export default function BlockPalette({
     products: canvas?.products ?? [],
     locales: canvas?.d.context?.locales ?? [mainLocale],
     mainLocale,
-    channel: canvas?.d.channel === "*" || !canvas ? "default" : canvas.d.channel,
+    channel:
+      canvas?.d.channel === "*" || !canvas ? "default" : canvas.d.channel,
     now: Date.now(),
   };
   /** A cinematic section with defaults from the shop's products; null when the shop lacks the media it needs. */
@@ -67,10 +68,22 @@ export default function BlockPalette({
     if (!config) return null;
     const page = canvas?.d.draft;
     let n = 1;
-    while (page?.content.blocks.some((b) => b.id === `${id.slice(7).replace(/-/g, "_")}_${n}`)) n++;
-    return cinematicBlock(id, config, `${id.slice(7).replace(/-/g, "_")}_${n}`, shop);
+    while (
+      page?.content.blocks.some(
+        (b) => b.id === `${id.slice(7).replace(/-/g, "_")}_${n}`,
+      )
+    )
+      n++;
+    return cinematicBlock(
+      id,
+      config,
+      `${id.slice(7).replace(/-/g, "_")}_${n}`,
+      shop,
+    );
   };
-  const startTemplate = async (template: (typeof experienceTemplates)[number]) => {
+  const startTemplate = async (
+    template: (typeof experienceTemplates)[number],
+  ) => {
     if (!canvas) return;
     const name = c(template);
     const page = await canvas.d.createPage(

@@ -9,7 +9,10 @@ import {
 } from "../model";
 import { useCanvas } from "./canvas-context";
 import { useWysiwygText } from "./wysiwyg-i18n";
-import { useCinematicText, type CinematicWord } from "../cinematic/cinematic-i18n";
+import {
+  useCinematicText,
+  type CinematicWord,
+} from "../cinematic/cinematic-i18n";
 
 /** Ready-made scroll scenes; "custom" keeps whatever the merchant set. */
 export const scenePresets: Record<string, ScrollScene | null> = {
@@ -22,7 +25,14 @@ export const scenePresets: Record<string, ScrollScene | null> = {
   tilt: { start: 0, end: 60, from: { rotate: -6, scale: 94 }, to: {} },
 };
 const properties = Object.keys(sceneBounds) as (keyof SceneFrame)[];
-const neutral: Required<SceneFrame> = { opacity: 100, x: 0, y: 0, scale: 100, rotate: 0, blur: 0 };
+const neutral: Required<SceneFrame> = {
+  opacity: 100,
+  x: 0,
+  y: 0,
+  scale: 100,
+  rotate: 0,
+  blur: 0,
+};
 /** The preset a scene matches, else custom. */
 export function presetOf(scene: ScrollScene | null | undefined) {
   if (!scene) return "none";
@@ -34,25 +44,40 @@ export function presetOf(scene: ScrollScene | null | undefined) {
 /** Drops neutral values so stored frames stay minimal. */
 const trimmed = (frame: SceneFrame): SceneFrame =>
   Object.fromEntries(
-    Object.entries(frame).filter(([k, v]) => v !== neutral[k as keyof SceneFrame]),
+    Object.entries(frame).filter(
+      ([k, v]) => v !== neutral[k as keyof SceneFrame],
+    ),
   );
 
-export default function TimelinePanel({ block, onClose }: { block: Block; onClose: () => void }) {
+export default function TimelinePanel({
+  block,
+  onClose,
+}: {
+  block: Block;
+  onClose: () => void;
+}) {
   const canvas = useCanvas(),
     w = useWysiwygText(),
     c = useCinematicText();
   const [playing, setPlaying] = useState(false);
   const frame = useRef(0);
-  useEffect(() => () => {
-    cancelAnimationFrame(frame.current);
-    canvas?.setScrub(null);
-  }, []);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current);
+      canvas?.setScrub(null);
+    },
+    [],
+  );
   if (!canvas) return null;
   const breakpoint = canvas.breakpoint;
   const own = block.style?.[breakpoint] ?? {};
   // Tablet and mobile inherit the base scene until they set their own.
   const scene: ScrollScene | null =
-    own.scroll !== undefined ? own.scroll : breakpoint === "base" ? null : block.style?.base?.scroll ?? null;
+    own.scroll !== undefined
+      ? own.scroll
+      : breakpoint === "base"
+        ? null
+        : (block.style?.base?.scroll ?? null);
   const save = (next: ScrollScene | null) => {
     const style: SectionStyle = { ...own, scroll: next };
     if (next === null && breakpoint === "base") delete style.scroll;
@@ -86,7 +111,11 @@ export default function TimelinePanel({ block, onClose }: { block: Block; onClos
   const intensity = canvas.d.draft?.theme.motion ?? "off";
   const viewport = w(breakpoint === "base" ? "desktop" : breakpoint);
   return (
-    <div className="designer-toolbar-panel designer-timeline" role="group" aria-label={c("timeline")}>
+    <div
+      className="designer-toolbar-panel designer-timeline"
+      role="group"
+      aria-label={c("timeline")}
+    >
       <p>
         <strong>{c("timeline")}</strong>
         <br />
@@ -96,7 +125,10 @@ export default function TimelinePanel({ block, onClose }: { block: Block; onClos
         {c("preset")}
         <select
           value={presetOf(scene)}
-          onChange={(e) => e.target.value !== "custom" && save(scenePresets[e.target.value] ?? null)}
+          onChange={(e) =>
+            e.target.value !== "custom" &&
+            save(scenePresets[e.target.value] ?? null)
+          }
         >
           {[...Object.keys(scenePresets), "custom"].map((p) => (
             <option key={p} value={p} disabled={p === "custom"}>
@@ -107,17 +139,48 @@ export default function TimelinePanel({ block, onClose }: { block: Block; onClos
       </label>
       {scene && (
         <>
-          <div className="designer-timeline-track" style={{ "--start": `${scene.start}%`, "--end": `${scene.end}%`, "--scrub": `${scrub ?? -10}%` } as React.CSSProperties}>
+          <div
+            className="designer-timeline-track"
+            style={
+              {
+                "--start": `${scene.start}%`,
+                "--end": `${scene.end}%`,
+                "--scrub": `${scrub ?? -10}%`,
+              } as React.CSSProperties
+            }
+          >
             <span className="designer-timeline-range" />
             {scrub !== null && <span className="designer-timeline-head" />}
           </div>
           <label>
             {c("start", { value: scene.start })}
-            <input type="range" min={0} max={99} value={scene.start} onChange={(e) => save({ ...scene, start: Math.min(Number(e.target.value), scene.end - 1) })} />
+            <input
+              type="range"
+              min={0}
+              max={99}
+              value={scene.start}
+              onChange={(e) =>
+                save({
+                  ...scene,
+                  start: Math.min(Number(e.target.value), scene.end - 1),
+                })
+              }
+            />
           </label>
           <label>
             {c("end", { value: scene.end })}
-            <input type="range" min={1} max={100} value={scene.end} onChange={(e) => save({ ...scene, end: Math.max(Number(e.target.value), scene.start + 1) })} />
+            <input
+              type="range"
+              min={1}
+              max={100}
+              value={scene.end}
+              onChange={(e) =>
+                save({
+                  ...scene,
+                  end: Math.max(Number(e.target.value), scene.start + 1),
+                })
+              }
+            />
           </label>
           <div className="designer-timeline-frames">
             {(["from", "to"] as const).map((side) => (
@@ -125,13 +188,22 @@ export default function TimelinePanel({ block, onClose }: { block: Block; onClos
                 <legend>{c(side)}</legend>
                 {properties.map((p) => (
                   <label key={p}>
-                    {c(`p.${p}` as CinematicWord)} <output>{scene[side][p] ?? neutral[p]}</output>
+                    {c(`p.${p}` as CinematicWord)}{" "}
+                    <output>{scene[side][p] ?? neutral[p]}</output>
                     <input
                       type="range"
                       min={sceneBounds[p][0]}
                       max={sceneBounds[p][1]}
                       value={scene[side][p] ?? neutral[p]}
-                      onChange={(e) => save({ ...scene, [side]: trimmed({ ...scene[side], [p]: Number(e.target.value) }) })}
+                      onChange={(e) =>
+                        save({
+                          ...scene,
+                          [side]: trimmed({
+                            ...scene[side],
+                            [p]: Number(e.target.value),
+                          }),
+                        })
+                      }
                     />
                   </label>
                 ))}
@@ -145,7 +217,9 @@ export default function TimelinePanel({ block, onClose }: { block: Block; onClos
               min={0}
               max={100}
               value={scrub ?? 100}
-              onChange={(e) => canvas.setScrub({ id: block.id, value: Number(e.target.value) })}
+              onChange={(e) =>
+                canvas.setScrub({ id: block.id, value: Number(e.target.value) })
+              }
             />
           </label>
           <button type="button" onClick={play}>
@@ -157,7 +231,11 @@ export default function TimelinePanel({ block, onClose }: { block: Block; onClos
         {c("shopMotion")}
         <select
           value={intensity}
-          onChange={(e) => canvas.d.dispatch([{ op: "setTheme", token: "motion", value: e.target.value }])}
+          onChange={(e) =>
+            canvas.d.dispatch([
+              { op: "setTheme", token: "motion", value: e.target.value },
+            ])
+          }
         >
           {(["off", "subtle", "expressive"] as const).map((m) => (
             <option key={m} value={m}>

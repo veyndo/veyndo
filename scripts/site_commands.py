@@ -44,6 +44,16 @@ class Model(BaseHTTPRequestHandler):
                     ({'op': 'setNavigation', 'items': [{'id': 'sale', 'label': {'en-GB': 'Sale'}, 'link': {'kind': 'category', 'target': 'sale'}}]}, 'Sale in the header'),
                     ({'op': 'setChrome', 'part': 'footer', 'value': 'Handmade in Leipzig'}, 'Footer note in the editing language'),
                 ],
+                # Cinematic output: a real page image passes, an invented one is refused on its own.
+                'cinematic': [
+                    ({'op': 'insertSection', 'at': 0, 'block': {'id': 'opening', 'kind': 'part', 'text': {}, 'part': {'id': 'cinema-hero', 'version': 1,
+                      'config': {'headline': {'en-GB': 'The winter edit'}, 'image': state.get('image', ''), 'overlay': 40}}}}, 'Cinematic opening'),
+                    ({'op': 'insertSection', 'at': 1, 'block': {'id': 'dreamed', 'kind': 'part', 'text': {}, 'part': {'id': 'cinema-split', 'version': 1,
+                      'config': {'headline': {'en-GB': 'Detail'}, 'image': '/media/demo/fashion/invented-detail.webp'}}}}, 'Invented image'),
+                    ({'op': 'insertSection', 'at': 1, 'block': {'id': 'broken', 'kind': 'part', 'text': {}, 'part': {'id': 'cinema-hero', 'version': 1,
+                      'config': {'subline': {'en-GB': 'No headline'}}}}}, 'Incomplete element'),
+                    ({'op': 'setStyle', 'target': 'opening', 'breakpoint': 'base', 'style': {'scroll': {'start': 0, 'end': 60, 'from': {'scale': 115}, 'to': {}}}}, 'Slow zoom'),
+                ],
                 'create': [
                     ({'op': 'insertSection', 'at': 0, 'block': {'id': 'sale_hero', 'kind': 'hero', 'text': {'en-GB': 'Winter sale'}, 'products': ['mug'], 'productMode': 'selected', 'link': {'kind': 'product', 'target': 'mug', 'label': {'en-GB': 'Shop the mug'}}}}, 'Lead with the offer'),
                     ({'op': 'insertSection', 'at': 1, 'block': {'id': 'sale_grid', 'kind': 'products', 'text': {'en-GB': 'In the sale'}, 'products': ['mug'], 'productMode': 'selected', 'style': {'base': {'columns': 4, 'motion': 'fade'}}}}, 'Show the products'),
@@ -388,6 +398,53 @@ try:
     assert released and released[0]['state'] == 'draft' and released[0]['design']['treatment'] == 'page:home-b', released
     assert unit not in [c['key'] for c in call('/api/environments/' + stage + '/diff', h=live)['changes']]
     print('PASS A/B page tests: page arms only without self-apply, released with both pages as a live draft awaiting its own start')
+
+    # 16. Cinematic experiences: validated elements, scroll scenes, an app element animated like a native one, and an agent that uses only real media.
+    cine = {**landing, 'slug': 'winter-edit', 'kind': 'landing', 'status': 'published', 'title': {'en-GB': 'Winter edit'}, 'content': {'blocks': [
+        {'id': 'opening', 'kind': 'part', 'text': {}, 'part': {'id': 'cinema-hero', 'version': 1, 'config': {'headline': {'en-GB': 'Winter edit'}, 'image': image['url'], 'cta': {'kind': 'product', 'target': 'mug'}}},
+         'style': {'base': {'scroll': {'start': 0, 'end': 60, 'from': {'scale': 112}, 'to': {}}}, 'mobile': {'scroll': {'start': 0, 'end': 40, 'from': {'opacity': 0}, 'to': {}}}}},
+        {'id': 'look', 'kind': 'part', 'text': {}, 'part': {'id': 'cinema-lookbook', 'version': 1, 'config': {'image': image['url'], 'headline': {'en-GB': 'The look'}, 'hotspots': [{'productId': 'mug', 'x': 40, 'y': 60}]}}},
+        {'id': 'ticker', 'kind': 'part', 'text': {}, 'part': {'id': 'cinema-marquee', 'version': 1, 'config': {'items': [{'en-GB': 'New'}, {'en-GB': 'Limited'}]}}},
+        {'id': 'clock', 'kind': 'part', 'text': {}, 'part': {'id': 'cinema-countdown', 'version': 1, 'config': {'headline': {'en-GB': 'Ends soon'}, 'endsAt': '2030-01-01T00:00:00Z'}}},
+        {'id': 'stage', 'kind': 'part', 'text': {}, 'part': {'id': 'cinema-stage', 'version': 1, 'config': {'items': [
+            {'kind': 'text', 'x': 1, 'y': 1, 'w': 6, 'h': 2, 'text': {'en-GB': 'New season'}, 'size': 'xl', 'motion': 'rise'},
+            {'kind': 'app', 'x': 7, 'y': 1, 'w': 6, 'h': 4, 'element': {'app': 'cinema_highlights', 'surface': 'highlight_cards'}, 'motion': 'zoom'}]}}},
+    ]}}
+    call('/api/apps/site_builder/actions/save_page', {'id': 'cine', 'revision': 0, 'fields': cine}, private)
+    for bad, why in [
+        (('opening', {'headline': {'en-GB': 'x'}, 'video': 'https://cdn.example/a.mp4'}), 'video without poster'),
+        (('look', {'image': image['url'], 'hotspots': [{'productId': 'not-ours', 'x': 1, 'y': 1}]}), 'foreign product'),
+        (('ticker', {'items': [{'en-GB': 'x'}] * 11}), 'too many items'),
+        (('clock', {'headline': {}, 'endsAt': 'soon'}), 'not a date'),
+        (('opening', {'headline': {'en-GB': 'x'}, 'image': 'javascript:alert(1)'}), 'script image'),
+    ]:
+        broken = page(private, 'cine')
+        next(b for b in broken['content']['blocks'] if b['id'] == bad[0])['part']['config'] = bad[1]
+        call('/api/apps/site_builder/actions/save_page', {'id': 'cine', 'revision': broken['revision'], 'fields': {k: v for k, v in broken.items() if k not in ('id', 'revision')}}, private, 400)
+    def on_cine(list_, status=200):
+        return call('/api/merchant/site/commands', {'id': 'cine', 'revision': page(private, 'cine')['revision'], 'commands': list_}, private, status)
+    on_cine([{'op': 'setPart', 'target': 'ticker', 'config': {'items': [{'en-GB': 'Last days'}], 'speed': 'fast'}}])
+    on_cine([{'op': 'setPart', 'target': 'ticker', 'config': {'items': []}}], 400)
+    on_cine([{'op': 'setStyle', 'target': 'look', 'breakpoint': 'tablet', 'style': {'scroll': {'start': 0, 'end': 50, 'from': {'rotate': 31}, 'to': {}}}}], 400)
+    on_cine([{'op': 'setStyle', 'target': 'look', 'breakpoint': 'tablet', 'style': {'motion': 'blur', 'scroll': {'start': 0, 'end': 50, 'from': {'x': -120, 'opacity': 0}, 'to': {}}}}])
+    # The bundled example app contributes an element that is placed and animated like a native section.
+    highlights = json.loads((ROOT / 'extensions/apps/cinema-highlights/manifest.json').read_text())
+    call('/api/apps', consent({'manifest': highlights}), private)
+    assert any(e['app'] == 'cinema_highlights' for e in call('/api/merchant/site/context', h=private)['elements'])
+    on_cine([{'op': 'insertSection', 'at': 5, 'block': {'id': 'highlights', 'kind': 'app', 'text': {}, 'extension': {'app': 'cinema_highlights', 'surface': 'highlight_cards'},
+              'style': {'base': {'motion': 'slide', 'scroll': {'start': 0, 'end': 50, 'from': {'opacity': 0, 'y': 80}, 'to': {}}}}}}])
+    stored = page(private, 'cine')
+    assert [b['id'] for b in stored['content']['blocks']] == ['opening', 'look', 'ticker', 'clock', 'stage', 'highlights']
+    assert stored['content']['blocks'][1]['style']['tablet']['scroll']['from'] == {'x': -120, 'opacity': 0}
+    # The agent: a real page image passes; an invented image and an incomplete element are refused on their own.
+    state['mode'], state['image'] = 'cinematic', image['url']
+    plan = call('/api/merchant/site/edit', {'id': 'home', 'revision': page(private)['revision'], 'instruction': 'Make this more cinematic', 'language': 'en-GB'}, private)
+    assert [c['command']['op'] for c in plan['changes']] == ['insertSection', 'setStyle'], json.dumps(plan)[:1200]
+    assert [(r['index'], r['code']) for r in plan['refused']] == [(1, 'unknownMedia'), (2, 'invalidValue')], plan['refused']
+    schema = seen[-1]['format']['properties']['changes']['items']['properties']['command']['properties']
+    assert any(v.get('properties', {}).get('id', {}).get('const') == 'cinema-stage' for v in schema['block']['properties']['part']['anyOf'])
+    assert 'never invent image paths' in seen[-1]['messages'][-1]['content']
+    print('PASS cinematic elements and scroll scenes validated per command and on save, app element animated like a native section, agent limited to real media')
 finally:
     stop(process)
     log.close()
