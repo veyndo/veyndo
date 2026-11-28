@@ -11,3 +11,4 @@ pub mod staging_access;
 pub mod view_components;
 pub mod views;
 pub mod workspace;
+pub mod workspace_document;

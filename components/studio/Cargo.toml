@@ -6,6 +6,7 @@ license-file.workspace = true
 description = "Studio: reports, personal views and the copy rules of staging shops"
 
 [dependencies]
+veyndo-ui-catalog = { path = "../../crates/ui-catalog" }
 serde.workspace = true
 axum.workspace = true
 serde_json.workspace = true

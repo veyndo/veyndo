@@ -22,6 +22,8 @@ const files = {
   catalog: "src/kit/catalog/catalog.json",
   types: "src/kit/ui/props.generated.ts",
   gallery: "../docs/component-gallery.md",
+  // The server's validator reads this byte-identical copy (the Rust build has no frontend tree).
+  server: "../crates/ui-catalog/catalog.json",
 };
 
 /** The handbook page: contract tables and static renders of every example (light/English, dark/German). */
@@ -143,16 +145,18 @@ describe("generated catalog artifacts", () => {
     const types = await format(propTypesSource(), { parser: "typescript" });
     const gallery = galleryPage();
     if (write) {
-      writeFileSync(
-        files.catalog,
-        await format(JSON.stringify(catalog), { parser: "json" }),
-      );
+      const json = await format(JSON.stringify(catalog), { parser: "json" });
+      writeFileSync(files.catalog, json);
+      writeFileSync(files.server, json);
       writeFileSync(files.types, types);
       writeFileSync(files.gallery, gallery);
     }
     // The JSON is compared as data; Prettier owns its layout.
     expect(JSON.parse(readFileSync(files.catalog, "utf8"))).toEqual(
       JSON.parse(JSON.stringify(catalog)),
+    );
+    expect(readFileSync(files.server, "utf8")).toBe(
+      readFileSync(files.catalog, "utf8"),
     );
     expect(readFileSync(files.types, "utf8")).toBe(types);
     expect(readFileSync(files.gallery, "utf8")).toBe(gallery);

@@ -1,0 +1,12 @@
+[package]
+name = "veyndo-ui-catalog"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "The component catalog contract (veyndo:components/1) and the server-side validator of catalog UI documents"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+regex = { workspace = true }
+url = "2"

@@ -269,6 +269,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/marketing/promotion_import.rs](../src/marketing/promotion_import.rs) | Imported promotions are saved by the marketing component's configuration owner. |
 | [src/marketing/routes.rs](../src/marketing/routes.rs) | Routes of typed configuration CRUD, rule preview and coupon edits; the marketing component owns their rules. |
 | [src/marketing/rule_history.rs](../src/marketing/rule_history.rs) | Rule comparison lives in the marketing component; these entries keep the server-side signatures. |
+| [src/mcp/catalog_documents.rs](../src/mcp/catalog_documents.rs) | Catalog UI documents of commerce tool results: `_meta["ai.veyndo/ui"]` for MCP App hosts that announced support. |
 | [src/mcp/poppy.rs](../src/mcp/poppy.rs) | Personal Agent Protocol discovery: a configured shop domain publishes poppy.json naming its guest MCP endpoint; no sign-in, session or UCP entry is claimed. |
 | [src/mcp/protocol.rs](../src/mcp/protocol.rs) | JSON-RPC envelope errors differ from actionable domain/tool failures; no transport invents authorization. |
 | [src/mcp/storefront_views.rs](../src/mcp/storefront_views.rs) | Storefront kit parts as an MCP App view: the `ui://` document, the tool links and each tool result's part payload. |
@@ -467,6 +468,13 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/runtime/src/store.rs](../crates/runtime/src/store.rs) | The runtime's SQL: the database scope functions (key, ticket, configure, activate, rotate, status). Pools and signing stay in their modules. |
 | [crates/runtime/src/tenant_scope.rs](../crates/runtime/src/tenant_scope.rs) | Database lease context: unknown tasks fail closed; trusted workers explicitly retain their scope. |
 | [crates/runtime/src/trace.rs](../crates/runtime/src/trace.rs) | Private task-local correlation IDs; tracing never authorizes an operation or records payloads. |
+| [crates/ui-catalog/src/build.rs](../crates/ui-catalog/src/build.rs) | Builders for the documents the server emits: `veyndo-ui/1` trees and A2UI v1.0 surfaces. |
+| [crates/ui-catalog/src/catalog.rs](../crates/ui-catalog/src/catalog.rs) | The catalog document as typed data: entries with their props schema, slots, events, placement and surfaces. |
+| [crates/ui-catalog/src/catalog_tests.rs](../crates/ui-catalog/src/catalog_tests.rs) | Drift between the TypeScript source and this copy, every catalog example, and the validator's negative controls. |
+| [crates/ui-catalog/src/document.rs](../crates/ui-catalog/src/document.rs) | Reads `veyndo-ui/1` and A2UI v1.0 documents into one untrusted node tree within the catalog's limits. |
+| [crates/ui-catalog/src/lib.rs](../crates/ui-catalog/src/lib.rs) | The component catalog contract on the server: the generated catalog document, the reader and validator of |
+| [crates/ui-catalog/src/schema.rs](../crates/ui-catalog/src/schema.rs) | The JSON Schema subset the catalog's prop schemas use, with the catalog's named formats (plain text, safe URLs). |
+| [crates/ui-catalog/src/validate.rs](../crates/ui-catalog/src/validate.rs) | Validates a document against the catalog and the host's admission: components, props, URLs, data, actions and slots. |
 
 ## Complete components
 
@@ -529,6 +537,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/apps/src/domain/surface_grant.rs](../components/apps/src/domain/surface_grant.rs) | Short-lived UI grants bind a package, surface, actor and concrete editor object; these are the rules without storage. |
 | [components/apps/src/domain/surfaces.rs](../components/apps/src/domain/surfaces.rs) | App-owned UI surfaces and namespaced routes: their contract and where an operator-configured UI is served from. |
 | [components/apps/src/domain/tool_output.rs](../components/apps/src/domain/tool_output.rs) | Declared tool results are checked before they leave; a provider payload that does not fit is never disclosed. |
+| [components/apps/src/domain/view_documents.rs](../components/apps/src/domain/view_documents.rs) | App view documents: package validation against the component catalog and the view's declared read, and delivery. |
 | [components/apps/src/domain/webhook_scope.rs](../components/apps/src/domain/webhook_scope.rs) | Scope signed app ingress from its route before identity, tenant lifecycle and forced-RLS admission. |
 | [components/apps/src/domain/webhook_signature.rs](../components/apps/src/domain/webhook_signature.rs) | Incoming app webhooks carry an HMAC-SHA-256 over the exact canonical message. |
 | [components/apps/src/domain.rs](../components/apps/src/domain.rs) | Pure package rules: no database, no transport. |
@@ -1960,6 +1969,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/studio/src/domain/view_components.rs](../components/studio/src/domain/view_components.rs) | The parts a composed record view may show: always the records, at most three, and only what fits the entity. |
 | [components/studio/src/domain/views.rs](../components/studio/src/domain/views.rs) | Typed read views of the JSON documents studio reads repeatedly: unit IDs, saved proposal evidence, grid criteria, quotes and model outputs. |
 | [components/studio/src/domain/workspace.rs](../components/studio/src/domain/workspace.rs) | Bounded personal layouts contain references, never delegated rights or executable agent instructions. |
+| [components/studio/src/domain/workspace_document.rs](../components/studio/src/domain/workspace_document.rs) | The working view the Studio agent assembles, as a validated A2UI v1.0 document of the native workspace controls. |
 | [components/studio/src/domain.rs](../components/studio/src/domain.rs) | domain of this component. |
 | [components/studio/src/http/customers.rs](../components/studio/src/http/customers.rs) | Tenant-scoped paged CRM with admitted app filters and revision-checked merchant changes; credentials never leave storage. |
 | [components/studio/src/http/history.rs](../components/studio/src/http/history.rs) | History transport: bounded, permission-filtered version listings and single versions of the owning shop. |
@@ -3343,6 +3353,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/workspace_composition.py](../scripts/testing/workspace_composition.py) | Current-role and foreign-shop admission through the real merchant planner and directory. |
 | [scripts/transaction_pooler.py](../scripts/transaction_pooler.py) | Repeat the real strict-runtime and multi-replica regressions through a one-backend transaction pooler. |
 | [scripts/translations.py](../scripts/translations.py) | Durable translation jobs against a local provider fixture, real SQL, native MCP and a cold restart; no paid calls. |
+| [scripts/ui_documents.py](../scripts/ui_documents.py) | Server-emitted catalog UI documents end to end: MCP tool results, app view documents at install and delivery, Studio working views. |
 | [scripts/users.py](../scripts/users.py) | Real multi-user, workspace isolation and role/revocation regression tests. |
 | [scripts/verify_integration.py](../scripts/verify_integration.py) | Single integration suite registry, isolated DB by default; never alters an existing shop. |
 | [scripts/visual_workspace.py](../scripts/visual_workspace.py) | Actual Rust/PostgreSQL workspace, page publication, form privacy and reviewed AI paths; synthetic model only. |

@@ -80,6 +80,20 @@ pub async fn read(a: &State, h: &RequestContext, requested: &str) -> Result<Opti
         return Ok(None);
     };
     let (locale, _) = veyndo_shop::service::language::language_context(a, h).await?;
-    let (settings, _) = veyndo_shop::service::read_cache::config(a, &tenant(h)?).await?;
-    crate::domain::mcp_views::resource(requested, &m, &s, &locale, &settings.main_locale).map(Some)
+    let t = tenant(h)?;
+    let (settings, _) = veyndo_shop::service::read_cache::config(a, &t).await?;
+    // The package contract carries the view's catalog documents, if it declares any.
+    let mut tx = a.db.begin().await?;
+    crate::store::locks::tenant_scope(&mut tx, &t).await?;
+    let contract = crate::store::package_contracts::of_app(&mut *tx, &t, &m.id).await?;
+    tx.commit().await?;
+    crate::domain::mcp_views::resource(
+        requested,
+        &m,
+        &s,
+        &locale,
+        &settings.main_locale,
+        contract.as_ref(),
+    )
+    .map(Some)
 }

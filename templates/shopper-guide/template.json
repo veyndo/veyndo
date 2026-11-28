@@ -20,6 +20,10 @@
       "pointer": "/id"
     },
     {
+      "file": "contract.json",
+      "pointer": "/app"
+    },
+    {
       "file": "package.json",
       "pointer": "/name",
       "value": "kebab"

@@ -43,7 +43,7 @@ export default function ProposalCard({
   approvalStarted?: boolean;
   reviewLabel?: string;
   onTest?: () => void;
-  onOpenWorkspace?: (view: WorkspaceView) => void;
+  onOpenWorkspace?: (view: WorkspaceView, document?: unknown) => void;
   onOpenView?: (
     view: NonNullable<
       NonNullable<Message["data"]["preview"]>["proposal"]["view"]
@@ -130,7 +130,12 @@ export default function ProposalCard({
               tone="primary"
               type="button"
               disabled={busy}
-              onClick={() => onOpenWorkspace(preview.proposal.view!)}
+              onClick={() =>
+                onOpenWorkspace(
+                  preview.proposal.view!,
+                  preview.proposal.view_document,
+                )
+              }
             >
               <Icon name="box" />
               {composed("open")}

@@ -3550,6 +3550,7 @@ dependencies = [
  "veyndo-site-builder",
  "veyndo-site-forms",
  "veyndo-studio",
+ "veyndo-ui-catalog",
  "wasmtime",
  "wat",
  "webpki-roots",
@@ -3623,6 +3624,7 @@ dependencies = [
  "veyndo-runtime",
  "veyndo-shipping",
  "veyndo-shop",
+ "veyndo-ui-catalog",
 ]
 
 [[package]]
@@ -4325,6 +4327,17 @@ dependencies = [
  "veyndo-pricing",
  "veyndo-runtime",
  "veyndo-shop",
+ "veyndo-ui-catalog",
+]
+
+[[package]]
+name = "veyndo-ui-catalog"
+version = "0.5.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "url",
 ]
 
 [[package]]

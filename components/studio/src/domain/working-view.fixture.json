@@ -1,0 +1,19 @@
+{
+  "description": "One admitted working view and the A2UI document the server emits for it; workspace_document.rs and frontend/tests/unit/copilot-dock.test.tsx both check it, so server and client documents agree.",
+  "view": { "entity": "products", "criteria": { "query": "lamp" }, "components": ["records", "details", "intake"] },
+  "rights": ["catalog.read", "catalog.write"],
+  "document": [
+    { "version": "1.0", "createSurface": { "surfaceId": "studio_workspace", "catalogId": "veyndo:studio-workspace-v1" } },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "studio_workspace",
+        "components": [
+          { "id": "root", "component": "Workspace", "children": ["panel_Directory", "panel_Intake"] },
+          { "id": "panel_Directory", "component": "Directory" },
+          { "id": "panel_Intake", "component": "Intake" }
+        ]
+      }
+    }
+  ]
+}

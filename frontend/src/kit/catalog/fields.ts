@@ -14,13 +14,17 @@ export const plainText = (max = 500) =>
       {
         message: "control characters are not admitted",
       },
-    );
+    )
+    // The catalog document names the refinements so the server validator applies them too.
+    .meta({ format: "plain-text" });
 
 /** A required, non-empty plain text, such as an accessible name. */
 export const name = (max = 200) =>
-  plainText(max).refine((value) => value.trim().length > 0, {
-    message: "must not be empty",
-  });
+  plainText(max)
+    .refine((value) => value.trim().length > 0, {
+      message: "must not be empty",
+    })
+    .meta({ format: "plain-text-name" });
 
 /** Stable identifiers inside one document: tab ids, menu item ids, field names. */
 export const identifier = z
@@ -36,7 +40,8 @@ export const safeUrl = z
   .string()
   .max(2000)
   .regex(
-    /^(\/(?![/\\])|https:\/\/)[^\s<>"'`\\]*$/,
+    // No lookahead, so the same pattern runs in the server's validator (Rust regex).
+    /^(\/([^/\s<>"'`\\][^\s<>"'`\\]*)?|https:\/\/[^\s<>"'`\\]*)$/,
     "only relative or https URLs",
   )
   .refine((value) => !/^https:\/\/[^/]*@/.test(value), {

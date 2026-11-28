@@ -181,12 +181,56 @@ read only the data the host passed in.
 | `app` | `ConversationAppViews` in the Studio and storefront chats, when an app view's definition carries `document` | Only the arguments and result of the read the host ran; no commerce patterns |
 | `mcp-app` | The MCP App view `ui://veyndo/kit/storefront`, when a tool result carries `_meta["ai.veyndo/ui"]` | The payload's data and shop origins; links leave through `ui/open-link` |
 
-The Studio working view and the gallery run today. The other three entry points
-are ready in the frontend, with tests: the storefront element ships in
-`elements.js`, and the conversation and MCP App view render a document as soon as
-a definition or tool result carries one. The server does not emit
-`ai.veyndo/ui` payloads or app view `document` fields yet; the app manifest's
-validation of a declared document and those server payloads are the next step.
+All four entry points are fed by the server. The server reads the same catalog:
+`crates/ui-catalog` holds a byte-identical copy of the generated `catalog.json`
+(the frontend's `component-catalog` test and the crate's tests fail when the
+two drift) and a validator with the renderer's rules. Every document the server
+emits or stores passes it first; app and model documents are untrusted, and the
+frontend validates them again. The server reads `veyndo-ui/1` and A2UI v1.0;
+OpenUI Lang stays a frontend format.
+
+### MCP tool results with a catalog document
+
+A `tools/call` that announces MCP App support in its own `_meta`, as stateless
+(2026-07-28) clients do, receives `_meta["ai.veyndo/ui"]` next to the unchanged
+`content` and `structuredContent`:
+
+```json
+{"_meta":{"io.modelcontextprotocol/clientCapabilities":
+  {"extensions":{"io.modelcontextprotocol/ui":{"mimeTypes":["text/html;profile=mcp-app"]}}}}}
+```
+
+The payload is `{document, data, locale, origins}`. The document binds only
+`data`, which is derived from the same answer the model sees; `origins` is the
+deployment's public HTTPS origin. Tools: `catalog.search` (product cards),
+`catalog.detail` (buy box and a shop link), `cart.create`, `cart.quote`,
+`cart.replace` (cart summary), `checkout.options` (delivery and payment
+methods), `merchant.order`, `merchant.orders` (order cards without customer
+contact data) and `merchant.products`. Their tool descriptions link
+`ui://veyndo/kit/storefront`. A document that would not pass validation, for
+example because a product name contains markup, is left out. Calls without the
+announcement get the results as before.
+
+### App view documents
+
+An app's package contract may declare a document per native assistant view and
+language; see [the app platform](app-platform.md#catalog-documents-for-app-views).
+Review and installation refuse documents with unknown components or bindings
+outside the view's read. The view definition from `resources/read` carries the
+document in the reader's language plus the entity's translatable fields, and
+`ConversationAppViews` binds it to `{arguments, result, rows}`. An empty page
+keeps the framed view.
+
+### The Studio agent's working view
+
+When the Studio agent proposes a list view, admission adds `view_document`: an
+A2UI v1.0 surface of the workspace catalog `veyndo:studio-workspace-v1` whose
+`Workspace` root holds the admitted native controls (`Directory`, `Intake`
+with catalogue write rights, `ShippingPolicy`). It is validated with those
+controls as host components and replaces anything the model supplied.
+`GeneratedWorkspace` renders it until the merchant changes the controls; then
+the client projects the edited view itself. A shared fixture keeps both
+documents equal. The `ui_documents` suite covers all three paths.
 
 ## Shared SDK composition
 
