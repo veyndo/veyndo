@@ -6577,8 +6577,8 @@
     },
     "extensions/apps/site-builder/commands.rs": {
       "status": "unproved",
-      "sha256": "7e6c049061b2d504f646516db99605bc505f75c7a2567ea5525352448a4b4ccf",
-      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
+      "sha256": "0487bf1f99ad8520e670dae89d1711bb43465bc1f256dcfd6dd9b30f65b1ec4a",
+      "review": "Cinematic designer polish and templates reviewed in this branch"
     },
     "extensions/apps/site-builder/context.rs": {
       "status": "unproved",
@@ -6592,8 +6592,8 @@
     },
     "extensions/apps/site-builder/design_agent/edits.rs": {
       "status": "unproved",
-      "sha256": "d072cf8f827253dadf9585ca0a60eeed6a4e840e4e8ecbf005df83c09398cfc0",
-      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
+      "sha256": "a029e2eff13a867df2770c3c49b8306e93cdb46aff9a0730c7cb98c72b120b97",
+      "review": "Cinematic designer polish and templates reviewed in this branch"
     },
     "extensions/apps/site-builder/design_agent/proposals.rs": {
       "status": "unproved",
@@ -6612,8 +6612,8 @@
     },
     "extensions/apps/site-builder/part_schemas.rs": {
       "status": "unproved",
-      "sha256": "a4900eae431cf1b1c4c579f4cd9bb0594ad9d2aa6338c837ae964af212146068",
-      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
+      "sha256": "6dccd44fb2fed27615290f2e990c4a5bef55d8c6c673f0d9f18a5920023540ad",
+      "review": "Cinematic designer polish and templates reviewed in this branch"
     },
     "extensions/apps/site-builder/planning.rs": {
       "status": "unproved",

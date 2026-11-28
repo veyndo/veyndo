@@ -123,7 +123,11 @@ export default function TimelinePanel({
   const viewport = w(breakpoint === "base" ? "desktop" : breakpoint);
   return (
     <div
-      className={inline ? "designer-timeline is-inline" : "designer-toolbar-panel designer-timeline"}
+      className={
+        inline
+          ? "designer-timeline is-inline"
+          : "designer-toolbar-panel designer-timeline"
+      }
       role="group"
       aria-label={c("timeline")}
     >

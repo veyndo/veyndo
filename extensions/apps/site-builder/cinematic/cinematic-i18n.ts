@@ -529,7 +529,12 @@ const words = {
     "Les clients qui préfèrent moins de mouvement voient toujours l’état final immobile.",
     "Quienes prefieren menos movimiento ven siempre el estado final quieto.",
   ],
-  "f.element": ["App element", "App-Element", "Élément d’app", "Elemento de app"],
+  "f.element": [
+    "App element",
+    "App-Element",
+    "Élément d’app",
+    "Elemento de app",
+  ],
   "f.app": ["App", "App", "App", "App"],
   "f.surface": ["Element", "Element", "Élément", "Elemento"],
   "v.category": ["Category", "Kategorie", "Catégorie", "Categoría"],
@@ -537,7 +542,8 @@ const words = {
 } as const;
 export type CinematicWord = keyof typeof words;
 /** Whether a vocabulary key exists (schema-driven editors ask before they use one). */
-export const hasCinematicWord = (key: string): key is CinematicWord => key in words;
+export const hasCinematicWord = (key: string): key is CinematicWord =>
+  key in words;
 export function useCinematicText() {
   const { locale } = useLocale();
   const index =

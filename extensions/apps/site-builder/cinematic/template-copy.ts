@@ -2,7 +2,12 @@
 export const copyLanguages = ["en", "de", "es", "fr"] as const;
 export type CopyLanguage = (typeof copyLanguages)[number];
 const copy = {
-  launchHeadline: ["Meet the new {product}", "Neu: {product}", "Nuevo: {product}", "Nouveau : {product}"],
+  launchHeadline: [
+    "Meet the new {product}",
+    "Neu: {product}",
+    "Nuevo: {product}",
+    "Nouveau : {product}",
+  ],
   launchSubline: [
     "Designed for every day. Available now.",
     "Für jeden Tag gemacht. Jetzt erhältlich.",
@@ -132,6 +137,27 @@ const copy = {
     "Pour ceux qui ont déjà tout — presque.",
   ],
   giftFor: ["Our pick", "Unsere Wahl", "Nuestra elección", "Notre choix"],
+  titleLaunch: ["Product launch", "Produktlaunch", "Lanzamiento", "Lancement"],
+  titleLookbook: ["Lookbook", "Lookbook", "Lookbook", "Lookbook"],
+  titleSeason: [
+    "Seasonal campaign",
+    "Saisonkampagne",
+    "Campaña de temporada",
+    "Campagne de saison",
+  ],
+  titleBrand: [
+    "Our story",
+    "Unsere Geschichte",
+    "Nuestra historia",
+    "Notre histoire",
+  ],
+  titleDrop: ["The drop", "Der Drop", "El lanzamiento", "Le drop"],
+  titleGifts: [
+    "Gift guide",
+    "Geschenkeführer",
+    "Guía de regalos",
+    "Guide cadeaux",
+  ],
   stageKicker: ["New", "Neu", "Nuevo", "Nouveau"],
 } as const;
 export type CopyKey = keyof typeof copy;

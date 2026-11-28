@@ -365,14 +365,19 @@ export function templateBlocks(
       ...(style ? { style } : {}),
     }));
 }
+/** The page title of each template, in every enabled language with bundled copy. */
+const titles: Record<ExperienceTemplate, CopyKey> = {
+  launch: "titleLaunch",
+  lookbook: "titleLookbook",
+  season: "titleSeason",
+  brand: "titleBrand",
+  drop: "titleDrop",
+  gifts: "titleGifts",
+};
 /** A new private landing page from one template, with the motion of the shop turned on (expressive) unless it chose otherwise. */
-export function templatePage(
-  template: ExperienceTemplate,
-  shop: Shop,
-  title: Record<string, string>,
-): Page {
+export function templatePage(template: ExperienceTemplate, shop: Shop): Page {
   const page = newPage(shop.channel, shop.mainLocale, "", "landing");
-  page.title = title;
+  page.title = bundled(titles[template], shop.locales, shop.mainLocale);
   page.slug = `${template}-${crypto.randomUUID().slice(0, 6)}`;
   page.content.blocks = templateBlocks(template, shop);
   page.theme = { ...page.theme, motion: page.theme.motion ?? "expressive" };

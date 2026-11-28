@@ -294,6 +294,22 @@ viewport) and writes nothing. Both are typed operations with facts: `merchant.si
 reads and calls the model; `merchant.site.commands` writes, is reversible, low risk and
 sandbox-only. Neither publishes: publication is the reviewed release.
 
+### Cinematic experiences
+
+**Elements → Cinematic experiences** creates a complete animated landing page (product
+launch, lookbook, seasonal campaign, brand story, collection drop, gift guide) from the
+shop's real products, brand theme and content languages in one click. Thirteen cinematic
+elements (full-bleed hero with image or video, scroll story, parallax, text reveal, image
+sequence, shoppable lookbook, slider, split screen, marquee, countdown, quote, spotlight and
+a free-composition stage) are placed and edited like any section, and every section gets a
+scroll timeline per viewport with preview scrubbing. The agent builds and upgrades
+cinematic pages as tracked changes from real media only. See
+[cinematic shopping experiences](cinematic-experiences.md).
+
+![A cinematic page in the designer with the element palette](assets/cinematic-20261128/designer-cine-palette-light-en.png)
+
+![Kinoreifer Aufmacher mit Element-Einstellungen, dunkles Design](assets/cinematic-20261128/designer-cine-form-dark-de.png)
+
 ### Create a theme from your brand
 
 1. Open the home page in **Shop design** (the global home themes every channel; a

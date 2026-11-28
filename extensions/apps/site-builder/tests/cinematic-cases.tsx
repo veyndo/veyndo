@@ -92,23 +92,38 @@ it("edits every element from its schema with a word for every field and choice",
   const names = new Set<string>();
   const walk = (schema: Record<string, any>, name = "") => {
     if (name) names.add(name);
-    for (const [k, v] of Object.entries(schema.properties ?? {})) walk(v as Record<string, any>, k);
+    for (const [k, v] of Object.entries(schema.properties ?? {}))
+      walk(v as Record<string, any>, k);
     if (schema.items) walk(schema.items);
-    for (const value of schema.enum ?? []) expect(hasCinematicWord(`v.${value}`), `v.${value}`).toBe(true);
+    for (const value of schema.enum ?? [])
+      expect(hasCinematicWord(`v.${value}`), `v.${value}`).toBe(true);
   };
   for (const e of cinematicElements) {
     walk(z.toJSONSchema(e.config, { io: "input" }) as Record<string, any>);
-    const config = (elementDefaults(e.id, shop()) ?? {}) as Record<string, unknown>;
+    const config = (elementDefaults(e.id, shop()) ?? {}) as Record<
+      string,
+      unknown
+    >;
     const onChange = vi.fn();
     const { unmount } = render(
       <LocaleScope locale="en-GB">
-        <CinematicForm id={e.id} config={config} products={catalogue} pages={[]} disabled={false} onChange={onChange} />
+        <CinematicForm
+          id={e.id}
+          config={config}
+          products={catalogue}
+          pages={[]}
+          disabled={false}
+          onChange={onChange}
+        />
       </LocaleScope>,
     );
-    expect(screen.getByRole("region", { name: "Element settings" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Element settings" }),
+    ).toBeInTheDocument();
     unmount();
   }
-  for (const name of names) expect(hasCinematicWord(`f.${name}`), `f.${name}`).toBe(true);
+  for (const name of names)
+    expect(hasCinematicWord(`f.${name}`), `f.${name}`).toBe(true);
   expect(hasCinematicWord("v.category")).toBe(true);
 });
 
@@ -158,7 +173,9 @@ it("computes scroll progress, eased keyframes and the subtle intensity", () => {
   expect(presetOf(scenePresets.fadeUp)).toBe("fadeUp");
   expect(presetOf({ start: 1, end: 2, from: {}, to: {} })).toBe("custom");
   // The server returns objects with sorted keys; the preset is still recognised.
-  expect(presetOf({ end: 40, from: { y: 80, opacity: 0 }, start: 0, to: {} })).toBe("fadeUp");
+  expect(
+    presetOf({ end: 40, from: { y: 80, opacity: 0 }, start: 0, to: {} }),
+  ).toBe("fadeUp");
 });
 
 it("checks motion, accessibility and performance of cinematic sections with command fixes", () => {
@@ -399,7 +416,9 @@ it("animates a section on a scroll timeline per viewport with presets, keyframes
   );
   // The same panel opens from the section toolbar and sits in the inspector beside the element editor.
   fireEvent.click(screen.getByRole("button", { name: "Scene and timeline" }));
-  expect(screen.getAllByRole("group", { name: "Scene and timeline" })).toHaveLength(2);
+  expect(
+    screen.getAllByRole("group", { name: "Scene and timeline" }),
+  ).toHaveLength(2);
   const panel = screen.getAllByRole("group", { name: "Scene and timeline" })[0];
   fireEvent.change(
     within(panel).getByRole("combobox", { name: "Scroll animation" }),

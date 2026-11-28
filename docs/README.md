@@ -65,7 +65,7 @@ explains how the handbook is built and which pages are generated.
 | Visitor behaviour | [Behaviour intelligence](behavior-intelligence.md) |
 | Testing with fictional customers; shop twin | [Customer scenarios](customer-scenarios.md), [shop twin](shop-twin.md) |
 | Rules and flows; comparing a rule with history | [Rules and flows](automation.md), [rule history comparison](rule-history-comparison.md) |
-| Reports, grids, canvas, workspace design | [Merchant reports](merchant-reports.md), [agentic grids](agentic-grids.md), [visual canvas](visual-workspace-canvas.md), [personal workspace](personal-workspace-and-shop-design.md) |
+| Reports, grids, canvas, workspace design | [Merchant reports](merchant-reports.md), [agentic grids](agentic-grids.md), [visual canvas](visual-workspace-canvas.md), [personal workspace](personal-workspace-and-shop-design.md), [cinematic experiences](cinematic-experiences.md) |
 | Importing an existing shop | [Bring an existing shop](agentic-migration.md), [catalogue from the assistant](merchant-catalogue-setup.md) |
 | Sovereign AI mode | [Sovereign AI](sovereign-ai.md) |
 

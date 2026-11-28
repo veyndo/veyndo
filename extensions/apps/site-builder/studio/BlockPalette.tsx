@@ -86,9 +86,7 @@ export default function BlockPalette({
   ) => {
     if (!canvas) return;
     const name = c(template);
-    const page = await canvas.d.createPage(
-      templatePage(template, shop, { [mainLocale]: name }),
-    );
+    const page = await canvas.d.createPage(templatePage(template, shop));
     canvas.openPage(page);
     canvas.announce(c("templateCreated", { name }));
   };
