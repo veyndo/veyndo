@@ -1268,6 +1268,37 @@ pub fn for_operation(v: &Value, editing: &str) -> Value {
     Value::Object(kept)
 }
 /// One flat object schema for model output: `op` plus every field an operation may use.
+/// A generated part schema as constrained decoding can use it: the keywords local grammars do not
+/// support are dropped; the server still validates the full schema.
+fn decodable(schema: &Value) -> Value {
+    match schema {
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .filter(|(k, _)| !["$schema", "propertyNames", "format", "default"].contains(&k.as_str()))
+                .map(|(k, v)| (k.clone(), decodable(v)))
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(items.iter().map(decodable).collect()),
+        other => other.clone(),
+    }
+}
+/// Every placeable part's configuration (kit parts and cinematic elements), for `setPart`.
+fn part_configs() -> Vec<Value> {
+    crate::part_schemas::catalogue()
+        .values()
+        .map(|entry| decodable(&entry["config"]))
+        .collect()
+}
+/// Every placeable part as a new section's `part` (`{id, version, config}`), for `insertSection`.
+fn part_blocks() -> Vec<Value> {
+    crate::part_schemas::catalogue()
+        .iter()
+        .map(|(id, entry)| {
+            json!({"type":"object","additionalProperties":false,"required":["id","version","config"],"properties":{
+                "id":{"const":id},"version":{"const":entry["version"]},"config":decodable(&entry["config"])}})
+        })
+        .collect()
+}
 /// The typed scroll scene as the command schemas describe it.
 fn scene_schema() -> Value {
     let frame = Value::Object(
@@ -1324,7 +1355,8 @@ pub fn model_schema() -> Value {
 
         "field":{"enum":["title","description","slug","kind","status","starts_at","author","category"]},
         "block":{"type":"object","additionalProperties":false,"required":["id","kind","text"],"properties":{
-            "id":{"type":"string","maxLength":32},"kind":{"enum":["hero","text","products","image"]},
+            "id":{"type":"string","maxLength":32},"kind":{"enum":["hero","text","products","image","part"]},
+            "part":{"anyOf":part_blocks()},
             "text":localized,"image":{"type":"string","maxLength":500},
             "products":{"type":"array","maxItems":24,"items":{"type":"string","maxLength":100}},
             "productMode":{"enum":["all","selected"]},"style":{"type":"object","additionalProperties":false,"properties":{"base":style,"tablet":style,"mobile":style}},
@@ -1339,7 +1371,7 @@ pub fn model_schema() -> Value {
         "fields":{"type":"array","maxItems":12,"items":{"type":"object","additionalProperties":false,"required":["id","kind","required","label"],"properties":{
             "id":{"type":"string","maxLength":32},"kind":{"enum":["text","email","textarea","checkbox","number"]},
             "required":{"type":"boolean"},"label":{"type":"object","additionalProperties":{"type":"string","maxLength":100}}}}},
-        "config":{"type":"object","additionalProperties":{"type":["string","number","boolean"]}},
+        "config":{"anyOf":part_configs()},
         "parent":{"type":["object","null"],"additionalProperties":false,"required":["section","cell"],"properties":{
             "section":{"type":"string","maxLength":32},"cell":{"type":"string","maxLength":32}}},
         "cells":{"type":"array","minItems":1,"maxItems":6,"items":{"type":"object","additionalProperties":false,"required":["id","members"],"properties":{

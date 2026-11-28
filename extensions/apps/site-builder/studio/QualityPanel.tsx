@@ -4,6 +4,12 @@ import { useContentLanguage } from "../../../../frontend/src/shared/i18n/Content
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 import { defaultTheme, explicitTheme, type Page, type Theme } from "../model";
 import { flatten, type Command } from "../commands";
+import {
+  cinematicElement,
+  isCinematic,
+  mediaBudget,
+} from "../cinematic/elements";
+import { isPlaceholder } from "../cinematic/template-copy";
 import { useCanvas } from "./canvas-context";
 import ShopperPanel from "./ShopperPanel";
 import ExperimentPanel from "./ExperimentPanel";
@@ -11,7 +17,7 @@ import { useWysiwygText, type WysiwygWord } from "./wysiwyg-i18n";
 
 export type Issue = {
   id: string;
-  area: "a11y" | "seo" | "performance";
+  area: "a11y" | "seo" | "performance" | "motion";
   word: WysiwygWord;
   values?: Record<string, string | number>;
   target?: string;
@@ -203,6 +209,71 @@ export function checkPage(
       word: "sectionsMany",
       values: { count: page.content.blocks.length },
     });
+  issues.push(...cinematicIssues(page, theme, language, mainLocale));
+  return issues;
+}
+
+/** Motion, accessibility and performance checks of cinematic sections and scroll scenes. */
+export function cinematicIssues(
+  page: Page,
+  theme: Theme,
+  language: string,
+  mainLocale: string,
+  now = Date.now(),
+): Issue[] {
+  const issues: Issue[] = [];
+  const text = (map: unknown) =>
+    contentText((map ?? {}) as Record<string, string>, language, mainLocale);
+  const all = flatten(page).map((l) => l.block);
+  const parts = all.filter((b) => b.kind === "part" && isCinematic(b.part?.id));
+  const scenes = all.filter((b) =>
+    (["base", "tablet", "mobile"] as const).some((k) => b.style?.[k]?.scroll),
+  );
+  const animated = parts.some((b) => cinematicElement(b.part!.id)?.animated) || scenes.length > 0;
+  const motion = page.theme.motion ?? theme.motion ?? "off";
+  if (animated && motion === "off")
+    issues.push({
+      id: "motion-off",
+      area: "motion",
+      word: "cineMotionOff",
+      fix: [{ op: "setTheme", token: "motion", value: "subtle" }],
+    });
+  if (scenes.length > 6)
+    issues.push({ id: "motion-many", area: "motion", word: "cineScenesMany", values: { count: scenes.length } });
+  for (const b of scenes) {
+    const big = (["base", "tablet", "mobile"] as const).some((k) => {
+      const s = b.style?.[k]?.scroll;
+      return !!s && [s.from, s.to].some((f) => Math.abs(f.x ?? 0) > 200 || Math.abs(f.y ?? 0) > 200 || Math.abs(f.rotate ?? 0) > 15);
+    });
+    if (big)
+      issues.push({
+        id: `motion-big-${b.id}`,
+        area: "motion",
+        word: "cineMovementLarge",
+        values: { section: text(b.text) || b.id },
+        target: b.id,
+        fix: [{ op: "setStyle", target: b.id, breakpoint: "base", style: { ...b.style?.base, scroll: { start: 0, end: 40, from: { opacity: 0, y: 60 }, to: {} } } }],
+      });
+  }
+  let weight = 0;
+  for (const b of parts) {
+    const id = b.part!.id,
+      config = b.part!.config as Record<string, any>;
+    weight += cinematicElement(id)?.weight(config) ?? 0;
+    const name = text(config.headline) || b.id;
+    if (id === "cinema-quote" && (isPlaceholder(text(config.quote)) || isPlaceholder(String(config.author ?? ""))))
+      issues.push({ id: `quote-${b.id}`, area: "a11y", word: "cineQuotePlaceholder", target: b.id, fix: [{ op: "removeSection", target: b.id }] });
+    if (id === "cinema-slider" && config.autoplay && (config.interval ?? 6) < 5)
+      issues.push({ id: `autoplay-${b.id}`, area: "a11y", word: "cineAutoplayFast", values: { seconds: config.interval }, target: b.id, fix: [{ op: "setPart", target: b.id, config: { ...config, interval: 6 } }] });
+    if (id === "cinema-countdown" && Date.parse(config.endsAt) <= now)
+      issues.push({ id: `ended-${b.id}`, area: "motion", word: "cineCountdownEnded", values: { section: name }, target: b.id, fix: [{ op: "removeSection", target: b.id }] });
+    if (id === "cinema-lookbook" && !text(config.headline))
+      issues.push({ id: `lookbook-${b.id}`, area: "a11y", word: "cineLookbookName", target: b.id });
+    if (id === "cinema-hero" && config.video && all[0]?.id !== b.id)
+      issues.push({ id: `video-${b.id}`, area: "performance", word: "cineVideoLow", target: b.id });
+  }
+  if (weight > mediaBudget)
+    issues.push({ id: "media-budget", area: "performance", word: "cineMediaBudget", values: { count: weight, budget: mediaBudget } });
   return issues;
 }
 
@@ -237,12 +308,12 @@ export default function QualityPanel({
           <h2 id="designer-quality-title">{w("quality")}</h2>
         </div>
       </div>
-      {(["a11y", "seo", "performance"] as const).map((area) => {
+      {(["a11y", "seo", "performance", "motion"] as const).map((area) => {
         const list = issues.filter((i) => i.area === area);
         return (
-          <section key={area} aria-label={w(area)}>
+          <section key={area} aria-label={w(area === "motion" ? "motionArea" : area)}>
             <h3>
-              {w(area)}{" "}
+              {w(area === "motion" ? "motionArea" : area)}{" "}
               <span className={list.length ? "is-open" : "is-ok"}>
                 {list.length || "✓"}
               </span>

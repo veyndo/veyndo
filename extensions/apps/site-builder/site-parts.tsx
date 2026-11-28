@@ -76,9 +76,11 @@ export function SitePart({
   language,
   mainLocale = language,
   preview = false,
+  channel = "default",
   onAdd,
   onProduct,
 }: {
+  channel?: string;
   block: Block;
   products: SiteProduct[];
   language: string;
@@ -96,6 +98,7 @@ export function SitePart({
         language={language}
         mainLocale={mainLocale}
         preview={preview}
+        channel={channel}
         onAdd={onAdd}
         onProduct={onProduct}
       />

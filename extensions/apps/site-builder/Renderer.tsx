@@ -527,6 +527,7 @@ export default function SiteRenderer({
                 language={language}
                 mainLocale={mainLocale}
                 preview={preview}
+                channel={channel}
                 onAdd={onAdd}
                 onProduct={onProduct}
               />

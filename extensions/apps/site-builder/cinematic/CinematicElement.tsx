@@ -8,6 +8,7 @@ import { mediaSrc, useMediaScope } from "../site-media";
 import type { SiteLink } from "../model";
 import type { SiteProduct } from "../Renderer";
 import { parseCinematic } from "./elements";
+import AppElement from "../AppElement";
 import { useCinematicText } from "./cinematic-i18n";
 
 type Text = Record<string, string>;
@@ -17,6 +18,8 @@ type Props = {
   products: SiteProduct[];
   language: string;
   mainLocale: string;
+  /** Sales channel app elements on the stage render for. */
+  channel: string;
   /** Studio preview: links select instead of navigating, video does not autoplay. */
   preview: boolean;
   onProduct?: (id: string) => void;
@@ -218,6 +221,9 @@ export default function CinematicElement(props: Props) {
             >
               {item.kind === "image" && item.image && <img src={img(item.image)} alt={t(item.text)} loading="lazy" decoding="async" />}
               {item.kind === "text" && <p>{t(item.text)}</p>}
+              {item.kind === "app" && item.element && (
+                <AppElement element={item.element} channel={props.channel} preview={props.preview} />
+              )}
               {item.kind === "button" && (item.link ? <Button link={{ ...item.link, label: item.link.label ?? item.text }} /> : <span className="cine-cta">{t(item.text)}</span>)}
             </div>
           ))}

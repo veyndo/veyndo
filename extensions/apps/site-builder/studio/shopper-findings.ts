@@ -2,6 +2,7 @@
 import type { Block, Page, SiteLink } from "../model";
 import type { SiteProduct } from "../Renderer";
 import { flatten, safeHref, type Command } from "../commands";
+import { cinematicProducts } from "../site-parts";
 import type { WysiwygWord } from "./wysiwyg-i18n";
 
 export type ShopperFinding = {
@@ -123,6 +124,18 @@ export function pageFindings(
         targets: [b.id],
         fix: [{ op: "removeSection", target: b.id }],
       });
+    // Cinematic hotspots, spotlights and buttons name products too; a missing one leads nowhere.
+    if (b.kind === "part" && b.part)
+      for (const id of cinematicProducts(b.part.config).filter(
+        (id) => !catalogue.some((p) => p.id === id),
+      ))
+        found.push({
+          id: `cine-${b.id}-${id}`,
+          kind: "link",
+          word: "findingMissingProduct",
+          values: { target: id },
+          targets: [b.id],
+        });
     if (b.kind !== "products") continue;
     const shown = productsOf(b, catalogue);
     if (b.productMode === "selected" && !b.products.length) {

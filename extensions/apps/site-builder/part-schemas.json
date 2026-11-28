@@ -814,7 +814,8 @@
                   "text",
                   "image",
                   "button",
-                  "shape"
+                  "shape",
+                  "app"
                 ]
               },
               "x": {
@@ -890,6 +891,25 @@
                   "target"
                 ],
                 "format": "site-link"
+              },
+              "element": {
+                "type": "object",
+                "properties": {
+                  "app": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "surface": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "app",
+                  "surface"
+                ]
               },
               "tone": {
                 "default": "default",

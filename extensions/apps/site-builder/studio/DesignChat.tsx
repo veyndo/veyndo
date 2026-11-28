@@ -405,11 +405,13 @@ export default function DesignChat({
             <option value={3}>{w("variantsCount", { count: 3 })}</option>
           </select>
         </label>
-        {mode === "edit" && (
+        {(
           <div className="designer-chat-suggestions">
-            {(sections.length
-              ? (["suggestShorter", "suggestTestimonial"] as const)
-              : (["suggestBrand", "suggestMobile"] as const)
+            {(mode === "create"
+              ? (["suggestLaunchPage", "suggestLookbookPage"] as const)
+              : sections.length
+                ? (["suggestShorter", "suggestCinematic"] as const)
+                : (["suggestCinematicPage", "suggestMobile"] as const)
             ).map((key) => (
               <button
                 key={key}

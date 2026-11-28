@@ -30,6 +30,24 @@ pub(crate) fn validate(id: &str, version: u64, config: &Value) -> Result<Vec<Str
     }
     let mut products = Vec::new();
     check(&entry["config"], config, "part.config", &mut products)?;
+    // Rules a JSON Schema cannot state: stage app items name an installed app's element by identifier.
+    if id == "cinema-stage" {
+        let ident = |v: &Value| {
+            v.as_str().is_some_and(|s| {
+                s.len() <= 32
+                    && s.starts_with(|c: char| c.is_ascii_lowercase())
+                    && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+            })
+        };
+        for (i, item) in config["items"].as_array().into_iter().flatten().enumerate() {
+            let element = &item["element"];
+            if item["kind"] == "app"
+                && !(ident(&element["app"]) && ident(&element["surface"]) && element["app"] != "site_builder")
+            {
+                return Err(fail(&format!("part.config.items[{i}].element"), "name an installed app element"));
+            }
+        }
+    }
     // Rules a JSON Schema cannot state: a hero video always has a poster image.
     if id == "cinema-hero" && config.get("video").is_some() && config.get("poster").is_none() {
         return Err(fail("part.config.poster", "a video needs a poster image"));

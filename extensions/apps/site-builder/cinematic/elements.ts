@@ -212,7 +212,7 @@ export const cinematicElements = [
       items: z
         .array(
           z.object({
-            kind: z.enum(["text", "image", "button", "shape"]),
+            kind: z.enum(["text", "image", "button", "shape", "app"]),
             x: z.number().int().min(1).max(12),
             y: z.number().int().min(1).max(12),
             w: z.number().int().min(1).max(12),
@@ -220,6 +220,13 @@ export const cinematicElements = [
             text: text(200).optional(),
             image: media.optional(),
             link: link.optional(),
+            /** An installed app's storefront element (kind app), placed and animated like native items. */
+            element: z
+              .object({
+                app: z.string().min(1).max(32),
+                surface: z.string().min(1).max(32),
+              })
+              .optional(),
             tone: z.enum(["default", "accent", "inverted", "muted"]).default("default"),
             size: z.enum(["s", "m", "l", "xl"]).default("m"),
             motion: z.enum(["none", "fade", "rise", "zoom", "slide", "blur"]).default("none"),
