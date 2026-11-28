@@ -3,6 +3,7 @@ import { createContext, useContext } from "react";
 import type { Breakpoint, Page } from "../model";
 import type { SiteProduct } from "../Renderer";
 import type { Designer } from "./useDesigner";
+import type { ShopperFinding, ShopperRun } from "./shopper-findings";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 
 export type CanvasControls = {
@@ -18,6 +19,13 @@ export type CanvasControls = {
   request: RequestFn;
   /** Opens another page (for example a reusable section) in the designer. */
   openPage: (page: Page) => void;
+  /** The last shopper check of the draft and the findings it yields for the page as it is now. */
+  shopper: {
+    run: ShopperRun | null;
+    setRun: (run: ShopperRun | null) => void;
+    findings: ShopperFinding[];
+    counts: Record<string, number>;
+  };
 };
 export const CanvasContext = createContext<CanvasControls | null>(null);
 export const useCanvas = () => useContext(CanvasContext);

@@ -51,6 +51,8 @@ import { newBlock } from "../model";
 import { presetBlocks, presetCommands, presets } from "./section-library";
 import "./wysiwyg.css";
 import { MediaScope } from "../site-media";
+import { allFindings, findingsBySection, type ShopperRun } from "./shopper-findings";
+import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 export default function DesignerView({
   request,
   workspace,
@@ -84,6 +86,7 @@ export default function DesignerView({
     ),
     [pendingChannel, setPendingChannel] = useState<string>(),
     [pendingHome, setPendingHome] = useState(false);
+  const [shopperRun, setShopperRun] = useState<ShopperRun | null>(null);
 
   const [mode, setMode] = useState<DesignerMode>(
     initialReference || designIntent() === "agent"
@@ -443,6 +446,17 @@ export default function DesignerView({
         ),
     },
   ];
+  // Findings follow every edit of the draft once a shopper check ran.
+  const shopperFindings =
+    shopperRun && d.draft
+      ? allFindings(
+          shopperRun,
+          d.draft,
+          effectivePages(d.pages, d.channel),
+          d.context!.catalogue.elements,
+          (map) => contentText(map ?? {}, language, mainLocale),
+        )
+      : [];
   const canvasControls = {
     d,
     breakpoint,
@@ -453,6 +467,12 @@ export default function DesignerView({
     announce: setSpoken,
     request,
     openPage: open,
+    shopper: {
+      run: shopperRun,
+      setRun: setShopperRun,
+      findings: shopperFindings,
+      counts: findingsBySection(shopperFindings),
+    },
   };
   const selection = usePageProducts(
     comparison ?? d.draft,

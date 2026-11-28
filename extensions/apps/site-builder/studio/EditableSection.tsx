@@ -103,6 +103,7 @@ export default function EditableSection({
   const inSelection = canvas?.d.selection.includes(block.id) ?? false;
   const breakpoint = canvas?.breakpoint ?? "base";
   const hidden = !!look.layout[`data-hidden-${breakpoint[0]}`];
+  const findings = canvas?.shopper.counts[block.id] ?? 0;
   return (
     <div
       data-in-cell={parent ? parent.cell : undefined}
@@ -127,11 +128,20 @@ export default function EditableSection({
           })}
         </span>
       )}
-      {(pending.length > 0 || hasOverride(block) || hidden) && (
+      {(pending.length > 0 || hasOverride(block) || hidden || findings > 0) && (
         <div
           className="designer-section-badges"
           aria-hidden={selected || undefined}
         >
+          {findings > 0 && (
+            <span
+              className="designer-badge is-finding"
+              title={x("shopperFinding")}
+            >
+              <Icon name="people" size={12} />
+              {x("shopperBadge", { count: findings })}
+            </span>
+          )}
           {pending.length > 0 && (
             <span className="designer-badge is-agent">
               <Icon name="spark" size={12} />

@@ -1091,3 +1091,24 @@
   gap: 2px;
   font-size: 12px;
 }
+
+/* Shopper findings: section badge and the findings list in the quality tab. */
+.designer-badge.is-finding {
+  background: color-mix(in srgb, var(--danger, #c2410c) 14%, white);
+  color: var(--danger, #9a3412);
+}
+.designer-shoppers h4 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+.designer-shoppers li small {
+  display: block;
+  color: var(--muted, #5b6b7c);
+}
+.designer-shoppers-error {
+  color: var(--danger, #9a3412);
+  font-size: 12px;
+}

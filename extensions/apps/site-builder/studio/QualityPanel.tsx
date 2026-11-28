@@ -5,7 +5,7 @@ import { contentText } from "../../../../frontend/src/shared/i18n/content-langua
 import { defaultTheme, explicitTheme, type Page, type Theme } from "../model";
 import { flatten, type Command } from "../commands";
 import { useCanvas } from "./canvas-context";
-import { useDesignText } from "./design-i18n";
+import ShopperPanel from "./ShopperPanel";
 import { useWysiwygText, type WysiwygWord } from "./wysiwyg-i18n";
 
 export type Issue = {
@@ -216,7 +216,6 @@ export default function QualityPanel({
 }) {
   const canvas = useCanvas(),
     w = useWysiwygText(),
-    t = useDesignText(),
     { language, mainLocale } = useContentLanguage();
   if (!canvas) return null;
   const issues = checkPage(
@@ -279,16 +278,7 @@ export default function QualityPanel({
           </section>
         );
       })}
-      {onShoppers && (
-        <section className="designer-shoppers">
-          <h3>{w("shoppers")}</h3>
-          <p>{w("shoppersHint")}</p>
-          <button type="button" onClick={onShoppers}>
-            <Icon name="people" size={15} />
-            {t("testCustomers")}
-          </button>
-        </section>
-      )}
+      <ShopperPanel onShoppers={onShoppers} />
     </section>
   );
 }
