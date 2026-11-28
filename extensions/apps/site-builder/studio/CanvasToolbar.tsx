@@ -3,18 +3,19 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import LocalizedField from "../../../../frontend/src/shared/i18n/LocalizedField";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
-import { mediaImage } from "../../../../frontend/src/shared/media/product-media";
+
 import type { Block, Breakpoint, SectionStyle, SiteLink } from "../model";
 import {
   effectiveStyle,
   hasOverride,
   safeHref,
-  safeImage,
   type Command,
 } from "../commands";
 import { useCanvas } from "./canvas-context";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import { useBlocks } from "./useBlockEditing";
+import ImagePanel from "./ImagePanel";
+import SectionPanel from "./SectionPanel";
 
 const hasMedia = (b: Block) => b.kind === "hero" || b.kind === "image";
 const canLink = (b: Block) =>
@@ -45,7 +46,7 @@ export default function CanvasToolbar({ block }: { block: Block }) {
     editing = useBlocks(),
     w = useWysiwygText(),
     { language } = useContentLanguage();
-  const [panel, setPanel] = useState<"image" | "link" | null>(null);
+  const [panel, setPanel] = useState<"image" | "link" | "more" | null>(null);
   if (!canvas || !editing) return null;
   const { d, breakpoint } = canvas;
   const native = block.kind === "native";
@@ -160,17 +161,26 @@ export default function CanvasToolbar({ block }: { block: Block }) {
             <option value="inverted">{w("toneInverted")}</option>
           </select>
         </span>
-        <button
-          type="button"
-          aria-pressed={style.width === "half"}
-          aria-label={style.width === "half" ? w("widthFull") : w("widthHalf")}
-          title={style.width === "half" ? w("widthFull") : w("widthHalf")}
-          onClick={() =>
-            set({ width: style.width === "half" ? undefined : "half" })
-          }
-        >
-          <Icon name={style.width === "half" ? "box" : "frame"} size={16} />
-        </button>
+        <span className="designer-toolbar-select">
+          <select
+            aria-label={w("widthLabel")}
+            title={w("widthLabel")}
+            value={style.width ?? "full"}
+            onChange={(e) =>
+              set({
+                width:
+                  e.target.value === "full"
+                    ? undefined
+                    : (e.target.value as SectionStyle["width"]),
+              })
+            }
+          >
+            <option value="full">{w("widthFull")}</option>
+            <option value="two-thirds">{w("widthTwoThirds")}</option>
+            <option value="half">{w("widthHalf")}</option>
+            <option value="third">{w("widthThird")}</option>
+          </select>
+        </span>
         {block.kind === "products" && (
           <span
             className="designer-toolbar-columns"
@@ -247,6 +257,15 @@ export default function CanvasToolbar({ block }: { block: Block }) {
         </button>
         <button
           type="button"
+          aria-label={w("more")}
+          title={w("more")}
+          aria-expanded={panel === "more"}
+          onClick={() => setPanel(panel === "more" ? null : "more")}
+        >
+          ⋯
+        </button>
+        <button
+          type="button"
           aria-label={w("askAgent")}
           title={w("askAgent")}
           onClick={canvas.onAgent}
@@ -259,6 +278,9 @@ export default function CanvasToolbar({ block }: { block: Block }) {
       )}
       {panel === "link" && (
         <LinkPanel block={block} onClose={() => setPanel(null)} />
+      )}
+      {panel === "more" && (
+        <SectionPanel block={block} onClose={() => setPanel(null)} />
       )}
     </div>
   );
@@ -275,6 +297,19 @@ export function SpacingHandle({ block }: { block: Block }) {
   if (!canvas || block.kind === "native") return null;
   const { d, breakpoint } = canvas;
   const value = effectiveStyle(block, breakpoint).padding ?? 40;
+  // Neighbouring sections' spacing at this viewport are snap targets besides the 8 px grid.
+  const blocks = d.draft?.content.blocks ?? [];
+  const at = blocks.findIndex((b) => b.id === block.id);
+  const neighbours = [blocks[at - 1], blocks[at + 1]]
+    .filter((b): b is Block => !!b && b.kind !== "native")
+    .map((b) => effectiveStyle(b, breakpoint).padding ?? 40);
+  const snap = (raw: number, free: boolean) => {
+    const bounded = Math.max(0, Math.min(160, raw));
+    if (free) return Math.round(bounded);
+    const near = neighbours.find((n) => Math.abs(n - bounded) <= 6);
+    return near ?? Math.round(bounded / 8) * 8;
+  };
+  const snapped = preview !== null && neighbours.includes(preview);
   const commit = (padding: number) =>
     d.dispatch([
       styleCommand(block, breakpoint, {
@@ -293,10 +328,10 @@ export function SpacingHandle({ block }: { block: Block }) {
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (!start.current) return;
-    const next =
+    const raw =
       start.current.value +
       (e.clientY - start.current.y) / start.current.scale / 2;
-    setPreview(Math.round(Math.max(0, Math.min(160, next))));
+    setPreview(snap(raw, e.altKey));
   };
   const up = () => {
     if (start.current && preview !== null && preview !== value) commit(preview);
@@ -322,7 +357,8 @@ export function SpacingHandle({ block }: { block: Block }) {
   };
   return (
     <div
-      className="designer-spacing-handle"
+      className={`designer-spacing-handle${snapped ? " is-snapped" : ""}`}
+      title={w("snapping")}
       role="slider"
       tabIndex={0}
       aria-label={w("spacing")}
@@ -337,97 +373,6 @@ export function SpacingHandle({ block }: { block: Block }) {
       onKeyDown={key}
     >
       <span>{w("spacingValue", { value: preview ?? value })}</span>
-    </div>
-  );
-}
-
-function ImagePanel({ block, onClose }: { block: Block; onClose: () => void }) {
-  const canvas = useCanvas()!,
-    w = useWysiwygText(),
-    { language } = useContentLanguage();
-  const [image, setImage] = useState(block.image),
-    [alt, setAlt] = useState(block.imageAlt ?? {});
-  const valid = !image || safeImage(image);
-  const media = canvas.products
-    .map((p) => ({ id: p.id, name: p.name, url: mediaImage(p.media) }))
-    // Only owned media the page contract stores (HTTPS or product-media paths).
-    .filter((p) => p.url && safeImage(p.url))
-    .slice(0, 8);
-  const apply = () => {
-    if (!valid) return;
-    const commands: Command[] = [];
-    if (image !== block.image)
-      commands.push({ op: "setImage", target: block.id, image });
-    for (const key of new Set([
-      ...Object.keys(alt),
-      ...Object.keys(block.imageAlt ?? {}),
-    ]))
-      if ((alt[key] ?? null) !== (block.imageAlt?.[key] ?? null))
-        commands.push({
-          op: "setAlt",
-          target: block.id,
-          language: key,
-          value: alt[key] ?? null,
-        });
-    if (commands.length) canvas.d.dispatch(commands);
-    onClose();
-  };
-  return (
-    <div
-      className="designer-toolbar-panel"
-      role="group"
-      aria-label={w("image")}
-    >
-      <label>
-        {w("imageUrl")}
-        <input
-          value={image}
-          aria-invalid={!valid}
-          onChange={(e) => setImage(e.target.value.trim())}
-        />
-      </label>
-      {!valid && <p role="alert">{w("invalidImage")}</p>}
-      {media.length > 0 && (
-        <fieldset className="designer-media-choices">
-          <legend>{w("productImages")}</legend>
-          {media.map((m) => (
-            <button
-              type="button"
-              key={m.id}
-              aria-pressed={image === m.url}
-              aria-label={m.name}
-              onClick={() => setImage(m.url ?? "")}
-            >
-              <img src={m.url} alt="" />
-            </button>
-          ))}
-        </fieldset>
-      )}
-      <LocalizedField
-        label={w("alt")}
-        value={alt}
-        maxLength={400}
-        onChange={setAlt}
-        key={language}
-      />
-      <div className="designer-toolbar-actions">
-        {block.image && (
-          <button type="button" onClick={() => setImage("")}>
-            {w("removeImage")}
-          </button>
-        )}
-        <button type="button" onClick={onClose}>
-          {w("cancel")}
-        </button>
-        <button
-          type="button"
-          className="is-primary"
-          disabled={!valid}
-          onClick={apply}
-        >
-          {w("apply")}
-        </button>
-      </div>
     </div>
   );
 }

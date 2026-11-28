@@ -24,13 +24,14 @@ pub(super) fn validate(blocks: &[Block]) -> Result<()> {
         }
         if ![
             "hero", "text", "products", "image", "form", "articles", "app", "native", "part",
+            "global",
         ]
         .contains(&b.kind.as_str())
         {
             return Err(invalid(
                 i,
                 "kind",
-                "use hero, text, products, image, form, articles, app, native or part",
+                "use hero, text, products, image, form, articles, app, native, part or global",
             ));
         }
         if (b.kind == "part") != b.part.is_some() {
@@ -43,6 +44,21 @@ pub(super) fn validate(blocks: &[Block]) -> Result<()> {
         if let Some(part) = &b.part {
             super::part_schemas::validate(&part.id, part.version, &part.config)
                 .map_err(|(path, rule)| invalid(i, &path, &rule))?;
+        }
+        if (b.kind == "global") != b.global.is_some()
+            || b.global.as_deref().is_some_and(|g| {
+                !g.starts_with("global-")
+                    || !(8..=100).contains(&g.len())
+                    || !g
+                        .bytes()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+            })
+        {
+            return Err(invalid(
+                i,
+                "global",
+                "only kind=global names a reusable section page slug starting with global-",
+            ));
         }
         if (b.kind == "app") != b.extension.is_some() {
             return Err(invalid(

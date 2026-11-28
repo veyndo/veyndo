@@ -15,6 +15,20 @@ const tone = {
   inverted: ["var(--site-foreground)", "var(--site-background)"],
 } as const;
 const margin = { start: "0", center: "auto", end: "auto 0 auto auto" } as const;
+/** Spans in the page's six-column grid. */
+const span = {
+  full: "1 / -1",
+  half: "span 3",
+  third: "span 2",
+  "two-thirds": "span 4",
+} as const;
+const ratio = {
+  auto: "auto",
+  square: "1 / 1",
+  portrait: "4 / 5",
+  landscape: "4 / 3",
+  wide: "16 / 9",
+} as const;
 
 /** The style of one breakpoint as the renderer uses it: base and tablet inherit, mobile keeps responsive defaults for columns and width. */
 function resolved(block: Block, breakpoint: Breakpoint): SectionStyle {
@@ -40,6 +54,8 @@ export function sectionStyle(block: Block): {
     layout: Record<string, string> = {},
     layoutStyle: Record<string, string> = {};
   if (!block.style) return { style, attrs, layout, layoutStyle };
+  const motion = block.style.base?.motion;
+  if (motion && motion !== "none") attrs["data-vy-motion"] = motion;
   for (const breakpoint of ["base", "tablet", "mobile"] as Breakpoint[]) {
     const s = resolved(block, breakpoint),
       k = suffix[breakpoint];
@@ -62,8 +78,14 @@ export function sectionStyle(block: Block): {
       attrs["data-tone"] = "";
     }
     if (s.width) {
-      layoutStyle[`--span-${k}`] = s.width === "half" ? "span 1" : "1 / -1";
+      layoutStyle[`--span-${k}`] = span[s.width];
       layout["data-width"] = "";
+    }
+    if (s.ratio || s.focalX !== undefined || s.focalY !== undefined) {
+      style[`--ratio-${k}`] = ratio[s.ratio ?? "auto"];
+      style[`--fx-${k}`] = `${s.focalX ?? 50}%`;
+      style[`--fy-${k}`] = `${s.focalY ?? 50}%`;
+      attrs["data-crop"] = "";
     }
     if (s.hidden) layout[`data-hidden-${k}`] = "true";
   }
@@ -76,8 +98,8 @@ export function linkHref(link: SiteLink): string {
     case "page":
       return `#page/${encodeURIComponent(link.target)}`;
     case "category":
-      // The storefront's collection view lists the channel's categories.
-      return "#collection";
+      // The native listing filtered to this category (`all` lists everything).
+      return `#collection/${encodeURIComponent(link.target)}`;
     case "url":
       return link.target;
     case "product":

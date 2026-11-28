@@ -2,9 +2,10 @@
 import { useEffect } from "react";
 export function useStorefrontAnchors(id: string | undefined, path: string) {
   useEffect(() => {
-    if (id || !["#assistant", "#collection"].includes(path)) return;
+    const target = path.startsWith("#collection/") ? "#collection" : path;
+    if (id || !["#assistant", "#collection"].includes(target)) return;
     const frame = requestAnimationFrame(() =>
-      document.getElementById(path.slice(1))?.scrollIntoView({
+      document.getElementById(target.slice(1))?.scrollIntoView({
         behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
           ? "instant"
           : "smooth",

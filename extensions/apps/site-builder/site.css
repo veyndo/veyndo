@@ -242,7 +242,7 @@
    Values are renderer-owned variables; merchant data never becomes CSS text. */
 .site-document:not([data-commerce-layout]) {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-content: start;
   --site-tone-muted: color-mix(
     in srgb,
@@ -396,4 +396,65 @@
 }
 .site-section > .site-section-content > .site-cta + .site-cta {
   margin-top: 12px;
+}
+
+[data-crop] figure > img {
+  aspect-ratio: var(--ratio-b, auto);
+  object-fit: cover;
+  object-position: var(--fx-b, 50%) var(--fy-b, 50%);
+}
+@container (max-width: 1024px) {
+  [data-crop] figure > img {
+    aspect-ratio: var(--ratio-t, auto);
+    object-position: var(--fx-t, 50%) var(--fy-t, 50%);
+  }
+}
+@container (max-width: 640px) {
+  [data-crop] figure > img {
+    aspect-ratio: var(--ratio-m, auto);
+    object-position: var(--fx-m, 50%) var(--fy-m, 50%);
+  }
+}
+/* Section entrance motion on the motion tokens; reduced motion and shops without motion stay still. */
+[data-vy-motion="fade"][data-vy-reveal="pending"] {
+  transform: none;
+}
+[data-vy-motion="zoom"][data-vy-reveal="pending"] {
+  transform: scale(0.96);
+}
+@keyframes vy-section-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vy-section-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes vy-section-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+/* Studio replays the chosen motion once when it changes. */
+@media (prefers-reduced-motion: no-preference) {
+  .is-design-preview [data-vy-motion="fade"] {
+    animation: vy-section-fade 600ms ease-out both;
+  }
+  .is-design-preview [data-vy-motion="rise"] {
+    animation: vy-section-rise 600ms ease-out both;
+  }
+  .is-design-preview [data-vy-motion="zoom"] {
+    animation: vy-section-zoom 600ms ease-out both;
+  }
+}
+/* A reusable section is a frame around the shared page's sections. */
+.site-section.site-global {
+  padding: 0;
+}
+.site-global > .site-document {
+  background: transparent;
 }

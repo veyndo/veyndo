@@ -79,10 +79,10 @@ pub fn schema(name: &str) -> Option<Value> {
         }
         "merchant.site.apply" => json!({"taskId":{"type":"string"},"approve":{"type":"boolean"}}),
         "merchant.site.edit" => {
-            json!({"id":{"type":"string"},"revision":{"type":"integer"},"instruction":{"type":"string","minLength":1,"maxLength":2000},"selection":{"type":"array","maxItems":24,"items":{"type":"string","maxLength":32}},"breakpoint":{"type":"string","enum":["base","tablet","mobile"]},"language":{"type":"string","maxLength":35}})
+            json!({"id":{"type":"string"},"revision":{"type":"integer"},"instruction":{"type":"string","minLength":1,"maxLength":2000},"selection":{"type":"array","maxItems":24,"items":{"type":"string","maxLength":32}},"breakpoint":{"type":"string","enum":["base","tablet","mobile"]},"language":{"type":"string","maxLength":35},"mode":{"type":"string","enum":["edit","create"]},"variants":{"type":"integer","minimum":1,"maximum":3}})
         }
         "merchant.site.commands" => {
-            json!({"id":{"type":"string"},"revision":{"type":"integer"},"commands":{"type":"array","minItems":1,"maxItems":crate::commands::MAX_COMMANDS,"items":crate::commands::schema()}})
+            json!({"id":{"type":"string"},"revision":{"type":"integer"},"commands":{"type":"array","maxItems":crate::commands::MAX_COMMANDS,"items":crate::commands::schema()},"taskId":{"type":"string"},"decision":{"type":"object","properties":{"accepted":{"type":"array","items":{"type":"string"}},"rejected":{"type":"array","items":{"type":"string"}}}}})
         }
         _ => return None,
     };
@@ -123,6 +123,15 @@ pub(crate) struct DesignRequest {
     /// The viewport whose styles an agent edit changes.
     #[serde(deserialize_with = "lenient")]
     breakpoint: Option<String>,
+    /// `create` asks for a complete page; anything else edits.
+    #[serde(deserialize_with = "lenient")]
+    mode: Option<String>,
+    /// How many alternatives the agent prepares (1–3).
+    #[serde(deserialize_with = "lenient")]
+    variants: Option<usize>,
+    /// The merchant's accept/reject decision on a stored agent edit task.
+    #[serde(deserialize_with = "lenient")]
+    decision: Option<Value>,
     /// The content language the merchant is editing; text commands without a language use it.
     #[serde(deserialize_with = "lenient")]
     language: Option<String>,
@@ -158,6 +167,13 @@ pub async fn invoke(
         ));
     }
     let input: DesignRequest = view(v);
+    // A decision on a stored agent edit writes no page, so it needs no current revision.
+    if name == "merchant.site.commands"
+        && input.task_id.is_some()
+        && input.commands.as_ref().is_none_or(Vec::is_empty)
+    {
+        return edits::decide(a, h, &input).await;
+    }
     if name == "merchant.site.apply" {
         if input.approve != Some(true) {
             return Err(bad("Explicit approval required"));

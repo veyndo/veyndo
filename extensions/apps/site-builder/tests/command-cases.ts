@@ -465,6 +465,66 @@ const cases: Case[] = [
     "about",
   ),
   ok("page author", { op: "setPageMeta", field: "author", value: "Mia" }),
+  ok("two-thirds column with crop, focal point and motion", {
+    op: "setStyle",
+    target: "photo",
+    breakpoint: "base",
+    style: {
+      width: "two-thirds",
+      ratio: "wide",
+      focalX: 30,
+      focalY: 70,
+      motion: "fade",
+    },
+  }),
+  ok("third column on tablet", {
+    op: "setStyle",
+    target: "intro",
+    breakpoint: "tablet",
+    style: { width: "third" },
+  }),
+  no(
+    "focal point out of range",
+    {
+      op: "setStyle",
+      target: "photo",
+      breakpoint: "base",
+      style: { focalX: 101 },
+    },
+    "invalidValue",
+  ),
+  ok("insert a reusable section", {
+    op: "insertSection",
+    at: 0,
+    block: {
+      ...block("shared", "global"),
+      global: "global-free-shipping-a1b2",
+    },
+  }),
+  no(
+    "reusable section without its page",
+    { op: "insertSection", at: 0, block: block("shared", "global") },
+    "invalidValue",
+  ),
+  no(
+    "reusable section with a foreign slug",
+    {
+      op: "insertSection",
+      at: 0,
+      block: { ...block("shared", "global"), global: "about-us" },
+    },
+    "invalidValue",
+  ),
+  ok("bundled demo image", {
+    op: "setImage",
+    target: "photo",
+    image: "/media/demo/fashion/coat.webp",
+  }),
+  no(
+    "demo image path traversal",
+    { op: "setImage", target: "photo", image: "/media/demo/../../secret" },
+    "invalidValue",
+  ),
   no(
     "unknown command",
     { op: "runScript", target: "hero" } as never,

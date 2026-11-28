@@ -133,6 +133,15 @@ export function useStorefrontController({
   );
   useStorefrontNavigation(productId, setId, setAppPath);
   useStorefrontAnchors(id, appPath);
+  // `#collection/<category>` addresses one category of the native listing (shop page buttons and links use it).
+  useEffect(() => {
+    if (!appPath.startsWith("#collection/")) return;
+    try {
+      setCategory(decodeURIComponent(appPath.slice(12)) || "all");
+    } catch {
+      setCategory("all");
+    }
+  }, [appPath]);
   useEffect(() => {
     let active = true;
     (async () => {

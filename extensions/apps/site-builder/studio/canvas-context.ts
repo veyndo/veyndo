@@ -3,6 +3,7 @@ import { createContext, useContext } from "react";
 import type { Breakpoint, Page } from "../model";
 import type { SiteProduct } from "../Renderer";
 import type { Designer } from "./useDesigner";
+import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 
 export type CanvasControls = {
   d: Designer;
@@ -14,6 +15,9 @@ export type CanvasControls = {
   onAgent: () => void;
   /** Speaks a short result to screen readers. */
   announce: (text: string) => void;
+  request: RequestFn;
+  /** Opens another page (for example a reusable section) in the designer. */
+  openPage: (page: Page) => void;
 };
 export const CanvasContext = createContext<CanvasControls | null>(null);
 export const useCanvas = () => useContext(CanvasContext);

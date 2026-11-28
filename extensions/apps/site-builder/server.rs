@@ -70,6 +70,9 @@ pub(crate) struct Block {
     /// The section's call-to-action target.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<Value>,
+    /// For `kind: "global"`: the slug of the reusable section page it shows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub global: Option<String>,
 }
 /// A storefront-kit part placed on a page; its configuration follows `part-schemas.json`.
 #[derive(Deserialize, Serialize)]
@@ -217,6 +220,10 @@ pub fn validate(entity: &str, v: &Value) -> Result<()> {
 }
 fn safe_image(s: &str) -> bool {
     (s.starts_with("/store-api/") && !s.contains(['\\', '\r', '\n']))
+        // Bundled public demo media served by the shop itself.
+        || (s.starts_with("/media/demo/")
+            && !s.contains("..")
+            && !s.chars().any(|c| c == '\\' || c.is_whitespace() || c.is_control()))
         || reqwest::Url::parse(s).is_ok_and(|u| {
             u.scheme() == "https" && u.username().is_empty() && u.password().is_none()
         })

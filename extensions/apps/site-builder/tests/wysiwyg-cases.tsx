@@ -273,7 +273,7 @@ it("edits the shop header announcement, navigation and footer in one content lan
     within(document.querySelector<HTMLElement>(".site-navigation")!).getByText(
       "Sale",
     ),
-  ).toHaveAttribute("href", "#collection");
+  ).toHaveAttribute("href", "#collection/all");
 });
 
 it("shows agent commands as tracked changes, accepts some, rejects others through inverses, and refuses invalid ones", async () => {

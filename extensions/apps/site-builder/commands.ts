@@ -149,6 +149,8 @@ export type EditablePage = PageFields & { id?: string; revision?: number };
 export const maxBlocks = 24;
 const identifier = /^[a-z][a-z0-9_]{0,31}$/;
 const slugPattern = /^[a-z0-9-]{1,100}$/;
+/** Reusable section pages have slugs starting with `global-`. */
+export const globalSlug = /^global-[a-z0-9-]{1,93}$/;
 const color = /^#[0-9a-fA-F]{6}$/;
 const localeKey = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$/;
 const bytes = (s: string) => new TextEncoder().encode(s).length;
@@ -179,6 +181,9 @@ export function commandTarget(c: Command): string {
 
 export function safeImage(s: string) {
   if (s.startsWith("/store-api/")) return !/[\\\r\n]/.test(s);
+  // Bundled public demo media served by the shop itself.
+  if (s.startsWith("/media/demo/"))
+    return !s.includes("..") && !/[\\\s\u0000-\u001f]/.test(s);
   try {
     const u = new URL(s);
     return u.protocol === "https:" && !u.username && !u.password;
@@ -246,14 +251,28 @@ export function validStyle(style: SectionStyle, field = "style") {
           : k === "align"
             ? ["start", "center", "end"].includes(v as string)
             : k === "width"
-              ? ["full", "half"].includes(v as string)
+              ? ["full", "half", "third", "two-thirds"].includes(v as string)
               : k === "tone"
                 ? ["default", "muted", "accent", "inverted"].includes(
                     v as string,
                   )
                 : k === "hidden"
                   ? typeof v === "boolean"
-                  : false;
+                  : k === "focalX" || k === "focalY"
+                    ? Number.isInteger(v) &&
+                      (v as number) >= 0 &&
+                      (v as number) <= 100
+                    : k === "ratio"
+                      ? [
+                          "auto",
+                          "square",
+                          "portrait",
+                          "landscape",
+                          "wide",
+                        ].includes(v as string)
+                      : k === "motion"
+                        ? ["none", "fade", "rise", "zoom"].includes(v as string)
+                        : false;
     if (!ok) fail("invalidValue", `${field}.${k}`);
   }
 }
@@ -362,6 +381,11 @@ export function applyCommand<P extends EditablePage>(
       if (blocks.some((b) => b.id === c.block.id))
         fail("duplicateId", "block.id");
       if (c.block.kind === "native") fail("nativeSection", "block.kind");
+      if (
+        (c.block.kind === "global") !== (typeof c.block.global === "string") ||
+        (c.block.global !== undefined && !globalSlug.test(c.block.global))
+      )
+        fail("invalidValue", "block.global");
       const next = [...blocks];
       next.splice(c.at, 0, sectionShape(clone(c.block)));
       return { ...page, content: { ...page.content, blocks: next } };

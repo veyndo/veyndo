@@ -27,6 +27,7 @@ const blockIcon = {
   app: "agents",
   native: "layers",
   part: "box",
+  global: "frame",
 } as const;
 export default function PageTree({
   d,

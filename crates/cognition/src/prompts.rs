@@ -70,6 +70,10 @@ const TEMPLATES: &[(&str, &str)] = &[
         "site-edit@1",
         include_str!("../../../extensions/apps/site-builder/prompts/site-edit.v1.txt"),
     ),
+    (
+        "site-edit@2",
+        include_str!("../../../extensions/apps/site-builder/prompts/site-edit.v2.txt"),
+    ),
 ];
 pub fn evidence(system: &str) -> Value {
     let templates = TEMPLATES

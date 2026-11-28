@@ -40,6 +40,8 @@ export type HistoryEntry = {
 /** An agent change shown in the canvas until the merchant accepts or rejects it. */
 export type TrackedChange = {
   id: string;
+  /** The change id within its agent batch (as the server named it). */
+  change: string;
   batch: string;
   target: string;
   command: Command;
@@ -485,10 +487,12 @@ export default function useDesigner(request: RequestFn, workspace: string) {
       outsideSelection?: boolean;
     }[],
     explanation?: { actions?: unknown[] },
+    /** The stored review task these changes belong to; its decision is recorded once all are decided. */
+    task?: string,
   ) => {
     const page = current.current;
     if (!page || !changes.length) return false;
-    const batch = `agent_${Date.now().toString(36)}`;
+    const batch = task ?? `agent_${Date.now().toString(36)}`;
     let state = page;
     const items: TrackedChange[] = [];
     try {
@@ -496,6 +500,7 @@ export default function useDesigner(request: RequestFn, workspace: string) {
         const next = applyCommand(state, change.command, limits());
         items.push({
           id: `${batch}_${change.id}`,
+          change: change.id,
           batch,
           target: commandTarget(change.command),
           command: change.command,
@@ -557,7 +562,49 @@ export default function useDesigner(request: RequestFn, workspace: string) {
     resolve(change.id, "rejected");
     return true;
   };
+  /** Saves a new page record (for example a reusable section) and adds it to the page list. */
+  const createPage = async (page: Page) => {
+    const result = await request(`${appPath}save_page`, {
+      id: page.id,
+      revision: 0,
+      fields: pageFields(page),
+    });
+    const saved = normalizePage({
+      ...result.fields,
+      id: result.id,
+      revision: result.revision,
+    } as Page);
+    setPages((rows) => [...rows.filter((p) => p.id !== saved.id), saved]);
+    return saved;
+  };
+  /** Applies command lists to other saved pages through the server's command operation (private drafts, revision CAS). */
+  const applyElsewhere = async (
+    work: { page: Page; commands: Command[] }[],
+  ) => {
+    const done: Page[] = [];
+    for (const { page, commands } of work) {
+      const result = await request("/api/merchant/site/commands", {
+        id: page.id,
+        revision: page.revision,
+        commands,
+      });
+      done.push(
+        normalizePage({
+          ...result.fields,
+          id: result.id,
+          revision: result.revision,
+        } as Page),
+      );
+    }
+    setPages((rows) => [
+      ...rows.filter((p) => !done.some((d) => d.id === p.id)),
+      ...done,
+    ]);
+    return done;
+  };
   return {
+    createPage,
+    applyElsewhere,
     context,
     setContext,
     setCatalogueLanguage,

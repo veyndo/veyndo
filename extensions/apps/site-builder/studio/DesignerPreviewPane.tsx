@@ -50,6 +50,8 @@ type Props = {
   onEdit: () => void;
   /** Designer shortcuts for key presses inside the preview frame. */
   onKey?: (event: KeyboardEvent) => void;
+  sideBySide?: boolean;
+  onSideBySide?: () => void;
 };
 
 export default function DesignerPreviewPane({
@@ -86,6 +88,8 @@ export default function DesignerPreviewPane({
   onSnapshot,
   onEdit,
   onKey,
+  sideBySide,
+  onSideBySide,
 }: Props) {
   const o = useOverviewText(),
     previewProducts = d.context!.catalogue.elements;
@@ -107,6 +111,8 @@ export default function DesignerPreviewPane({
           }}
           toolsOpen={toolsOpen}
           onTools={() => setToolsOpen(!toolsOpen)}
+          sideBySide={sideBySide}
+          onSideBySide={onSideBySide}
           onPages={() => {
             setOverview(false);
             setShowPages(!showPages);
@@ -193,6 +199,7 @@ export default function DesignerPreviewPane({
             onSnapshot={onSnapshot}
             onEdit={onEdit}
             onKey={onKey}
+            sideBySide={sideBySide}
           />
         </>
       ) : null}

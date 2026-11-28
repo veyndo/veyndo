@@ -16,7 +16,8 @@ export type BlockKind =
   | "articles"
   | "app"
   | "native"
-  | "part";
+  | "part"
+  | "global";
 /** A storefront-kit part placed on a page: its contract id/version and builder configuration. */
 export type PartRef = {
   id: string;
@@ -31,9 +32,16 @@ export type SectionStyle = {
   padding?: number;
   align?: "start" | "center" | "end";
   columns?: number;
-  width?: "full" | "half";
+  /** Column span in the page's six-column grid: full, half, a third or two thirds. */
+  width?: "full" | "half" | "third" | "two-thirds";
   tone?: "default" | "muted" | "accent" | "inverted";
   hidden?: boolean;
+  /** Image crop: aspect ratio token and focal point (percent from the left/top). */
+  ratio?: "auto" | "square" | "portrait" | "landscape" | "wide";
+  focalX?: number;
+  focalY?: number;
+  /** Entrance motion of the section on the Batch M motion tokens (read from base). */
+  motion?: "none" | "fade" | "rise" | "zoom";
 };
 /** A button or link target: an owned product, page, category or a safe URL. */
 export type SiteLink = {
@@ -66,6 +74,8 @@ export type Block = {
   style?: Partial<Record<Breakpoint, SectionStyle>>;
   /** The section's call-to-action target. */
   link?: SiteLink;
+  /** For `kind: "global"`: the slug (`global-…`) of the reusable section page it shows. */
+  global?: string;
 };
 export type Theme = {
   accent?: string | null;

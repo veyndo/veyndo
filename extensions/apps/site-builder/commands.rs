@@ -296,7 +296,10 @@ pub(crate) fn style(v: &Value, field: &str) -> Outcome<()> {
             "padding" => int(0, 160),
             "columns" => int(1, 4),
             "align" => one(&["start", "center", "end"]),
-            "width" => one(&["full", "half"]),
+            "width" => one(&["full", "half", "third", "two-thirds"]),
+            "focalX" | "focalY" => int(0, 100),
+            "ratio" => one(&["auto", "square", "portrait", "landscape", "wide"]),
+            "motion" => one(&["none", "fade", "rise", "zoom"]),
             "tone" => one(&["default", "muted", "accent", "inverted"]),
             "hidden" => x.is_boolean(),
             _ => false,
@@ -416,6 +419,14 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
             }
             if block["kind"] == "native" {
                 return fail("nativeSection", "block.kind");
+            }
+            let global = block.get("global").and_then(Value::as_str);
+            if (block["kind"] == "global") != global.is_some()
+                || global.is_some_and(|g| {
+                    !g.starts_with("global-") || !(8..=100).contains(&g.len()) || !slug(g)
+                })
+            {
+                return fail("invalidValue", "block.global");
             }
             // The complete section shape, as the page contract normalizes it for every writer.
             let block = serde_json::from_value::<super::Block>(block.clone())
@@ -845,6 +856,14 @@ pub fn for_operation(v: &Value, editing: &str) -> Value {
         return v.clone();
     };
     let op = object.get("op").and_then(Value::as_str).unwrap_or_default();
+    // Rich text arrives as typed blocks in `rich`; the command carries them as its value.
+    let object = &{
+        let mut o = object.clone();
+        if op == "setRichText" && o.get("rich").is_some_and(Value::is_array) {
+            o.insert("value".into(), o["rich"].clone());
+        }
+        o
+    };
     let mut kept = Map::new();
     kept.insert("op".into(), json!(op));
     for key in fields_of(op) {
@@ -890,17 +909,18 @@ pub fn model_schema() -> Value {
         json!({"type":"object","additionalProperties":{"type":"string","maxLength":2000}});
     let style = json!({"type":"object","additionalProperties":false,"properties":{
         "padding":{"type":"integer","minimum":0,"maximum":160},"columns":{"type":"integer","minimum":1,"maximum":4},
-        "align":{"enum":["start","center","end"]},"width":{"enum":["full","half"]},
+        "align":{"enum":["start","center","end"]},"width":{"enum":["full","half","third","two-thirds"]},"ratio":{"enum":["auto","square","portrait","landscape","wide"]},"focalX":{"type":"integer","minimum":0,"maximum":100},"focalY":{"type":"integer","minimum":0,"maximum":100},"motion":{"enum":["none","fade","rise","zoom"]},
         "tone":{"enum":["default","muted","accent","inverted"]},"hidden":{"type":"boolean"}}});
     let link = json!({"type":"object","additionalProperties":false,"required":["kind","target"],"properties":{
         "kind":{"enum":["product","page","category","url"]},"target":{"type":"string","maxLength":200},"label":localized}});
-    json!({"type":"object","additionalProperties":false,"required":["op"],"properties":{
+    let mut schema = json!({"type":"object","additionalProperties":false,"required":["op"],"properties":{
         "op":{"enum":ops},
         "target":{"type":"string","maxLength":40},"at":{"type":"integer"},"to":{"type":"integer"},"id":{"type":"string","maxLength":32},
         "language":{"type":"string","maxLength":35},"value":{"type":["string","integer","null"],"maxLength":2000},
         "breakpoint":{"enum":["base","tablet","mobile"]},"style":style,"image":{"type":"string","maxLength":500},
         "mode":{"enum":["all","selected"]},"products":{"type":"array","maxItems":24,"items":{"type":"string","maxLength":100}},
         "link":link,"part":{"enum":["announcement","footer"]},"token":{"enum":THEME_TOKENS},
+
         "field":{"enum":["title","description","slug","kind","status","starts_at","author","category"]},
         "block":{"type":"object","additionalProperties":false,"required":["id","kind","text"],"properties":{
             "id":{"type":"string","maxLength":32},"kind":{"enum":["hero","text","products","image"]},
@@ -908,7 +928,22 @@ pub fn model_schema() -> Value {
             "products":{"type":"array","maxItems":24,"items":{"type":"string","maxLength":100}},
             "productMode":{"enum":["all","selected"]},"style":{"type":"object","additionalProperties":false,"properties":{"base":style,"tablet":style,"mobile":style}},
             "link":link}}
-    }})
+    }});
+    // Structured edits beyond plain values, kept in their own literals (macro recursion limit).
+    let extra = json!({
+        "rich":{"type":"array","maxItems":40,"items":{"type":"object","additionalProperties":false,"required":["type","text"],"properties":{
+            "type":{"enum":["paragraph","heading","list"]},"text":{"type":"string","maxLength":4000}}}},
+        "items":{"type":"array","maxItems":12,"items":{"type":"object","additionalProperties":false,"required":["id","label","link"],"properties":{
+            "id":{"type":"string","maxLength":32},"label":localized,"link":link}}},
+        "fields":{"type":"array","maxItems":12,"items":{"type":"object","additionalProperties":false,"required":["id","kind","required","label"],"properties":{
+            "id":{"type":"string","maxLength":32},"kind":{"enum":["text","email","textarea","checkbox","number"]},
+            "required":{"type":"boolean"},"label":{"type":"object","additionalProperties":{"type":"string","maxLength":100}}}}},
+        "config":{"type":"object","additionalProperties":{"type":["string","number","boolean"]}},
+    });
+    if let (Some(p), Some(e)) = (schema["properties"].as_object_mut(), extra.as_object()) {
+        p.extend(e.clone());
+    }
+    schema
 }
 
 /// The JSON Schema of one command for operation inputs and model output.
@@ -934,7 +969,7 @@ pub fn schema() -> Value {
         variant("setImage", json!({"target":target,"image":s("string")}), &["target","image"]),
         variant("setAlt", json!({"target":target,"language":language,"value":nullable}), &["target","language","value"]),
         variant("setCaption", json!({"target":target,"language":language,"value":nullable}), &["target","language","value"]),
-        variant("setStyle", json!({"target":target,"breakpoint":{"enum":["base","tablet","mobile"]},"style":{"type":["object","null"],"additionalProperties":false,"properties":{"padding":{"type":"integer","minimum":0,"maximum":160},"columns":{"type":"integer","minimum":1,"maximum":4},"align":{"enum":["start","center","end"]},"width":{"enum":["full","half"]},"tone":{"enum":["default","muted","accent","inverted"]},"hidden":s("boolean")}}}), &["target","breakpoint","style"]),
+        variant("setStyle", json!({"target":target,"breakpoint":{"enum":["base","tablet","mobile"]},"style":{"type":["object","null"],"additionalProperties":false,"properties":{"padding":{"type":"integer","minimum":0,"maximum":160},"columns":{"type":"integer","minimum":1,"maximum":4},"align":{"enum":["start","center","end"]},"width":{"enum":["full","half","third","two-thirds"]},"ratio":{"enum":["auto","square","portrait","landscape","wide"]},"focalX":{"type":"integer","minimum":0,"maximum":100},"focalY":{"type":"integer","minimum":0,"maximum":100},"motion":{"enum":["none","fade","rise","zoom"]},"tone":{"enum":["default","muted","accent","inverted"]},"hidden":s("boolean")}}}), &["target","breakpoint","style"]),
         variant("setProducts", json!({"target":target,"mode":{"enum":["all","selected",null]},"products":{"type":"array","maxItems":24,"items":s("string")}}), &["target","mode","products"]),
         variant("setLink", json!({"target":target,"link":{"type":["object","null"],"additionalProperties":false,"properties":{"kind":{"enum":["product","page","category","url"]},"target":s("string"),"label":s("object")}}}), &["target","link"]),
         variant("setPart", json!({"target":target,"config":s("object")}), &["target","config"]),
@@ -1029,6 +1064,12 @@ mod tests {
             json!({"op":"setText","target":"hero","language":"en-GB","value":"Hi"})
         );
         assert!(parse(&kept).is_ok());
+        let rich = for_operation(
+            &json!({"op":"setRichText","target":"intro","rich":[{"type":"heading","text":"Care"}],"value":"ignored"}),
+            "en-GB",
+        );
+        assert_eq!(rich["value"], json!([{"type":"heading","text":"Care"}]));
+        assert!(parse(&rich).is_ok());
         let missing = for_operation(
             &json!({"op":"setText","target":"hero","value":"Hallo"}),
             "de-DE",

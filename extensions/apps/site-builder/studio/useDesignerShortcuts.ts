@@ -8,6 +8,7 @@ export type ShortcutActions = {
   editing: BlockEditing | null;
   enabled: boolean;
   onPalette: () => void;
+  onKeyboardMap?: () => void;
   announce: (text: string) => void;
   words: {
     copied: (n: number) => string;
@@ -34,6 +35,10 @@ export function handleShortcut(e: KeyboardEvent, a: ShortcutActions): boolean {
   const key = e.key.toLowerCase();
   if (mod && key === "k") {
     a.onPalette();
+    return true;
+  }
+  if (e.key === "?" && !editable(e.target) && a.onKeyboardMap) {
+    a.onKeyboardMap();
     return true;
   }
   if (!a.enabled || !d.draft) return false;

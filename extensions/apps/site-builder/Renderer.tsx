@@ -26,6 +26,8 @@ export type SiteProduct = {
   extra?: Product["extra"];
   media: { id: string; url: string; view: string }[];
 };
+/** Reusable section pages (`global-…`) are shown inside other pages, never as pages of their own. */
+export const isGlobal = (page: Page) => page.slug.startsWith("global-");
 export function themeStyle(theme: Theme): CSSProperties {
   const t = { ...defaultTheme, ...explicitTheme(theme) };
   const rgb = String(t.accent)
@@ -167,11 +169,14 @@ export default function SiteRenderer({
       ) : null}
       {!nativeSections &&
         !chrome?.navigation?.length &&
-        pages.filter((p) => p.kind !== "article" && !layoutKind(p)).length >
-          1 && (
+        pages.filter(
+          (p) => p.kind !== "article" && !layoutKind(p) && !isGlobal(p),
+        ).length > 1 && (
           <nav className="site-navigation" aria-label={text(page.title)}>
             {pages
-              .filter((p) => p.kind !== "article" && !layoutKind(p))
+              .filter(
+                (p) => p.kind !== "article" && !layoutKind(p) && !isGlobal(p),
+              )
               .map((p) => (
                 <a
                   key={p.id}
@@ -225,6 +230,56 @@ export default function SiteRenderer({
           );
           return decorate ? decorate(b, index, section) : section;
         }
+        if (b.kind === "global") {
+          // A reusable section shows the shared page's sections; it never nests another global section.
+          const shared = pages.find((p) => p.slug === b.global);
+          const look = sectionStyle(b);
+          const section = (
+            <section
+              key={b.id}
+              data-block-id={b.id}
+              data-global={b.global}
+              tabIndex={preview ? 0 : undefined}
+              aria-label={preview ? text(b.text) || b.global : undefined}
+              className={`site-section site-global${selected === b.id ? " is-selected" : ""}`}
+              style={{ ...look.style, ...(decorate ? {} : look.layoutStyle) }}
+              {...look.attrs}
+              {...(decorate ? {} : look.layout)}
+              onClick={
+                preview
+                  ? (e) => {
+                      e.stopPropagation();
+                      onSelect(b.id, e.shiftKey || e.metaKey || e.ctrlKey);
+                    }
+                  : undefined
+              }
+            >
+              {shared ? (
+                <SiteRenderer
+                  page={{
+                    ...shared,
+                    content: {
+                      blocks: shared.content.blocks.filter(
+                        (x) => x.kind !== "global",
+                      ),
+                    },
+                  }}
+                  products={products}
+                  theme={{ ...theme, chrome: null }}
+                  language={language}
+                  mainLocale={mainLocale}
+                  request={request}
+                  channel={channel}
+                  onProduct={onProduct}
+                  onAdd={onAdd}
+                />
+              ) : (
+                preview && <p className="site-empty">{b.global}</p>
+              )}
+            </section>
+          );
+          return decorate ? decorate(b, index, section) : section;
+        }
         const title = text(b.text),
           rows =
             b.productMode === "selected" || b.products.length
@@ -252,7 +307,11 @@ export default function SiteRenderer({
           <section
             key={b.id}
             data-block-id={b.id}
-            data-vy-reveal={preview || index === 0 ? undefined : ""}
+            data-vy-reveal={
+              preview || index === 0 || b.style?.base?.motion === "none"
+                ? undefined
+                : ""
+            }
             tabIndex={preview ? 0 : undefined}
             aria-label={preview ? title || b.kind : undefined}
             className={`site-section site-${b.kind}${selected === b.id ? " is-selected" : ""}`}

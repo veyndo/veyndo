@@ -22,7 +22,9 @@ import DesignChat from "./DesignChat";
 import ChromeInspector from "./ChromeInspector";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import type { Breakpoint } from "../model";
-export type DesignerMode = "edit" | "layers" | "blocks" | "agent" | "history";
+import QualityPanel from "./QualityPanel";
+export type DesignerMode =
+  "edit" | "layers" | "blocks" | "agent" | "quality" | "history";
 export default function DesignerInspector({
   width,
   onWidth,
@@ -42,8 +44,12 @@ export default function DesignerInspector({
   onViewport,
   initialReference,
   breakpoint = "base",
+  onOpenPage,
+  onShoppers,
 }: {
   breakpoint?: Breakpoint;
+  onOpenPage: (page: Page) => void;
+  onShoppers?: () => void;
   width: number;
   onWidth: (value: number) => void;
   scopeKey: string;
@@ -76,39 +82,41 @@ export default function DesignerInspector({
     <aside className="designer-inspector" aria-label={t("tools")}>
       <AppPanelHandle side="inspector" value={width} onChange={onWidth} />
       <div className="designer-modes" role="tablist" aria-label={t("tools")}>
-        {(["edit", "layers", "blocks", "agent", "history"] as const).map(
-          (value) => (
-            <button
-              type="button"
-              key={value}
-              role="tab"
-              aria-selected={mode === value}
-              onClick={() => onMode(value)}
-            >
-              <Icon
-                name={
-                  value === "edit"
-                    ? "settings"
-                    : value === "layers"
-                      ? "menu"
+        {(
+          ["edit", "layers", "blocks", "agent", "quality", "history"] as const
+        ).map((value) => (
+          <button
+            type="button"
+            key={value}
+            role="tab"
+            aria-selected={mode === value}
+            onClick={() => onMode(value)}
+          >
+            <Icon
+              name={
+                value === "edit"
+                  ? "settings"
+                  : value === "layers"
+                    ? "menu"
+                    : value === "quality"
+                      ? "gauge"
                       : value === "blocks"
                         ? "layers"
                         : value === "agent"
                           ? "spark"
                           : "history"
-                }
-                size={16}
-              />
-              {value === "layers" ? x("layers") : w(value)}
-            </button>
-          ),
-        )}
+              }
+              size={16}
+            />
+            {value === "layers" || value === "quality" ? x(value) : w(value)}
+          </button>
+        ))}
       </div>
       <div
         ref={panel}
         className="designer-panel-scroll"
         role="tabpanel"
-        aria-label={mode === "layers" ? x("layers") : w(mode)}
+        aria-label={mode === "layers" || mode === "quality" ? x(mode) : w(mode)}
       >
         {setup}
         {!setup && d.selection.length > 1 && (
@@ -122,6 +130,9 @@ export default function DesignerInspector({
           </p>
         )}
         {!setup && mode === "layers" && <LayersPanel />}
+        {!setup && mode === "quality" && d.draft && (
+          <QualityPanel page={d.draft} theme={theme} onShoppers={onShoppers} />
+        )}
         {mode === "blocks" && (
           <BlockPalette
             elements={d.context?.elements ?? []}
@@ -140,6 +151,9 @@ export default function DesignerInspector({
             breakpoint={breakpoint}
             disabled={!writable || !rights.includes("assistant.use")}
             onPrepare={onPrepare}
+            onOpenPage={onOpenPage}
+            theme={theme}
+            products={products}
           />
         )}
         {!setup && (
@@ -230,6 +244,7 @@ export default function DesignerInspector({
             <h2>{w("history")}</h2>
             {rights.includes("apps.read") && (
               <PageHistory
+                theme={theme}
                 request={request}
                 page={d.draft}
                 selected={d.selected}

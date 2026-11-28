@@ -708,3 +708,300 @@
     animation: none;
   }
 }
+
+/* Second wave: spacing snapping, image panel, reusable sections, variants, quality, side-by-side, keyboard map. */
+.designer-spacing-handle.is-snapped {
+  background: #077a6c;
+  box-shadow: 0 0 0 3px #077a6c33;
+}
+.designer-image-panel {
+  width: min(420px, 100%);
+  max-height: 70vh;
+  overflow: auto;
+}
+.designer-focal-picker {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #c8d8e8;
+  border-radius: 8px;
+  background: #f3f7fb;
+  cursor: crosshair;
+}
+.designer-focal-picker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.designer-focal-dot {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #0877e8;
+  box-shadow: 0 0 0 1px #14283d55;
+  pointer-events: none;
+}
+.designer-suggestion-note {
+  margin: 0;
+  font-size: 12px;
+  color: #6d28d9;
+}
+.designer-badge.is-global {
+  position: absolute;
+  z-index: 4;
+  left: 12px;
+  top: 64px;
+  background: #0b6b5f;
+  pointer-events: none;
+}
+.designer-resume {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #7c3aed;
+  border-radius: 8px;
+  background: color-mix(in srgb, #7c3aed 8%, var(--studio-card, #fff));
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.designer-chat-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+}
+.designer-chat-modes label,
+.designer-chat-title,
+.designer-chat-variants {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.designer-chat-title input,
+.designer-chat-variants select {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--studio-border, #ccdded);
+  border-radius: 8px;
+  background: var(--studio-card, #fff);
+  color: inherit;
+  font: inherit;
+}
+.designer-variants {
+  display: grid;
+  gap: 10px;
+}
+.designer-variant-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.designer-variant {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 8px;
+  border: 1px solid var(--studio-border, #ccdded);
+  border-radius: 10px;
+}
+.designer-variant h3,
+.designer-variant p {
+  margin: 0;
+  font-size: 13px;
+}
+.designer-variant button {
+  min-height: 32px;
+  border-radius: 8px;
+  border: 1px solid #0877e8;
+  background: #0877e8;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+/* A live miniature of the page with this option's commands applied. */
+.designer-variant-preview {
+  height: 220px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #fff;
+  color: #14283d;
+  pointer-events: none;
+}
+.designer-variant-preview > .site-document {
+  width: 1280px;
+  transform: scale(0.15);
+  transform-origin: top left;
+}
+.designer-side-by-side {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 0.8fr;
+  gap: 16px;
+  align-items: start;
+}
+.designer-side-by-side figure {
+  margin: 0;
+  min-width: 0;
+}
+.designer-side-by-side figcaption {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--studio-muted, #60768d);
+}
+.designer-quality {
+  display: grid;
+  gap: 14px;
+}
+.designer-quality h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.designer-quality h3 span {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  text-align: center;
+}
+.designer-quality h3 .is-open {
+  background: #b26a00;
+  color: #fff;
+}
+.designer-quality h3 .is-ok {
+  background: #077a6c;
+  color: #fff;
+}
+.designer-quality ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.designer-quality li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  font-size: 13px;
+}
+.designer-quality-ok {
+  margin: 0;
+  color: var(--studio-muted, #60768d);
+}
+.designer-shoppers {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--studio-border, #ccdded);
+  border-radius: 10px;
+}
+.designer-shoppers h3,
+.designer-shoppers p {
+  margin: 0;
+}
+.designer-shoppers button {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--studio-border, #ccdded);
+  border-radius: 8px;
+  background: var(--studio-card, #fff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.designer-keyboard-map {
+  width: min(520px, calc(100vw - 32px));
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--studio-border, #ccdded);
+  border-radius: 14px;
+  background: var(--studio-card, #fff);
+  color: var(--studio-text, #14283d);
+  box-shadow: 0 20px 60px #0b182544;
+}
+.designer-keyboard-map h2,
+.designer-keyboard-map p {
+  margin: 0;
+}
+.designer-keyboard-map dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+}
+.designer-keyboard-map dl > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.designer-keyboard-map dt,
+.designer-keyboard-map dd {
+  margin: 0;
+}
+.designer-keyboard-map kbd {
+  display: inline-block;
+  min-width: 44px;
+  padding: 2px 6px;
+  border: 1px solid var(--studio-border, #ccdded);
+  border-radius: 5px;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  text-align: center;
+}
+.designer-keyboard-map > button {
+  justify-self: end;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--studio-border, #ccdded);
+  border-radius: 8px;
+  background: var(--studio-card, #fff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+/* Gentle transitions for panels and tracked changes; still for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .designer-toolbar-panel,
+  .designer-command-palette,
+  .designer-keyboard-map,
+  .designer-coach,
+  .designer-tracked-change {
+    animation: designer-appear 160ms ease-out both;
+  }
+  .designer-editable-section > div > .site-section {
+    transition:
+      outline-color 120ms ease,
+      background-color 160ms ease;
+  }
+}
+@keyframes designer-appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

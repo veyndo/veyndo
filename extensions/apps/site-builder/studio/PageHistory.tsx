@@ -1,8 +1,70 @@
-/** Whole-page and section restoration use retained native app revisions; restoration is an editable draft. */
+/** Whole-page and section restoration use retained native app revisions; restoration is an editable draft. A version compares visually with the current draft: the changed sections (as commands) and both pages side by side. */
 import { useState } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
-import type { Page, PageFields } from "../model";
+import type { Page, PageFields, Theme } from "../model";
 import { useEditorText } from "./editor-i18n";
+import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
+import { commandTarget } from "../commands";
+import { diffPages } from "../commands-diff";
+import SiteRenderer from "../Renderer";
+import { useCanvas } from "./canvas-context";
+import { useWysiwygText } from "./wysiwyg-i18n";
+import { opWord, useTargetLabel } from "./TrackedChanges";
+
+/** Before/now miniatures and the changed targets between a version and the current draft. */
+function VersionCompare({
+  version,
+  page,
+  theme,
+}: {
+  version: Page;
+  page: Page;
+  theme: Theme;
+}) {
+  const w = useWysiwygText(),
+    canvas = useCanvas(),
+    label = useTargetLabel(page),
+    { language, mainLocale } = useContentLanguage();
+  const changes = diffPages(version, page);
+  const targets = [
+    ...new Map(changes.map((c) => [commandTarget(c), c])).values(),
+  ];
+  const mini = (p: Page) => (
+    <div className="designer-variant-preview" aria-hidden="true">
+      <SiteRenderer
+        page={p}
+        products={canvas?.products ?? []}
+        theme={{ ...theme, ...p.theme }}
+        language={language}
+        mainLocale={mainLocale}
+        request={canvas?.request ?? (async () => ({}))}
+        channel={p.channel}
+      />
+    </div>
+  );
+  return (
+    <div className="designer-version-compare">
+      <p>{w("changedSections", { count: targets.length })}</p>
+      <ul>
+        {targets.map((c) => (
+          <li key={commandTarget(c)}>
+            <strong>{w(opWord(c.op))}</strong> {label(commandTarget(c))}
+          </li>
+        ))}
+      </ul>
+      <div className="designer-variant-grid">
+        <figure>
+          <figcaption>{w("before")}</figcaption>
+          {mini(version)}
+        </figure>
+        <figure>
+          <figcaption>{w("after")}</figcaption>
+          {mini(page)}
+        </figure>
+      </div>
+    </div>
+  );
+}
 type Version = {
   revision: number;
   fields: PageFields;
@@ -16,7 +78,9 @@ export default function PageHistory({
   selected,
   disabled,
   onRestore,
+  theme = {},
 }: {
+  theme?: Theme;
   request: RequestFn;
   page: Page;
   selected: string;
@@ -24,6 +88,7 @@ export default function PageHistory({
   onRestore: (page: Page) => void;
 }) {
   const t = useEditorText(),
+    w = useWysiwygText(),
     [rows, setRows] = useState<Version[]>([]),
     [error, setError] = useState("");
   return (
@@ -76,8 +141,12 @@ export default function PageHistory({
               </button>
             )}
           <details>
-            <summary>{t("before")}</summary>
-            <pre>{JSON.stringify(v.fields, null, 2)}</pre>
+            <summary>{w("compare")}</summary>
+            <VersionCompare
+              version={{ ...page, ...v.fields }}
+              page={page}
+              theme={theme}
+            />
           </details>
         </article>
       ))}

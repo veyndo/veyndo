@@ -75,6 +75,22 @@ export default function EditableSection({
       style={look.layoutStyle}
       {...look.layout}
     >
+      {block.kind === "global" && (
+        <span className="designer-badge is-global">
+          {x("globalBadge", {
+            // Saved pages plus the open draft as it is now.
+            count: [
+              ...(canvas?.pages.filter((p) => p.id !== canvas.d.draft?.id) ??
+                []),
+              ...(canvas?.d.draft ? [canvas.d.draft] : []),
+            ].filter((p) =>
+              p.content.blocks.some(
+                (b) => b.kind === "global" && b.global === block.global,
+              ),
+            ).length,
+          })}
+        </span>
+      )}
       {(pending.length > 0 || hasOverride(block) || hidden) && (
         <div
           className="designer-section-badges"

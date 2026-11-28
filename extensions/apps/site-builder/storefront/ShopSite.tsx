@@ -5,7 +5,7 @@ import { useAppRegistry } from "../../../../frontend/src/shared/apps/AppSurfaces
 import { useStorefront } from "../../../../frontend/src/storefront/shell/StorefrontContext";
 import { productURL } from "../../../../components/catalog/ui/storefront/catalog/product-url";
 import { effectivePages, inheritedTheme, explicitTheme } from "../model";
-import SiteRenderer from "../Renderer";
+import SiteRenderer, { isGlobal } from "../Renderer";
 import { useEditorText } from "../studio/editor-i18n";
 import CollectionView from "../../../../frontend/src/storefront/shell/CollectionView";
 import { commercePage, layoutKind } from "../commerce-layout";
@@ -33,7 +33,9 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
     slug = c.appPath.startsWith("#page/")
       ? safeSlug(c.appPath.slice(6))
       : "home";
-  const page = visible.find((p) => p.slug === slug && !layoutKind(p)),
+  const page = visible.find(
+      (p) => p.slug === slug && !layoutKind(p) && !isGlobal(p),
+    ),
     theme = {
       ...inheritedTheme(pages, c.salesChannel),
       ...explicitTheme(page?.theme),
@@ -83,10 +85,12 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
         {c.s("loading")}
       </p>
     );
+  // A category address always shows the native listing for that category, designed or not.
   if (
-    slug === "home" &&
-    c.appPath === "#collection" &&
-    commercePage(pages, c.salesChannel, "category")
+    c.appPath.startsWith("#collection/") ||
+    (slug === "home" &&
+      c.appPath === "#collection" &&
+      commercePage(pages, c.salesChannel, "category"))
   )
     return (
       <main className="shop-content">

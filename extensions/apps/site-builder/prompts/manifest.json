@@ -9,6 +9,11 @@
       "id": "site-edit@1",
       "path": "prompts/site-edit.v1.txt",
       "sha256": "9e6f6fc873a4326273b60303bb69e8d6f56c18ec1fbba117ae37eeb2825fe7ac"
+    },
+    {
+      "id": "site-edit@2",
+      "path": "prompts/site-edit.v2.txt",
+      "sha256": "113623a62470075204c9371815e758a1baf358077a23db78b514a4cea85a8647"
     }
   ]
 }

@@ -45,6 +45,7 @@ import useDesignerShortcuts from "./useDesignerShortcuts";
 import CommandPalette, { type PaletteAction } from "./CommandPalette";
 import DesignerCoach, { coachSeen } from "./DesignerCoach";
 import DesignerStatus from "./DesignerStatus";
+import KeyboardMap from "./KeyboardMap";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import { newBlock } from "../model";
 import { presetBlocks, presetCommands, presets } from "./section-library";
@@ -211,7 +212,9 @@ export default function DesignerView({
   const breakpoint = breakpointOf(device);
   const [palette, setPalette] = useState(false),
     [coach, setCoach] = useState(false),
-    [spoken, setSpoken] = useState("");
+    [spoken, setSpoken] = useState(""),
+    [keyboard, setKeyboard] = useState(false),
+    [sideBySide, setSideBySide] = useState(false);
   useEffect(() => {
     if (writable && d.draft && !coachSeen()) setCoach(true);
   }, [writable, !!d.draft]);
@@ -234,6 +237,7 @@ export default function DesignerView({
     editing,
     enabled: writable && !comparison,
     onPalette: () => setPalette(true),
+    onKeyboardMap: () => setKeyboard(true),
     announce: setSpoken,
     words: {
       copied: (count) => x("copied", { count }),
@@ -377,6 +381,19 @@ export default function DesignerView({
       label: x("showTour"),
       run: () => setCoach(true),
     },
+    {
+      id: "keys",
+      group: "groupView",
+      label: x("keyboard"),
+      shortcut: "?",
+      run: () => setKeyboard(true),
+    },
+    {
+      id: "side-by-side",
+      group: "groupView",
+      label: x("allViewports"),
+      run: () => setSideBySide((v) => !v),
+    },
     { id: "agent", group: "groupPage", label: x("openAgent"), run: openAgent },
     {
       id: "theme",
@@ -426,6 +443,8 @@ export default function DesignerView({
     writable: canEdit,
     onAgent: openAgent,
     announce: setSpoken,
+    request,
+    openPage: open,
   };
   const selection = usePageProducts(
     comparison ?? d.draft,
@@ -546,6 +565,8 @@ export default function DesignerView({
                   setToolsOpen(true);
                 },
                 onKey: frameKeys,
+                sideBySide,
+                onSideBySide: () => setSideBySide((v) => !v),
               }}
             />
             <div
@@ -575,7 +596,9 @@ export default function DesignerView({
                 onMode={(next) => {
                   if (!writable || missing)
                     beginSetup(
-                      next === "history" || next === "layers" ? "edit" : next,
+                      ["history", "layers", "quality"].includes(next)
+                        ? "edit"
+                        : (next as "agent" | "blocks" | "edit"),
                     );
                   else {
                     setMode(next);
@@ -595,6 +618,12 @@ export default function DesignerView({
                 }
                 onPreview={setComparison}
                 breakpoint={breakpoint}
+                onOpenPage={open}
+                onShoppers={
+                  onTest && sandbox && d.channel !== "*"
+                    ? () => onTest(d.channel)
+                    : undefined
+                }
               />
             </div>
           </div>
@@ -612,6 +641,7 @@ export default function DesignerView({
             />
           )}
           {coach && <DesignerCoach onClose={() => setCoach(false)} />}
+          {keyboard && <KeyboardMap onClose={() => setKeyboard(false)} />}
           {(commerce.pending ||
             pendingHome ||
             pendingChannel !== undefined) && (

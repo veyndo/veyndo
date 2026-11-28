@@ -22,3 +22,4 @@ vi.mock(
   }),
 );
 import "../../../extensions/apps/site-builder/tests/wysiwyg-cases";
+import "../../../extensions/apps/site-builder/tests/designer-pro-cases";
