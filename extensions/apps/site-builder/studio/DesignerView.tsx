@@ -467,6 +467,7 @@ export default function DesignerView({
     announce: setSpoken,
     request,
     openPage: open,
+    sandbox,
     shopper: {
       run: shopperRun,
       setRun: setShopperRun,
@@ -623,7 +624,8 @@ export default function DesignerView({
                 setup={setup}
                 mode={mode}
                 onMode={(next) => {
-                  if (!writable || missing)
+                  // The live shop opens the read-only quality tab (shopper findings, A/B start and readout); every edit needs a sandbox.
+                  if ((!writable && !(next === "quality" && d.draft)) || missing)
                     beginSetup(
                       ["history", "layers", "quality"].includes(next)
                         ? "edit"

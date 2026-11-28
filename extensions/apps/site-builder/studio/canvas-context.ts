@@ -19,6 +19,8 @@ export type CanvasControls = {
   request: RequestFn;
   /** Opens another page (for example a reusable section) in the designer. */
   openPage: (page: Page) => void;
+  /** True in a sandbox (prepare tests); false on the live shop (start and read them out). */
+  sandbox: boolean;
   /** The last shopper check of the draft and the findings it yields for the page as it is now. */
   shopper: {
     run: ShopperRun | null;

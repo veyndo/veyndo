@@ -1112,3 +1112,32 @@
   color: var(--danger, #9a3412);
   font-size: 12px;
 }
+
+/* A/B test of the open page. */
+.designer-ab {
+  border-top: 1px solid var(--line, #e3e8ef);
+  margin-top: 14px;
+  padding-top: 10px;
+}
+.designer-ab h3 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.designer-ab-form {
+  display: grid;
+  gap: 8px;
+}
+.designer-ab-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.designer-ab-state li.is-open {
+  color: var(--danger, #9a3412);
+}
+.designer-ab-readout {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}

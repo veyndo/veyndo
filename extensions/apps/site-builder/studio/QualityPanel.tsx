@@ -6,6 +6,7 @@ import { defaultTheme, explicitTheme, type Page, type Theme } from "../model";
 import { flatten, type Command } from "../commands";
 import { useCanvas } from "./canvas-context";
 import ShopperPanel from "./ShopperPanel";
+import ExperimentPanel from "./ExperimentPanel";
 import { useWysiwygText, type WysiwygWord } from "./wysiwyg-i18n";
 
 export type Issue = {
@@ -279,6 +280,7 @@ export default function QualityPanel({
         );
       })}
       <ShopperPanel onShoppers={onShoppers} />
+      <ExperimentPanel page={page} />
     </section>
   );
 }
