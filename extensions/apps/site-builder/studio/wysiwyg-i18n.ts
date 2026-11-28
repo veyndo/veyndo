@@ -1230,7 +1230,7 @@ const words = {
   kindJourney: ["Simulated customers", "Simulierte Kunden", "Clients simulés", "Clientes simulados"],
   shopperChecked: ["Checked {time}", "Geprüft {time}", "Vérifié {time}", "Revisado {time}"],
   shopperNewTest: ["New customer test", "Neuer Kundentest", "Nouveau test client", "Nueva prueba de clientes"],
-  shopperBadge: ["{count} shopper findings", "{count} Kundenbefunde", "{count} constats clients", "{count} hallazgos de clientes"],
+  shopperBadge: ["Shopper findings: {count}", "Kundenbefunde: {count}", "Constats clients : {count}", "Hallazgos de clientes: {count}"],
   shopperPartial: ["Attack probes or customer tests could not be read: {detail}", "Angriffsproben oder Kundentests nicht lesbar: {detail}", "Sondes ou tests clients illisibles : {detail}", "No se pudieron leer las pruebas: {detail}"],
   abInSandbox: ["Prepare a test in a sandbox; it reaches the live shop with the reviewed release.", "Bereite einen Test in einer Sandbox vor; er kommt mit der geprüften Freigabe in den Live-Shop.", "Préparez un test dans un bac à sable ; il arrive en boutique avec la publication validée.", "Prepara una prueba en un entorno de pruebas; llega a la tienda con la publicación revisada."],
   abChannel: ["Choose one sales channel to test a page.", "Wähle einen Verkaufskanal, um eine Seite zu testen.", "Choisissez un canal de vente pour tester une page.", "Elige un canal de venta para probar una página."],

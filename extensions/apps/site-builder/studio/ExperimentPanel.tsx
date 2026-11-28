@@ -100,8 +100,13 @@ export default function ExperimentPanel({ page }: { page: Page }) {
   };
   const createVariant = () =>
     run(async () => {
+      // Shop-wide header, footer and brand stay on the home page; the variant keeps the page's own look.
+      const { chrome: _chrome, brand: _brand, ...theme } = structuredClone(
+        page.theme ?? {},
+      );
       const copy: Page = {
         ...structuredClone(page),
+        theme,
         id: newPage(page.channel, mainLocale, "").id,
         revision: 0,
         slug: variantSlug(
