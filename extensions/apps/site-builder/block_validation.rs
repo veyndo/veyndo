@@ -4,7 +4,6 @@ use veyndo_app_model::declarations::identifier;
 use veyndo_core::Result;
 use veyndo_core::bad;
 
-
 pub(super) fn validate(blocks: &[Block]) -> Result<()> {
     let mut ids = std::collections::HashSet::new();
     validate_list(blocks, &mut ids, false, "content.blocks")

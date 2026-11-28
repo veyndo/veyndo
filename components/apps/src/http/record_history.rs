@@ -60,7 +60,7 @@ pub async fn list(
     .await?;
     tx.commit().await?;
     Ok(Json(
-        json!({"versions":rows.iter().map(|r|json!({"revision":r.get::<i64,_>("revision"),"fields":e.fields.iter().map(|f|(f.name.clone(),r.get::<Value,_>("fields")[&f.name].clone())).collect::<serde_json::Map<String,Value>>(),"actor":r.get::<Option<String>,_>("actor"),"source":r.get::<String,_>("source"),"createdAt":r.get::<String,_>("created_at")})).collect::<Vec<_>>(),"canRestore":entity(&m,&e.name,&h,true).is_ok()}),
+        json!({"versions":rows.iter().map(|r|json!({"revision":r.get::<i64,_>("revision"),"fields":e.fields.iter().map(|f|(f.name.clone(),r.get::<Value,_>("fields")[&f.name].clone())).collect::<serde_json::Map<String,Value>>(),"actor":r.get::<Option<String>,_>("actor"),"source":r.get::<String,_>("source"),"label":r.get::<Option<String>,_>("label"),"createdAt":r.get::<String,_>("created_at")})).collect::<Vec<_>>(),"canRestore":entity(&m,&e.name,&h,true).is_ok()}),
     ))
 }
 /// The JSON fields `restore` reads, typed as it reads them.
@@ -107,6 +107,53 @@ pub async fn restore(
     Ok(Json(result))
 }
 
+/// The JSON fields `label` reads.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct LabelInput {
+    label: Value,
+}
+/// Names or unnames one stored version of a record (1–80 characters, at most 50 named versions).
+pub async fn label(
+    Shared(a): Shared<Platform>,
+    h: RequestContext,
+    Path((app, name, id, revision)): Path<(String, String, String, i64)>,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    let input: LabelInput = view(&v);
+    let t = merchant(&h)?;
+    let m = package(&a, &t, &app, true).await?;
+    entity(&m, &name, &h, true)?;
+    let label = match &input.label {
+        Value::Null => None,
+        Value::String(s) => {
+            let s = s.trim();
+            if s.is_empty() || s.chars().count() > 80 || s.chars().any(char::is_control) {
+                return Err(bad("Name a version with 1–80 characters"));
+            }
+            Some(s.to_string())
+        }
+        _ => return Err(bad("Name a version with 1–80 characters")),
+    };
+    let mut tx = a.db.begin().await?;
+    locks::tenant_scope(&mut tx, &t).await?;
+    let done = shared::label(
+        &mut tx,
+        records::key(&t, &app, &name, &id),
+        revision,
+        label.as_deref(),
+    )
+    .await
+    .map_err(|_| bad("Version could not be named"))?;
+    if !done {
+        return Err(Error(
+            StatusCode::CONFLICT,
+            "Version unavailable or 50 versions are already named".into(),
+        ));
+    }
+    tx.commit().await?;
+    Ok(Json(json!({"revision":revision,"label":label})))
+}
 /// MCP calls the exact HTTP domain operations, retaining entity and historical read permissions.
 pub fn schema(name: &str) -> Option<Value> {
     if !["merchant.app.history", "merchant.app.restore"].contains(&name) {

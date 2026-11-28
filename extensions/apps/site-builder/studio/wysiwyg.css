@@ -1058,3 +1058,36 @@
 .designer-upload small {
   color: #36506b;
 }
+.designer-named-versions ul,
+.designer-compare-two {
+  display: grid;
+  gap: 6px;
+}
+.designer-named-versions ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.designer-named-versions li,
+.designer-version-name,
+.designer-compare-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.designer-version-name input,
+.designer-compare-picks select {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--studio-border, #ccdded);
+  border-radius: 6px;
+  background: var(--studio-card, #fff);
+  color: inherit;
+  font: inherit;
+}
+.designer-compare-picks label {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}

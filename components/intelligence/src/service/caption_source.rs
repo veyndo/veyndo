@@ -32,7 +32,10 @@ pub async fn read(
         veyndo_catalog::store::page_media::delivered(a, &merchant(h)?, id)
             .await?
             .map(|f| f.content)
-            .ok_or(Error(StatusCode::NOT_FOUND, "Page image unavailable".into()))?
+            .ok_or(Error(
+                StatusCode::NOT_FOUND,
+                "Page image unavailable".into(),
+            ))?
     } else if bundled_demo(url) {
         let path = format!("frontend/dist{url}");
         if tokio::fs::metadata(&path)
