@@ -65,36 +65,12 @@ pub async fn list(
     key: RecordKey<'_>,
     authority: &impl ReadAuthority,
 ) -> Result<Vec<PgRow>, sqlx::Error> {
-    // The newest 20 versions plus every named one, so a named version stays reachable.
-    let rows=sqlx::query("SELECT revision,fields,read_scopes,actor,source,label,created_at::text AS created_at FROM app_record_versions WHERE tenant=$1 AND app=$2 AND entity=$3 AND record_id=$4 AND (label IS NOT NULL OR revision > coalesce((SELECT max(revision) FROM app_record_versions WHERE tenant=$1 AND app=$2 AND entity=$3 AND record_id=$4),0)-20) ORDER BY revision DESC LIMIT 70")
+    let rows=sqlx::query("SELECT revision,fields,read_scopes,actor,source,created_at::text AS created_at FROM app_record_versions WHERE tenant=$1 AND app=$2 AND entity=$3 AND record_id=$4 ORDER BY revision DESC LIMIT 20")
         .bind(key.scope.tenant).bind(key.scope.app).bind(key.entity).bind(key.id).fetch_all(tx).await?;
     Ok(rows
         .into_iter()
         .filter(|row| readable(&row.get::<Value, _>("read_scopes"), authority))
         .collect())
-}
-/// At most this many named versions per record.
-pub const LABELS: i64 = 50;
-/// Names (or with `None` unnames) one stored version; `false` when the version does not exist or the
-/// record already has the maximum number of named versions.
-pub async fn label(
-    tx: &mut PgConnection,
-    key: RecordKey<'_>,
-    revision: i64,
-    label: Option<&str>,
-) -> Result<bool, sqlx::Error> {
-    if label.is_some() {
-        let named: i64 = sqlx::query_scalar("SELECT count(*) FROM app_record_versions WHERE tenant=$1 AND app=$2 AND entity=$3 AND record_id=$4 AND label IS NOT NULL AND revision<>$5")
-            .bind(key.scope.tenant).bind(key.scope.app).bind(key.entity).bind(key.id).bind(revision)
-            .fetch_one(&mut *tx).await?;
-        if named >= LABELS {
-            return Ok(false);
-        }
-    }
-    let updated = sqlx::query("UPDATE app_record_versions SET label=$6 WHERE tenant=$1 AND app=$2 AND entity=$3 AND record_id=$4 AND revision=$5")
-        .bind(key.scope.tenant).bind(key.scope.app).bind(key.entity).bind(key.id).bind(revision).bind(label)
-        .execute(&mut *tx).await?;
-    Ok(updated.rows_affected() > 0)
 }
 pub type RestoreFuture<'a, E> = Pin<Box<dyn Future<Output = Result<Value, E>> + Send + 'a>>;
 /// Mandatory normal save path with current package/field/reference/lifecycle/CAS admission,
