@@ -8,13 +8,21 @@ export interface Inputs12 {
     id: string;
     instruction: string;
     language?: string;
+    mode?: "edit" | "create";
     revision: number;
     selection?: Array<string>;
+    variants?: number;
   };
   "merchant.site.commands": {
     commands: Array<JsonValue>;
+    decision?: {
+      accepted?: Array<string>;
+      rejected?: Array<string>;
+      [key: string]: JsonValue | undefined;
+    };
     id: string;
     revision: number;
+    taskId?: string;
   };
   "merchant.reports.read": {
     channel?: string | null;

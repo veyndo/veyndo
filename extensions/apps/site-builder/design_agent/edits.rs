@@ -183,12 +183,13 @@ pub(super) async fn propose(
         .collect::<Vec<_>>();
     let main = enabled.first().cloned().unwrap_or_default();
     let prompt = format!(
-        "Mode: {}. Variants: {variants}. Instruction: {instruction}\nSelected sections (in order): {selection:?}. Viewport breakpoint: {breakpoint}. Editing language: {editing}. Shop main language: {main}. Enabled content languages: {enabled:?}. Current page fields: {fields}. Shop products (use only these IDs): {products:?}. Registered app elements: {elements:?}. Page block contract: {}. Command schema (each change's command is one of these): {}. Reply in {}.",
+        "Mode: {}. Variants: {variants}. Instruction: {instruction}\nSelected sections (in order): {selection:?}. Viewport breakpoint: {breakpoint}. Editing language: {editing}. Shop main language: {main}. Enabled content languages: {enabled:?}. Current page fields: {fields}. Shop products (use only these IDs): {}. Registered app elements: {elements:?}. Page block contract: {}. Command schema (each change's command is one of these): {}. Reply in {}.",
         if create {
             "create a complete page"
         } else {
             "edit"
         },
+        json!(products),
         crate::planning_contract(),
         commands::schema(),
         language_context(a, h).await?.0

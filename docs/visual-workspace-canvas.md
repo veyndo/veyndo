@@ -211,6 +211,28 @@ explanation type as other agent proposals. The designer applies the commands liv
 marks them; rejecting one applies its inverse after checking that the field still holds
 the agent's value.
 
+### Review tasks, variants and page creation
+
+`merchant.site.edit` takes `mode` (`edit` or `create`) and `variants` (1–3). The model
+answers with flat typed command objects (rich text as typed `rich` blocks, navigation
+`items`, form `fields`, part `config`); prompt `site-edit@2`. Each plan (each variant) is
+checked on its own against the page and the shop; a variant that does not form a valid
+page is refused with `invalidPage` while the others stay. Every accepted plan is stored as
+a review task (`source: site.designer`, `kind: commands`, page, revision, changes,
+explanation and a revision-bound `save_page` proposal): `/api/agent/tasks` lists it for the
+Studio queue and the designer, `merchant.site.apply` approves it as a whole, and
+`merchant.site.commands` with `taskId` and `decision` records the merchant's per-change
+decision exactly once (a second decision conflicts).
+
+### Reusable sections and new style tokens
+
+`kind: "global"` sections name a page whose slug starts with `global-`; the renderer shows
+that page's sections inside the frame and never nests global sections, and such pages are
+excluded from navigation and page routes. Section styles add `width` third and two-thirds
+(a six-column page grid), `ratio`, `focalX`/`focalY` (image crop per viewport) and
+`motion` (none, fade, rise, zoom on the Batch M motion tokens). Bundled demo media under
+`/media/demo/` is an allowed image source besides owned `/store-api/` media and HTTPS.
+
 ### Keyboard and screen readers
 
 The section toolbar is a labelled toolbar with arrow-key focus; the spacing handle is a

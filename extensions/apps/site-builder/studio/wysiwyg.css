@@ -13,15 +13,15 @@
   outline-offset: -2px;
   background-image: linear-gradient(#8b5cf614, #8b5cf614);
 }
-/* One scrollable row at the section's bottom edge, clear of headlines; panels open upwards. */
+/* One scrollable row just above the selected section's top edge, clear of its content; panels open downwards. */
 .designer-canvas-toolbar {
   position: absolute;
-  z-index: 6;
-  left: 12px;
-  right: 12px;
-  bottom: 18px;
+  z-index: 8;
+  left: 8px;
+  right: 8px;
+  top: -46px;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   align-items: flex-start;
   gap: 6px;
   pointer-events: none;
@@ -1004,4 +1004,8 @@
     opacity: 0;
     transform: translateY(4px);
   }
+}
+/* The selected section (with its toolbar panels opening upwards) stays above neighbouring sections. */
+.designer-editable-section.selected {
+  z-index: 7;
 }

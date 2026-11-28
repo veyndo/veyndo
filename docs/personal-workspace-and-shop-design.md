@@ -216,7 +216,74 @@ headline, testimonial) with none refused.
 **Design alternatives** (whole-page proposals from references and screenshots) remain
 available below the chat; see [References and reviewed alternatives](#references-and-reviewed-alternatives).
 
+### Create pages and compare options with the agent
+
+- **New page with the agent**: choose *New page with the agent*, name the page and describe
+  it, for example *Build a landing page for our winter sale*. Veyndo creates a private page
+  record and the agent fills it with sections, copy in your editing language (the main
+  language as fallback), your real products, buttons, page title and description, all as
+  tracked changes you accept or reject.
+- **Options side by side**: set *Options* to 2 or 3 (for example *Show me 3 hero options*).
+  Each option appears as a live miniature of your page; **Use this option** shows it as
+  tracked changes and closes the others. An option that would not form a valid page (an
+  invented product, say) is refused on its own.
+- **Apply this style to all pages**: in a section's **⋯** options, copy its appearance (per
+  viewport) to every section of the same kind on your other pages. Veyndo shows how many
+  sections and pages change, then saves each page as a private draft through the same
+  command checks.
+- **Agent changes are review tasks**: every agent answer is stored as a review task. It
+  appears in the Studio proposal queue, where you can approve it as a whole, and in the
+  designer after a reload (**Resume … agent changes**). When you have accepted or rejected
+  every change in the designer, that decision is recorded on the task.
+
+The agent edits plain and rich text (headings, paragraphs and lists), images and their
+descriptions, styles per viewport, buttons, product sources, sections, navigation links,
+form fields, kit part settings, the announcement and footer, theme tokens and page text.
+
+### Pro editing
+
+- **Columns**: a section's width can be full, two thirds, half or a third of the page, per
+  viewport; sections of partial width sit side by side and stack on mobile unless you set
+  a mobile width.
+- **Spacing that snaps**: dragging the spacing handle snaps to an 8 px rhythm and to the
+  spacing of the neighbouring sections (the handle turns green); hold Alt for free values.
+- **Reusable sections**: **⋯ → Make reusable** turns a section into a shared section that
+  you edit once and that changes everywhere it is used. Its badge shows how many pages use
+  it; **Edit everywhere** opens it, **Detach a copy** turns one use back into ordinary
+  sections. Reusable sections are pages whose address starts with `global-`; they never
+  appear as pages of their own.
+- **Images**: pick from the media library (your catalogue images), crop to square,
+  portrait, landscape or wide and set the focal point by clicking or with the arrow keys,
+  per viewport. **Suggest a description** asks the agent for screen-reader text in the
+  editing language; it only fills the field for you to review.
+- **Motion**: each section can fade, rise, zoom or stay still when it enters the screen,
+  on the shop's motion tokens; visitors who prefer reduced motion see a still page.
+- **History**: in **History**, **Compare with the current draft** lists the changed
+  sections between a version and now and shows both pages side by side.
+
+### Quality, confidence and the keyboard
+
+- **Quality** checks the page while you edit: text contrast, image descriptions, missing
+  or repeated headings, page title and search description, button texts that do not say
+  where they lead, image weight, section count and very large product sections.
+  **Fix** applies the obvious remedy as a normal, undoable change (for example the
+  description from your first paragraph, or the section heading as image description).
+- **Try it on simulated shoppers** opens the customer simulator for this private sandbox
+  and channel, so you see their findings before you publish.
+- **Side by side** shows desktop, tablet and mobile at once (read-only); edit in the single
+  canvas.
+- Press **?** for the keyboard map.
+
+![Quality panel with fixes, light theme, English](assets/wysiwyg-20261128/designer-quality-light-en.png)
+
+![Three hero options side by side from the agent, dark theme, German](assets/wysiwyg-20261128/designer-variants-dark-de.png)
+
+![Desktop, tablet and mobile side by side, light theme, German](assets/wysiwyg-20261128/designer-viewports-light-de.png)
+
 ### External agents edit drafts with the same commands
+
+Shop page buttons that open a collection now link to `#collection/<category>`, which shows
+the native listing filtered to that category.
 
 Coding agents and other MCP clients use `merchant.site.commands`: the page ID, the
 revision they read and up to 40 typed commands. The server applies them with the same

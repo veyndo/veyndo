@@ -1,45 +1,26 @@
 /** The on-canvas toolbar of the selected section: text, image, button, appearance per breakpoint, spacing and section actions. Every control dispatches typed commands. */
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import LocalizedField from "../../../../frontend/src/shared/i18n/LocalizedField";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
-
-import type { Block, Breakpoint, SectionStyle, SiteLink } from "../model";
-import {
-  effectiveStyle,
-  hasOverride,
-  safeHref,
-  type Command,
-} from "../commands";
+import type { Block, SectionStyle, SiteLink } from "../model";
+import { effectiveStyle, hasOverride, safeHref } from "../commands";
 import { useCanvas } from "./canvas-context";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import { useBlocks } from "./useBlockEditing";
 import ImagePanel from "./ImagePanel";
+import { styleCommand } from "./style-command";
 import SectionPanel from "./SectionPanel";
 
 const hasMedia = (b: Block) => b.kind === "hero" || b.kind === "image";
 const canLink = (b: Block) =>
   ["hero", "text", "image", "products"].includes(b.kind);
-
-/** Changes one style key at the current breakpoint; `undefined` removes the key. */
-export function styleCommand(
-  block: Block,
-  breakpoint: Breakpoint,
-  patch: Partial<SectionStyle>,
-): Command {
-  const next: Record<string, unknown> = {
-    ...block.style?.[breakpoint],
-    ...patch,
-  };
-  for (const key of Object.keys(next))
-    if (next[key] === undefined) delete next[key];
-  return {
-    op: "setStyle",
-    target: block.id,
-    breakpoint,
-    style: Object.keys(next).length ? (next as SectionStyle) : null,
-  };
-}
 
 export default function CanvasToolbar({ block }: { block: Block }) {
   const canvas = useCanvas(),
@@ -47,6 +28,14 @@ export default function CanvasToolbar({ block }: { block: Block }) {
     w = useWysiwygText(),
     { language } = useContentLanguage();
   const [panel, setPanel] = useState<"image" | "link" | "more" | null>(null);
+  const opened = useRef<HTMLDivElement>(null);
+  // A panel opens below the toolbar; bring it fully into view in the canvas.
+  useEffect(() => {
+    if (panel)
+      opened.current
+        ?.querySelector(".designer-toolbar-panel")
+        ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [panel]);
   if (!canvas || !editing) return null;
   const { d, breakpoint } = canvas;
   const native = block.kind === "native";
@@ -64,7 +53,7 @@ export default function CanvasToolbar({ block }: { block: Block }) {
   };
   if (native) return null;
   return (
-    <div className="designer-canvas-toolbar">
+    <div className="designer-canvas-toolbar" ref={opened}>
       <div
         role="toolbar"
         aria-label={w("toolbar")}

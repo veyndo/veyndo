@@ -6,7 +6,7 @@ import { contentText } from "../../../../frontend/src/shared/i18n/content-langua
 import type { Block, SectionStyle } from "../model";
 import { effectiveStyle, safeImage, type Command } from "../commands";
 import { useCanvas } from "./canvas-context";
-import { styleCommand } from "./CanvasToolbar";
+import { styleCommand } from "./style-command";
 import { useWysiwygText } from "./wysiwyg-i18n";
 
 const ratios = ["auto", "square", "portrait", "landscape", "wide"] as const;

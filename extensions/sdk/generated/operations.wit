@@ -805,13 +805,21 @@ interface inputs {
     %id: string,
     %instruction: string,
     %language: option<string>,
+    %mode: option<string>,
     %revision: s64,
     %selection: option<list<string>>,
+    %variants: option<s64>,
+  }
+  record merchant-site-commands-input-decision {
+    %accepted: option<list<string>>,
+    %rejected: option<list<string>>,
   }
   record merchant-site-commands-input {
     %commands: list<string>,
+    %decision: option<merchant-site-commands-input-decision>,
     %id: string,
     %revision: s64,
+    %task-id: option<string>,
   }
   record merchant-reports-read-input {
     %channel: option<option<string>>,
