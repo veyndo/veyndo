@@ -118,7 +118,7 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
       fallback
     );
   return (
-    <MediaScope.Provider value={c.shopTenant}>
+    <MediaScope.Provider value={{ shop: c.shopTenant }}>
     <main>
       {selection.error && <p role="alert">{t("unavailable")}</p>}
       <SiteRenderer

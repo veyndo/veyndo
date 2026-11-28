@@ -51,6 +51,7 @@ import { newBlock } from "../model";
 import { presetBlocks, presetCommands, presets } from "./section-library";
 import "./wysiwyg.css";
 import { MediaScope } from "../site-media";
+import usePrivateMedia from "./usePrivateMedia";
 import { allFindings, findingsBySection, type ShopperRun } from "./shopper-findings";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 export default function DesignerView({
@@ -87,6 +88,7 @@ export default function DesignerView({
     [pendingChannel, setPendingChannel] = useState<string>(),
     [pendingHome, setPendingHome] = useState(false);
   const [shopperRun, setShopperRun] = useState<ShopperRun | null>(null);
+  const media = usePrivateMedia(workspace);
 
   const [mode, setMode] = useState<DesignerMode>(
     initialReference || designIntent() === "agent"
@@ -502,7 +504,7 @@ export default function DesignerView({
     ) : null;
   return (
     <BlockEditingContext.Provider value={editing}>
-      <MediaScope.Provider value={workspace}>
+      <MediaScope.Provider value={media}>
       <CanvasContext.Provider value={canvasControls}>
         <div className="shop-designer">
           <DesignerHeader

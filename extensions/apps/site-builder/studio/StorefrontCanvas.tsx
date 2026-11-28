@@ -19,7 +19,8 @@ import NativeHomePreview, {
 import { useDesignText } from "./design-i18n";
 import { ShopBrandProvider } from "../../../../frontend/src/shared/content/shop-brand";
 import { AppSurfaceProvider } from "../../../../frontend/src/shared/apps/AppSurfaces";
-import { MediaScope } from "../site-media";
+import { MediaScope, useMediaScope } from "../site-media";
+import usePrivateMedia from "./usePrivateMedia";
 import "../../../../frontend/src/storefront/styles/shop.css";
 import "../../../../frontend/src/storefront/styles/storefront-polish.css";
 import "../../../../frontend/src/storefront/styles/company-identity.css";
@@ -71,6 +72,10 @@ export default function StorefrontCanvas({
     [scale, setScale] = useState(1),
     [height, setHeight] = useState(900),
     [company, setCompany] = useState<Record<string, string>>({});
+  // Inside the designer the designer's private image copies are reused; elsewhere this canvas loads its own.
+  const inherited = useMediaScope(),
+    own = usePrivateMedia(workspace),
+    media = inherited.resolve ? inherited : own;
   useLayoutEffect(() => {
     const canvas = host.current?.closest<HTMLElement>(".designer-canvas");
     if (canvas) canvas.scrollTop = 0;
@@ -229,7 +234,7 @@ export default function StorefrontCanvas({
       </div>
       {mount &&
         createPortal(
-          <MediaScope.Provider value={workspace}>
+          <MediaScope.Provider value={media}>
           <AppSurfaceProvider
             request={publicRequest}
             public
