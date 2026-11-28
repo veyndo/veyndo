@@ -2,20 +2,20 @@
 use crate::domain::experiment_model::Design;
 use crate::types::events::ExperimentChanged;
 use serde_json::{Value, json};
-use sqlx::{Postgres, Row, Transaction};
+use sqlx::{Postgres, Transaction};
 use veyndo_core::{Result, bad, conflict};
 
 /// Every page experiment of a shop by id, as its design only: state, counters and readouts never travel.
 pub async fn snapshot(tx: &mut Transaction<'_, Postgres>, t: &str) -> Result<Vec<(String, Value)>> {
-    let rows = sqlx::query(
+    let rows = sqlx::query!(
         "SELECT id,data FROM intelligence_experiments WHERE tenant=$1 AND data->>'control' LIKE 'page:%' ORDER BY id LIMIT 100",
+        t
     )
-    .bind(t)
     .fetch_all(&mut **tx)
     .await?;
     Ok(rows
         .into_iter()
-        .map(|r| (r.get::<String, _>("id"), json!({"design": r.get::<Value, _>("data")})))
+        .map(|r| (r.id, json!({"design": r.data})))
         .collect())
 }
 
@@ -43,36 +43,37 @@ pub async fn publish(
     {
         return Err(bad("Channel does not belong to shop"));
     }
-    let count: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM intelligence_experiments WHERE tenant=$1 AND id<>$2",
+    let count = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "count!" FROM intelligence_experiments WHERE tenant=$1 AND id<>$2"#,
+        live,
+        id
     )
-    .bind(live)
-    .bind(id)
     .fetch_one(&mut **tx)
     .await?;
     if count >= 100 {
         return Err(bad("Experiment history limit reached"));
     }
-    let saved = sqlx::query(
+    let data = json!(design);
+    let saved = sqlx::query!(
         "INSERT INTO intelligence_experiments(tenant,id,channel,data,state,actor) VALUES($1,$2,$3,$4,'draft',$5) \
          ON CONFLICT (tenant,id) DO UPDATE SET channel=EXCLUDED.channel,data=EXCLUDED.data,revision=intelligence_experiments.revision+1 \
          WHERE intelligence_experiments.state='draft' AND intelligence_experiments.data IS DISTINCT FROM EXCLUDED.data",
+        live,
+        id,
+        design.channel,
+        data,
+        actor
     )
-    .bind(live)
-    .bind(id)
-    .bind(&design.channel)
-    .bind(json!(design))
-    .bind(actor)
     .execute(&mut **tx)
     .await?
     .rows_affected();
     if saved == 0 {
-        let same: Option<bool> = sqlx::query_scalar(
-            "SELECT data=$3 FROM intelligence_experiments WHERE tenant=$1 AND id=$2",
+        let same = sqlx::query_scalar!(
+            r#"SELECT data=$3 AS "same!" FROM intelligence_experiments WHERE tenant=$1 AND id=$2"#,
+            live,
+            id,
+            data
         )
-        .bind(live)
-        .bind(id)
-        .bind(json!(design))
         .fetch_optional(&mut **tx)
         .await?;
         if same != Some(true) {

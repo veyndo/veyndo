@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO app_record_named_versions(tenant,app,entity,record_id,revision,label,fields,read_scopes,actor,source,created_at) SELECT tenant,app,entity,record_id,revision,$6,fields,read_scopes,actor,source,created_at FROM app_record_versions WHERE tenant=$1 AND app=$2 AND entity=$3 AND record_id=$4 AND revision=$5",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a6f278c57f533b961067c7ea755c7f4f13041e19660915d9c9e767595e9233b4"
+}
