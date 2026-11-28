@@ -214,7 +214,11 @@ export const routeSources = {
   "PUT /api/merchant/reviews/{id}": "src/routes.rs",
   "POST /api/merchant/site/apply":
     "extensions/apps/site-builder/design_agent.rs",
+  "POST /api/merchant/site/commands":
+    "extensions/apps/site-builder/design_agent.rs",
   "GET /api/merchant/site/context": "extensions/apps/site-builder/context.rs",
+  "POST /api/merchant/site/edit":
+    "extensions/apps/site-builder/design_agent.rs",
   "POST /api/merchant/site/plan":
     "extensions/apps/site-builder/design_agent.rs",
   "POST /api/merchant/site/propose":

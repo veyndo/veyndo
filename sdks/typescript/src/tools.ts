@@ -2216,6 +2216,22 @@ export interface MerchantSiteApplyInput {
   "taskId": string;
 }
 
+/** Input of `merchant.site.edit`. */
+export interface MerchantSiteEditInput {
+  "breakpoint"?: "base" | "tablet" | "mobile";
+  "id": string;
+  "instruction": string;
+  "revision": number;
+  "selection"?: Array<string>;
+}
+
+/** Input of `merchant.site.commands`. */
+export interface MerchantSiteCommandsInput {
+  "commands": Array<JsonValue>;
+  "id": string;
+  "revision": number;
+}
+
 /** Input of `merchant.reports.read`. */
 export interface MerchantReportsReadInput {
   "channel"?: string | null;
@@ -2529,6 +2545,8 @@ export interface ToolInputs {
   "merchant.site.propose": MerchantSiteProposeInput;
   "merchant.site.plan": MerchantSitePlanInput;
   "merchant.site.apply": MerchantSiteApplyInput;
+  "merchant.site.edit": MerchantSiteEditInput;
+  "merchant.site.commands": MerchantSiteCommandsInput;
   "merchant.reports.read": MerchantReportsReadInput;
   "studio.workspace.work.read": StudioWorkspaceWorkReadInput;
   "studio.workspace.read": StudioWorkspaceReadInput;
@@ -2755,6 +2773,8 @@ export const toolCatalog = {
   "merchant.site.propose": { component: "studio", readOnly: false, description: "Validate a coding-agent page result for explicit review" },
   "merchant.site.plan": { component: "studio", readOnly: false, description: "Prepare revision-bound visual shop alternatives" },
   "merchant.site.apply": { component: "studio", readOnly: false, description: "Approve a scoped shop-design proposal in staging" },
+  "merchant.site.edit": { component: "studio", readOnly: false, description: "Prepare typed page edit commands for tracked review in the designer" },
+  "merchant.site.commands": { component: "studio", readOnly: false, description: "Apply typed page edit commands to a private sandbox draft" },
   "merchant.reports.read": { component: "studio", readOnly: true, description: "Read bounded sales, channel and consent-aware traffic reports" },
   "studio.workspace.work.read": { component: "studio", readOnly: true, description: "Read bounded actionable work from current authorized shop data" },
   "studio.workspace.read": { component: "studio", readOnly: false, description: "Read the current personal Studio workspace" },

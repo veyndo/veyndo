@@ -2733,6 +2733,26 @@ class MerchantSiteApplyInput:
 
 
 @dataclass
+class MerchantSiteEditInput:
+    """Input of the `merchant.site.edit` tool contract."""
+    TOOL: ClassVar[str] = "merchant.site.edit"
+    id: str = field(metadata={"json": "id"})
+    instruction: str = field(metadata={"json": "instruction"})
+    revision: int = field(metadata={"json": "revision"})
+    breakpoint: Optional[Literal["base", "tablet", "mobile"]] = field(default=None, metadata={"json": "breakpoint"})
+    selection: Optional[list[str]] = field(default=None, metadata={"json": "selection"})
+
+
+@dataclass
+class MerchantSiteCommandsInput:
+    """Input of the `merchant.site.commands` tool contract."""
+    TOOL: ClassVar[str] = "merchant.site.commands"
+    commands: list[Any] = field(metadata={"json": "commands"})
+    id: str = field(metadata={"json": "id"})
+    revision: int = field(metadata={"json": "revision"})
+
+
+@dataclass
 class MerchantReportsReadInput:
     """Input of the `merchant.reports.read` tool contract."""
     TOOL: ClassVar[str] = "merchant.reports.read"
@@ -3067,6 +3087,8 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.site.propose": {"component": "studio", "read_only": False, "input": MerchantSiteProposeInput, "description": "Validate a coding-agent page result for explicit review"},
     "merchant.site.plan": {"component": "studio", "read_only": False, "input": MerchantSitePlanInput, "description": "Prepare revision-bound visual shop alternatives"},
     "merchant.site.apply": {"component": "studio", "read_only": False, "input": MerchantSiteApplyInput, "description": "Approve a scoped shop-design proposal in staging"},
+    "merchant.site.edit": {"component": "studio", "read_only": False, "input": MerchantSiteEditInput, "description": "Prepare typed page edit commands for tracked review in the designer"},
+    "merchant.site.commands": {"component": "studio", "read_only": False, "input": MerchantSiteCommandsInput, "description": "Apply typed page edit commands to a private sandbox draft"},
     "merchant.reports.read": {"component": "studio", "read_only": True, "input": MerchantReportsReadInput, "description": "Read bounded sales, channel and consent-aware traffic reports"},
     "studio.workspace.work.read": {"component": "studio", "read_only": True, "input": StudioWorkspaceWorkReadInput, "description": "Read bounded actionable work from current authorized shop data"},
     "studio.workspace.read": {"component": "studio", "read_only": False, "input": StudioWorkspaceReadInput, "description": "Read the current personal Studio workspace"},

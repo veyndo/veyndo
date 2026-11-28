@@ -5302,6 +5302,46 @@ impl Tool for MerchantSiteApplyInput {
     type Output = Value;
 }
 
+/// Input of `merchant.site.edit`: Prepare typed page edit commands for tracked review in the designer
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantSiteEditInput {
+    #[serde(
+        rename = "breakpoint",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub breakpoint: Option<String>,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "instruction")]
+    pub instruction: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "selection", default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<Vec<String>>,
+}
+
+impl Tool for MerchantSiteEditInput {
+    const NAME: &'static str = "merchant.site.edit";
+    type Output = Value;
+}
+
+/// Input of `merchant.site.commands`: Apply typed page edit commands to a private sandbox draft
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantSiteCommandsInput {
+    #[serde(rename = "commands")]
+    pub commands: Vec<Value>,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+}
+
+impl Tool for MerchantSiteCommandsInput {
+    const NAME: &'static str = "merchant.site.commands";
+    type Output = Value;
+}
+
 /// Input of `merchant.reports.read`: Read bounded sales, channel and consent-aware traffic reports
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantReportsReadInput {
@@ -5761,6 +5801,8 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.site.propose", "studio", false),
     ("merchant.site.plan", "studio", false),
     ("merchant.site.apply", "studio", false),
+    ("merchant.site.edit", "studio", false),
+    ("merchant.site.commands", "studio", false),
     ("merchant.reports.read", "studio", true),
     ("studio.workspace.work.read", "studio", true),
     ("studio.workspace.read", "studio", false),

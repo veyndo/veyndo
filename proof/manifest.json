@@ -3137,8 +3137,8 @@
     },
     "components/intelligence/src/domain/explanation.rs": {
       "status": "unproved",
-      "sha256": "0eff97865faa28bfb981b8868ec57ae70885126097e4f7a01112da75794a7e1a",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "23a7ddf90f2e8525a3009fdf70ae1c5aff9a209ca7160ffe5879dd115047a233",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "components/intelligence/src/domain/offer.rs": {
       "status": "unproved",
@@ -5917,8 +5917,8 @@
     },
     "crates/cognition/src/prompts.rs": {
       "status": "unproved",
-      "sha256": "59073e8455c0a79b15a7d5968e1fb7bbb65f4202d295ab976c684d6470f152cb",
-      "review": "Test-only change: fixed fixtures verify prompt evidence for merchant planner versions 1 and 6 independently of registry order, including embedded prompt markers and private context. All 16 cognition unit tests pass."
+      "sha256": "ed3374954facedce8132d7c337ce1e31f955bfed5674b05c8a0dee4956b34a33",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "crates/cognition/src/types/events.rs": {
       "status": "unproved",
@@ -6542,13 +6542,18 @@
     },
     "extensions/apps/site-builder/block_validation.rs": {
       "status": "unproved",
-      "sha256": "b403c9871fac7f2cda4db0129bd8ba9994ec9d2276244cc2e4b48bd8ba64ec5c",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "44fb25f8a5dfd0f315814f82c27704847f86630255492d8ded8cc948ca3328a7",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "extensions/apps/site-builder/brand_theme.rs": {
       "status": "unproved",
       "sha256": "2e1ad66bf2359ed1f4bc353fb7b965e289b746afb7f1089683a4598aee28ee47",
       "review": "m-brand: brand_theme.rs adds pure brand-theme validation (WCAG contrast, vetted fonts); covered by unit tests, not formally proved"
+    },
+    "extensions/apps/site-builder/commands.rs": {
+      "status": "unproved",
+      "sha256": "b71977a9d7b66cd4a1649a7265f1bd7416163b013eb167e82dccd6ee52c1b267",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "extensions/apps/site-builder/context.rs": {
       "status": "unproved",
@@ -6560,6 +6565,11 @@
       "sha256": "3c5e0832e43090442c51ed895963f372a784bb49b20c5ab94d4d9f6fc4901b47",
       "review": "F29 typed request inputs: proof bindings unchanged"
     },
+    "extensions/apps/site-builder/design_agent/edits.rs": {
+      "status": "unproved",
+      "sha256": "e8cd32bbf563a81108a57db560c27d34fa962aaf8b64484016648b45653f1e8b",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
+    },
     "extensions/apps/site-builder/design_agent/proposals.rs": {
       "status": "unproved",
       "sha256": "a8c81fe0877487b367ed6fc50fab447c6e541ab13b848211edf00c21a9c5845d",
@@ -6567,8 +6577,8 @@
     },
     "extensions/apps/site-builder/design_agent.rs": {
       "status": "unproved",
-      "sha256": "15b99cc3cbc0e23c938282ed72be70c8760dae1ca91005e893f7c0726220aa06",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "e9ff96950c919d152fe7d2c61fb337a2ccfbedd4cca9f3925a1734cea0b1c83b",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "extensions/apps/site-builder/elements.rs": {
       "status": "unproved",
@@ -6587,13 +6597,13 @@
     },
     "extensions/apps/site-builder/ports.rs": {
       "status": "unproved",
-      "sha256": "763ada642a3fae65123b2037dde63587d6f26907c9321fb6ddd0f74557a9b5ff",
-      "review": "F20: site builder and site forms as crates behind the SiteHost port; no path attribute left in src"
+      "sha256": "6f946a6dac30eaeb5775b3df7f83a83bb0c5dee117fdeb11edab831954996bbd",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "extensions/apps/site-builder/server.rs": {
       "status": "unproved",
-      "sha256": "0b5705ac252822f4ccb30ae4faf5bab4bc57848f36fb64dbd7015e62d0f57c5b",
-      "review": "m-brand: brand_theme.rs adds pure brand-theme validation (WCAG contrast, vetted fonts); covered by unit tests, not formally proved"
+      "sha256": "d973204fab6de3da94f756e1c5dc592a29b967b0c4dd5cb379645ee1b214eee3",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "extensions/apps/site-forms/server.rs": {
       "status": "unproved",
@@ -7947,8 +7957,8 @@
     },
     "src/apps/site_host.rs": {
       "status": "unproved",
-      "sha256": "2b12fe7d834526f7565827e4ec3cab273f42b95917f4c444bcd8027304f13108",
-      "review": "F20: site builder and site forms as crates behind the SiteHost port; no path attribute left in src"
+      "sha256": "3d5712d5ee0e06a128f594f8c2f8df81f40fe542526edf07e6da51abf3792bb6",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "src/apps/submissions.rs": {
       "status": "reviewed-binding",
@@ -8282,8 +8292,8 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "174790aae2705a2cb2d64edb5afd4ab923bdead58bff062b30b7bc65044622cf",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "27b7752d9db9b8374291580f73bb8c247cfbad13fa005df91d58c441e3054067",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
@@ -8292,8 +8302,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "c594dd47e6e34ae0cdc2d434a8128d6ed47e9c9f5b015d0c37edd5e1adaac7d4",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "140acd038a46ee41cb8d9fe7601ab3f554b42305d6eeb1e772de1e11c5dc634d",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",

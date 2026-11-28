@@ -800,6 +800,18 @@ interface inputs {
     %approve: bool,
     %task-id: string,
   }
+  record merchant-site-edit-input {
+    %breakpoint: option<string>,
+    %id: string,
+    %instruction: string,
+    %revision: s64,
+    %selection: option<list<string>>,
+  }
+  record merchant-site-commands-input {
+    %commands: list<string>,
+    %id: string,
+    %revision: s64,
+  }
   record merchant-reports-read-input {
     %channel: option<option<string>>,
     %channel-type: option<string>,
@@ -1801,6 +1813,8 @@ interface inputs {
   merchant-site-propose: func(input: merchant-site-propose-input) -> result<string, string>;
   merchant-site-plan: func(input: merchant-site-plan-input) -> result<string, string>;
   merchant-site-apply: func(input: merchant-site-apply-input) -> result<string, string>;
+  merchant-site-edit: func(input: merchant-site-edit-input) -> result<string, string>;
+  merchant-site-commands: func(input: merchant-site-commands-input) -> result<string, string>;
   merchant-reports-read: func(input: merchant-reports-read-input) -> result<string, string>;
   studio-workspace-work-read: func(input: string) -> result<string, string>;
   studio-workspace-read: func(input: string) -> result<string, string>;
