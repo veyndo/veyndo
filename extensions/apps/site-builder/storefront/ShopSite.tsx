@@ -34,9 +34,15 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
     slug = c.appPath.startsWith("#page/")
       ? safeSlug(c.appPath.slice(6))
       : "home";
-  const page = visible.find(
-      (p) => p.slug === slug && !layoutKind(p) && !isGlobal(p),
-    ),
+  const shown = (wanted: string) =>
+    visible.find((p) => p.slug === wanted && !layoutKind(p) && !isGlobal(p));
+  // A running page experiment shows the assigned variant in place of the control page; a variant that is not live falls back to the control.
+  const arms = c.experience?.pages,
+    assigned =
+      arms && slug === arms.control && c.experience?.variant === `page:${arms.treatment}`
+        ? shown(arms.treatment)
+        : undefined;
+  const page = assigned ?? shown(slug),
     theme = {
       ...inheritedTheme(pages, c.salesChannel),
       ...explicitTheme(page?.theme),

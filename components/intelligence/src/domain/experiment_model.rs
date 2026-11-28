@@ -33,14 +33,35 @@ impl Automation {
         !self.finish && !self.apply
     }
 }
+/// The storefront layouts an experiment may compare.
+const LAYOUTS: [&str; 2] = ["discovery", "comparison"];
+/// A designer page arm: `page:<slug>` of a published shop page (never a reusable `global-` section).
+pub fn page_slug(arm: &str) -> Option<&str> {
+    let slug = arm.strip_prefix("page:")?;
+    (!slug.is_empty()
+        && slug.len() <= 100
+        && !slug.starts_with("global-")
+        && !slug.starts_with('-')
+        && slug
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'))
+    .then_some(slug)
+}
 impl Design {
+    /// Control and treatment page slugs when both arms are designer pages.
+    pub fn pages(&self) -> Option<(&str, &str)> {
+        Some((page_slug(&self.control)?, page_slug(&self.treatment)?))
+    }
     pub fn validate(&self) -> Result<()> {
+        let layouts = LAYOUTS.contains(&self.control.as_str())
+            && LAYOUTS.contains(&self.treatment.as_str());
         if self.title.trim().is_empty()
             || self.title.len() > 240
             || self.locale.len() > 64
-            || !["discovery", "comparison"].contains(&self.control.as_str())
-            || !["discovery", "comparison"].contains(&self.treatment.as_str())
+            || !(layouts || self.pages().is_some())
             || self.control == self.treatment
+            // A page arm never publishes itself; the winning page goes live through the reviewed release.
+            || self.pages().is_some() && self.automation.apply
             || !(1..=720).contains(&self.duration_hours)
             || !(14..=90).contains(&self.settlement_days)
             || !(100..=5000).contains(&self.minimum_per_arm)
@@ -50,7 +71,7 @@ impl Design {
             || self.automation.apply && !self.automation.finish
         {
             return Err(bad(
-                "Invalid preregistration: distinct layouts, 1–720 hours, 14–90 settlement days, 100–5000 units per arm and bounded outcome required",
+                "Invalid preregistration: two distinct layouts or two page arms (page:<slug>, no automatic apply), 1–720 hours, 14–90 settlement days, 100–5000 units per arm and bounded outcome required",
             ));
         }
         veyndo_pricing::types::currency::scale(&self.currency)
@@ -89,6 +110,40 @@ mod tests {
     fn design() -> Value {
         json!({"title":"Listing layout","locale":"en-GB","channel":"default","control":"discovery","treatment":"comparison",
             "currency":"EUR","durationHours":24,"settlementDays":14,"minimumPerArm":100,"outcomeCapMinor":10000,"cupedTheta":0.5})
+    }
+
+    #[test]
+    fn page_arms_compare_two_designer_pages_and_never_apply_themselves() {
+        let with = |control: &str, treatment: &str, apply: bool| {
+            let mut v = design();
+            v["control"] = json!(control);
+            v["treatment"] = json!(treatment);
+            if apply {
+                v["automation"] = json!({"finish":true,"apply":true});
+            }
+            serde_json::from_value::<Design>(v).unwrap().validate().is_ok()
+        };
+        assert!(with("page:home", "page:home-b", false));
+        let d: Design = serde_json::from_value({
+            let mut v = design();
+            v["control"] = json!("page:home");
+            v["treatment"] = json!("page:home-b");
+            v
+        })
+        .unwrap();
+        assert_eq!(d.pages(), Some(("home", "home-b")));
+        for (control, treatment, apply) in [
+            ("page:home", "page:home-b", true),
+            ("page:home", "page:home", false),
+            ("page:home", "comparison", false),
+            ("discovery", "page:home-b", false),
+            ("page:Home", "page:home-b", false),
+            ("page:global-footer", "page:home-b", false),
+            ("page:", "page:home-b", false),
+            ("page:../x", "page:home-b", false),
+        ] {
+            assert!(!with(control, treatment, apply), "{control} {treatment} {apply}");
+        }
     }
 
     #[test]

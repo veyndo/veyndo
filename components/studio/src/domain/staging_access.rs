@@ -14,10 +14,10 @@ pub fn permit(h: &RequestContext, keys: &[String]) -> Result<()> {
             "document" => "knowledge.write",
             "app" | "appdata" => "apps.manage",
             "b2b-company" | "b2b-unit" => "b2b.manage",
-            "channel" => "channels.manage",
+            "channel" | "sitemedia" => "channels.manage",
             "rule" | "promotion" | "flow" => "automation.manage",
             "company" | "company-channel" | "settings" | "settings-channel" | "experience"
-            | "order-workflow" => "settings.write",
+            | "order-workflow" | "experiment" => "settings.write",
             _ => return Err(bad("Unsupported release unit")),
         };
         require(h, scope)?;
@@ -40,7 +40,7 @@ pub fn can_read(h: &RequestContext, key: &str) -> bool {
         "app" => "apps.read",
         "appdata" => "apps.manage",
         "b2b-company" | "b2b-unit" => "b2b.read",
-        "channel" => "channels.read",
+        "channel" | "sitemedia" => "channels.read",
         "rule" | "promotion" | "flow" => "automation.read",
         _ => "settings.read",
     };
@@ -137,6 +137,11 @@ mod tests {
         assert!(permit(&h, &["product:a".into()]).is_ok());
         assert!(permit(&h, &["rule:a".into()]).is_err());
         assert!(permit(&h, &["unknown:a".into()]).is_err());
+        // Page images and page A/B tests are release units of their own.
+        assert!(permit(&h, &["sitemedia:a".into()]).is_err());
+        assert!(permit(&with(&["channels.manage"]), &["sitemedia:a".into()]).is_ok());
+        assert!(permit(&with(&["settings.write"]), &["experiment:a".into()]).is_ok());
+        assert!(can_read(&with(&["channels.read"]), "sitemedia:a"));
         assert!(can_read(&h, "category:a"));
         assert!(!can_read(&h, "settings"));
         let baseline = json!({"product:a":{"id":"a"}});

@@ -84,6 +84,8 @@ export function useStorefrontController({
   const [experience, setExperience] = useState<{
     variant: string;
     headline?: string;
+    /** A page experiment: the assigned page (`variant` `page:<slug>`) stands in for `control`. */
+    pages?: { control: string; treatment: string } | null;
   }>();
   const {
     products,
@@ -215,7 +217,11 @@ export function useStorefrontController({
         if (receipt) setCart(c);
         else save(c);
         if (channelPreview()) return;
-        const exp = await shopApi<{ variant: string; headline?: string }>(
+        const exp = await shopApi<{
+          variant: string;
+          headline?: string;
+          pages?: { control: string; treatment: string } | null;
+        }>(
           "/api/experience",
           { session },
           c.token,
