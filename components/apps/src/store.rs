@@ -35,6 +35,7 @@ pub mod native_lifecycle;
 pub mod package_contracts;
 pub mod package_fence;
 pub mod package_install;
+pub mod named_versions;
 pub mod packages;
 pub mod planning;
 pub mod policy_lock;

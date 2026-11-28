@@ -289,6 +289,105 @@ try:
     commands(private, page(private)['revision'], [{'op': 'setStyle', 'target': 'hero', 'breakpoint': 'mobile', 'style': {'width': 'two-thirds', 'ratio': 'wide', 'focalX': 20}}])
     assert page(private, 'winter')['content']['blocks'][2]['global'] == 'global-free-shipping'
     print('PASS reusable sections, column spans and crop tokens validated on the server; traversal and foreign references refused')
+
+    # 12. Nested column grids: nest, place a section in a column, refuse forms and grids inside columns, take apart.
+    cols = {**landing, 'slug': 'columns-lab', 'kind': 'page', 'status': 'published', 'title': {'en-GB': 'Columns'},
+            'content': {'blocks': [{'id': n, 'kind': 'text', 'text': {'en-GB': n.title()}} for n in ('one', 'two', 'three')]}}
+    call('/api/apps/site_builder/actions/save_page', {'id': 'cols', 'revision': 0, 'fields': cols}, private)
+    def on_cols(list_, status=200):
+        return call('/api/merchant/site/commands', {'id': 'cols', 'revision': page(private, 'cols')['revision'], 'commands': list_}, private, status)
+    on_cols([{'op': 'nestSections', 'block': {'id': 'pair', 'kind': 'columns', 'text': {}},
+              'cells': [{'id': 'left', 'span': {'base': 4, 'mobile': 6}, 'members': ['one']}, {'id': 'right', 'members': ['two']}]}])
+    grid = page(private, 'cols')['content']['blocks'][0]
+    assert grid['kind'] == 'columns' and [c['blocks'][0]['id'] for c in grid['cells']] == ['one', 'two'], grid
+    on_cols([{'op': 'insertSection', 'at': 1, 'parent': {'section': 'pair', 'cell': 'left'}, 'block': {'id': 'four', 'kind': 'text', 'text': {'en-GB': 'Four'}}}])
+    on_cols([{'op': 'insertSection', 'at': 0, 'parent': {'section': 'pair', 'cell': 'right'}, 'block': {'id': 'nested', 'kind': 'columns', 'text': {}, 'cells': [{'id': 'c', 'blocks': []}]}}], 400)
+    on_cols([{'op': 'insertSection', 'at': 0, 'parent': {'section': 'pair', 'cell': 'right'}, 'block': {'id': 'signup', 'kind': 'form', 'text': {}}}], 400)
+    on_cols([{'op': 'setCellSpan', 'target': 'pair', 'cell': 'right', 'breakpoint': 'base', 'span': 7}], 400)
+    on_cols([{'op': 'moveSection', 'target': 'three', 'to': 0, 'parent': {'section': 'pair', 'cell': 'right'}}])
+    assert [b['id'] for b in page(private, 'cols')['content']['blocks'][0]['cells'][1]['blocks']] == ['three', 'two']
+    # A stored page is checked on save too: a column grid inside a column is refused even without commands.
+    broken = page(private, 'cols')
+    broken['content']['blocks'][0]['cells'][0]['blocks'].append({'id': 'deep', 'kind': 'columns', 'text': {}, 'cells': [{'id': 'x', 'blocks': []}]})
+    call('/api/apps/site_builder/actions/save_page', {'id': 'cols', 'revision': broken['revision'], 'fields': {k: v for k, v in broken.items() if k not in ('id', 'revision')}}, private, 400)
+    on_cols([{'op': 'unnestSection', 'target': 'pair'}])
+    assert [b['id'] for b in page(private, 'cols')['content']['blocks']] == ['one', 'four', 'three', 'two']
+    print('PASS nested column grids: nest, place and move into columns, spans bounded, no forms or grids inside columns, unnest')
+
+    # 13. Page media: images only, private to the sandbox, released together with the page that shows them.
+    def upload(h, name, mime, data, status=200):
+        boundary = uuid.uuid4().hex
+        body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\nContent-Type: {mime}\r\n\r\n').encode() + data + f'\r\n--{boundary}--\r\n'.encode()
+        request = urllib.request.Request(base + '/api/merchant/site/media', data=body, headers={**h, 'Content-Type': 'multipart/form-data; boundary=' + boundary})
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                code, result = response.status, json.load(response)
+        except urllib.error.HTTPError as error:
+            code, result = error.code, json.load(error)
+        assert code in (status if isinstance(status, tuple) else (status,)), (code, result)
+        return result
+    webp = (ROOT / 'frontend/public/media/demo/fashion/bag.webp').read_bytes()
+    image = upload(private, 'bag.webp', 'image/webp', webp)
+    assert image['url'] == '/store-api/site-media/' + image['id'] and image['mime'] == 'image/webp', image
+    upload(private, 'note.gif', 'image/gif', b'GIF89a' + bytes(20), (400, 415))
+    upload(private, 'fake.png', 'image/png', b'not an image at all', (400, 415))
+    assert [m['id'] for m in call('/api/merchant/site/media', h=private)['elements']] == [image['id']]
+    def fetch(path, h=None):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(base + path, headers=h or {}), timeout=30) as response:
+                return response.status, response.read()
+        except urllib.error.HTTPError as error:
+            return error.code, b''
+    assert fetch(image['url'], private) == (200, webp)
+    assert fetch(image['url'] + '?shop=' + stage)[0] == 401, 'sandbox images stay private'
+    other = account('site-media-other')
+    assert fetch(image['url'], headers(other))[0] == 404, 'another shop never reads the image'
+    commands(private, page(private)['revision'], [{'op': 'setImage', 'target': 'hero', 'image': image['url']}])
+    diff = call('/api/environments/' + stage + '/diff', h=live)['changes']
+    pick = lambda *keys: [{'key': c['key'], 'digest': c['digest']} for c in diff if c['key'] in keys]
+    call('/api/environments/' + stage + '/release', {'approve': True, 'selections': pick('appdata:site_builder:pages:home')}, live, 409)
+    call('/api/environments/' + stage + '/release', {'approve': True, 'selections': pick('appdata:site_builder:pages:home', 'sitemedia:' + image['id'])}, live)
+    assert fetch(image['url'] + '?shop=' + owner['workspace']) == (200, webp), 'released images load publicly'
+    print('PASS page media: sniffed image types, private sandbox delivery, tenant isolation, released only together with its page')
+
+    # 14. Named versions: a label keeps a version, is bounded and shows in the history.
+    history = '/api/apps/site_builder/entities/pages/home/history'
+    versions = call(history, h=private)['versions']
+    revision = versions[-1]['revision']
+    call(f'{history}/{revision}/label', {'label': 'Spring launch'}, private, method='PUT')
+    call(f'{history}/{revision}/label', {'label': 'x' * 81}, private, 400, method='PUT')
+    assert next(v for v in call(history, h=private)['versions'] if v['revision'] == revision)['label'] == 'Spring launch'
+    # The recent history keeps 20 versions; a named version is a copy and survives later saves.
+    cols_history = '/api/apps/site_builder/entities/pages/cols/history'
+    kept = page(private, 'cols')['revision']
+    call(f'{cols_history}/{kept}/label', {'label': 'Before the sale'}, private, method='PUT')
+    for n in range(22):
+        on_cols([{'op': 'setText', 'target': 'one', 'language': 'en-GB', 'value': f'One {n}'}])
+    listed = call(cols_history, h=private)['versions']
+    assert len(listed) == 21 and kept < listed[-2]['revision'] - 1 and listed[-1] == {**listed[-1], 'revision': kept, 'label': 'Before the sale'}, [(v['revision'], v['label']) for v in listed]
+    assert listed[-1]['fields']['content']['blocks'][0]['id'] == 'one'
+    call(f'{cols_history}/{kept}/label', {'label': None}, private, method='PUT')
+    assert kept not in [v['revision'] for v in call(cols_history, h=private)['versions']]
+    print('PASS named versions: labelled, bounded, kept beyond the 20 recent versions, unnamed again')
+
+    # 15. A/B page tests: prepared in the sandbox, carried by the reviewed release as a live draft, never self-applying.
+    design = {'title': 'Home vs B', 'locale': 'en-GB', 'channel': 'default', 'control': 'page:home', 'treatment': 'page:home-b',
+              'currency': 'EUR', 'durationHours': 24, 'settlementDays': 14, 'minimumPerArm': 100, 'outcomeCapMinor': 10000, 'cupedTheta': 0}
+    call('/api/intelligence/experiment.create', {'design': {**design, 'automation': {'finish': True, 'apply': True}}, 'approve': True}, private, 400)
+    experiment = call('/api/intelligence/experiment.create', {'design': design, 'approve': True}, private)['id']
+    variant = {**page(private), 'slug': 'home-b'}
+    variant['theme'] = {k: v for k, v in variant['theme'].items() if k not in ('chrome', 'brand')}
+    call('/api/apps/site_builder/actions/save_page', {'id': 'homeb', 'revision': 0, 'fields': {k: v for k, v in variant.items() if k not in ('id', 'revision')}}, private)
+    diff = call('/api/environments/' + stage + '/diff', h=live)['changes']
+    pick = lambda *keys: [{'key': c['key'], 'digest': c['digest']} for c in diff if c['key'] in keys]
+    unit = 'experiment:' + experiment
+    assert unit in [c['key'] for c in diff], [c['key'] for c in diff]
+    call('/api/environments/' + stage + '/release', {'approve': True, 'selections': pick(unit)}, live, 409)
+    call('/api/environments/' + stage + '/release', {'approve': True, 'selections': pick(unit, 'appdata:site_builder:pages:homeb')}, live)
+    released = [e for e in call('/api/intelligence/experiments', {}, live)['experiments'] if e['id'] == experiment]
+    assert released and released[0]['state'] == 'draft' and released[0]['design']['treatment'] == 'page:home-b', released
+    assert unit not in [c['key'] for c in call('/api/environments/' + stage + '/diff', h=live)['changes']]
+    print('PASS A/B page tests: page arms only without self-apply, released with both pages as a live draft awaiting its own start')
 finally:
     stop(process)
     log.close()

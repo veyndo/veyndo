@@ -3,7 +3,7 @@ use crate::domain::entity_access::entity_access;
 use crate::ports::Platform;
 use crate::store::locks;
 use crate::store::packages::package;
-use crate::store::{record_restore, records};
+use crate::store::{named_versions, record_restore, records};
 use axum::Json;
 use axum::extract::{Path, State as Shared};
 use serde::Deserialize;
@@ -52,15 +52,32 @@ pub async fn list(
     let e = entity(&m, &name, &h, false)?;
     let mut tx = a.db.begin().await?;
     locks::tenant_scope(&mut tx, &t).await?;
-    let rows = shared::list(
-        &mut tx,
-        records::key(&t, &app, &name, &id),
-        &record_restore::Current(&h),
-    )
-    .await?;
+    let key = records::key(&t, &app, &name, &id);
+    let reader = record_restore::Current(&h);
+    let recent = shared::list(&mut tx, key, &reader).await?;
+    // Named versions are copies, so they stay listed after the recent history moved past them.
+    let named = named_versions::list(&mut tx, key, &reader).await?;
     tx.commit().await?;
+    let shown = |revision: i64, fields: &Value, actor: Option<String>, source: String, label: Option<String>, created: String| {
+        json!({"revision":revision,"fields":e.fields.iter().map(|f|(f.name.clone(),fields[&f.name].clone())).collect::<serde_json::Map<String,Value>>(),"actor":actor,"source":source,"label":label,"createdAt":created})
+    };
+    let label = |revision: i64| named.iter().find(|n| n.revision == revision).map(|n| n.label.clone());
+    let mut versions = recent
+        .iter()
+        .map(|r| {
+            let revision = r.get::<i64, _>("revision");
+            (revision, shown(revision, &r.get::<Value, _>("fields"), r.get("actor"), r.get("source"), label(revision), r.get("created_at")))
+        })
+        .collect::<Vec<_>>();
+    // Named versions are copies, so they stay listed after the recent history moved past them.
+    for n in &named {
+        if !versions.iter().any(|(revision, _)| *revision == n.revision) {
+            versions.push((n.revision, shown(n.revision, &n.fields, n.actor.clone(), n.source.clone(), Some(n.label.clone()), n.created_at.clone())));
+        }
+    }
+    versions.sort_by_key(|(revision, _)| std::cmp::Reverse(*revision));
     Ok(Json(
-        json!({"versions":rows.iter().map(|r|json!({"revision":r.get::<i64,_>("revision"),"fields":e.fields.iter().map(|f|(f.name.clone(),r.get::<Value,_>("fields")[&f.name].clone())).collect::<serde_json::Map<String,Value>>(),"actor":r.get::<Option<String>,_>("actor"),"source":r.get::<String,_>("source"),"label":r.get::<Option<String>,_>("label"),"createdAt":r.get::<String,_>("created_at")})).collect::<Vec<_>>(),"canRestore":entity(&m,&e.name,&h,true).is_ok()}),
+        json!({"versions":versions.into_iter().map(|(_, v)| v).collect::<Vec<_>>(),"canRestore":entity(&m,&e.name,&h,true).is_ok()}),
     ))
 }
 /// The JSON fields `restore` reads, typed as it reads them.
@@ -137,7 +154,7 @@ pub async fn label(
     };
     let mut tx = a.db.begin().await?;
     locks::tenant_scope(&mut tx, &t).await?;
-    let done = shared::label(
+    let done = named_versions::name(
         &mut tx,
         records::key(&t, &app, &name, &id),
         revision,

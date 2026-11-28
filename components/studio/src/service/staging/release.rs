@@ -280,6 +280,17 @@ async fn publish_unit<H: ReleaseHost>(
     }
     Ok(())
 }
+/// The page record fields the A/B release check reads.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct PageFacts {
+    #[serde(deserialize_with = "lenient")]
+    slug: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    status: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    channel: Option<String>,
+}
 /// A page A/B test needs both of its pages published for its channel in the live shop.
 async fn experiment_pages(
     tx: &mut Tx<'_>,
@@ -298,10 +309,10 @@ async fn experiment_pages(
         .ok_or(bad("App entity missing"))?;
     let pages = veyndo_app_platform::store::records::rows(tx, t, &m.id, e, 1001).await?;
     for slug in [control, treatment] {
-        let live = pages.iter().any(|p| {
-            p["slug"] == slug
-                && p["status"] == "published"
-                && (p["channel"] == design.channel.as_str() || p["channel"] == "*")
+        let live = pages.iter().map(view::<PageFacts>).any(|p| {
+            p.slug.as_deref() == Some(slug)
+                && p.status.as_deref() == Some("published")
+                && matches!(p.channel.as_deref(), Some(c) if c == design.channel || c == "*")
         });
         if !live {
             return Err(conflict(
