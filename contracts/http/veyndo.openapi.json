@@ -1548,6 +1548,91 @@
         ]
       }
     },
+    "/api/apps/{app}/entities/{entity}/{record}/history/{revision}/label": {
+      "put": {
+        "operationId": "putAppsByAppEntitiesByEntityByRecordHistoryByRevisionLabel",
+        "tags": [
+          "apps"
+        ],
+        "parameters": [
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "record",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/apps/record_history.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/apps/{app}/entities/{entity}/{record}/history/{revision}/restore": {
       "post": {
         "operationId": "postAppsByAppEntitiesByEntityByRecordHistoryByRevisionRestore",
@@ -10944,6 +11029,100 @@
         ]
       }
     },
+    "/api/merchant/site/media": {
+      "get": {
+        "operationId": "getMerchantSiteMedia",
+        "tags": [
+          "catalog"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/assets/mod.rs",
+        "x-veyndo-permission": "channels.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "postMerchantSiteMedia",
+        "tags": [
+          "catalog"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/assets/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/site/plan": {
       "post": {
         "operationId": "postMerchantSitePlan",
@@ -18282,6 +18461,48 @@
         }
       }
     },
+    "/store-api/site-media/{id}": {
+      "get": {
+        "operationId": "getStoreSiteMediaById",
+        "tags": [
+          "catalog"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/assets/mod.rs"
+      }
+    },
     "/ucp/2026-10-13/b2b-negotiation.json": {
       "get": {
         "operationId": "getUcp20261013B2bNegotiationJson",
@@ -22773,6 +22994,20 @@
                     },
                     "op": {
                       "const": "insertSection"
+                    },
+                    "parent": {
+                      "properties": {
+                        "cell": {
+                          "type": "string"
+                        },
+                        "section": {
+                          "type": "string"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -22788,6 +23023,20 @@
                     "op": {
                       "const": "moveSection"
                     },
+                    "parent": {
+                      "properties": {
+                        "cell": {
+                          "type": "string"
+                        },
+                        "section": {
+                          "type": "string"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
                     "target": {
                       "maxLength": 32,
                       "type": "string"
@@ -22800,6 +23049,87 @@
                     "op",
                     "target",
                     "to"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "block": {
+                      "type": "object"
+                    },
+                    "cells": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "maxItems": 6,
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "op": {
+                      "const": "nestSections"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "block",
+                    "cells"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "unnestSection"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "breakpoint": {
+                      "enum": [
+                        "base",
+                        "tablet",
+                        "mobile"
+                      ]
+                    },
+                    "cell": {
+                      "maxLength": 32,
+                      "type": "string"
+                    },
+                    "op": {
+                      "const": "setCellSpan"
+                    },
+                    "span": {
+                      "maximum": 6,
+                      "minimum": 1,
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "cell",
+                    "breakpoint",
+                    "span"
                   ],
                   "type": "object"
                 },

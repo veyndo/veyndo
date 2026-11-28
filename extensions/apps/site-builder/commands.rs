@@ -1046,10 +1046,10 @@ fn list_len(page: &Value, pointer: &str) -> usize {
         .map_or(0, Vec::len)
 }
 fn list_mut<'a>(page: &'a mut Value, pointer: &str) -> &'a mut Vec<Value> {
-    if !page.pointer(pointer).is_some_and(Value::is_array) {
-        if let Some(slot) = page.pointer_mut(pointer) {
-            *slot = json!([]);
-        }
+    if !page.pointer(pointer).is_some_and(Value::is_array)
+        && let Some(slot) = page.pointer_mut(pointer)
+    {
+        *slot = json!([]);
     }
     page.pointer_mut(pointer)
         .and_then(Value::as_array_mut)

@@ -17,14 +17,22 @@ export type ShopperFinding = {
 /** The closed subset of the attack report the designer reads. */
 export type AttackResult = {
   product: { id: string; name: string };
-  probes: { id: string; outcome: "held" | "breached" | "review"; finding?: string }[];
+  probes: {
+    id: string;
+    outcome: "held" | "breached" | "review";
+    finding?: string;
+  }[];
 };
 /** The closed subset of one customer test run the designer reads. */
 export type JourneyRun = {
   state: string;
   scenario?: {
     profile?: { name?: string };
-    steps?: { action?: string; error?: { detail?: string }; observation?: unknown }[];
+    steps?: {
+      action?: string;
+      error?: { detail?: string };
+      observation?: unknown;
+    }[];
   };
   preview?: { scenario?: { outcome?: string; profile?: { name?: string } } };
 };
@@ -43,9 +51,12 @@ function brokenLink(
   catalogue: SiteProduct[],
 ): WysiwygWord | null {
   if (!link.target) return "findingBrokenLink";
-  if (link.kind === "url") return safeHref(link.target) ? null : "findingBrokenLink";
+  if (link.kind === "url")
+    return safeHref(link.target) ? null : "findingBrokenLink";
   if (link.kind === "page")
-    return pages.some((p) => p.slug === link.target) ? null : "findingBrokenLink";
+    return pages.some((p) => p.slug === link.target)
+      ? null
+      : "findingBrokenLink";
   if (link.kind === "product") {
     const product = catalogue.find((p) => p.id === link.target);
     if (!product) return "findingMissingProduct";
@@ -66,7 +77,8 @@ export function pageFindings(
   const named = (b: Block) => text(b.text).trim() || b.kind;
   const inStock = catalogue.find((p) => p.stock !== 0);
   const shopPage = pages.find(
-    (p) => p.id !== page.id && p.content.blocks.some((b) => b.kind === "products"),
+    (p) =>
+      p.id !== page.id && p.content.blocks.some((b) => b.kind === "products"),
   );
   for (const b of blocks) {
     if (b.link) {
@@ -142,8 +154,18 @@ export function pageFindings(
         b.productMode === "selected" || b.products.length
           ? [
               keep.length
-                ? { op: "setProducts", target: b.id, mode: "selected", products: keep }
-                : { op: "setProducts", target: b.id, mode: "all", products: [] },
+                ? {
+                    op: "setProducts",
+                    target: b.id,
+                    mode: "selected",
+                    products: keep,
+                  }
+                : {
+                    op: "setProducts",
+                    target: b.id,
+                    mode: "all",
+                    products: [],
+                  },
             ]
           : undefined,
     });
@@ -161,7 +183,9 @@ export function pageFindings(
       fix: [
         {
           op: "setNavigation",
-          items: (page.theme?.chrome?.navigation ?? []).filter((n) => n.id !== item.id),
+          items: (page.theme?.chrome?.navigation ?? []).filter(
+            (n) => n.id !== item.id,
+          ),
         },
       ],
     });
@@ -170,7 +194,11 @@ export function pageFindings(
 }
 
 /** Sections that show or link to one product. */
-export function sectionsShowing(page: Page, product: string, catalogue: SiteProduct[]) {
+export function sectionsShowing(
+  page: Page,
+  product: string,
+  catalogue: SiteProduct[],
+) {
   return flatten(page)
     .map((l) => l.block)
     .filter(
@@ -194,9 +222,14 @@ export function attackFindings(
     .map((p) => ({
       id: `attack-${p.id}`,
       kind: "attack" as const,
-      word: p.outcome === "breached" ? ("findingAttack" as const) : ("findingAttackReview" as const),
+      word:
+        p.outcome === "breached"
+          ? ("findingAttack" as const)
+          : ("findingAttackReview" as const),
       values: {
-        detail: [p.id, p.finding, report.product.name].filter(Boolean).join(" · "),
+        detail: [p.id, p.finding, report.product.name]
+          .filter(Boolean)
+          .join(" · "),
       },
       targets,
     }));
@@ -211,23 +244,36 @@ export function journeyFindings(
   const found: ShopperFinding[] = [];
   (runs ?? []).forEach((run, index) => {
     const outcome = run.preview?.scenario?.outcome ?? run.state;
-    if (["purchased", "queued", "running", "completed"].includes(outcome)) return;
+    if (["purchased", "queued", "running", "completed"].includes(outcome))
+      return;
     const steps = run.scenario?.steps ?? [];
     const seen = JSON.stringify(steps.map((s) => s.observation ?? null));
     // The last product the shopper saw is where the journey stopped.
     const product = [...catalogue]
       .filter((p) => seen.includes(`"${p.id}"`))
-      .sort((a, b) => seen.lastIndexOf(`"${b.id}"`) - seen.lastIndexOf(`"${a.id}"`))[0];
+      .sort(
+        (a, b) => seen.lastIndexOf(`"${b.id}"`) - seen.lastIndexOf(`"${a.id}"`),
+      )[0];
     const targets = product ? sectionsShowing(page, product.id, catalogue) : [];
     const sold = product?.stock === 0;
     const fix = sold
       ? flatten(page)
           .map((l) => l.block)
-          .filter((b) => targets.includes(b.id) && b.kind === "products" && b.products.includes(product!.id))
+          .filter(
+            (b) =>
+              targets.includes(b.id) &&
+              b.kind === "products" &&
+              b.products.includes(product!.id),
+          )
           .map((b): Command => {
             const keep = b.products.filter((id) => id !== product!.id);
             return keep.length
-              ? { op: "setProducts", target: b.id, mode: "selected", products: keep }
+              ? {
+                  op: "setProducts",
+                  target: b.id,
+                  mode: "selected",
+                  products: keep,
+                }
               : { op: "setProducts", target: b.id, mode: "all", products: [] };
           })
       : [];
@@ -237,7 +283,9 @@ export function journeyFindings(
       word: "findingBlocker",
       values: {
         name:
-          run.preview?.scenario?.profile?.name ?? run.scenario?.profile?.name ?? `#${index + 1}`,
+          run.preview?.scenario?.profile?.name ??
+          run.scenario?.profile?.name ??
+          `#${index + 1}`,
         detail: product ? `${outcome} · ${product.name}` : outcome,
       },
       targets,

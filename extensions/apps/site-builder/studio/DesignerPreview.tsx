@@ -87,8 +87,10 @@ export default function DesignerPreview({
                   parent={parent}
                   count={
                     parent
-                      ? (d.draft!.content.blocks
-                          .find((b) => b.id === parent.section)
+                      ? (d
+                          .draft!.content.blocks.find(
+                            (b) => b.id === parent.section,
+                          )
                           ?.cells?.find((c) => c.id === parent.cell)?.blocks
                           .length ?? 0)
                       : d.draft!.content.blocks.length

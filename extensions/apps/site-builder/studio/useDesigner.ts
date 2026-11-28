@@ -76,9 +76,7 @@ export function aspect(page: Page, c: Command): string {
     case "moveSection":
     case "nestSections":
     case "unnestSection":
-      return of(
-        block && [locate(page, block.id), JSON.stringify(block)],
-      );
+      return of(block && [locate(page, block.id), JSON.stringify(block)]);
     case "setCellSpan":
       return of(block?.cells?.find((x) => x.id === c.cell)?.span);
     case "setText":

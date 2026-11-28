@@ -39,7 +39,9 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
   // A running page experiment shows the assigned variant in place of the control page; a variant that is not live falls back to the control.
   const arms = c.experience?.pages,
     assigned =
-      arms && slug === arms.control && c.experience?.variant === `page:${arms.treatment}`
+      arms &&
+      slug === arms.control &&
+      c.experience?.variant === `page:${arms.treatment}`
         ? shown(arms.treatment)
         : undefined;
   const page = assigned ?? shown(slug),
@@ -119,27 +121,27 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
     );
   return (
     <MediaScope.Provider value={{ shop: c.shopTenant }}>
-    <main>
-      {selection.error && <p role="alert">{t("unavailable")}</p>}
-      <SiteRenderer
-        page={page}
-        pages={visible}
-        products={selection.products}
-        theme={theme}
-        language={language}
-        mainLocale={registry.mainLocale}
-        channel={c.salesChannel}
-        request={registry.request}
-        onProduct={(id) => {
-          const product = selection.products.find((p) => p.id === id);
-          if (product) location.href = productURL(product);
-        }}
-        onAdd={(id, quantity = 1) => {
-          const p = selection.products.find((p) => p.id === id);
-          if (p) void c.add(p.id, quantity);
-        }}
-      />
-    </main>
+      <main>
+        {selection.error && <p role="alert">{t("unavailable")}</p>}
+        <SiteRenderer
+          page={page}
+          pages={visible}
+          products={selection.products}
+          theme={theme}
+          language={language}
+          mainLocale={registry.mainLocale}
+          channel={c.salesChannel}
+          request={registry.request}
+          onProduct={(id) => {
+            const product = selection.products.find((p) => p.id === id);
+            if (product) location.href = productURL(product);
+          }}
+          onAdd={(id, quantity = 1) => {
+            const p = selection.products.find((p) => p.id === id);
+            if (p) void c.add(p.id, quantity);
+          }}
+        />
+      </main>
     </MediaScope.Provider>
   );
 }

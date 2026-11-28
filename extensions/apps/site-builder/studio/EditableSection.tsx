@@ -26,7 +26,9 @@ export function DropPosition({ at, parent }: { at: number; parent?: Parent }) {
     <div
       className={`designer-drop-position ${editing.dragging ? "accepting" : ""} ${here ? "active" : ""}`}
       data-drop-position={parent ? undefined : at}
-      data-drop-cell={parent ? `${parent.section}:${parent.cell}:${at}` : undefined}
+      data-drop-cell={
+        parent ? `${parent.section}:${parent.cell}:${at}` : undefined
+      }
       onDragOver={(e) => editing.over(e, at, parent)}
       onDrop={(e) => editing.drop(e, at, parent)}
     >

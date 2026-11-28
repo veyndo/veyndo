@@ -50,7 +50,10 @@ export default function usePageMedia(request?: RequestFn) {
     try {
       const body = new FormData();
       body.set("file", file);
-      const image = (await request("/api/merchant/site/media", body)) as PageImage;
+      const image = (await request(
+        "/api/merchant/site/media",
+        body,
+      )) as PageImage;
       setImages((all) => [image, ...all.filter((i) => i.id !== image.id)]);
       return image;
     } catch {

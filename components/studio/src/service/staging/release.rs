@@ -298,9 +298,9 @@ async fn experiment_pages(
     design: &veyndo_intelligence::domain::experiment_model::Design,
 ) -> Result<()> {
     let (control, treatment) = design.pages().ok_or(bad("Page experiment required"))?;
-    let manifest = db::manifest(tx, t, "site_builder")
-        .await?
-        .ok_or(conflict("Publish both pages of the A/B test with the same release"))?;
+    let manifest = db::manifest(tx, t, "site_builder").await?.ok_or(conflict(
+        "Publish both pages of the A/B test with the same release",
+    ))?;
     let m: Manifest = serde_json::from_value(manifest).map_err(|_| bad("Invalid app"))?;
     let e = m
         .entities

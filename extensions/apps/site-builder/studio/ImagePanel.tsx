@@ -40,7 +40,9 @@ export default function ImagePanel({
     setProblem("");
     const result = await library.upload(file);
     if ("problem" in result)
-      setProblem(result.problem === "failed" ? w("uploadFailed") : w("uploadRules"));
+      setProblem(
+        result.problem === "failed" ? w("uploadFailed") : w("uploadRules"),
+      );
     else {
       setImage(result.url);
       canvas.announce(w("uploaded", { name: result.filename }));
@@ -60,10 +62,14 @@ export default function ImagePanel({
   const media = [
     ...library.images.map((i) => ({ id: i.id, name: i.filename, url: i.url })),
     ...canvas.products
-    .flatMap((p) =>
-      p.media.map((m) => ({ id: `${p.id}:${m.id}`, name: p.name, url: m.url })),
-    )
-    .filter((m) => safeImage(m.url)),
+      .flatMap((p) =>
+        p.media.map((m) => ({
+          id: `${p.id}:${m.id}`,
+          name: p.name,
+          url: m.url,
+        })),
+      )
+      .filter((m) => safeImage(m.url)),
   ].slice(0, 36);
   const preview = image || block.image;
   const pick = (event: MouseEvent<HTMLButtonElement>) => {

@@ -1092,8 +1092,8 @@
     },
     "components/apps/src/http/record_history.rs": {
       "status": "unproved",
-      "sha256": "7d084802f87f3f74e128a3f684734e8b07202733afb24d2013ab6cf33a73eff2",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "649845b89308d09c32facba03954f8101f065b441b9f0240eb9fcaa75f8374cc",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/apps/src/http/sandbox.rs": {
       "status": "unproved",
@@ -1455,6 +1455,11 @@
       "sha256": "7edd77cf5d0ecc108dc2b18fa2924bb5fbccef3e8734cebf686357bd776a69a1",
       "review": "Batch F3: bundled app contract tests, the app view read and the catalogue evidence callback moved into the apps component"
     },
+    "components/apps/src/store/named_versions.rs": {
+      "status": "unproved",
+      "sha256": "4ad93fd704d8e299c4544b47b8273c2f5104cec65b5fd03b9daecb12e7a0952b",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+    },
     "components/apps/src/store/native_lifecycle.rs": {
       "status": "unproved",
       "sha256": "6b2b63b3a321eca0f4afcf0991523a96ee36b62e158bf66453ef872a29d08de8",
@@ -1577,8 +1582,8 @@
     },
     "components/apps/src/store.rs": {
       "status": "unproved",
-      "sha256": "aefa351eb5007a64478f6a5edb42a610b15500333e859136ef63829c8643a281",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "e409b237bb9b4ef04bdcf390f2a6836c8efc823d0289d7c513deee5a9f26b551",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/apps/src/types/events.rs": {
       "status": "unproved",
@@ -1870,6 +1875,11 @@
       "sha256": "8b7f0fee77f2d9bd9634444233e02c81733f2824063bce04b4b877149bb8ee6a",
       "review": "Asset upload, listing and publishing moved into components/catalog; no rule changed"
     },
+    "components/catalog/src/http/page_media.rs": {
+      "status": "unproved",
+      "sha256": "0e2a2fc69038584d09380b98cb4ce6383bbfe0b037a6243d16ec30247d5c630b",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+    },
     "components/catalog/src/http/reviews.rs": {
       "status": "unproved",
       "sha256": "b151cd619f31b65dfd129af987d8ec9f8ea6e1ff46836bea21d63c0cb4fd55d6",
@@ -1887,8 +1897,8 @@
     },
     "components/catalog/src/http.rs": {
       "status": "unproved",
-      "sha256": "90c9ed4aa21fd6a8cab0ce3c7714b72619310bbbfbf9cdb81f30692b189d7f7b",
-      "review": "Translation jobs move into catalog"
+      "sha256": "18d84300ac5e6260530228e0e7269e8cb5ee0ffffd03fb498fd2ab70fd73c0d1",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/catalog/src/lib.rs": {
       "status": "unproved",
@@ -1935,6 +1945,11 @@
       "sha256": "10e60f24118956fb7537f14e9bd01fb0c451e12705f337c4b66d907e6164a18d",
       "review": "Category navigation and seeding moved into components/catalog; no rule changed"
     },
+    "components/catalog/src/service/page_media.rs": {
+      "status": "unproved",
+      "sha256": "5852b55e678e67f70bc5a32161c394ac929c201e250e7e33878b96313e1a408e",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+    },
     "components/catalog/src/service/product_fields.rs": {
       "status": "unproved",
       "sha256": "42769340c81f5f4b2f977d8504f8d605dcea680cae2be92d14e1d69053acde2b",
@@ -1957,8 +1972,8 @@
     },
     "components/catalog/src/service.rs": {
       "status": "unproved",
-      "sha256": "de08a9b68b72c3c68cc531ca1a3c7edbcce993e0813357ebe7cc012b45b05972",
-      "review": "F9: media captions, design references, product knowledge and the translation worker moved into components"
+      "sha256": "61851dcb9ad4e86dd58bead9986f2aac0ff58bf421d8f0af18b2df18b075f96a",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/catalog/src/store/app_references.rs": {
       "status": "unproved",
@@ -2024,6 +2039,11 @@
       "status": "unproved",
       "sha256": "858313c135da999d73578fd5191b7b1b57c232d885cf507d3b017408ffe2e7f7",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "components/catalog/src/store/page_media.rs": {
+      "status": "unproved",
+      "sha256": "7e163e3caa4480cf2e93dc19d5c040cc2a2fb39b7b6c8937e6e164e3423a2282",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/catalog/src/store/product_edit.rs": {
       "status": "unproved",
@@ -2107,8 +2127,8 @@
     },
     "components/catalog/src/store.rs": {
       "status": "unproved",
-      "sha256": "c9e5be1e8c4ffedec8de24fffd27d9ff6862090b968075c669ed2ae4265fd43c",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "e87c19c5b684cfe87dff1d6ef2427388d63fad805a9d51f742d46f8e0c0fa622",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/catalog/src/types/asset.rs": {
       "status": "unproved",
@@ -3132,8 +3152,8 @@
     },
     "components/intelligence/src/domain/experiment_model.rs": {
       "status": "reviewed-binding",
-      "sha256": "1c429826983e273c1d4e84786a01791bafbfe4b5adf86c552f84b41c70e23679",
-      "review": "Unit tests for every public domain function of the components; no production code changed"
+      "sha256": "1abb6c584a1fc3b95ae46de579b8cc7bceba2704abed9eacd85afc5c058dc8fb",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/intelligence/src/domain/explanation.rs": {
       "status": "unproved",
@@ -3322,8 +3342,8 @@
     },
     "components/intelligence/src/service/caption_source.rs": {
       "status": "unproved",
-      "sha256": "5b87f17a3b99173fde6b90b4b5c6a5bed9d9478c4a6d833d54d013f838c84337",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "498495dc5e191f2f3b65bf521e388a0432f371394c69ab0fe4dbd91492293fd2",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/intelligence/src/service/catalog_intake/csv.rs": {
       "status": "unproved",
@@ -3580,10 +3600,15 @@
       "sha256": "3456f9c08b018c4a790d361c77515a73dacecd0399a3ee600f48ac20bfd8cdfb",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/intelligence/src/store/experiment_release.rs": {
+      "status": "unproved",
+      "sha256": "abd4ef2ed6c343574a3d154f9cb30570ef4dfd675155c225db57df5970f69b85",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+    },
     "components/intelligence/src/store/experiments.rs": {
       "status": "unproved",
-      "sha256": "b61aba102b22d115af03d1c1c674fdae02c35189f31bd0e193229492a3fe7e72",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "ff4800c302f5a7a67ca9597b4063c2ae545651d238a35829a68f2d81db8589d8",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/intelligence/src/store/flow_proposals.rs": {
       "status": "unproved",
@@ -3667,8 +3692,8 @@
     },
     "components/intelligence/src/store.rs": {
       "status": "unproved",
-      "sha256": "aad8ec19b74de13cb230a43d405bcf81ef7b6dd6e9ac85d235b1e6609b1e812f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "d1db7e6cf2770d07f229b3f96d3cadf0ec371656f7cc03df39afd8c3c0780554",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/intelligence/src/types/events.rs": {
       "status": "unproved",
@@ -5402,8 +5427,8 @@
     },
     "components/studio/src/domain/staging_access.rs": {
       "status": "unproved",
-      "sha256": "990fe5b466c1a2740ea1842f84ae4e7fb34d93d7cb4e346c156ac8a55c56923a",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "40090eb4d77db179b526d02404ed8f7c5fb72fca5a1d42ed48a8c2de0401a45a",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/studio/src/domain/view_components.rs": {
       "status": "unproved",
@@ -5607,13 +5632,13 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "8e6923fb6a587a2fd7dd6cef1c54843fdd25765580f311daf405266489dedfcf",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "605b9552363ad98d94f214a6ab423b06de86f43b1cbf17c10110ca3018da85ba",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
-      "sha256": "a02485511e5f65f6157af9a96692fc62960f11f631027170ef1f8707cbb3615c",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "0993e5cdae16e5d34a464751af0cffa4edbd716ab231c442b698717f533e70ea",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
@@ -5697,8 +5722,8 @@
     },
     "components/studio/src/store/staging_assets.rs": {
       "status": "unproved",
-      "sha256": "f05c00e0c716b3d16965fbed5e21b6b479e88c41ff04fce0a577abea0df2f837",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "22e306c306af8430f66b71103f606c9c855626ec659cc60e095bf87abab78824",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/studio/src/store/staging_categories.rs": {
       "status": "unproved",
@@ -6542,8 +6567,8 @@
     },
     "extensions/apps/site-builder/block_validation.rs": {
       "status": "unproved",
-      "sha256": "ce64937ae08851b2f4647ff4fc080b42081224f882bcda6a7f031d91920b1aee",
-      "review": "Designer second wave: review tasks, variants, page creation, structured agent output, reusable sections and crop/motion style tokens in the site-builder command model; covered by the command fixture and site_commands suite, not formally proved"
+      "sha256": "ea3cb178fd931c41db6f20752753bd273c7b4662223ac30bb97b96d01dd9de7f",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "extensions/apps/site-builder/brand_theme.rs": {
       "status": "unproved",
@@ -6552,8 +6577,8 @@
     },
     "extensions/apps/site-builder/commands.rs": {
       "status": "unproved",
-      "sha256": "1acab1e637ba5889cf00261ba930488a43a9fdec30715af119a080580049b465",
-      "review": "Designer second wave: review tasks, variants, page creation, structured agent output, reusable sections and crop/motion style tokens in the site-builder command model; covered by the command fixture and site_commands suite, not formally proved"
+      "sha256": "572bc1a4d79a9ad1d902058aebb018758012b874317165cd5810c89859883f62",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "extensions/apps/site-builder/context.rs": {
       "status": "unproved",
@@ -6592,8 +6617,8 @@
     },
     "extensions/apps/site-builder/planning.rs": {
       "status": "unproved",
-      "sha256": "e5c3ae8bc54ded6799d7b59af3bf38febc600c5d0d1aa12c7305de00c5afc73e",
-      "review": "Designer second wave: review tasks, variants, page creation, structured agent output, reusable sections and crop/motion style tokens in the site-builder command model; covered by the command fixture and site_commands suite, not formally proved"
+      "sha256": "780c742a5a39e29d4fcd276c0992f5cc50caf6884ef04c4d7b3f998279d260e2",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "extensions/apps/site-builder/ports.rs": {
       "status": "unproved",
@@ -6602,8 +6627,8 @@
     },
     "extensions/apps/site-builder/server.rs": {
       "status": "unproved",
-      "sha256": "a494fa54f4b912027e4de18a45e62addf603821a458bb8f93debcf608a2ef272",
-      "review": "Designer second wave: review tasks, variants, page creation, structured agent output, reusable sections and crop/motion style tokens in the site-builder command model; covered by the command fixture and site_commands suite, not formally proved"
+      "sha256": "5d6b14474fcde69d50ccb0a31aa793acfc1a2d83dc93e62d6d6b1fec034072bf",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "extensions/apps/site-forms/server.rs": {
       "status": "unproved",
@@ -7912,8 +7937,8 @@
     },
     "src/apps/record_history.rs": {
       "status": "unproved",
-      "sha256": "63d0b33b545659daa2e26c4298a0c5fd0298927a97930e6bb9a4cf3888dc42ad",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "51119394e723dd456327e0f49f0bad7fa72b10623ce16902f1a453cb8d29ba95",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "src/apps/record_import.rs": {
       "status": "unproved",
@@ -8037,8 +8062,8 @@
     },
     "src/assets/mod.rs": {
       "status": "unproved",
-      "sha256": "892127e23b80388e75db08ccb4680a7a95ec9bdf9b288ffe25fb83d0de6db2a8",
-      "review": "F39 typed inputs: proof bindings unchanged"
+      "sha256": "f0aea5c4e414bddfd1417d481d6f17a694f33da42754dc5cfc5a44e3d521d8ef",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "src/assets/model_format.rs": {
       "status": "unproved",
@@ -8132,8 +8157,8 @@
     },
     "src/auth/middleware.rs": {
       "status": "reviewed-binding",
-      "sha256": "e585f865d3ec8b1c367c9e3c37bdd0b634b93d3032f4031ae81cbe5b0e296b44",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "ba04beb04fa5d9954ac5267ca1bcf251228ebf99c356eb199a4107ff36190e05",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "src/auth/mod.rs": {
       "status": "unproved",
@@ -8987,8 +9012,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "4a64d45c3af4fe1d6be6eb2ded5481f1322b791a1f070e769cd69b5487323a41",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "5caac1963b3aa7b60c8dd8c18a056b10357e91582b4aa7c9fb37191bb087ac67",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -9647,6 +9672,10 @@
       "sha256": "931f2df00c97b6d2593e30a876c44c9fafa6c71cea82e02b9c3b6b328168ddee",
       "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
     },
+    "components/apps/migrations/0003-named-versions.sql": {
+      "sha256": "77842923c8776ec3d22ddf5555c92da83238d91df11e0e9e0c3977838ac943fd",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+    },
     "components/b2b/migrations/0001-baseline.sql": {
       "sha256": "49f76cbb456f844b8b219d95d3a14f4c8d4cbe5b5a06f39d9a58467ec15e58fb",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -9658,6 +9687,10 @@
     "components/catalog/migrations/0002-exact-product-prices.sql": {
       "sha256": "8ff4c4935f8ce1105485a95c0a467d1628786a70cb894ab5434d1db0ad14434d",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+    },
+    "components/catalog/migrations/0003-page-media.sql": {
+      "sha256": "e83f715c581738f55b165ce8173cf70e71ad8882830977be4ab4ce8f3b816bea",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/checkout/migrations/0001-baseline.sql": {
       "sha256": "2e379d1de9434ddcf03ec89a43a0b45ce8e0f5e59fc7a14fa1ffb32a4591ff16",

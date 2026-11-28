@@ -153,7 +153,9 @@ export default function LayersPanel() {
                     : {
                         op: "moveSection",
                         target: dragged,
-                        to: page.content.blocks.findIndex((b) => b.id === row.id),
+                        to: page.content.blocks.findIndex(
+                          (b) => b.id === row.id,
+                        ),
                         parent: null,
                       },
                 ]);

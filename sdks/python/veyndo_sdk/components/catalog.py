@@ -58,6 +58,11 @@ class CatalogApi:
         """`GET /api/merchant/products/{id}/media/jobs`. Permission `catalog.read`."""
         return self._transport.request("GET", "/api/merchant/products/{id}/media/jobs", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_merchant_site_media(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/site/media`. Permission `channels.read`."""
+        return self._transport.request("GET", "/api/merchant/site/media", {}, body=body, query=query, headers=headers)
+
     def get_merchant_translations(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/translations`. Permission `catalog.read`."""
@@ -108,6 +113,11 @@ class CatalogApi:
         """`GET /store-api/product/{id}/facts/signed`."""
         return self._transport.request("GET", "/store-api/product/{id}/facts/signed", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_store_site_media_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/site-media/{id}`."""
+        return self._transport.request("GET", "/store-api/site-media/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def post_merchant_catalog_intake(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/catalog/intake`. Permission `catalog.write`."""
@@ -147,6 +157,11 @@ class CatalogApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/products/{id}/media/jobs`. Permission `catalog.write`."""
         return self._transport.request("POST", "/api/merchant/products/{id}/media/jobs", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_merchant_site_media(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/site/media`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/site/media", {}, body=body, query=query, headers=headers)
 
     def post_merchant_translations(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

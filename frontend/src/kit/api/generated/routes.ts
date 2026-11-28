@@ -33,6 +33,8 @@ export const routeSources = {
   "GET /api/apps/surfaces": "src/apps/surfaces.rs",
   "GET /api/apps/{app}/entities/{entity}/{record}/history":
     "src/apps/record_history.rs",
+  "PUT /api/apps/{app}/entities/{entity}/{record}/history/{revision}/label":
+    "src/apps/record_history.rs",
   "POST /api/apps/{app}/entities/{entity}/{record}/history/{revision}/restore":
     "src/apps/record_history.rs",
   "PUT /api/apps/{id}": "src/apps/routes.rs",
@@ -219,6 +221,8 @@ export const routeSources = {
   "GET /api/merchant/site/context": "extensions/apps/site-builder/context.rs",
   "POST /api/merchant/site/edit":
     "extensions/apps/site-builder/design_agent.rs",
+  "GET /api/merchant/site/media": "src/assets/mod.rs",
+  "POST /api/merchant/site/media": "src/assets/mod.rs",
   "POST /api/merchant/site/plan":
     "extensions/apps/site-builder/design_agent.rs",
   "POST /api/merchant/site/propose":
@@ -391,6 +395,7 @@ export const routeSources = {
   "GET /store-api/product/{id}/facts/signed": "src/cognition/signed.rs",
   "POST /store-api/product/{id}/questions": "src/documents/mod.rs",
   "POST /store-api/product/{id}/reviews": "src/routes.rs",
+  "GET /store-api/site-media/{id}": "src/assets/mod.rs",
   "GET /ucp/2026-10-13/b2b-negotiation.json": "src/ucp/mod.rs",
   "POST /ucp/v1/carts": "src/ucp/mod.rs",
   "POST /ucp/v1/checkout-sessions": "src/ucp/mod.rs",

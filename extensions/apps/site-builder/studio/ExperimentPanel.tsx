@@ -53,7 +53,11 @@ export default function ExperimentPanel({ page }: { page: Page }) {
   const request = canvas?.request;
   const load = async () => {
     if (!request) return;
-    const list = (await request("/api/intelligence/experiments", {}, "POST")) as {
+    const list = (await request(
+      "/api/intelligence/experiments",
+      {},
+      "POST",
+    )) as {
       experiments?: Experiment[];
     };
     setExperiments(list.experiments ?? []);
@@ -101,9 +105,11 @@ export default function ExperimentPanel({ page }: { page: Page }) {
   const createVariant = () =>
     run(async () => {
       // Shop-wide header, footer and brand stay on the home page; the variant keeps the page's own look.
-      const { chrome: _chrome, brand: _brand, ...theme } = structuredClone(
-        page.theme ?? {},
-      );
+      const {
+        chrome: _chrome,
+        brand: _brand,
+        ...theme
+      } = structuredClone(page.theme ?? {});
       const copy: Page = {
         ...structuredClone(page),
         theme,
@@ -176,7 +182,11 @@ export default function ExperimentPanel({ page }: { page: Page }) {
         </p>
       )}
       {notice && <p role="status">{notice}</p>}
-      {!mine && !canvas.sandbox && <p>{w("abNone")} {w("abInSandbox")}</p>}
+      {!mine && !canvas.sandbox && (
+        <p>
+          {w("abNone")} {w("abInSandbox")}
+        </p>
+      )}
       {!mine && canvas.sandbox && canvas.d.channel !== "*" && (
         <form
           className="designer-ab-form"
@@ -215,7 +225,9 @@ export default function ExperimentPanel({ page }: { page: Page }) {
               max={720}
               value={hours}
               onChange={(e) =>
-                setHours(Math.min(720, Math.max(1, Number(e.target.value) || 1)))
+                setHours(
+                  Math.min(720, Math.max(1, Number(e.target.value) || 1)),
+                )
               }
             />
           </label>
@@ -266,7 +278,11 @@ export default function ExperimentPanel({ page }: { page: Page }) {
             </button>
           )}
           {mine.state !== "draft" && (
-            <button type="button" disabled={busy} onClick={() => void read(mine)}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void read(mine)}
+            >
               {w("abReadout")}
             </button>
           )}

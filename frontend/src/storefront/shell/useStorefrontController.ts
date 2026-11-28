@@ -221,11 +221,7 @@ export function useStorefrontController({
           variant: string;
           headline?: string;
           pages?: { control: string; treatment: string } | null;
-        }>(
-          "/api/experience",
-          { session },
-          c.token,
-        );
+        }>("/api/experience", { session }, c.token);
         if (active) setExperience(exp);
       } catch (e) {
         if (active) setError((e as Error).message);

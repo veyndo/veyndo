@@ -5,7 +5,11 @@ import { useContentLanguage } from "../../../../frontend/src/shared/i18n/Content
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 import { locate } from "../commands";
 import { useCanvas } from "./canvas-context";
-import type { AttackResult, JourneyRun, ShopperFinding } from "./shopper-findings";
+import type {
+  AttackResult,
+  JourneyRun,
+  ShopperFinding,
+} from "./shopper-findings";
 import { useWysiwygText } from "./wysiwyg-i18n";
 
 const kinds = ["blocker", "link", "attack", "journey"] as const;
@@ -71,7 +75,9 @@ export default function ShopperPanel({
   };
   const sectionName = (id: string) => {
     const block = canvas.d.draft && locate(canvas.d.draft, id)?.block;
-    return block ? contentText(block.text ?? {}, language, mainLocale) || block.kind : id;
+    return block
+      ? contentText(block.text ?? {}, language, mainLocale) || block.kind
+      : id;
   };
   return (
     <section className="designer-shoppers" aria-labelledby="designer-shoppers">
@@ -114,7 +120,8 @@ export default function ShopperPanel({
           return (
             <section key={kind} aria-label={w(kindWord[kind])}>
               <h4>
-                {w(kindWord[kind])} <span className="is-open">{list.length}</span>
+                {w(kindWord[kind])}{" "}
+                <span className="is-open">{list.length}</span>
               </h4>
               <ul>
                 {list.map((f) => (
@@ -124,9 +131,7 @@ export default function ShopperPanel({
                       <small>
                         {f.targets.length
                           ? w("pinnedTo", {
-                              section: f.targets
-                                .map(sectionName)
-                                .join(", "),
+                              section: f.targets.map(sectionName).join(", "),
                             })
                           : w("pageLevel")}
                       </small>

@@ -235,53 +235,56 @@ export default function StorefrontCanvas({
       {mount &&
         createPortal(
           <MediaScope.Provider value={media}>
-          <AppSurfaceProvider
-            request={publicRequest}
-            public
-            scopeKey={`${workspace}:${channel}:${language}`}
-          >
-            <LocaleScope locale={language}>
-              <ShopBrandProvider value={name}>
-                <div
-                  className="shop"
-                  data-designed={appearance ? "true" : undefined}
-                  data-motion={appearance?.motion ?? undefined}
-                  style={appearance ? themeStyle(appearance) : undefined}
-                  onClickCapture={(event) => {
-                    const el = event.target as Element;
-                    if (
-                      el.closest("a,button") &&
-                      !el.closest(".is-design-preview")
-                    ) {
+            <AppSurfaceProvider
+              request={publicRequest}
+              public
+              scopeKey={`${workspace}:${channel}:${language}`}
+            >
+              <LocaleScope locale={language}>
+                <ShopBrandProvider value={name}>
+                  <div
+                    className="shop"
+                    data-designed={appearance ? "true" : undefined}
+                    data-motion={appearance?.motion ?? undefined}
+                    style={appearance ? themeStyle(appearance) : undefined}
+                    onClickCapture={(event) => {
+                      const el = event.target as Element;
+                      if (
+                        el.closest("a,button") &&
+                        !el.closest(".is-design-preview")
+                      ) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        if (!children) {
+                          if (el.closest(".shop-hero")) select("hero");
+                          else if (el.closest(".shop-collection"))
+                            select("products");
+                        }
+                      }
+                      if (onChrome && !el.closest(".is-design-preview")) {
+                        if (el.closest(".shop-nav"))
+                          onChrome("chrome.navigation");
+                        else if (el.closest(".shop-footer"))
+                          onChrome("chrome.footer");
+                      }
+                    }}
+                    onSubmitCapture={(event) => {
                       event.preventDefault();
                       event.stopPropagation();
-                      if (!children) {
-                        if (el.closest(".shop-hero")) select("hero");
-                        else if (el.closest(".shop-collection"))
-                          select("products");
-                      }
-                    }
-                    if (onChrome && !el.closest(".is-design-preview")) {
-                      if (el.closest(".shop-nav"))
-                        onChrome("chrome.navigation");
-                      else if (el.closest(".shop-footer"))
-                        onChrome("chrome.footer");
-                    }
-                  }}
-                  onSubmitCapture={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                  }}
-                >
-                  <PreviewHeader displayName={name} company={company} />
-                  {children || (
-                    <NativeHomePreview products={products} onSelect={select} />
-                  )}
-                  <PreviewFooter name={name} />
-                </div>
-              </ShopBrandProvider>
-            </LocaleScope>
-          </AppSurfaceProvider>
+                    }}
+                  >
+                    <PreviewHeader displayName={name} company={company} />
+                    {children || (
+                      <NativeHomePreview
+                        products={products}
+                        onSelect={select}
+                      />
+                    )}
+                    <PreviewFooter name={name} />
+                  </div>
+                </ShopBrandProvider>
+              </LocaleScope>
+            </AppSurfaceProvider>
           </MediaScope.Provider>,
           mount,
         )}

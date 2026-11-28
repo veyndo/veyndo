@@ -9331,6 +9331,20 @@
                     },
                     "op": {
                       "const": "insertSection"
+                    },
+                    "parent": {
+                      "properties": {
+                        "cell": {
+                          "type": "string"
+                        },
+                        "section": {
+                          "type": "string"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -9346,6 +9360,20 @@
                     "op": {
                       "const": "moveSection"
                     },
+                    "parent": {
+                      "properties": {
+                        "cell": {
+                          "type": "string"
+                        },
+                        "section": {
+                          "type": "string"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
                     "target": {
                       "maxLength": 32,
                       "type": "string"
@@ -9358,6 +9386,87 @@
                     "op",
                     "target",
                     "to"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "block": {
+                      "type": "object"
+                    },
+                    "cells": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "maxItems": 6,
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "op": {
+                      "const": "nestSections"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "block",
+                    "cells"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "unnestSection"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "breakpoint": {
+                      "enum": [
+                        "base",
+                        "tablet",
+                        "mobile"
+                      ]
+                    },
+                    "cell": {
+                      "maxLength": 32,
+                      "type": "string"
+                    },
+                    "op": {
+                      "const": "setCellSpan"
+                    },
+                    "span": {
+                      "maximum": 6,
+                      "minimum": 1,
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "cell",
+                    "breakpoint",
+                    "span"
                   ],
                   "type": "object"
                 },

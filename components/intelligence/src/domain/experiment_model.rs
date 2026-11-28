@@ -53,8 +53,8 @@ impl Design {
         Some((page_slug(&self.control)?, page_slug(&self.treatment)?))
     }
     pub fn validate(&self) -> Result<()> {
-        let layouts = LAYOUTS.contains(&self.control.as_str())
-            && LAYOUTS.contains(&self.treatment.as_str());
+        let layouts =
+            LAYOUTS.contains(&self.control.as_str()) && LAYOUTS.contains(&self.treatment.as_str());
         if self.title.trim().is_empty()
             || self.title.len() > 240
             || self.locale.len() > 64
@@ -121,7 +121,10 @@ mod tests {
             if apply {
                 v["automation"] = json!({"finish":true,"apply":true});
             }
-            serde_json::from_value::<Design>(v).unwrap().validate().is_ok()
+            serde_json::from_value::<Design>(v)
+                .unwrap()
+                .validate()
+                .is_ok()
         };
         assert!(with("page:home", "page:home-b", false));
         let d: Design = serde_json::from_value({
@@ -142,7 +145,10 @@ mod tests {
             ("page:", "page:home-b", false),
             ("page:../x", "page:home-b", false),
         ] {
-            assert!(!with(control, treatment, apply), "{control} {treatment} {apply}");
+            assert!(
+                !with(control, treatment, apply),
+                "{control} {treatment} {apply}"
+            );
         }
     }
 

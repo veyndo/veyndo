@@ -20,4 +20,9 @@ export function mediaSrc(url: string, source: MediaSource = {}) {
 export const pageMediaTypes = ["image/png", "image/jpeg", "image/webp"];
 export const pageMediaLimit = 8 * 1024 * 1024;
 /** Uploaded page image as the library lists it. */
-export type PageImage = { id: string; url: string; filename: string; bytes: number };
+export type PageImage = {
+  id: string;
+  url: string;
+  filename: string;
+  bytes: number;
+};

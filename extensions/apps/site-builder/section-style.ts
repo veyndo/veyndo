@@ -113,5 +113,9 @@ export function cellStyle(cell: Cell, count: number): CSSProperties {
   const base = String(cell.span?.base ?? equal);
   const tablet = String(cell.span?.tablet ?? cell.span?.base ?? equal);
   const mobile = String(cell.span?.mobile ?? 6);
-  return { "--cs-b": base, "--cs-t": tablet, "--cs-m": mobile } as CSSProperties;
+  return {
+    "--cs-b": base,
+    "--cs-t": tablet,
+    "--cs-m": mobile,
+  } as CSSProperties;
 }

@@ -18,11 +18,7 @@ export function useConsentedExperience(
       return;
     }
     let active = true;
-    void shopApi<Experience>(
-      "/api/experience",
-      { session },
-      cart.token,
-    )
+    void shopApi<Experience>("/api/experience", { session }, cart.token)
       .then((v) => {
         if (active) setExperience(v);
       })

@@ -99,7 +99,10 @@ function NameVersion({
         placeholder={w("versionName")}
         onChange={(e) => setValue(e.target.value)}
       />
-      <button type="submit" disabled={!value.trim() || value.trim() === version.label}>
+      <button
+        type="submit"
+        disabled={!value.trim() || value.trim() === version.label}
+      >
         {w("nameVersion")}
       </button>
     </form>
@@ -136,7 +139,9 @@ export default function PageHistory({
     setError("");
     try {
       await request(`${base}/${version.revision}/label`, { label }, "PUT");
-      setMessage(w("versionNamed", { revision: version.revision, name: label }));
+      setMessage(
+        w("versionNamed", { revision: version.revision, name: label }),
+      );
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -146,8 +151,10 @@ export default function PageHistory({
   const pick = (key: string): Page | undefined =>
     key === "current"
       ? page
-      : rows.find((v) => String(v.revision) === key) &&
-        { ...page, ...rows.find((v) => String(v.revision) === key)!.fields };
+      : rows.find((v) => String(v.revision) === key) && {
+          ...page,
+          ...rows.find((v) => String(v.revision) === key)!.fields,
+        };
   const versionLabel = (v: Version) =>
     v.label ? `${v.label} · ${v.revision}` : String(v.revision);
   const [first, second] = [pick(pair[0]), pick(pair[1])];
@@ -165,7 +172,10 @@ export default function PageHistory({
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
       {!page.revision && <p>{w("saveVersionFirst")}</p>}
-      <section className="designer-named-versions" aria-label={w("namedVersions")}>
+      <section
+        className="designer-named-versions"
+        aria-label={w("namedVersions")}
+      >
         <h3>{w("namedVersions")}</h3>
         {!named.length && <p>{w("noNamed")}</p>}
         <ul>
@@ -175,7 +185,9 @@ export default function PageHistory({
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => onRestore({ ...page, ...v.fields, status: "draft" })}
+                onClick={() =>
+                  onRestore({ ...page, ...v.fields, status: "draft" })
+                }
               >
                 {w("restoreDraft")}
               </button>
@@ -194,7 +206,9 @@ export default function PageHistory({
                   value={pair[side]}
                   onChange={(e) =>
                     setPair((p) =>
-                      side === 0 ? [e.target.value, p[1]] : [p[0], e.target.value],
+                      side === 0
+                        ? [e.target.value, p[1]]
+                        : [p[0], e.target.value],
                     )
                   }
                 >

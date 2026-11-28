@@ -40,6 +40,7 @@
     "/api/merchant/reports": "studio",
     "/api/merchant/reviews": "catalog",
     "/api/merchant/site": "studio",
+    "/api/merchant/site/media": "catalog",
     "/api/merchant/supply": "inventory",
     "/api/merchant/translations": "catalog",
     "/api/payment-providers": "payments",
@@ -84,6 +85,7 @@
     "/store-api/personalization": "intelligence",
     "/store-api/privacy": "shop",
     "/store-api/product": "catalog",
+    "/store-api/site-media": "catalog",
     "/ucp": "protocols",
     "/webhooks/apps": "apps"
   },

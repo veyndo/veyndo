@@ -58,21 +58,51 @@ pub async fn list(
     // Named versions are copies, so they stay listed after the recent history moved past them.
     let named = named_versions::list(&mut tx, key, &reader).await?;
     tx.commit().await?;
-    let shown = |revision: i64, fields: &Value, actor: Option<String>, source: String, label: Option<String>, created: String| {
+    let shown = |revision: i64,
+                 fields: &Value,
+                 actor: Option<String>,
+                 source: String,
+                 label: Option<String>,
+                 created: String| {
         json!({"revision":revision,"fields":e.fields.iter().map(|f|(f.name.clone(),fields[&f.name].clone())).collect::<serde_json::Map<String,Value>>(),"actor":actor,"source":source,"label":label,"createdAt":created})
     };
-    let label = |revision: i64| named.iter().find(|n| n.revision == revision).map(|n| n.label.clone());
+    let label = |revision: i64| {
+        named
+            .iter()
+            .find(|n| n.revision == revision)
+            .map(|n| n.label.clone())
+    };
     let mut versions = recent
         .iter()
         .map(|r| {
             let revision = r.get::<i64, _>("revision");
-            (revision, shown(revision, &r.get::<Value, _>("fields"), r.get("actor"), r.get("source"), label(revision), r.get("created_at")))
+            (
+                revision,
+                shown(
+                    revision,
+                    &r.get::<Value, _>("fields"),
+                    r.get("actor"),
+                    r.get("source"),
+                    label(revision),
+                    r.get("created_at"),
+                ),
+            )
         })
         .collect::<Vec<_>>();
     // Named versions are copies, so they stay listed after the recent history moved past them.
     for n in &named {
         if !versions.iter().any(|(revision, _)| *revision == n.revision) {
-            versions.push((n.revision, shown(n.revision, &n.fields, n.actor.clone(), n.source.clone(), Some(n.label.clone()), n.created_at.clone())));
+            versions.push((
+                n.revision,
+                shown(
+                    n.revision,
+                    &n.fields,
+                    n.actor.clone(),
+                    n.source.clone(),
+                    Some(n.label.clone()),
+                    n.created_at.clone(),
+                ),
+            ));
         }
     }
     versions.sort_by_key(|(revision, _)| std::cmp::Reverse(*revision));
