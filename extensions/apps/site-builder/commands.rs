@@ -1451,7 +1451,8 @@ mod tests {
             model_schema()["properties"]["op"]["enum"]
                 .as_array()
                 .unwrap()
-                .len() == 22
+                .len()
+                == 22
         );
     }
 }

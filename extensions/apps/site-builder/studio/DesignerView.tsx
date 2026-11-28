@@ -50,6 +50,7 @@ import { useWysiwygText } from "./wysiwyg-i18n";
 import { newBlock } from "../model";
 import { presetBlocks, presetCommands, presets } from "./section-library";
 import "./wysiwyg.css";
+import { MediaScope } from "../site-media";
 export default function DesignerView({
   request,
   workspace,
@@ -480,6 +481,7 @@ export default function DesignerView({
     ) : null;
   return (
     <BlockEditingContext.Provider value={editing}>
+      <MediaScope.Provider value={workspace}>
       <CanvasContext.Provider value={canvasControls}>
         <div className="shop-designer">
           <DesignerHeader
@@ -676,6 +678,7 @@ export default function DesignerView({
           )}
         </div>
       </CanvasContext.Provider>
+      </MediaScope.Provider>
     </BlockEditingContext.Provider>
   );
 }

@@ -177,6 +177,9 @@ async fn publish_unit<H: ReleaseHost>(
         crate::store::order_workflow::save(tx, t, value).await?;
     } else if let Some(asset) = key.strip_prefix("asset:") {
         assets::publish_asset(tx, t, id, asset).await?;
+    } else if let Some(media) = key.strip_prefix("sitemedia:") {
+        permit(h, "channels.manage")?;
+        assets::publish_page_media(tx, t, id, media).await?;
     } else if let Some(document) = key.strip_prefix("document:") {
         documents::publish(tx, t, id, document, value).await?;
     } else if key.starts_with("product:") {
@@ -213,6 +216,7 @@ async fn publish_unit<H: ReleaseHost>(
             .unwrap_or(0);
         let mut fields = value.clone();
         fields.as_object_mut().unwrap().remove("id");
+        assets::validate_page_media(tx, t, &fields).await?;
         entity_access(&m, e, h, "save")?;
         host.save_record(
             tx,

@@ -1175,7 +1175,7 @@ const words = {
   uploadImage: ["Upload image", "Bild hochladen", "Importer une image", "Subir imagen"],
   dropToUpload: ["Drop images here to upload", "Bilder hier ablegen zum Hochladen", "Déposez des images ici", "Suelta imágenes aquí para subirlas"],
   uploading: ["Uploading…", "Wird hochgeladen…", "Import…", "Subiendo…"],
-  uploadRules: ["PNG, JPEG, WebP or GIF up to 8 MB", "PNG, JPEG, WebP oder GIF bis 8 MB", "PNG, JPEG, WebP ou GIF jusqu’à 8 Mo", "PNG, JPEG, WebP o GIF hasta 8 MB"],
+  uploadRules: ["PNG, JPEG or WebP up to 8 MB", "PNG, JPEG oder WebP bis 8 MB", "PNG, JPEG ou WebP jusqu’à 8 Mo", "PNG, JPEG o WebP hasta 8 MB"],
   uploadFailed: ["The image could not be uploaded.", "Das Bild konnte nicht hochgeladen werden.", "L’image n’a pas pu être importée.", "No se pudo subir la imagen."],
   uploaded: ["{name} uploaded", "{name} hochgeladen", "{name} importée", "{name} subida"],
   pageMedia: ["Page media", "Seitenmedien", "Médias de page", "Medios de página"],

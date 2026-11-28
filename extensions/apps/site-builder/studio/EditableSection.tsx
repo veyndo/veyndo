@@ -11,6 +11,7 @@ import { useBlocks } from "./useBlockEditing";
 import CanvasToolbar, { SpacingHandle } from "./CanvasToolbar";
 import { useCanvas } from "./canvas-context";
 import { useWysiwygText } from "./wysiwyg-i18n";
+import { uploadPageImage } from "./usePageMedia";
 import { sectionStyle } from "../section-style";
 import { hasOverride, type Parent } from "../commands";
 export function DropPosition({ at, parent }: { at: number; parent?: Parent }) {
@@ -81,6 +82,22 @@ export default function EditableSection({
       ? 1
       : 0);
   const look = sectionStyle(block);
+  const acceptsFiles =
+    !!canvas?.writable && (block.kind === "hero" || block.kind === "image");
+  const dropFile = async (file: File) => {
+    if (!canvas) return;
+    const result = await uploadPageImage(canvas.request, file);
+    if ("problem" in result)
+      canvas.announce(
+        result.problem === "failed" ? x("uploadFailed") : x("uploadRules"),
+      );
+    else if (
+      canvas.d.dispatch([
+        { op: "setImage", target: block.id, image: result.url },
+      ])
+    )
+      canvas.announce(x("uploaded", { name: result.filename }));
+  };
   const pending =
     canvas?.d.pendingChanges.filter((t) => t.target === block.id) ?? [];
   const inSelection = canvas?.d.selection.includes(block.id) ?? false;
@@ -213,8 +230,23 @@ export default function EditableSection({
       </div>
       {selected && <CanvasToolbar block={block} />}
       <div
-        onDragOver={(e) => editing.over(e, boundary(e), parent)}
-        onDrop={(e) => editing.drop(e, boundary(e), parent)}
+        onDragOver={(e) => {
+          // Image files dropped on an image section become its image.
+          if (acceptsFiles && e.dataTransfer.types.includes("Files")) {
+            e.preventDefault();
+            return;
+          }
+          editing.over(e, boundary(e), parent);
+        }}
+        onDrop={(e) => {
+          if (acceptsFiles && e.dataTransfer.files.length) {
+            e.preventDefault();
+            e.stopPropagation();
+            void dropFile(e.dataTransfer.files[0]);
+            return;
+          }
+          editing.drop(e, boundary(e), parent);
+        }}
       >
         {children}
       </div>

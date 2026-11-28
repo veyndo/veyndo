@@ -15,6 +15,7 @@ import AppElement from "./AppElement";
 import { layoutKind } from "./commerce-layout";
 import { SitePart } from "./site-parts";
 import { cellStyle, linkHref, sectionStyle } from "./section-style";
+import { mediaSrc, useMediaScope } from "./site-media";
 import type { Parent } from "./commands";
 import "./site.css";
 export type SiteProduct = {
@@ -102,6 +103,7 @@ export default function SiteRenderer({
   nativeSections?: Record<string, ReactNode>;
 }) {
   const t = useEditorText(),
+    scope = useMediaScope(),
     preview = !!onSelect;
   const commerce = !!nativeSections && layoutKind(page);
   const text = (map: Parameters<typeof contentText>[0]) =>
@@ -452,7 +454,7 @@ export default function SiteRenderer({
             {photo && ["hero", "image"].includes(b.kind) && (
               <figure>
                 <img
-                  src={photo}
+                  src={mediaSrc(photo, scope)}
                   alt={
                     b.imageAlt?.[language] ??
                     b.imageAlt?.[language.split("-")[0]] ??

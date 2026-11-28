@@ -1026,3 +1026,35 @@
   outline: 1px dashed color-mix(in srgb, #63b8ff 45%, transparent);
   outline-offset: 4px;
 }
+.designer-upload {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 2px dashed #9cc7ee;
+  border-radius: 10px;
+  text-align: center;
+}
+.designer-upload.is-busy {
+  opacity: 0.6;
+}
+.designer-upload label {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: #0877e8;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.designer-upload input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.designer-upload small {
+  color: #36506b;
+}

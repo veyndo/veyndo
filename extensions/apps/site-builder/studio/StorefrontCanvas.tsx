@@ -19,6 +19,7 @@ import NativeHomePreview, {
 import { useDesignText } from "./design-i18n";
 import { ShopBrandProvider } from "../../../../frontend/src/shared/content/shop-brand";
 import { AppSurfaceProvider } from "../../../../frontend/src/shared/apps/AppSurfaces";
+import { MediaScope } from "../site-media";
 import "../../../../frontend/src/storefront/styles/shop.css";
 import "../../../../frontend/src/storefront/styles/storefront-polish.css";
 import "../../../../frontend/src/storefront/styles/company-identity.css";
@@ -228,6 +229,7 @@ export default function StorefrontCanvas({
       </div>
       {mount &&
         createPortal(
+          <MediaScope.Provider value={workspace}>
           <AppSurfaceProvider
             request={publicRequest}
             public
@@ -274,7 +276,8 @@ export default function StorefrontCanvas({
                 </div>
               </ShopBrandProvider>
             </LocaleScope>
-          </AppSurfaceProvider>,
+          </AppSurfaceProvider>
+          </MediaScope.Provider>,
           mount,
         )}
     </div>

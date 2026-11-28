@@ -68,6 +68,16 @@ pub(crate) fn router() -> Router<App> {
             get(veyndo_catalog::http::downloads::preview)
                 .put(veyndo_catalog::http::assets::publish),
         )
+        .secure_route(
+            "/api/merchant/site/media",
+            &[("GET", "channels.read"), ("POST", "channels.manage")],
+            get(veyndo_catalog::http::page_media::list)
+                .post(veyndo_catalog::http::page_media::upload),
+        )
+        .route(
+            "/store-api/site-media/{id}",
+            get(veyndo_catalog::http::page_media::image),
+        )
         .route(
             "/store-api/product/{id}/attachments",
             get(veyndo_catalog::http::downloads::attachments),

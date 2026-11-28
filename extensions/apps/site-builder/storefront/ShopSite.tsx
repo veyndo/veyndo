@@ -11,6 +11,7 @@ import CollectionView from "../../../../frontend/src/storefront/shell/Collection
 import { commercePage, layoutKind } from "../commerce-layout";
 import { usePublishedSite } from "./PublishedSite";
 import usePageProducts from "../usePageProducts";
+import { MediaScope } from "../site-media";
 import {
   shopApi,
   getContentLocale,
@@ -111,6 +112,7 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
       fallback
     );
   return (
+    <MediaScope.Provider value={c.shopTenant}>
     <main>
       {selection.error && <p role="alert">{t("unavailable")}</p>}
       <SiteRenderer
@@ -132,5 +134,6 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
         }}
       />
     </main>
+    </MediaScope.Provider>
   );
 }

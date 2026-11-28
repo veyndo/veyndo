@@ -6,6 +6,8 @@ import { contentText } from "../../../../frontend/src/shared/i18n/content-langua
 import type { Block, SectionStyle } from "../model";
 import { effectiveStyle, safeImage, type Command } from "../commands";
 import { useCanvas } from "./canvas-context";
+import usePageMedia from "./usePageMedia";
+import { mediaSrc, useMediaScope } from "../site-media";
 import { styleCommand } from "./style-command";
 import { useWysiwygText } from "./wysiwyg-i18n";
 
@@ -29,6 +31,21 @@ export default function ImagePanel({
     w = useWysiwygText(),
     { language, mainLocale } = useContentLanguage();
   const style = effectiveStyle(block, canvas.breakpoint);
+  const scope = useMediaScope(),
+    library = usePageMedia(canvas.request),
+    [problem, setProblem] = useState("");
+  const take = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    setProblem("");
+    const result = await library.upload(file);
+    if ("problem" in result)
+      setProblem(result.problem === "failed" ? w("uploadFailed") : w("uploadRules"));
+    else {
+      setImage(result.url);
+      canvas.announce(w("uploaded", { name: result.filename }));
+    }
+  };
   const [image, setImage] = useState(block.image),
     [alt, setAlt] = useState(block.imageAlt ?? {}),
     [ratio, setRatio] = useState(style.ratio ?? "auto"),
@@ -40,12 +57,14 @@ export default function ImagePanel({
     [suggested, setSuggested] = useState(false);
   const valid = !image || safeImage(image);
   // Every product image of the shop the page contract can store.
-  const media = canvas.products
+  const media = [
+    ...library.images.map((i) => ({ id: i.id, name: i.filename, url: i.url })),
+    ...canvas.products
     .flatMap((p) =>
       p.media.map((m) => ({ id: `${p.id}:${m.id}`, name: p.name, url: m.url })),
     )
-    .filter((m) => safeImage(m.url))
-    .slice(0, 24);
+    .filter((m) => safeImage(m.url)),
+  ].slice(0, 36);
   const preview = image || block.image;
   const pick = (event: MouseEvent<HTMLButtonElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -120,6 +139,30 @@ export default function ImagePanel({
       role="group"
       aria-label={w("image")}
     >
+      <div
+        className={`designer-upload${library.busy ? " is-busy" : ""}`}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files.length) return;
+          e.preventDefault();
+          void take(e.dataTransfer.files);
+        }}
+      >
+        <label>
+          {library.busy ? w("uploading") : w("uploadImage")}
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(e) => void take(e.target.files)}
+          />
+        </label>
+        <small>
+          {w("dropToUpload")} · {w("uploadRules")}
+        </small>
+        {problem && <p role="alert">{problem}</p>}
+      </div>
       {media.length > 0 && (
         <fieldset className="designer-media-choices">
           <legend>{w("mediaLibrary")}</legend>
@@ -132,7 +175,7 @@ export default function ImagePanel({
               title={m.name}
               onClick={() => setImage(m.url)}
             >
-              <img src={m.url} alt="" />
+              <img src={mediaSrc(m.url, scope)} alt="" />
             </button>
           ))}
         </fieldset>
@@ -183,7 +226,7 @@ export default function ImagePanel({
             }}
           >
             <img
-              src={preview}
+              src={mediaSrc(preview, scope)}
               alt=""
               style={{ objectPosition: `${focal.x}% ${focal.y}%` }}
             />
