@@ -61,7 +61,8 @@ export default function ShopperPanel({
   const start = async () => {
     setBusy(true);
     canvas.announce(w("shoppersRunning"));
-    const result = await check(canvas.request);
+    // Probes and customer tests place sandbox orders; the live shop gets the page walk only.
+    const result = canvas.sandbox ? await check(canvas.request) : {};
     setRun({ ...result, checkedAt: new Date().toLocaleTimeString() });
     setBusy(false);
   };
