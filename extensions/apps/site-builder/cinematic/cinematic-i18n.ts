@@ -529,8 +529,15 @@ const words = {
     "Les clients qui préfèrent moins de mouvement voient toujours l’état final immobile.",
     "Quienes prefieren menos movimiento ven siempre el estado final quieto.",
   ],
+  "f.element": ["App element", "App-Element", "Élément d’app", "Elemento de app"],
+  "f.app": ["App", "App", "App", "App"],
+  "f.surface": ["Element", "Element", "Élément", "Elemento"],
+  "v.category": ["Category", "Kategorie", "Catégorie", "Categoría"],
+  "v.app": ["App element", "App-Element", "Élément d’app", "Elemento de app"],
 } as const;
 export type CinematicWord = keyof typeof words;
+/** Whether a vocabulary key exists (schema-driven editors ask before they use one). */
+export const hasCinematicWord = (key: string): key is CinematicWord => key in words;
 export function useCinematicText() {
   const { locale } = useLocale();
   const index =
@@ -541,4 +548,21 @@ export function useCinematicText() {
     (words[key][index] as string).replace(/\{(\w+)\}/g, (match, name) =>
       name in values ? String(values[name]) : match,
     );
+}
+/** The name a cinematic section shows in layers and toolbars: its headline (or main text), else the element's name. */
+export function useCinematicLabel() {
+  const c = useCinematicText();
+  return (
+    part: { id: string; config: Record<string, unknown> } | null | undefined,
+    text: (map: Record<string, string>) => string,
+  ): string | undefined => {
+    if (!part || !part.id.startsWith("cinema-")) return undefined;
+    const config = part.config as Record<string, unknown>;
+    const own = ["headline", "text", "quote"]
+      .map((k) => config[k])
+      .find((v) => v && typeof v === "object");
+    const label = own ? text(own as Record<string, string>).trim() : "";
+    const name = c(part.id as CinematicWord);
+    return label ? `${name} · ${label.slice(0, 40)}` : name;
+  };
 }

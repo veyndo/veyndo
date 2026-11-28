@@ -5,7 +5,11 @@ import { mediaImage } from "../../../../frontend/src/shared/media/product-media"
 import type { SiteProduct } from "../Renderer";
 import type { Page } from "../model";
 import { cinematicElement, parseCinematic } from "./elements";
-import { useCinematicText, type CinematicWord } from "./cinematic-i18n";
+import {
+  hasCinematicWord,
+  useCinematicText,
+  type CinematicWord,
+} from "./cinematic-i18n";
 
 type Schema = {
   type?: string;
@@ -78,8 +82,14 @@ export default function CinematicForm({
     .map((p) => ({ name: p.name, url: mediaImage(p.media) }))
     .filter((x) => x.url);
   const firstImage = images[0]?.url ?? "";
-  const label = (name: string) => (name ? c(`f.${name}` as CinematicWord) : "");
-  const choice = (value: string) => c(`v.${value}` as CinematicWord);
+  const label = (name: string) => {
+    const key = `f.${name}`;
+    return name && hasCinematicWord(key) ? c(key) : "";
+  };
+  const choice = (value: string) => {
+    const key = `v.${value}`;
+    return hasCinematicWord(key) ? c(key) : value;
+  };
 
   const field = (
     name: string,

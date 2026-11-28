@@ -10,6 +10,7 @@ import { useCanvasText } from "../../../../frontend/src/shared/canvas/canvas-i18
 import { useBlocks } from "./useBlockEditing";
 import CanvasToolbar, { SpacingHandle } from "./CanvasToolbar";
 import { useCanvas } from "./canvas-context";
+import { useCinematicLabel } from "../cinematic/cinematic-i18n";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import { uploadPageImage } from "./usePageMedia";
 import { sectionStyle } from "../section-style";
@@ -66,6 +67,7 @@ export default function EditableSection({
     canvas = useCanvas(),
     x = useWysiwygText();
   const { language, mainLocale } = useContentLanguage();
+  const cine = useCinematicLabel();
   const editing = useBlocks(),
     t = useDesignText(),
     i = useInteractionText();
@@ -76,6 +78,7 @@ export default function EditableSection({
   }, [selected, editing?.dragging]);
   if (!editing?.enabled) return children;
   const label =
+    cine(block.part, (m) => contentText(m, language, mainLocale)) ||
     contentText(block.text, language, mainLocale) ||
     (block.kind === "columns" ? x("columnsKind") : t(block.kind));
   const boundary = (e: DragEvent) =>

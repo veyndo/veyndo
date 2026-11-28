@@ -2,12 +2,7 @@
 export const copyLanguages = ["en", "de", "es", "fr"] as const;
 export type CopyLanguage = (typeof copyLanguages)[number];
 const copy = {
-  launchHeadline: [
-    "Meet the new {product}",
-    "Das neue {product}",
-    "Descubre el nuevo {product}",
-    "Découvrez le nouveau {product}",
-  ],
+  launchHeadline: ["Meet the new {product}", "Neu: {product}", "Nuevo: {product}", "Nouveau : {product}"],
   launchSubline: [
     "Designed for every day. Available now.",
     "Für jeden Tag gemacht. Jetzt erhältlich.",

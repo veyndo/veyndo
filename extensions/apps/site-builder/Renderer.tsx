@@ -205,12 +205,20 @@ export default function SiteRenderer({
         !embedded &&
         !chrome?.navigation?.length &&
         pages.filter(
-          (p) => p.kind !== "article" && !layoutKind(p) && !isGlobal(p),
+          (p) =>
+            p.kind !== "article" &&
+            p.status !== "archived" &&
+            !layoutKind(p) &&
+            !isGlobal(p),
         ).length > 1 && (
           <nav className="site-navigation" aria-label={text(page.title)}>
             {pages
               .filter(
-                (p) => p.kind !== "article" && !layoutKind(p) && !isGlobal(p),
+                (p) =>
+                  p.kind !== "article" &&
+                  p.status !== "archived" &&
+                  !layoutKind(p) &&
+                  !isGlobal(p),
               )
               .map((p) => (
                 <a

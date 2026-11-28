@@ -8,6 +8,7 @@ import { effectiveStyle, flatten, hasOverride, type Parent } from "../commands";
 import { useDesignText } from "./design-i18n";
 import { useCanvas } from "./canvas-context";
 import { useBlocks } from "./useBlockEditing";
+import { useCinematicLabel } from "../cinematic/cinematic-i18n";
 import { useWysiwygText } from "./wysiwyg-i18n";
 
 type Row = {
@@ -25,6 +26,7 @@ export default function LayersPanel() {
     w = useWysiwygText(),
     t = useDesignText(),
     { language, mainLocale } = useContentLanguage();
+  const cine = useCinematicLabel();
   const list = useRef<HTMLUListElement>(null);
   const [dragged, setDragged] = useState<string>();
   if (!canvas?.d.draft) return null;
@@ -40,6 +42,7 @@ export default function LayersPanel() {
       : []),
     ...flatten(page).map(({ block, parent, index }) => {
       const name =
+        cine(block.part, (m) => contentText(m, language, mainLocale)) ||
         contentText(block.text, language, mainLocale) ||
         (block.kind === "columns" ? w("columnsKind") : t(block.kind));
       const column = parent

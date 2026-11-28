@@ -36,8 +36,16 @@ const neutral: Required<SceneFrame> = {
 /** The preset a scene matches, else custom. */
 export function presetOf(scene: ScrollScene | null | undefined) {
   if (!scene) return "none";
+  // Stored scenes come back with their keys sorted; compare by value, not by key order.
+  const canonical = (v: unknown): string =>
+    v && typeof v === "object"
+      ? `{${Object.keys(v)
+          .sort()
+          .map((k) => `${k}:${canonical((v as Record<string, unknown>)[k])}`)
+          .join(",")}}`
+      : JSON.stringify(v);
   const found = Object.entries(scenePresets).find(
-    ([, p]) => p && JSON.stringify(p) === JSON.stringify(scene),
+    ([, p]) => p && canonical(p) === canonical(scene),
   );
   return found ? found[0] : "custom";
 }
@@ -52,9 +60,12 @@ const trimmed = (frame: SceneFrame): SceneFrame =>
 export default function TimelinePanel({
   block,
   onClose,
+  inline = false,
 }: {
   block: Block;
-  onClose: () => void;
+  onClose?: () => void;
+  /** In the inspector at full size, without the toolbar panel frame and close button. */
+  inline?: boolean;
 }) {
   const canvas = useCanvas(),
     w = useWysiwygText(),
@@ -112,7 +123,7 @@ export default function TimelinePanel({
   const viewport = w(breakpoint === "base" ? "desktop" : breakpoint);
   return (
     <div
-      className="designer-toolbar-panel designer-timeline"
+      className={inline ? "designer-timeline is-inline" : "designer-toolbar-panel designer-timeline"}
       role="group"
       aria-label={c("timeline")}
     >
@@ -245,9 +256,11 @@ export default function TimelinePanel({
         </select>
       </label>
       <small>{c("reducedNote")}</small>
-      <button type="button" onClick={onClose}>
-        {w("close")}
-      </button>
+      {!inline && (
+        <button type="button" onClick={onClose}>
+          {w("close")}
+        </button>
+      )}
     </div>
   );
 }
