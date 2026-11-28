@@ -118,6 +118,15 @@ const cases: Case[] = [
     at: 0,
     block: block("banner", "text"),
   }),
+  ok("insert a minimal agent section", {
+    op: "insertSection",
+    at: 1,
+    block: {
+      id: "quote",
+      kind: "text",
+      text: { "en-GB": "Loved it" },
+    } as unknown as Block,
+  }),
   ok("insert at end", {
     op: "insertSection",
     at: 6,

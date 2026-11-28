@@ -1644,6 +1644,7 @@ Prepare typed page edit commands for tracked review in the designer.
 | `breakpoint` | `"base"` \| `"tablet"` \| `"mobile"` | no |
 | `id` | string | yes |
 | `instruction` | string (min length 1, max length 2000) | yes |
+| `language` | string (max length 35) | no |
 | `revision` | integer | yes |
 | `selection` | array of string (max length 32) | no |
 

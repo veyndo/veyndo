@@ -804,6 +804,7 @@ interface inputs {
     %breakpoint: option<string>,
     %id: string,
     %instruction: string,
+    %language: option<string>,
     %revision: s64,
     %selection: option<list<string>>,
   }

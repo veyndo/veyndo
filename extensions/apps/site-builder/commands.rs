@@ -417,10 +417,15 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
             if block["kind"] == "native" {
                 return fail("nativeSection", "block.kind");
             }
+            // The complete section shape, as the page contract normalizes it for every writer.
+            let block = serde_json::from_value::<super::Block>(block.clone())
+                .ok()
+                .and_then(|b| serde_json::to_value(b).ok())
+                .map_or_else(|| fail("invalidValue", "block"), Ok)?;
             page["content"]["blocks"]
                 .as_array_mut()
                 .unwrap()
-                .insert(*at as usize, block.clone());
+                .insert(*at as usize, block);
             json!({"op":"removeSection","target":id})
         }
         MoveSection { target, to } => {
@@ -880,16 +885,29 @@ pub fn model_schema() -> Value {
         "setPageText",
         "setPageMeta",
     ];
+    // Every value is typed: untyped JSON lets constrained decoding run on without end.
+    let localized =
+        json!({"type":"object","additionalProperties":{"type":"string","maxLength":2000}});
+    let style = json!({"type":"object","additionalProperties":false,"properties":{
+        "padding":{"type":"integer","minimum":0,"maximum":160},"columns":{"type":"integer","minimum":1,"maximum":4},
+        "align":{"enum":["start","center","end"]},"width":{"enum":["full","half"]},
+        "tone":{"enum":["default","muted","accent","inverted"]},"hidden":{"type":"boolean"}}});
+    let link = json!({"type":"object","additionalProperties":false,"required":["kind","target"],"properties":{
+        "kind":{"enum":["product","page","category","url"]},"target":{"type":"string","maxLength":200},"label":localized}});
     json!({"type":"object","additionalProperties":false,"required":["op"],"properties":{
         "op":{"enum":ops},
-        "target":{"type":"string"},"at":{"type":"integer"},"to":{"type":"integer"},"id":{"type":"string"},
-        "language":{"type":"string"},"value":{},"breakpoint":{"enum":["base","tablet","mobile"]},
-        "style":{"type":["object","null"]},"image":{"type":"string"},"mode":{"enum":["all","selected",null]},
-        "products":{"type":"array","items":{"type":"string"}},"link":{"type":["object","null"]},
-        "config":{"type":"object"},"fields":{"type":"array"},"part":{"enum":["announcement","footer"]},
-        "items":{"type":"array"},"token":{"enum":THEME_TOKENS},
+        "target":{"type":"string","maxLength":40},"at":{"type":"integer"},"to":{"type":"integer"},"id":{"type":"string","maxLength":32},
+        "language":{"type":"string","maxLength":35},"value":{"type":["string","integer","null"],"maxLength":2000},
+        "breakpoint":{"enum":["base","tablet","mobile"]},"style":style,"image":{"type":"string","maxLength":500},
+        "mode":{"enum":["all","selected"]},"products":{"type":"array","maxItems":24,"items":{"type":"string","maxLength":100}},
+        "link":link,"part":{"enum":["announcement","footer"]},"token":{"enum":THEME_TOKENS},
         "field":{"enum":["title","description","slug","kind","status","starts_at","author","category"]},
-        "block":{"type":"object"}
+        "block":{"type":"object","additionalProperties":false,"required":["id","kind","text"],"properties":{
+            "id":{"type":"string","maxLength":32},"kind":{"enum":["hero","text","products","image"]},
+            "text":localized,"image":{"type":"string","maxLength":500},
+            "products":{"type":"array","maxItems":24,"items":{"type":"string","maxLength":100}},
+            "productMode":{"enum":["all","selected"]},"style":{"type":"object","additionalProperties":false,"properties":{"base":style,"tablet":style,"mobile":style}},
+            "link":link}}
     }})
 }
 

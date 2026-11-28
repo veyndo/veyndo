@@ -283,6 +283,17 @@ function themeValue(token: ThemeToken, value: unknown) {
 }
 
 const clone = <T>(v: T): T => structuredClone(v);
+/** A section from any writer gets the complete shape the renderer reads (as the server's page contract does). */
+export function sectionShape(block: Block): Block {
+  return {
+    ...block,
+    text: block.text ?? {},
+    rich: block.rich ?? null,
+    image: block.image ?? "",
+    products: block.products ?? [],
+    fields: block.fields ?? [],
+  };
+}
 /** Sets or removes one language of a localized map; an emptied map disappears. */
 function withLanguage<T>(
   map: Record<string, T | null | undefined> | null | undefined,
@@ -352,7 +363,7 @@ export function applyCommand<P extends EditablePage>(
         fail("duplicateId", "block.id");
       if (c.block.kind === "native") fail("nativeSection", "block.kind");
       const next = [...blocks];
-      next.splice(c.at, 0, clone(c.block));
+      next.splice(c.at, 0, sectionShape(clone(c.block)));
       return { ...page, content: { ...page.content, blocks: next } };
     }
     case "moveSection": {

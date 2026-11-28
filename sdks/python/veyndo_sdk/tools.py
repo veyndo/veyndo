@@ -2740,6 +2740,7 @@ class MerchantSiteEditInput:
     instruction: str = field(metadata={"json": "instruction"})
     revision: int = field(metadata={"json": "revision"})
     breakpoint: Optional[Literal["base", "tablet", "mobile"]] = field(default=None, metadata={"json": "breakpoint"})
+    language: Optional[str] = field(default=None, metadata={"json": "language"})
     selection: Optional[list[str]] = field(default=None, metadata={"json": "selection"})
 
 

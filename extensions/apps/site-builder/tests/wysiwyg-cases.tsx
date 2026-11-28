@@ -45,35 +45,33 @@ function server(options: { conflictOnce?: boolean; edit?: unknown } = {}) {
   let stored = shop();
   const saves: Saved[] = [];
   let conflict = options.conflictOnce;
-  const request = vi.fn(
-    async (path: string, body?: unknown): Promise<any> => {
-      if (path.includes("/api/merchant/site/context")) return context;
-      if (path.endsWith("editor_pages"))
-        return { elements: [structuredClone(stored)], nextCursor: null };
-      if (path.endsWith("save_page")) {
-        const v = body as unknown as Saved;
-        if (conflict || v.revision !== stored.revision) {
-          conflict = false;
-          // Someone else saved meanwhile: the server keeps its newer revision.
-          stored = {
-            ...stored,
-            revision: stored.revision + 1,
-            title: { "en-GB": "Home (edited elsewhere)" },
-          };
-          throw Object.assign(new Error("Revision changed"), { status: 409 });
-        }
-        saves.push(v);
+  const request = vi.fn(async (path: string, body?: unknown): Promise<any> => {
+    if (path.includes("/api/merchant/site/context")) return context;
+    if (path.endsWith("editor_pages"))
+      return { elements: [structuredClone(stored)], nextCursor: null };
+    if (path.endsWith("save_page")) {
+      const v = body as unknown as Saved;
+      if (conflict || v.revision !== stored.revision) {
+        conflict = false;
+        // Someone else saved meanwhile: the server keeps its newer revision.
         stored = {
-          ...(v.fields as unknown as Page),
-          id: v.id,
-          revision: v.revision + 1,
+          ...stored,
+          revision: stored.revision + 1,
+          title: { "en-GB": "Home (edited elsewhere)" },
         };
-        return { id: v.id, revision: stored.revision, fields: v.fields };
+        throw Object.assign(new Error("Revision changed"), { status: 409 });
       }
-      if (path === "/api/merchant/site/edit") return options.edit;
-      return { elements: [] };
-    },
-  );
+      saves.push(v);
+      stored = {
+        ...(v.fields as unknown as Page),
+        id: v.id,
+        revision: v.revision + 1,
+      };
+      return { id: v.id, revision: stored.revision, fields: v.fields };
+    }
+    if (path === "/api/merchant/site/edit") return options.edit;
+    return { elements: [] };
+  });
   return { request, saves, stored: () => stored };
 }
 async function openHome(request: ReturnType<typeof server>["request"]) {
@@ -298,9 +296,11 @@ it("shows agent commands as tracked changes, accepts some, rejects others throug
         command: {
           op: "insertSection",
           at: 1,
+          // Model output carries only what it changes; the command fills the section shape.
           block: {
-            ...newBlock("text", "en-GB", "Loved by customers"),
             id: "quote",
+            kind: "text",
+            text: { "en-GB": "Loved by customers" },
           },
         },
         reason: "Social proof after the hero",

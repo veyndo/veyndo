@@ -189,10 +189,19 @@ the page revision. A refused stale save opens a conflict choice: replay the unsa
 commands on the newest revision (commands that no longer fit are skipped and counted) or
 keep the newest version.
 
+![Section toolbar on the selected section in the real storefront preview](assets/wysiwyg-20261128/designer-toolbar-light-en.png)
+
 ### Agent changes are tracked, not applied blindly
 
-`merchant.site.edit` gives the model the page, the selected sections, the viewport and
-the command schema (prompt `site-edit@1`). Model output is untrusted: each command is
+`merchant.site.edit` gives the model the page, the selected sections, the viewport, the
+editing language and the command schema (prompt `site-edit@1`). The model answers with
+one flat, fully typed command object per change (constrained decoding handles that far
+better than JSON text); the server keeps only the fields of the named operation, fills a
+missing text language with the editing language, and then treats the result like any
+other command. The agent can change text, images and descriptions, styles per viewport,
+buttons, product sources, sections, the announcement and footer text, theme tokens and
+page text; rich text, form fields, kit part settings and navigation lists stay manual
+(or external `merchant.site.commands`). Model output is untrusted: each command is
 parsed and applied to a working copy in order; a refused command is reported with its
 index and a stable code and does not affect the others; the accepted set must still pass
 the full page and shop validation. Each accepted command carries its inverse, an

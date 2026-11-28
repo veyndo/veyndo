@@ -5315,6 +5315,8 @@ pub struct MerchantSiteEditInput {
     pub id: String,
     #[serde(rename = "instruction")]
     pub instruction: String,
+    #[serde(rename = "language", default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     #[serde(rename = "revision")]
     pub revision: i64,
     #[serde(rename = "selection", default, skip_serializing_if = "Option::is_none")]

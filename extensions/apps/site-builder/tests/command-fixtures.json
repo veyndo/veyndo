@@ -455,6 +455,152 @@
       }
     },
     {
+      "name": "insert a minimal agent section",
+      "page": "home",
+      "command": {
+        "op": "insertSection",
+        "at": 1,
+        "block": {
+          "id": "quote",
+          "kind": "text",
+          "text": {
+            "en-GB": "Loved it"
+          }
+        }
+      },
+      "result": {
+        "channel": "default",
+        "slug": "home",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "Welcome",
+                "de-DE": "Willkommen"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "quote",
+              "kind": "text",
+              "text": {
+                "en-GB": "Loved it"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "intro",
+              "kind": "text",
+              "text": {
+                "en-GB": "intro text"
+              },
+              "rich": {
+                "en-GB": [
+                  {
+                    "type": "paragraph",
+                    "text": "Hello"
+                  }
+                ]
+              },
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "grid",
+              "kind": "products",
+              "text": {
+                "en-GB": "grid text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [
+                "bag"
+              ],
+              "fields": [],
+              "productMode": "selected"
+            },
+            {
+              "id": "photo",
+              "kind": "image",
+              "text": {
+                "en-GB": "photo text"
+              },
+              "rich": null,
+              "image": "https://images.example/chair.jpg",
+              "products": [],
+              "fields": [],
+              "imageAlt": {
+                "en-GB": "Chair"
+              }
+            },
+            {
+              "id": "signup",
+              "kind": "form",
+              "text": {
+                "en-GB": "signup text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [
+                {
+                  "id": "email",
+                  "kind": "email",
+                  "required": true,
+                  "label": {
+                    "en-GB": "Email"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "spot",
+              "kind": "part",
+              "text": {
+                "en-GB": "spot text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "part": {
+                "id": "product-card",
+                "version": 1,
+                "config": {
+                  "productId": "bag"
+                }
+              }
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "removeSection",
+        "target": "quote"
+      }
+    },
+    {
       "name": "insert at end",
       "page": "home",
       "command": {

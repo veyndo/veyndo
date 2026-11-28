@@ -162,6 +162,7 @@ export default function useDesigner(request: RequestFn, workspace: string) {
     current = useRef<Page | undefined>(undefined),
     unsaved = useRef<Command[]>([]),
     typing = useRef<{ key: string; at: number } | undefined>(undefined),
+    inflight = useRef<Promise<Page | undefined> | undefined>(undefined),
     [unsavedCount, setUnsavedCount] = useState(0);
   const setDraft = (page: Page | undefined) => {
     current.current = page;
@@ -373,8 +374,25 @@ export default function useDesigner(request: RequestFn, workspace: string) {
       return false;
     }
   };
-  const save = async (page = current.current) => {
-    if (!page || busy) return;
+  /** A save while another runs waits for it, then saves whatever is still unsaved on top of it. */
+  const save = async (page = current.current): Promise<Page | undefined> => {
+    if (!page) return;
+    if (inflight.current) {
+      const done = await inflight.current;
+      const latest = current.current;
+      if (!latest || baseline.current === JSON.stringify(latest))
+        return done ?? latest;
+      return save(latest);
+    }
+    const run = persist(page);
+    inflight.current = run;
+    try {
+      return await run;
+    } finally {
+      inflight.current = undefined;
+    }
+  };
+  const persist = async (page: Page): Promise<Page | undefined> => {
     page = channelCopy(page);
     setBusy(true);
     setError("");

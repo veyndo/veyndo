@@ -13,14 +13,18 @@
   outline-offset: -2px;
   background-image: linear-gradient(#8b5cf614, #8b5cf614);
 }
+/* One scrollable row at the section's bottom edge, clear of headlines; panels open upwards. */
 .designer-canvas-toolbar {
   position: absolute;
   z-index: 6;
-  top: 20px;
   left: 12px;
-  max-width: calc(100% - 260px);
-  display: grid;
+  right: 12px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
   gap: 6px;
+  pointer-events: none;
   color: #14283d;
   font:
     500 13px/1.3 Inter,
@@ -28,9 +32,15 @@
     sans-serif;
   text-align: left;
 }
+.designer-canvas-toolbar > * {
+  pointer-events: auto;
+}
 .designer-toolbar-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
   align-items: center;
   gap: 2px;
   padding: 4px;
@@ -41,6 +51,7 @@
 }
 .designer-toolbar-row button,
 .designer-toolbar-row select {
+  flex: none;
   min-width: 32px;
   min-height: 32px;
   display: inline-flex;
@@ -227,7 +238,7 @@
   position: absolute;
   z-index: 4;
   right: 12px;
-  bottom: 12px;
+  top: 64px;
   display: flex;
   gap: 6px;
   pointer-events: none;

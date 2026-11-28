@@ -7,6 +7,7 @@ export interface Inputs12 {
     breakpoint?: "base" | "tablet" | "mobile";
     id: string;
     instruction: string;
+    language?: string;
     revision: number;
     selection?: Array<string>;
   };

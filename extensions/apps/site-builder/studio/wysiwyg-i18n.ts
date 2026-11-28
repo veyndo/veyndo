@@ -427,6 +427,12 @@ const words = {
     "Votre instruction",
     "Tu instrucción",
   ],
+  saveFirst: [
+    "Your draft could not be saved, so the agent was not asked. Save the draft and try again.",
+    "Dein Entwurf konnte nicht gespeichert werden, daher wurde der Agent nicht gefragt. Speichere den Entwurf und versuche es erneut.",
+    "Le brouillon n’a pas pu être enregistré ; l’agent n’a pas été sollicité. Enregistrez-le et réessayez.",
+    "No se pudo guardar el borrador, así que no se consultó al agente. Guárdalo e inténtalo de nuevo.",
+  ],
   send: ["Send", "Senden", "Envoyer", "Enviar"],
   thinking: [
     "Preparing changes…",

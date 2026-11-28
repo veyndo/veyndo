@@ -9241,6 +9241,10 @@
             "minLength": 1,
             "type": "string"
           },
+          "language": {
+            "maxLength": 35,
+            "type": "string"
+          },
           "revision": {
             "type": "integer"
           },

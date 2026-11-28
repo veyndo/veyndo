@@ -3137,8 +3137,8 @@
     },
     "components/intelligence/src/domain/explanation.rs": {
       "status": "unproved",
-      "sha256": "23a7ddf90f2e8525a3009fdf70ae1c5aff9a209ca7160ffe5879dd115047a233",
-      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
+      "sha256": "0f3c6966d1403e985c0004551e83c82826ba99f72cb05bf79441535e1fce897b",
+      "review": "WYSIWYG designer: typed page edit commands and the merchant.site.edit/commands operations validate untrusted commands (structured model output, section shape normalization); covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "components/intelligence/src/domain/offer.rs": {
       "status": "unproved",
@@ -6542,8 +6542,8 @@
     },
     "extensions/apps/site-builder/block_validation.rs": {
       "status": "unproved",
-      "sha256": "44fb25f8a5dfd0f315814f82c27704847f86630255492d8ded8cc948ca3328a7",
-      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
+      "sha256": "589928045ddd35722b44c9ea8b54d01a1cf8c3c7fd8bea8cd8de1012e3e633cd",
+      "review": "WYSIWYG designer: typed page edit commands and the merchant.site.edit/commands operations validate untrusted commands (structured model output, section shape normalization); covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "extensions/apps/site-builder/brand_theme.rs": {
       "status": "unproved",
@@ -6552,8 +6552,8 @@
     },
     "extensions/apps/site-builder/commands.rs": {
       "status": "unproved",
-      "sha256": "b71977a9d7b66cd4a1649a7265f1bd7416163b013eb167e82dccd6ee52c1b267",
-      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
+      "sha256": "b575041af542bd3c41d3f8874723f0b646e72072f5fa819cd2a034f5cb2e6d72",
+      "review": "WYSIWYG designer: typed page edit commands and the merchant.site.edit/commands operations validate untrusted commands (structured model output, section shape normalization); covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "extensions/apps/site-builder/context.rs": {
       "status": "unproved",
@@ -6567,8 +6567,8 @@
     },
     "extensions/apps/site-builder/design_agent/edits.rs": {
       "status": "unproved",
-      "sha256": "e8cd32bbf563a81108a57db560c27d34fa962aaf8b64484016648b45653f1e8b",
-      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
+      "sha256": "a528d7ccbebde371f2be1e6317e14f9d3e59710a33107564a579f4b27eaf62b9",
+      "review": "WYSIWYG designer: typed page edit commands and the merchant.site.edit/commands operations validate untrusted commands (structured model output, section shape normalization); covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "extensions/apps/site-builder/design_agent/proposals.rs": {
       "status": "unproved",
@@ -6577,8 +6577,8 @@
     },
     "extensions/apps/site-builder/design_agent.rs": {
       "status": "unproved",
-      "sha256": "e9ff96950c919d152fe7d2c61fb337a2ccfbedd4cca9f3925a1734cea0b1c83b",
-      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
+      "sha256": "4432af32d956b7db1d9edacf2b7381b6d4474642de81ee01cab28d5fff4cf3d2",
+      "review": "WYSIWYG designer: typed page edit commands and the merchant.site.edit/commands operations validate untrusted commands (structured model output, section shape normalization); covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "extensions/apps/site-builder/elements.rs": {
       "status": "unproved",
@@ -6602,8 +6602,8 @@
     },
     "extensions/apps/site-builder/server.rs": {
       "status": "unproved",
-      "sha256": "d973204fab6de3da94f756e1c5dc592a29b967b0c4dd5cb379645ee1b214eee3",
-      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
+      "sha256": "a20c179cebc27b6ad3066f8035050f393f596796571aa0d198f16901e545930d",
+      "review": "WYSIWYG designer: typed page edit commands and the merchant.site.edit/commands operations validate untrusted commands (structured model output, section shape normalization); covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "extensions/apps/site-forms/server.rs": {
       "status": "unproved",

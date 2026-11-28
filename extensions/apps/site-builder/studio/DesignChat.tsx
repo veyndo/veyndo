@@ -69,7 +69,7 @@ export default function DesignChat({
     try {
       // The agent plans against a saved revision; unsaved edits are saved privately first.
       const saved = await onPrepare();
-      if (!saved?.revision) return;
+      if (!saved?.revision) throw new Error(d.error || w("saveFirst"));
       const reply: Reply = await request("/api/merchant/site/edit", {
         id: saved.id,
         revision: saved.revision,

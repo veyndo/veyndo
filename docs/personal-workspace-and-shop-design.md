@@ -208,6 +208,11 @@ pauses; once they are decided, the draft saves privately as usual.
 
 ![Agent rail with tracked changes, dark theme, English](assets/wysiwyg-20261128/designer-agent-dark-en.png)
 
+Screenshots: local test shop (`dev-shop`, private sandbox), Chromium at 1440×900, 28 November
+2026. The agent screenshots show a fixed synthetic model reply so they are reproducible; the
+same request against the local `qwen3.6:35b` model returned two valid commands (shorter
+headline, testimonial) with none refused.
+
 **Design alternatives** (whole-page proposals from references and screenshots) remain
 available below the chat; see [References and reviewed alternatives](#references-and-reviewed-alternatives).
 
