@@ -171,7 +171,7 @@ it("finds accessibility, search and performance issues and fixes them with comma
     screen.getByRole("region", { name: "Accessibility" }),
   ).toHaveTextContent("No issues found");
   expect(
-    screen.getByRole("button", { name: /Test with customers/ }),
+    screen.getByRole("button", { name: "New customer test" }),
   ).toBeInTheDocument();
 });
 

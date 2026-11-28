@@ -73,7 +73,9 @@ export default function EditableSection({
       tools.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [selected, editing?.dragging]);
   if (!editing?.enabled) return children;
-  const label = contentText(block.text, language, mainLocale) || t(block.kind);
+  const label =
+    contentText(block.text, language, mainLocale) ||
+    (block.kind === "columns" ? x("columnsKind") : t(block.kind));
   const boundary = (e: DragEvent) =>
     index +
     (e.clientY >
