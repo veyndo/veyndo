@@ -42,7 +42,33 @@ export type SectionStyle = {
   focalX?: number;
   focalY?: number;
   /** Entrance motion of the section on the Batch M motion tokens (read from base). */
-  motion?: "none" | "fade" | "rise" | "zoom";
+  motion?: "none" | "fade" | "rise" | "zoom" | "blur" | "slide";
+  /** Scroll-driven keyframes for this viewport: from/to between start and end of the section's pass (percent). */
+  scroll?: ScrollScene | null;
+};
+/** One animatable frame; opacity and scale in percent, x/y in px, rotate in degrees, blur in px. */
+export type SceneFrame = {
+  opacity?: number;
+  x?: number;
+  y?: number;
+  scale?: number;
+  rotate?: number;
+  blur?: number;
+};
+export type ScrollScene = {
+  start: number;
+  end: number;
+  from: SceneFrame;
+  to: SceneFrame;
+};
+/** Bounds of every scene property; the browser and the server check the same ranges. */
+export const sceneBounds: Record<keyof SceneFrame, [number, number]> = {
+  opacity: [0, 100],
+  x: [-400, 400],
+  y: [-400, 400],
+  scale: [50, 150],
+  rotate: [-30, 30],
+  blur: [0, 24],
 };
 /** A button or link target: an owned product, page, category or a safe URL. */
 /** One column of a `columns` section: its span (of six) per viewport and the sections inside it. */

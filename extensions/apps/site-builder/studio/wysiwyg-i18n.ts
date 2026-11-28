@@ -896,6 +896,8 @@ const words = {
   motionFade: ["Fade in", "Einblenden", "Fondu", "Aparecer"],
   motionRise: ["Rise", "Aufsteigen", "Montée", "Subir"],
   motionZoom: ["Zoom", "Zoomen", "Zoom", "Zoom"],
+  motionBlur: ["Blur in", "Aus der Unschärfe", "Sortie du flou", "Desde desenfoque"],
+  motionSlide: ["Slide in", "Hereingleiten", "Glisser", "Deslizar"],
   ratio: ["Crop", "Zuschnitt", "Recadrage", "Recorte"],
   ratioAuto: ["Original", "Original", "Original", "Original"],
   ratioSquare: ["Square", "Quadrat", "Carré", "Cuadrado"],

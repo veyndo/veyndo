@@ -15,6 +15,8 @@ import { useCanvas } from "./canvas-context";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import { useBlocks } from "./useBlockEditing";
 import ImagePanel from "./ImagePanel";
+import TimelinePanel from "./TimelinePanel";
+import { useCinematicText } from "../cinematic/cinematic-i18n";
 import { styleCommand } from "./style-command";
 import SectionPanel from "./SectionPanel";
 
@@ -27,7 +29,10 @@ export default function CanvasToolbar({ block }: { block: Block }) {
     editing = useBlocks(),
     w = useWysiwygText(),
     { language } = useContentLanguage();
-  const [panel, setPanel] = useState<"image" | "link" | "more" | null>(null);
+  const [panel, setPanel] = useState<
+    "image" | "link" | "more" | "timeline" | null
+  >(null);
+  const c = useCinematicText();
   const opened = useRef<HTMLDivElement>(null);
   // A panel opens below the toolbar; bring it fully into view in the canvas.
   useEffect(() => {
@@ -299,6 +304,16 @@ export default function CanvasToolbar({ block }: { block: Block }) {
         </button>
         <button
           type="button"
+          aria-label={c("timeline")}
+          title={c("timeline")}
+          aria-expanded={panel === "timeline"}
+          aria-pressed={!!block.style?.base?.scroll || !!block.style?.[canvas.breakpoint]?.scroll}
+          onClick={() => setPanel(panel === "timeline" ? null : "timeline")}
+        >
+          <Icon name="pulse" size={16} />
+        </button>
+        <button
+          type="button"
           aria-label={w("more")}
           title={w("more")}
           aria-expanded={panel === "more"}
@@ -320,6 +335,9 @@ export default function CanvasToolbar({ block }: { block: Block }) {
       )}
       {panel === "link" && (
         <LinkPanel block={block} onClose={() => setPanel(null)} />
+      )}
+      {panel === "timeline" && (
+        <TimelinePanel block={block} onClose={() => setPanel(null)} />
       )}
       {panel === "more" && (
         <SectionPanel block={block} onClose={() => setPanel(null)} />

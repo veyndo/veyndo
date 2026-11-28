@@ -30,9 +30,22 @@ pub(crate) fn validate(id: &str, version: u64, config: &Value) -> Result<Vec<Str
     }
     let mut products = Vec::new();
     check(&entry["config"], config, "part.config", &mut products)?;
+    // Rules a JSON Schema cannot state: a hero video always has a poster image.
+    if id == "cinema-hero" && config.get("video").is_some() && config.get("poster").is_none() {
+        return Err(fail("part.config.poster", "a video needs a poster image"));
+    }
     Ok(products)
 }
 
+/// An HTTPS MP4/WebM address without credentials.
+fn video(s: &str) -> bool {
+    reqwest::Url::parse(s).is_ok_and(|u| {
+        u.scheme() == "https"
+            && u.username().is_empty()
+            && u.password().is_none()
+            && (u.path().ends_with(".mp4") || u.path().ends_with(".webm"))
+    })
+}
 fn fail(path: &str, rule: &str) -> Violation {
     (path.to_string(), rule.to_string())
 }
@@ -58,6 +71,20 @@ fn check(
             let object = value
                 .as_object()
                 .ok_or_else(|| fail(path, "use an object"))?;
+            // A record (text per content language): bounded keys, every value checked alike.
+            if let Some(values) = schema.get("additionalProperties").filter(|v| v.is_object()) {
+                let keys = schema.get("propertyNames").cloned().unwrap_or(Value::Null);
+                if object.len() > 40 {
+                    return Err(fail(path, "use at most 40 entries"));
+                }
+                for (key, item) in object {
+                    if !keys.is_null() {
+                        check(&keys, &Value::String(key.clone()), path, products)?;
+                    }
+                    check(values, item, &format!("{path}.*"), products)?;
+                }
+                return Ok(());
+            }
             let empty = Map::new();
             let properties = schema
                 .get("properties")
@@ -83,6 +110,27 @@ fn check(
                     check(spec, field, &format!("{path}.{name}"), products)?;
                 }
             }
+            // A button target follows the same rules as section links; product targets must be owned.
+            if schema.get("format").and_then(Value::as_str) == Some("site-link") {
+                super::commands::link(value, path).map_err(|_| fail(path, "use a valid link"))?;
+                if object.get("kind").and_then(Value::as_str) == Some("product")
+                    && let Some(target) = object.get("target").and_then(Value::as_str)
+                {
+                    products.push(target.to_string());
+                }
+            }
+        }
+        Some("array") => {
+            let items = value.as_array().ok_or_else(|| fail(path, "use a list"))?;
+            let min = schema.get("minItems").and_then(Value::as_u64).unwrap_or(0);
+            let max = schema.get("maxItems").and_then(Value::as_u64).unwrap_or(64);
+            if (items.len() as u64) < min || (items.len() as u64) > max {
+                return Err(fail(path, &format!("use {min}–{max} entries")));
+            }
+            let spec = schema.get("items").ok_or_else(|| fail(path, "unsupported part schema"))?;
+            for (i, item) in items.iter().enumerate() {
+                check(spec, item, &format!("{path}[{i}]"), products)?;
+            }
         }
         Some("string") => {
             let text = value.as_str().ok_or_else(|| fail(path, "use a string"))?;
@@ -96,8 +144,18 @@ fn check(
             if length < min || length > max {
                 return Err(fail(path, &format!("use {min}–{max} characters")));
             }
-            if schema.get("format").and_then(Value::as_str) == Some("product-id") {
-                products.push(text.to_string());
+            match schema.get("format").and_then(Value::as_str) {
+                Some("product-id") => products.push(text.to_string()),
+                Some("site-image") if !super::safe_image(text) => {
+                    return Err(fail(path, "use an owned or HTTPS image"));
+                }
+                Some("video-url") if !video(text) => {
+                    return Err(fail(path, "use an HTTPS MP4 or WebM video"));
+                }
+                Some("date-time") if chrono::DateTime::parse_from_rfc3339(text).is_err() => {
+                    return Err(fail(path, "use an ISO 8601 date and time"));
+                }
+                _ => {}
             }
         }
         Some(kind @ ("number" | "integer")) => {
@@ -147,6 +205,11 @@ mod tests {
         "format",
         "minimum",
         "maximum",
+        "items",
+        "minItems",
+        "maxItems",
+        "propertyNames",
+        "additionalProperties",
     ];
 
     fn keywords(schema: &Value) {
@@ -158,6 +221,9 @@ mod tests {
             );
             if key == "properties" {
                 value.as_object().unwrap().values().for_each(keywords);
+            }
+            if ["items", "propertyNames", "additionalProperties"].contains(&key.as_str()) {
+                keywords(value);
             }
         }
     }

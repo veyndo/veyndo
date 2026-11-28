@@ -422,6 +422,30 @@
 [data-vy-motion="zoom"][data-vy-reveal="pending"] {
   transform: scale(0.96);
 }
+[data-vy-motion="blur"][data-vy-reveal="pending"] {
+  transform: none;
+  filter: blur(14px);
+}
+[data-vy-motion="slide"][data-vy-reveal="pending"] {
+  transform: translateX(calc(var(--vy-motion-distance) * -3));
+}
+[data-vy-motion="blur"][data-vy-reveal] {
+  transition:
+    opacity var(--vy-motion-reveal) var(--vy-motion-easing-enter),
+    filter var(--vy-motion-reveal) var(--vy-motion-easing-enter);
+}
+@keyframes vy-section-blur {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+  }
+}
+@keyframes vy-section-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
 @keyframes vy-section-fade {
   from {
     opacity: 0;
@@ -449,6 +473,12 @@
   }
   .is-design-preview [data-vy-motion="zoom"] {
     animation: vy-section-zoom 600ms ease-out both;
+  }
+  .is-design-preview [data-vy-motion="blur"] {
+    animation: vy-section-blur 600ms ease-out both;
+  }
+  .is-design-preview [data-vy-motion="slide"] {
+    animation: vy-section-slide 600ms ease-out both;
   }
 }
 /* A reusable section is a frame around the shared page's sections. */

@@ -1,6 +1,12 @@
 /** Shared page renderer: Studio previews and published shops use exactly these registered components. */
 import { mediaImage } from "../../../frontend/src/shared/media/product-media";
-import type { CSSProperties, ReactElement, ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import type { Block, Page, Theme } from "./model";
 import { defaultTheme, fonts, explicitTheme } from "./model";
 import { brandVariables } from "../../../frontend/src/kit/tokens";
@@ -18,6 +24,8 @@ import { cellStyle, linkHref, sectionStyle } from "./section-style";
 import { mediaSrc, useMediaScope } from "./site-media";
 import type { Parent } from "./commands";
 import "./site.css";
+import "./cinematic/cinematic.css";
+import { observeScenes } from "./cinematic/scenes";
 export type SiteProduct = {
   id: string;
   name: string;
@@ -105,6 +113,12 @@ export default function SiteRenderer({
   const t = useEditorText(),
     scope = useMediaScope(),
     preview = !!onSelect;
+  // One scroll-scene driver per page; nested renderers (columns, reusable sections) share it.
+  const root = useRef<HTMLElement>(null);
+  useEffect(
+    () => (embedded || !root.current ? undefined : observeScenes(root.current)),
+    [embedded],
+  );
   const commerce = !!nativeSections && layoutKind(page);
   const text = (map: Parameters<typeof contentText>[0]) =>
     contentText(map, language, mainLocale);
@@ -152,6 +166,7 @@ export default function SiteRenderer({
     }).format(p.price);
   return (
     <article
+      ref={root}
       className={`site-document${preview ? " is-design-preview" : ""}`}
       style={themeStyle(theme)}
       data-site-page={page.id}
@@ -510,7 +525,10 @@ export default function SiteRenderer({
                 block={b}
                 products={products}
                 language={language}
+                mainLocale={mainLocale}
+                preview={preview}
                 onAdd={onAdd}
+                onProduct={onProduct}
               />
             )}
             {b.kind === "app" && b.extension && (

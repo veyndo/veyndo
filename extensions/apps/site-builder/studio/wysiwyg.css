@@ -1144,3 +1144,61 @@
   gap: 4px;
   margin-top: 8px;
 }
+
+/* Scene and timeline panel: the scroll range as a bar with the preview head. */
+.designer-timeline {
+  max-height: 70vh;
+  overflow: auto;
+  min-width: 300px;
+}
+.designer-timeline-track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line, #e3e8ef);
+  margin: 6px 0 10px;
+}
+.designer-timeline-range {
+  position: absolute;
+  inset: 0 calc(100% - var(--end)) 0 var(--start);
+  border-radius: 5px;
+  background: var(--accent, #0877e8);
+}
+.designer-timeline-head {
+  position: absolute;
+  top: -4px;
+  left: var(--scrub);
+  width: 3px;
+  height: 18px;
+  background: var(--foreground, #14283d);
+}
+.designer-timeline-frames {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.designer-timeline-frames label,
+.cine-form label {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+.cine-form-group {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--line, #e3e8ef);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.cine-form-list {
+  display: grid;
+  gap: 10px;
+  padding-left: 18px;
+}
+.cine-form-media {
+  display: grid;
+  gap: 4px;
+}
+.designer-element-card.is-experience {
+  border-style: dashed;
+}

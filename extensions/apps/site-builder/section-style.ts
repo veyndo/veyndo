@@ -88,6 +88,11 @@ export function sectionStyle(block: Block): {
       attrs["data-crop"] = "";
     }
     if (s.hidden) layout[`data-hidden-${k}`] = "true";
+    // The scroll timeline of this viewport; the scene runtime reads the one matching the page width.
+    if (s.scroll) {
+      attrs["data-cine"] = "";
+      attrs[`data-cine-scroll-${k}`] = JSON.stringify(s.scroll);
+    }
   }
   return { style, attrs, layout, layoutStyle };
 }

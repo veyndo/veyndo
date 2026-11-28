@@ -16,12 +16,14 @@ import { useCanvas } from "./canvas-context";
 import { useDesignText } from "./design-i18n";
 import { useWysiwygText } from "./wysiwyg-i18n";
 
-const motions = ["none", "fade", "rise", "zoom"] as const;
+const motions = ["none", "fade", "rise", "zoom", "blur", "slide"] as const;
 const motionWord = {
   none: "motionNone",
   fade: "motionFade",
   rise: "motionRise",
   zoom: "motionZoom",
+  blur: "motionBlur",
+  slide: "motionSlide",
 } as const;
 const breakpoints: Breakpoint[] = ["base", "tablet", "mobile"];
 

@@ -16,6 +16,18 @@ import { newPartRef, partWords, siteParts } from "../site-parts";
 import { useCanvas } from "./canvas-context";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import { presetBlocks, presetCommands, presets } from "./section-library";
+import { cinematicElements } from "../cinematic/elements";
+import {
+  useCinematicText,
+  type CinematicWord,
+} from "../cinematic/cinematic-i18n";
+import {
+  cinematicBlock,
+  elementDefaults,
+  experienceTemplates,
+  templatePage,
+  type Shop,
+} from "../cinematic/templates";
 const builtIn = [
   "hero",
   "text",
@@ -40,7 +52,33 @@ export default function BlockPalette({
     editing = useBlocks(),
     canvas = useCanvas(),
     x = useWysiwygText(),
+    c = useCinematicText(),
     { language, mainLocale } = useContentLanguage();
+  const shop: Shop = {
+    products: canvas?.products ?? [],
+    locales: canvas?.d.context?.locales ?? [mainLocale],
+    mainLocale,
+    channel: canvas?.d.channel === "*" || !canvas ? "default" : canvas.d.channel,
+    now: Date.now(),
+  };
+  /** A cinematic section with defaults from the shop's products; null when the shop lacks the media it needs. */
+  const cinematic = (id: string) => {
+    const config = elementDefaults(id, shop);
+    if (!config) return null;
+    const page = canvas?.d.draft;
+    let n = 1;
+    while (page?.content.blocks.some((b) => b.id === `${id.slice(7).replace(/-/g, "_")}_${n}`)) n++;
+    return cinematicBlock(id, config, `${id.slice(7).replace(/-/g, "_")}_${n}`, shop);
+  };
+  const startTemplate = async (template: (typeof experienceTemplates)[number]) => {
+    if (!canvas) return;
+    const name = c(template);
+    const page = await canvas.d.createPage(
+      templatePage(template, shop, { [mainLocale]: name }),
+    );
+    canvas.openPage(page);
+    canvas.announce(c("templateCreated", { name }));
+  };
   /** Inserts a preset after the selection (or at the end) as one undoable step. */
   const addPreset = (blocks: Block[]) => {
     const page = canvas?.d.draft;
@@ -108,6 +146,61 @@ export default function BlockPalette({
             </button>
           ))}
       </div>
+      <h3 className="designer-palette-section">{c("cinematic")}</h3>
+      <div className="designer-palette-grid">
+        {cinematicElements
+          .filter((e) => matches(c(e.id as CinematicWord)))
+          .map((e) => {
+            const make = () => cinematic(e.id);
+            const ready = !!make();
+            return (
+              <button
+                className="designer-element-card is-cinematic"
+                key={e.id}
+                disabled={disabled || !ready}
+                {...(ready ? editing?.pointer(() => make()!) : {})}
+                draggable={!disabled && ready && !!editing}
+                onDragStart={(ev: DragEvent) => editing?.begin(ev, make()!)}
+                onDragEnd={() => editing?.cancel()}
+                onClick={() => {
+                  const block = make();
+                  if (block) onAdd(block);
+                }}
+              >
+                <BlockPreview kind="hero" />
+                <span>
+                  <strong>{c(e.id as CinematicWord)}</strong>
+                  <small>{c(`${e.id}-hint` as CinematicWord)}</small>
+                </span>
+                <Icon name="plus" size={15} />
+              </button>
+            );
+          })}
+      </div>
+      {canvas && !disabled && (
+        <>
+          <h3 className="designer-palette-section">{c("experiences")}</h3>
+          <p className="designer-empty-copy">{c("experiencesHint")}</p>
+          <div className="designer-palette-grid designer-experiences">
+            {experienceTemplates
+              .filter((tpl) => matches(c(tpl)))
+              .map((tpl) => (
+                <button
+                  className="designer-element-card is-experience"
+                  key={tpl}
+                  onClick={() => void startTemplate(tpl)}
+                >
+                  <BlockPreview kind="hero" />
+                  <span>
+                    <strong>{c(tpl)}</strong>
+                    <small>{c(`${tpl}-hint`)}</small>
+                  </span>
+                  <Icon name="spark" size={15} />
+                </button>
+              ))}
+          </div>
+        </>
+      )}
       <h3 className="designer-palette-section">{x("library")}</h3>
       <div className="designer-palette-grid">
         {presets

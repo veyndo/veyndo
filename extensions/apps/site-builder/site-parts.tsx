@@ -8,6 +8,8 @@ import { productURL } from "../../../components/catalog/ui/storefront/catalog/pr
 import { mediaImage } from "../../../frontend/src/shared/media/product-media";
 import type { Block, PartRef } from "./model";
 import type { SiteProduct } from "./Renderer";
+import { cinematicSchemas, isCinematic } from "./cinematic/elements";
+import CinematicElement from "./cinematic/CinematicElement";
 
 /** Parts a merchant can place on a page; each resolves its props from one shop product. */
 export const siteParts: readonly AnyPart[] = [productCard, productSummary];
@@ -28,8 +30,25 @@ export function productFields(part: AnyPart): string[] {
     .filter(([, spec]) => spec.format === "product-id")
     .map(([field]) => field);
 }
+/** Product IDs inside a cinematic configuration: hotspots, spotlights and product buttons. */
+export function cinematicProducts(config: unknown): string[] {
+  const found: string[] = [];
+  const walk = (value: unknown, key?: string) => {
+    if (Array.isArray(value)) value.forEach((v) => walk(v));
+    else if (value && typeof value === "object") {
+      const v = value as Record<string, unknown>;
+      if (v.kind === "product" && typeof v.target === "string") found.push(v.target);
+      for (const [k, inner] of Object.entries(v)) walk(inner, k);
+    } else if (key === "productId" && typeof value === "string" && value)
+      found.push(value);
+  };
+  walk(config);
+  return [...new Set(found)];
+}
 /** Product IDs a part block refers to, for bounded catalogue resolution. */
 export function partProducts(block: Block): string[] {
+  if (block.part && isCinematic(block.part.id))
+    return cinematicProducts(block.part.config);
   const part = block.part && sitePart(block.part.id);
   if (!part || !block.part) return [];
   return productFields(part)
@@ -37,14 +56,17 @@ export function partProducts(block: Block): string[] {
     .filter((id): id is string => typeof id === "string" && !!id);
 }
 
-/** What the server validates: version and configuration JSON Schema per placeable part. */
+/** What the server validates: version and configuration JSON Schema per placeable part and cinematic element. */
 export function serverSchemas() {
-  return Object.fromEntries(
-    siteParts.map((part) => [
-      part.id,
-      { version: part.version, config: part.configSchema() },
-    ]),
-  );
+  return {
+    ...Object.fromEntries(
+      siteParts.map((part) => [
+        part.id,
+        { version: part.version, config: part.configSchema() },
+      ]),
+    ),
+    ...cinematicSchemas(),
+  };
 }
 
 /** Resolves a placed part with live shop data; renders nothing until the data is valid. */
@@ -52,13 +74,32 @@ export function SitePart({
   block,
   products,
   language,
+  mainLocale = language,
+  preview = false,
   onAdd,
+  onProduct,
 }: {
   block: Block;
   products: SiteProduct[];
   language: string;
+  mainLocale?: string;
+  preview?: boolean;
   onAdd?: (id: string, quantity?: number) => void;
+  onProduct?: (id: string) => void;
 }) {
+  if (block.part && isCinematic(block.part.id))
+    return (
+      <CinematicElement
+        id={block.part.id}
+        config={block.part.config}
+        products={products}
+        language={language}
+        mainLocale={mainLocale}
+        preview={preview}
+        onAdd={onAdd}
+        onProduct={onProduct}
+      />
+    );
   const part = block.part && sitePart(block.part.id);
   if (!part || !block.part) return null;
   const config = part.parseConfig(block.part.config);

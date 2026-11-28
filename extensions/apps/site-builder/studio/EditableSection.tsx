@@ -111,6 +111,9 @@ export default function EditableSection({
   return (
     <div
       data-in-cell={parent ? parent.cell : undefined}
+      data-cine-scrub={
+        canvas?.scrub?.id === block.id ? canvas.scrub.value : undefined
+      }
       className={`designer-editable-section ${selected ? "selected" : ""}${inSelection && !selected ? " in-selection" : ""}${pending.length ? " is-tracked" : ""}`}
       data-editor-block={block.id}
       style={look.layoutStyle}

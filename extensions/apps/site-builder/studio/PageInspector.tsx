@@ -4,6 +4,9 @@ import { useState } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
+import { useCanvas } from "./canvas-context";
+import CinematicForm from "../cinematic/CinematicForm";
+import { isCinematic } from "../cinematic/elements";
 import LocalizedField from "../../../../frontend/src/shared/i18n/LocalizedField";
 import RichEditor from "../../../../frontend/src/shared/content/editor/RichEditor";
 import type { Block, Page, Theme, FormField } from "../model";
@@ -53,6 +56,7 @@ export default function PageInspector({
   onSelect: (id: string) => void;
   onSearch: (query: string) => Promise<void>;
 }) {
+  const canvasPages = useCanvas()?.pages ?? [];
   const t = useDesignText(),
     e = useEditorText(),
     { language, mainLocale } = useContentLanguage(),
@@ -209,6 +213,22 @@ export default function PageInspector({
                 onChange={editBlock}
               />
             )}
+            {block.kind === "part" &&
+              block.part &&
+              isCinematic(block.part.id) &&
+              (() => {
+                const ref = block.part;
+                return (
+                  <CinematicForm
+                    id={ref.id}
+                    config={ref.config}
+                    products={products}
+                    pages={canvasPages}
+                    disabled={disabled}
+                    onChange={(config) => editBlock({ part: { ...ref, config } })}
+                  />
+                );
+              })()}
             {block.kind === "part" &&
               block.part &&
               sitePart(block.part.id) &&

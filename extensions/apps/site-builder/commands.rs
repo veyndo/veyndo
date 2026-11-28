@@ -310,6 +310,40 @@ pub(crate) fn link(v: &Value, field: &str) -> Outcome<()> {
         &format!("{field}.label"),
     )
 }
+/// Bounds of the animatable scene properties (the browser's `sceneBounds`).
+const SCENE: [(&str, i64, i64); 6] = [
+    ("opacity", 0, 100),
+    ("x", -400, 400),
+    ("y", -400, 400),
+    ("scale", 50, 150),
+    ("rotate", -30, 30),
+    ("blur", 0, 24),
+];
+/// A scroll scene: start < end within 0–100 and bounded from/to frames, nothing else.
+pub(crate) fn scene(v: &Value) -> bool {
+    let Some(map) = v.as_object() else {
+        return false;
+    };
+    let pct = |k: &str| {
+        map.get(k)
+            .filter(|n| n.is_i64())
+            .and_then(Value::as_i64)
+            .filter(|n| (0..=100).contains(n))
+    };
+    let frame = |k: &str| {
+        map.get(k).and_then(Value::as_object).is_some_and(|f| {
+            f.iter().all(|(name, n)| {
+                SCENE.iter().any(|(p, lo, hi)| {
+                    p == name && n.is_i64() && n.as_i64().is_some_and(|n| (*lo..=*hi).contains(&n))
+                })
+            })
+        })
+    };
+    map.keys().all(|k| ["start", "end", "from", "to"].contains(&k.as_str()))
+        && matches!((pct("start"), pct("end")), (Some(a), Some(b)) if a < b)
+        && frame("from")
+        && frame("to")
+}
 /// Bounded section appearance tokens; no CSS strings.
 pub(crate) fn style(v: &Value, field: &str) -> Outcome<()> {
     let map = v
@@ -326,9 +360,10 @@ pub(crate) fn style(v: &Value, field: &str) -> Outcome<()> {
             "width" => one(&["full", "half", "third", "two-thirds"]),
             "focalX" | "focalY" => int(0, 100),
             "ratio" => one(&["auto", "square", "portrait", "landscape", "wide"]),
-            "motion" => one(&["none", "fade", "rise", "zoom"]),
+            "motion" => one(&["none", "fade", "rise", "zoom", "blur", "slide"]),
             "tone" => one(&["default", "muted", "accent", "inverted"]),
             "hidden" => x.is_boolean(),
+            "scroll" => x.is_null() || scene(x),
             _ => false,
         };
         if !ok {
@@ -1233,6 +1268,18 @@ pub fn for_operation(v: &Value, editing: &str) -> Value {
     Value::Object(kept)
 }
 /// One flat object schema for model output: `op` plus every field an operation may use.
+/// The typed scroll scene as the command schemas describe it.
+fn scene_schema() -> Value {
+    let frame = Value::Object(
+        SCENE
+            .iter()
+            .map(|(k, lo, hi)| (k.to_string(), json!({"type":"integer","minimum":lo,"maximum":hi})))
+            .collect(),
+    );
+    let frame = json!({"type":"object","additionalProperties":false,"properties":frame});
+    json!({"type":["object","null"],"additionalProperties":false,"required":["start","end","from","to"],"properties":{
+        "start":{"type":"integer","minimum":0,"maximum":100},"end":{"type":"integer","minimum":0,"maximum":100},"from":frame,"to":frame}})
+}
 pub fn model_schema() -> Value {
     let ops = [
         "insertSection",
@@ -1263,7 +1310,7 @@ pub fn model_schema() -> Value {
         json!({"type":"object","additionalProperties":{"type":"string","maxLength":2000}});
     let style = json!({"type":"object","additionalProperties":false,"properties":{
         "padding":{"type":"integer","minimum":0,"maximum":160},"columns":{"type":"integer","minimum":1,"maximum":4},
-        "align":{"enum":["start","center","end"]},"width":{"enum":["full","half","third","two-thirds"]},"ratio":{"enum":["auto","square","portrait","landscape","wide"]},"focalX":{"type":"integer","minimum":0,"maximum":100},"focalY":{"type":"integer","minimum":0,"maximum":100},"motion":{"enum":["none","fade","rise","zoom"]},
+        "align":{"enum":["start","center","end"]},"width":{"enum":["full","half","third","two-thirds"]},"ratio":{"enum":["auto","square","portrait","landscape","wide"]},"focalX":{"type":"integer","minimum":0,"maximum":100},"focalY":{"type":"integer","minimum":0,"maximum":100},"motion":{"enum":["none","fade","rise","zoom","blur","slide"]},"scroll":scene_schema(),
         "tone":{"enum":["default","muted","accent","inverted"]},"hidden":{"type":"boolean"}}});
     let link = json!({"type":"object","additionalProperties":false,"required":["kind","target"],"properties":{
         "kind":{"enum":["product","page","category","url"]},"target":{"type":"string","maxLength":200},"label":localized}});
@@ -1335,7 +1382,7 @@ pub fn schema() -> Value {
         variant("setImage", json!({"target":target,"image":s("string")}), &["target","image"]),
         variant("setAlt", json!({"target":target,"language":language,"value":nullable}), &["target","language","value"]),
         variant("setCaption", json!({"target":target,"language":language,"value":nullable}), &["target","language","value"]),
-        variant("setStyle", json!({"target":target,"breakpoint":{"enum":["base","tablet","mobile"]},"style":{"type":["object","null"],"additionalProperties":false,"properties":{"padding":{"type":"integer","minimum":0,"maximum":160},"columns":{"type":"integer","minimum":1,"maximum":4},"align":{"enum":["start","center","end"]},"width":{"enum":["full","half","third","two-thirds"]},"ratio":{"enum":["auto","square","portrait","landscape","wide"]},"focalX":{"type":"integer","minimum":0,"maximum":100},"focalY":{"type":"integer","minimum":0,"maximum":100},"motion":{"enum":["none","fade","rise","zoom"]},"tone":{"enum":["default","muted","accent","inverted"]},"hidden":s("boolean")}}}), &["target","breakpoint","style"]),
+        variant("setStyle", json!({"target":target,"breakpoint":{"enum":["base","tablet","mobile"]},"style":{"type":["object","null"],"additionalProperties":false,"properties":{"padding":{"type":"integer","minimum":0,"maximum":160},"columns":{"type":"integer","minimum":1,"maximum":4},"align":{"enum":["start","center","end"]},"width":{"enum":["full","half","third","two-thirds"]},"ratio":{"enum":["auto","square","portrait","landscape","wide"]},"focalX":{"type":"integer","minimum":0,"maximum":100},"focalY":{"type":"integer","minimum":0,"maximum":100},"motion":{"enum":["none","fade","rise","zoom","blur","slide"]},"scroll":scene_schema(),"tone":{"enum":["default","muted","accent","inverted"]},"hidden":s("boolean")}}}), &["target","breakpoint","style"]),
         variant("setProducts", json!({"target":target,"mode":{"enum":["all","selected",null]},"products":{"type":"array","maxItems":24,"items":s("string")}}), &["target","mode","products"]),
         variant("setLink", json!({"target":target,"link":{"type":["object","null"],"additionalProperties":false,"properties":{"kind":{"enum":["product","page","category","url"]},"target":s("string"),"label":s("object")}}}), &["target","link"]),
         variant("setPart", json!({"target":target,"config":s("object")}), &["target","config"]),

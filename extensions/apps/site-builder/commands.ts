@@ -12,6 +12,7 @@ import type {
   SiteLink,
   Theme,
 } from "./model";
+import { sceneBounds } from "./model";
 
 export type ThemeToken =
   | "accent"
@@ -309,6 +310,28 @@ export function validLink(link: SiteLink, field = "link") {
     fail("invalidValue", `${field}.target`);
   localized(link.label, 100, `${field}.label`);
 }
+/** A scroll scene: start < end within 0–100 and bounded from/to frames (no other keys). */
+export function validScene(v: unknown): boolean {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  const s = v as Record<string, unknown>;
+  const pct = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 100;
+  const frame = (f: unknown) =>
+    !!f &&
+    typeof f === "object" &&
+    !Array.isArray(f) &&
+    Object.entries(f as Record<string, unknown>).every(([k, n]) => {
+      const b = sceneBounds[k as keyof typeof sceneBounds];
+      return !!b && Number.isInteger(n) && (n as number) >= b[0] && (n as number) <= b[1];
+    });
+  return (
+    Object.keys(s).every((k) => ["start", "end", "from", "to"].includes(k)) &&
+    pct(s.start) &&
+    pct(s.end) &&
+    (s.start as number) < (s.end as number) &&
+    frame(s.from) &&
+    frame(s.to)
+  );
+}
 export function validStyle(style: SectionStyle, field = "style") {
   if (!style || typeof style !== "object" || Array.isArray(style))
     fail("invalidValue", field);
@@ -341,8 +364,17 @@ export function validStyle(style: SectionStyle, field = "style") {
                           "wide",
                         ].includes(v as string)
                       : k === "motion"
-                        ? ["none", "fade", "rise", "zoom"].includes(v as string)
-                        : false;
+                        ? [
+                            "none",
+                            "fade",
+                            "rise",
+                            "zoom",
+                            "blur",
+                            "slide",
+                          ].includes(v as string)
+                        : k === "scroll"
+                          ? v === null || validScene(v)
+                          : false;
     if (!ok) fail("invalidValue", `${field}.${k}`);
   }
 }

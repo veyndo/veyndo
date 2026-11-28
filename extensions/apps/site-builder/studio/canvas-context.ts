@@ -19,6 +19,9 @@ export type CanvasControls = {
   request: RequestFn;
   /** Opens another page (for example a reusable section) in the designer. */
   openPage: (page: Page) => void;
+  /** Timeline preview: one section pinned to a scroll progress (0–100) while scrubbing. */
+  scrub: { id: string; value: number } | null;
+  setScrub: (scrub: { id: string; value: number } | null) => void;
   /** True in a sandbox (prepare tests); false on the live shop (start and read them out). */
   sandbox: boolean;
   /** The last shopper check of the draft and the findings it yields for the page as it is now. */
