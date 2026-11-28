@@ -3,7 +3,7 @@ import Icon from "../../../../frontend/src/shared/ui/Icon";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 import { defaultTheme, explicitTheme, type Page, type Theme } from "../model";
-import type { Command } from "../commands";
+import { flatten, type Command } from "../commands";
 import { useCanvas } from "./canvas-context";
 import { useDesignText } from "./design-i18n";
 import { useWysiwygText, type WysiwygWord } from "./wysiwyg-i18n";
@@ -62,7 +62,10 @@ export function checkPage(
       });
   }
   const headings = new Map<string, string>();
-  const blocks = page.content.blocks.filter((b) => b.kind !== "native");
+  // Sections inside columns are checked like top-level ones.
+  const blocks = flatten(page)
+    .map((l) => l.block)
+    .filter((b) => b.kind !== "native" && b.kind !== "columns");
   for (const b of blocks) {
     const heading = text(b.text).trim();
     const name = heading || b.kind;

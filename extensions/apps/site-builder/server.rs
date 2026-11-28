@@ -73,6 +73,19 @@ pub(crate) struct Block {
     /// For `kind: "global"`: the slug of the reusable section page it shows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub global: Option<String>,
+    /// For `kind: "columns"`: one to six columns holding sections.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cells: Option<Vec<Cell>>,
+}
+/// One column of a `columns` section: its span of the six-column grid per viewport and its sections.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Cell {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub span: Option<Value>,
+    #[serde(default)]
+    pub blocks: Vec<Block>,
 }
 /// A storefront-kit part placed on a page; its configuration follows `part-schemas.json`.
 #[derive(Deserialize, Serialize)]
@@ -154,6 +167,19 @@ pub fn validate(entity: &str, v: &Value) -> Result<()> {
             .bytes()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
         || content.blocks.len() > 24
+        || content
+            .blocks
+            .iter()
+            .map(|b| {
+                1 + b
+                    .cells
+                    .iter()
+                    .flatten()
+                    .map(|c| c.blocks.len())
+                    .sum::<usize>()
+            })
+            .sum::<usize>()
+            > 48
     {
         return Err(bad("Use a lowercase page slug and at most 24 blocks"));
     }
@@ -286,7 +312,18 @@ pub async fn validate_owned(
     let settings = veyndo_shop::domain::defaults::decode(settings)?;
     let content: Content =
         serde_json::from_value(input.content.clone()).map_err(|_| bad("Invalid page"))?;
-    for b in content.blocks {
+    // Sections inside columns pass the same ownership checks as top-level ones.
+    let all = content.blocks.into_iter().flat_map(|mut b| {
+        let inner = b
+            .cells
+            .take()
+            .unwrap_or_default()
+            .into_iter()
+            .flat_map(|c| c.blocks)
+            .collect::<Vec<_>>();
+        std::iter::once(b).chain(inner)
+    });
+    for b in all {
         if let Some(element) = &b.extension {
             elements::validate_owned(tx, t, element).await?;
         }

@@ -13,6 +13,7 @@ import {
   applyCommands,
   CommandError,
   commandTarget,
+  locate,
   structural,
   type Command,
 } from "../commands";
@@ -66,16 +67,20 @@ type Kept = {
 
 /** The exact field a command writes, so reject can tell whether someone changed it since. */
 export function aspect(page: Page, c: Command): string {
-  const block = page.content.blocks.find((b) => b.id === commandTarget(c));
+  const block = locate(page, commandTarget(c))?.block;
   const of = (v: unknown) => JSON.stringify(v ?? null);
   switch (c.op) {
     case "insertSection":
     case "duplicateSection":
     case "removeSection":
     case "moveSection":
+    case "nestSections":
+    case "unnestSection":
       return of(
-        block && [page.content.blocks.indexOf(block), JSON.stringify(block)],
+        block && [locate(page, block.id), JSON.stringify(block)],
       );
+    case "setCellSpan":
+      return of(block?.cells?.find((x) => x.id === c.cell)?.span);
     case "setText":
       return of(block?.text[c.language]);
     case "setRichText":

@@ -13,7 +13,7 @@ pub fn contract() -> Value {
                 "additionalProperties":false,
                 "properties":{
                     "id":"unique within page; ^[a-z][a-z0-9_]{0,31}$; underscores allowed, hyphens not allowed",
-                    "kind":["hero","text","products","image","form","articles","app","native","part","global"],
+                    "kind":["hero","text","products","image","form","articles","app","native","part","global","columns"],
                     "text":"optional locale-to-string/null map; enabled shop locale keys (e.g. it-IT), at most 100 locales, 2000 UTF-8 bytes per value; null means inherit",
                     "rich":"optional locale-to-array map (not Tiptap root directly), at most 100 locales and 40 blocks per locale; basic blocks are {type:paragraph/heading/list,text:string} (max 4000 UTF-8 bytes); media blocks are {type:image/video,url:HTTPS}; omit when plain text suffices",
                     "image":"optional owned public product-media path or HTTPS URL; omit if unavailable",
@@ -23,6 +23,7 @@ pub fn contract() -> Value {
                     "extension":"only kind=app requires {app,surface}, both identifiers matching ^[a-z][a-z0-9_]{0,31}$; installed enabled app other than site_builder; omit for all other kinds",
                     "style":"optional {base,tablet,mobile} section styles: padding 0..160, align start/center/end, columns 1..4, width full/half/third/two-thirds, tone default/muted/accent/inverted, hidden, ratio auto/square/portrait/landscape/wide, focalX/focalY 0..100, motion none/fade/rise/zoom",
                     "link":"optional button {kind:product/page/category/url,target,label?}; product and category IDs observed only",
+                    "cells":"only kind=columns: 1–6 columns {id, span?:{base,tablet,mobile}:1..6 of 6, blocks:[ordinary sections, no native/columns/form]}; prefer nestSections/unnestSection commands",
                     "global":"only kind=global: the slug global-… of an existing reusable section page; omit otherwise",
                     "part":"only kind=part requires {id,version,config}; id and version from partSchemas, config valid against its JSON Schema with observed product IDs; preserve existing part blocks unless asked; omit for all other kinds"
                 }

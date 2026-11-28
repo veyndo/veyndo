@@ -230,6 +230,59 @@ export default function CanvasToolbar({ block }: { block: Block }) {
           </button>
         )}
         <span className="designer-toolbar-divider" aria-hidden="true" />
+        {block.kind === "columns" && (
+          <>
+            {(block.cells ?? []).map((cell, n) => (
+              <span className="designer-toolbar-select" key={cell.id}>
+                <select
+                  aria-label={w("columnWidth", { n: n + 1 })}
+                  title={w("columnWidth", { n: n + 1 })}
+                  value={
+                    cell.span?.[breakpoint] ??
+                    (breakpoint === "mobile"
+                      ? 6
+                      : Math.max(1, Math.round(6 / (block.cells?.length ?? 1))))
+                  }
+                  onChange={(e) =>
+                    d.dispatch([
+                      {
+                        op: "setCellSpan",
+                        target: block.id,
+                        cell: cell.id,
+                        breakpoint,
+                        span: Number(e.target.value),
+                      },
+                    ])
+                  }
+                >
+                  {[1, 2, 3, 4, 5, 6].map((v) => (
+                    <option key={v} value={v}>
+                      {w("spanOf", { n: v })}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            ))}
+            <button
+              type="button"
+              aria-label={w("unnest")}
+              title={w("unnest")}
+              onClick={() => editing.unnest(block.id)}
+            >
+              <Icon name="layers" size={16} />
+            </button>
+          </>
+        )}
+        {d.selection.length > 1 && d.selection.length <= 6 && (
+          <button
+            type="button"
+            aria-label={w("nest")}
+            title={w("nestHint")}
+            onClick={() => editing.nest()}
+          >
+            <Icon name="table" size={16} />
+          </button>
+        )}
         <button
           type="button"
           aria-label={w("copy")}

@@ -12,7 +12,7 @@ import NativeProductPreview from "./NativeProductPreview";
 import NativeCategoryPreview, {
   type PreviewCategory,
 } from "./NativeCategoryPreview";
-import EditableSection, { DropPosition } from "./EditableSection";
+import EditableSection, { CellEnd, DropPosition } from "./EditableSection";
 import EmptyCanvas from "./EmptyCanvas";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import type { Designer } from "./useDesigner";
@@ -79,17 +79,30 @@ export default function DesignerPreview({
         request={request}
         decorate={
           !comparison && !sideBySide
-            ? (block, index, section) => (
+            ? (block, index, section, parent) => (
                 <EditableSection
                   key={block.id}
                   block={block}
                   index={index}
-                  count={d.draft!.content.blocks.length}
+                  parent={parent}
+                  count={
+                    parent
+                      ? (d.draft!.content.blocks
+                          .find((b) => b.id === parent.section)
+                          ?.cells?.find((c) => c.id === parent.cell)?.blocks
+                          .length ?? 0)
+                      : d.draft!.content.blocks.length
+                  }
                   selected={d.selected === block.id}
                 >
                   {section}
                 </EditableSection>
               )
+            : undefined
+        }
+        cellTrailing={
+          !comparison && !sideBySide
+            ? (parent, count) => <CellEnd parent={parent} count={count} />
             : undefined
         }
         trailing={

@@ -18,7 +18,13 @@ const sameIdentity = (a: Block, b: Block) =>
   a.kind === b.kind &&
   same(a.extension, b.extension) &&
   a.part?.id === b.part?.id &&
-  a.part?.version === b.part?.version;
+  a.part?.version === b.part?.version &&
+  a.global === b.global &&
+  // Columns keep their identity while the same sections stay in the same columns.
+  same(
+    a.cells?.map((c) => [c.id, c.blocks.map((x) => x.id)]),
+    b.cells?.map((c) => [c.id, c.blocks.map((x) => x.id)]),
+  );
 
 function blockChanges(before: Block, after: Block): Command[] {
   const target = after.id,
@@ -78,6 +84,23 @@ function blockChanges(before: Block, after: Block): Command[] {
     out.push({ op: "setPart", target, config: after.part.config });
   if (after.kind === "form" && !same(before.fields, after.fields))
     out.push({ op: "setFields", target, fields: after.fields });
+  (after.cells ?? []).forEach((cell, c) => {
+    const old = before.cells![c];
+    for (const breakpoint of breakpoints as Breakpoint[])
+      if (
+        (old.span?.[breakpoint] ?? null) !== (cell.span?.[breakpoint] ?? null)
+      )
+        out.push({
+          op: "setCellSpan",
+          target,
+          cell: cell.id,
+          breakpoint,
+          span: cell.span?.[breakpoint] ?? null,
+        });
+    cell.blocks.forEach((inner, i) =>
+      out.push(...blockChanges(old.blocks[i], inner)),
+    );
+  });
   return out;
 }
 

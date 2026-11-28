@@ -8,7 +8,14 @@ import {
   type DragEvent,
 } from "react";
 import type { Block, Page } from "../model";
-import { maxBlocks, newSectionId, type Command } from "../commands";
+import {
+  flatten,
+  locate,
+  maxBlocks,
+  newSectionId,
+  type Command,
+  type Parent,
+} from "../commands";
 import type { Designer } from "./useDesigner";
 import usePointerPlacement from "./usePointerPlacement";
 const mime = "application/x-veyndo-site-element";
@@ -51,7 +58,8 @@ export function useBlockEditing({
   onSelect: () => void;
 }) {
   const [dragging, setDragging] = useState(false),
-    [target, setTarget] = useState<number | null>(null);
+    [target, setTarget] = useState<number | null>(null),
+    [targetParent, setTargetParent] = useState<Parent | undefined>(undefined);
   const source = useRef<Source | undefined>(undefined);
   const clipboard = useRef<Block[] | undefined>(undefined);
   const live = useRef({ d, enabled, scope });
@@ -60,6 +68,7 @@ export function useBlockEditing({
     source.current = undefined;
     setDragging(false);
     setTarget(null);
+    setTargetParent(undefined);
   };
   useEffect(() => {
     cancel();
@@ -99,14 +108,70 @@ export function useBlockEditing({
     )
       select(block.id);
   };
+  /** Moves a section one place up or down inside its own list (the page or its column). */
   const move = (id: string, delta: number) => {
     const page = d.draft;
     if (!enabled || !page) return;
-    const from = page.content.blocks.findIndex((b) => b.id === id);
-    const to = from + delta;
-    if (from < 0 || to < 0 || to >= page.content.blocks.length) return;
-    d.dispatch([{ op: "moveSection", target: id, to }]);
+    const where = locate(page, id);
+    if (!where) return;
+    const list = where.parent
+      ? page.content.blocks
+          .find((b) => b.id === where.parent!.section)!
+          .cells!.find((c) => c.id === where.parent!.cell)!.blocks
+      : page.content.blocks;
+    const to = where.index + delta;
+    if (to < 0 || to >= list.length) return;
+    d.dispatch([
+      {
+        op: "moveSection",
+        target: id,
+        to,
+        ...(where.parent ? { parent: where.parent } : {}),
+      },
+    ]);
     select(id);
+  };
+  /** Puts 2–6 selected top-level sections that follow each other side by side in a new columns section. */
+  const nest = () => {
+    const page = d.draft;
+    if (!enabled || !page) return false;
+    const ids = page.content.blocks
+      .filter((b) => d.selection.includes(b.id))
+      .map((b) => b.id);
+    const positions = ids.map((id) =>
+      page.content.blocks.findIndex((b) => b.id === id),
+    );
+    if (
+      ids.length < 2 ||
+      ids.length > 6 ||
+      positions.some((p, i) => i > 0 && p !== positions[i - 1] + 1)
+    )
+      return false;
+    const id = newSectionId();
+    const next = d.dispatch([
+      {
+        op: "nestSections",
+        block: {
+          id,
+          kind: "columns",
+          text: {},
+          rich: null,
+          image: "",
+          products: [],
+          fields: [],
+        },
+        cells: ids.map((member, i) => ({
+          id: `cell_${i + 1}`,
+          members: [member],
+        })),
+      },
+    ]);
+    if (next) select(id);
+    return !!next;
+  };
+  const unnest = (id: string) => {
+    if (enabled && d.dispatch([{ op: "unnestSection", target: id }]))
+      d.setSelected("");
   };
   /** Removes every selected ordinary section in one undoable step; native commerce sections stay. */
   const remove = (id?: string) => {
@@ -150,9 +215,9 @@ export function useBlockEditing({
   const copy = () => {
     const page = d.draft;
     if (!page) return 0;
-    const blocks = page.content.blocks.filter(
-      (b) => d.selection.includes(b.id) && b.kind !== "native",
-    );
+    const blocks = flatten(page)
+      .map((l) => l.block)
+      .filter((b) => d.selection.includes(b.id) && b.kind !== "native");
     if (!blocks.length) return 0;
     clipboard.current = structuredClone(blocks);
     void navigator.clipboard
@@ -166,16 +231,36 @@ export function useBlockEditing({
     const blocks = clipboard.current;
     if (!enabled || !page || !blocks?.length) return 0;
     if (page.content.blocks.length + blocks.length > maxBlocks) return 0;
-    const anchor = page.content.blocks.findIndex((b) => b.id === d.selected);
-    const at = anchor < 0 ? page.content.blocks.length : anchor + 1;
-    const copies = blocks.map((b) => ({
-      ...structuredClone(b),
-      id: newSectionId(),
-    }));
+    // Pasting next to a section inside a column pastes into that column.
+    const anchor = locate(page, d.selected);
+    const parent = anchor?.parent;
+    const at = anchor ? anchor.index + 1 : page.content.blocks.length;
+    const copies = blocks
+      .filter((b) => !parent || !["columns", "form", "native"].includes(b.kind))
+      .map((b) => ({
+        ...structuredClone(b),
+        id: newSectionId(),
+        // Pasted columns get fresh ids for the sections they hold.
+        ...(b.cells
+          ? {
+              cells: b.cells.map((c) => ({
+                ...c,
+                blocks: c.blocks.map((x) => ({ ...x, id: newSectionId() })),
+              })),
+            }
+          : {}),
+      }));
+    if (!copies.length) return 0;
     if (
       d.dispatch(
         copies.map(
-          (block, i) => ({ op: "insertSection", at: at + i, block }) as Command,
+          (block, i) =>
+            ({
+              op: "insertSection",
+              at: at + i,
+              block,
+              ...(parent ? { parent } : {}),
+            }) as Command,
         ),
       )
     )
@@ -206,7 +291,7 @@ export function useBlockEditing({
     event.dataTransfer.setData(mime, source.current!.token);
     event.dataTransfer.effectAllowed = moving ? "move" : "copy";
   };
-  const commit = (at: number) => {
+  const commit = (at: number, parent?: Parent) => {
     const value = source.current,
       current = live.current,
       page = current.d.draft;
@@ -216,24 +301,31 @@ export function useBlockEditing({
       current.scope === value.scope &&
       page?.id === value.page
     ) {
-      const blocks = placeBlock(
-        page.content.blocks,
-        value.block,
-        at,
-        value.moving,
-      );
-      if (blocks !== page.content.blocks) {
-        const command: Command = value.moving
-          ? {
-              op: "moveSection",
-              target: value.block.id,
-              to: blocks.findIndex((b) => b.id === value.block.id),
-            }
-          : { op: "insertSection", at, block: value.block };
-        if (current.d.dispatch([command])) {
-          current.d.setSelected(value.block.id);
-          onSelect();
-        }
+      let command: Command | undefined;
+      if (value.moving) {
+        const where = locate(page, value.block.id);
+        const same =
+          (where?.parent?.section ?? "") === (parent?.section ?? "") &&
+          (where?.parent?.cell ?? "") === (parent?.cell ?? "");
+        // Inside one list the gap index becomes the final position; across lists it is the position.
+        const to = same && where && where.index < at ? at - 1 : at;
+        if (where && !(same && to === where.index))
+          command = {
+            op: "moveSection",
+            target: value.block.id,
+            to,
+            parent: parent ?? null,
+          };
+      } else if (!parent && page.content.blocks.length < maxBlocks) {
+        const blocks = placeBlock(page.content.blocks, value.block, at, false);
+        if (blocks !== page.content.blocks)
+          command = { op: "insertSection", at, block: value.block };
+      } else if (parent) {
+        command = { op: "insertSection", at, block: value.block, parent };
+      }
+      if (command && current.d.dispatch([command])) {
+        current.d.setSelected(value.block.id);
+        onSelect();
       }
     }
     cancel();
@@ -250,14 +342,15 @@ export function useBlockEditing({
     enabled &&
     source.current?.scope === scope &&
     event.dataTransfer.types.includes(mime);
-  const over = (event: DragEvent, at: number) => {
+  const over = (event: DragEvent, at: number, parent?: Parent) => {
     if (!accepts(event)) return;
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = source.current!.moving ? "move" : "copy";
     setTarget(at);
+    setTargetParent(parent);
   };
-  const drop = (event: DragEvent, at: number) => {
+  const drop = (event: DragEvent, at: number, parent?: Parent) => {
     const value = source.current;
     if (
       !accepts(event) ||
@@ -267,13 +360,14 @@ export function useBlockEditing({
       return;
     event.preventDefault();
     event.stopPropagation();
-    commit(at);
+    commit(at, parent);
   };
   return {
     pointer,
     enabled,
     dragging,
     target,
+    targetParent,
     begin,
     over,
     drop,
@@ -284,6 +378,8 @@ export function useBlockEditing({
     duplicate,
     copy,
     paste,
+    nest,
+    unnest,
     canPaste: () => !!clipboard.current?.length,
   };
 }

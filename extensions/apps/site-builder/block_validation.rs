@@ -11,6 +11,18 @@ fn invalid(index: usize, field: &str, rule: &str) -> Error {
 
 pub(super) fn validate(blocks: &[Block]) -> Result<()> {
     let mut ids = std::collections::HashSet::new();
+    validate_list(blocks, &mut ids, false, "content.blocks")
+}
+
+/// One list of sections (the page or a column); ids are unique across the whole page.
+fn validate_list<'a>(
+    blocks: &'a [Block],
+    ids: &mut std::collections::HashSet<&'a String>,
+    nested: bool,
+    path: &str,
+) -> Result<()> {
+    let invalid =
+        |index: usize, field: &str, rule: &str| bad(format!("{path}[{index}].{field}: {rule}"));
     for (i, b) in blocks.iter().enumerate() {
         if !identifier(&b.id) {
             return Err(invalid(
@@ -24,14 +36,14 @@ pub(super) fn validate(blocks: &[Block]) -> Result<()> {
         }
         if ![
             "hero", "text", "products", "image", "form", "articles", "app", "native", "part",
-            "global",
+            "global", "columns",
         ]
         .contains(&b.kind.as_str())
         {
             return Err(invalid(
                 i,
                 "kind",
-                "use hero, text, products, image, form, articles, app, native, part or global",
+                "use hero, text, products, image, form, articles, app, native, part, global or columns",
             ));
         }
         if (b.kind == "part") != b.part.is_some() {
@@ -44,6 +56,42 @@ pub(super) fn validate(blocks: &[Block]) -> Result<()> {
         if let Some(part) = &b.part {
             super::part_schemas::validate(&part.id, part.version, &part.config)
                 .map_err(|(path, rule)| invalid(i, &path, &rule))?;
+        }
+        if nested && ["native", "columns", "form"].contains(&b.kind.as_str()) {
+            return Err(invalid(i, "kind", "columns hold ordinary sections only"));
+        }
+        if (b.kind == "columns") != b.cells.is_some() {
+            return Err(invalid(i, "cells", "required only for kind=columns"));
+        }
+        if let Some(cells) = &b.cells {
+            if !(1..=6).contains(&cells.len()) {
+                return Err(invalid(i, "cells", "use one to six columns"));
+            }
+            let mut seen = std::collections::HashSet::new();
+            for (c, cell) in cells.iter().enumerate() {
+                let span_ok = cell.span.as_ref().is_none_or(|s| {
+                    s.as_object().is_some_and(|m| {
+                        m.iter().all(|(k, v)| {
+                            ["base", "tablet", "mobile"].contains(&k.as_str())
+                                && v.is_i64()
+                                && v.as_i64().is_some_and(|n| (1..=6).contains(&n))
+                        })
+                    })
+                });
+                if !identifier(&cell.id) || !seen.insert(&cell.id) || !span_ok {
+                    return Err(invalid(
+                        i,
+                        &format!("cells[{c}]"),
+                        "use a unique column id and spans of 1–6 per viewport",
+                    ));
+                }
+                validate_list(
+                    &cell.blocks,
+                    ids,
+                    true,
+                    &format!("{path}[{i}].cells[{c}].blocks"),
+                )?;
+            }
         }
         if (b.kind == "global") != b.global.is_some()
             || b.global.as_deref().is_some_and(|g| {

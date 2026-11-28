@@ -326,6 +326,13 @@ export default function DesignerView({
       run: () => editing.move(d.selected, 1),
     },
     {
+      id: "nest",
+      group: "groupEdit",
+      label: x("nest"),
+      disabled: !canEdit || d.selection.length < 2,
+      run: () => editing.nest(),
+    },
+    {
       id: "all",
       group: "groupEdit",
       label: x("selectAll"),

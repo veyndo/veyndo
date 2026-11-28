@@ -458,3 +458,32 @@
 .site-global > .site-document {
   background: transparent;
 }
+
+/* Columns: a six-column grid of cells, each holding sections; spans per viewport from `cellStyle`. */
+.site-section.site-columns {
+  padding-inline: clamp(20px, 5%, 80px);
+}
+.site-columns-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(16px, 3cqw, 32px);
+  align-items: start;
+}
+.site-cell {
+  grid-column: span var(--cs-b, 6);
+  min-width: 0;
+}
+.site-cell > .site-document > * > .site-section,
+.site-cell > .site-document > .site-section {
+  padding-inline: 0;
+}
+@container (max-width: 1024px) {
+  .site-cell {
+    grid-column: span var(--cs-t, 6);
+  }
+}
+@container (max-width: 640px) {
+  .site-cell {
+    grid-column: span var(--cs-m, 6);
+  }
+}

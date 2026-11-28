@@ -1009,3 +1009,20 @@
 .designer-editable-section.selected {
   z-index: 7;
 }
+/* Columns in the canvas and the layers panel. */
+.designer-layer.is-nested {
+  padding-left: 30px;
+}
+.designer-empty-cell {
+  margin: 0;
+  padding: 24px 12px;
+  border: 2px dashed #9cc7ee;
+  border-radius: 12px;
+  color: #36506b;
+  font: 500 13px/1.3 Inter, system-ui, sans-serif;
+  text-align: center;
+}
+.is-design-preview .site-cell {
+  outline: 1px dashed color-mix(in srgb, #63b8ff 45%, transparent);
+  outline-offset: 4px;
+}

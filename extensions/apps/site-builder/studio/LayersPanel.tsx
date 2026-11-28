@@ -4,13 +4,20 @@ import Icon from "../../../../frontend/src/shared/ui/Icon";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 import type { Block } from "../model";
-import { effectiveStyle, hasOverride } from "../commands";
+import { effectiveStyle, flatten, hasOverride, type Parent } from "../commands";
 import { useDesignText } from "./design-i18n";
 import { useCanvas } from "./canvas-context";
 import { useBlocks } from "./useBlockEditing";
 import { useWysiwygText } from "./wysiwyg-i18n";
 
-type Row = { id: string; label: string; block?: Block };
+type Row = {
+  id: string;
+  label: string;
+  block?: Block;
+  /** For sections inside columns: the column and position. */
+  parent?: Parent;
+  index?: number;
+};
 
 export default function LayersPanel() {
   const canvas = useCanvas(),
@@ -31,11 +38,23 @@ export default function LayersPanel() {
           { id: "chrome.navigation", label: w("navigation") },
         ]
       : []),
-    ...page.content.blocks.map((block) => ({
-      id: block.id,
-      block,
-      label: contentText(block.text, language, mainLocale) || t(block.kind),
-    })),
+    ...flatten(page).map(({ block, parent, index }) => {
+      const name =
+        contentText(block.text, language, mainLocale) ||
+        (block.kind === "columns" ? w("columnsKind") : t(block.kind));
+      const column = parent
+        ? page.content.blocks
+            .find((b) => b.id === parent.section)!
+            .cells!.findIndex((c) => c.id === parent.cell) + 1
+        : 0;
+      return {
+        id: block.id,
+        block,
+        parent,
+        index,
+        label: parent ? w("inColumn", { n: column, name }) : name,
+      };
+    }),
     ...(home ? [{ id: "chrome.footer", label: w("footer") }] : []),
   ];
   const select = (id: string, additive: boolean) => {
@@ -109,7 +128,7 @@ export default function LayersPanel() {
               role="option"
               tabIndex={chosen || (!d.selection.length && index === 0) ? 0 : -1}
               aria-selected={chosen}
-              className={`designer-layer${row.id.startsWith("chrome.") ? " is-chrome" : ""}${dragged === row.id ? " is-dragged" : ""}${hidden ? " is-hidden" : ""}`}
+              className={`designer-layer${row.parent ? " is-nested" : ""}${row.id.startsWith("chrome.") ? " is-chrome" : ""}${dragged === row.id ? " is-dragged" : ""}${hidden ? " is-hidden" : ""}`}
               draggable={!!block && canvas.writable}
               onDragStart={(e) => {
                 setDragged(row.id);
@@ -124,11 +143,19 @@ export default function LayersPanel() {
                 e.preventDefault();
                 if (!dragged || !block || dragged === row.id) return;
                 d.dispatch([
-                  {
-                    op: "moveSection",
-                    target: dragged,
-                    to: page.content.blocks.findIndex((b) => b.id === row.id),
-                  },
+                  row.parent
+                    ? {
+                        op: "moveSection",
+                        target: dragged,
+                        to: row.index!,
+                        parent: row.parent,
+                      }
+                    : {
+                        op: "moveSection",
+                        target: dragged,
+                        to: page.content.blocks.findIndex((b) => b.id === row.id),
+                        parent: null,
+                      },
                 ]);
                 setDragged(undefined);
               }}

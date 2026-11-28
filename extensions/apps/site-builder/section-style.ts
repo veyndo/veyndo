@@ -1,6 +1,6 @@
 /** Maps bounded section style tokens per breakpoint to renderer-owned CSS variables and attributes; no merchant CSS is ever emitted. */
 import type { CSSProperties } from "react";
-import type { Block, Breakpoint, SectionStyle, SiteLink } from "./model";
+import type { Block, Breakpoint, Cell, SectionStyle, SiteLink } from "./model";
 import { effectiveStyle } from "./commands";
 
 const suffix: Record<Breakpoint, string> = {
@@ -105,4 +105,13 @@ export function linkHref(link: SiteLink): string {
     case "product":
       return `#product/${encodeURIComponent(link.target)}`;
   }
+}
+
+/** A column's span of the six-column grid per viewport; columns share the width equally unless set, and stack on mobile. */
+export function cellStyle(cell: Cell, count: number): CSSProperties {
+  const equal = String(Math.max(1, Math.round(6 / Math.max(1, count))));
+  const base = String(cell.span?.base ?? equal);
+  const tablet = String(cell.span?.tablet ?? cell.span?.base ?? equal);
+  const mobile = String(cell.span?.mobile ?? 6);
+  return { "--cs-b": base, "--cs-t": tablet, "--cs-m": mobile } as CSSProperties;
 }

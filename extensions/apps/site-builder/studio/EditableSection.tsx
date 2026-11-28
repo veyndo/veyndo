@@ -12,20 +12,35 @@ import CanvasToolbar, { SpacingHandle } from "./CanvasToolbar";
 import { useCanvas } from "./canvas-context";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import { sectionStyle } from "../section-style";
-import { hasOverride } from "../commands";
-export function DropPosition({ at }: { at: number }) {
+import { hasOverride, type Parent } from "../commands";
+export function DropPosition({ at, parent }: { at: number; parent?: Parent }) {
   const editing = useBlocks(),
     t = useInteractionText();
   if (!editing?.enabled) return null;
+  const here =
+    editing.target === at &&
+    (editing.targetParent?.section ?? "") === (parent?.section ?? "") &&
+    (editing.targetParent?.cell ?? "") === (parent?.cell ?? "");
   return (
     <div
-      className={`designer-drop-position ${editing.dragging ? "accepting" : ""} ${editing.target === at ? "active" : ""}`}
-      data-drop-position={at}
-      onDragOver={(e) => editing.over(e, at)}
-      onDrop={(e) => editing.drop(e, at)}
+      className={`designer-drop-position ${editing.dragging ? "accepting" : ""} ${here ? "active" : ""}`}
+      data-drop-position={parent ? undefined : at}
+      data-drop-cell={parent ? `${parent.section}:${parent.cell}:${at}` : undefined}
+      onDragOver={(e) => editing.over(e, at, parent)}
+      onDrop={(e) => editing.drop(e, at, parent)}
     >
       <span>{t("dropHere")}</span>
     </div>
+  );
+}
+/** The end of a column: a drop zone, and a hint when the column is still empty. */
+export function CellEnd({ parent, count }: { parent: Parent; count: number }) {
+  const x = useWysiwygText();
+  return (
+    <>
+      <DropPosition at={count} parent={parent} />
+      {!count && <p className="designer-empty-cell">{x("emptyCell")}</p>}
+    </>
   );
 }
 export default function EditableSection({
@@ -34,7 +49,10 @@ export default function EditableSection({
   count,
   selected,
   children,
+  parent,
 }: {
+  /** The column this section sits in, if any. */
+  parent?: Parent;
   block: Block;
   index: number;
   count: number;
@@ -70,6 +88,7 @@ export default function EditableSection({
   const hidden = !!look.layout[`data-hidden-${breakpoint[0]}`];
   return (
     <div
+      data-in-cell={parent ? parent.cell : undefined}
       className={`designer-editable-section ${selected ? "selected" : ""}${inSelection && !selected ? " in-selection" : ""}${pending.length ? " is-tracked" : ""}`}
       data-editor-block={block.id}
       style={look.layoutStyle}
@@ -114,7 +133,7 @@ export default function EditableSection({
           )}
         </div>
       )}
-      <DropPosition at={index} />
+      <DropPosition at={index} parent={parent} />
       <div
         ref={tools}
         className="designer-section-tools"
@@ -194,8 +213,8 @@ export default function EditableSection({
       </div>
       {selected && <CanvasToolbar block={block} />}
       <div
-        onDragOver={(e) => editing.over(e, boundary(e))}
-        onDrop={(e) => editing.drop(e, boundary(e))}
+        onDragOver={(e) => editing.over(e, boundary(e), parent)}
+        onDrop={(e) => editing.drop(e, boundary(e), parent)}
       >
         {children}
       </div>

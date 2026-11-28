@@ -30,10 +30,28 @@ pub enum Command {
     InsertSection {
         at: i64,
         block: Value,
+        /// A column `{section, cell}`; missing or null is the page's top level.
+        #[serde(default)]
+        parent: Option<Value>,
     },
     MoveSection {
         target: String,
         to: i64,
+        #[serde(default)]
+        parent: Option<Value>,
+    },
+    NestSections {
+        block: Value,
+        cells: Vec<Value>,
+    },
+    UnnestSection {
+        target: String,
+    },
+    SetCellSpan {
+        target: String,
+        cell: String,
+        breakpoint: String,
+        span: Option<i64>,
     },
     RemoveSection {
         target: String,
@@ -132,6 +150,9 @@ pub fn parse(v: &Value) -> Outcome<Command> {
             [
                 "insertSection",
                 "moveSection",
+                "nestSections",
+                "unnestSection",
+                "setCellSpan",
                 "removeSection",
                 "duplicateSection",
                 "setText",
@@ -168,13 +189,17 @@ impl Command {
     pub fn target(&self) -> String {
         use Command::*;
         match self {
-            InsertSection { block, .. } => block["id"].as_str().unwrap_or_default().into(),
+            InsertSection { block, .. } | NestSections { block, .. } => {
+                block["id"].as_str().unwrap_or_default().into()
+            }
             DuplicateSection { id, .. } => id.clone(),
             SetChrome { part, .. } => format!("chrome.{part}"),
             SetNavigation { .. } => "chrome.navigation".into(),
             SetTheme { token, .. } => format!("theme.{token}"),
             SetPageText { field, .. } | SetPageMeta { field, .. } => format!("page.{field}"),
             MoveSection { target, .. }
+            | UnnestSection { target }
+            | SetCellSpan { target, .. }
             | RemoveSection { target }
             | SetText { target, .. }
             | SetRichText { target, .. }
@@ -194,6 +219,8 @@ impl Command {
             self,
             Command::InsertSection { .. }
                 | Command::MoveSection { .. }
+                | Command::NestSections { .. }
+                | Command::UnnestSection { .. }
                 | Command::RemoveSection { .. }
                 | Command::DuplicateSection { .. }
         )
@@ -370,10 +397,10 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
     if !page["content"]["blocks"].is_array() {
         return fail("invalidValue", "content.blocks");
     }
-    let blocks = page["content"]["blocks"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default();
+    // Every section, including those inside columns, with the JSON pointer of its list.
+    let located = flatten(page);
+    let blocks: Vec<Value> = located.iter().map(|l| l.block.clone()).collect();
+    let top_len = page["content"]["blocks"].as_array().map_or(0, Vec::len);
     let find = |id: &str| -> Outcome<usize> {
         blocks
             .iter()
@@ -386,6 +413,7 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
         }
         Ok(())
     };
+    let at_of = |index: usize| format!("{}/{}", located[index].list, located[index].index);
     let home = || -> Outcome<()> {
         if page_slug != "home" {
             return fail("homeOnly", "page");
@@ -395,73 +423,92 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
     // Every block edit replaces one block object; the inverse is computed from the old one.
     let edit_block =
         |page: &mut Value, index: usize, change: &mut dyn FnMut(&mut Map<String, Value>)| {
-            if let Some(object) = page["content"]["blocks"][index].as_object_mut() {
+            if let Some(object) = page
+                .pointer_mut(&at_of(index))
+                .and_then(Value::as_object_mut)
+            {
                 change(object);
             }
         };
     let inverse = match c {
-        InsertSection { at, block } => {
-            if *at < 0 || *at as usize > blocks.len() {
+        InsertSection { at, block, parent } => {
+            let list = list_pointer(page, parent.as_ref())?;
+            let len = list_len(page, &list);
+            if *at < 0 || *at as usize > len {
                 return fail("outOfRange", "at");
             }
-            if blocks.len() >= MAX_BLOCKS {
+            if is_top(parent.as_ref()) && top_len >= MAX_BLOCKS {
                 return fail("pageFull", "content.blocks");
             }
-            if !block.is_object() {
-                return fail("invalidValue", "block");
+            admit(block, "block", !is_top(parent.as_ref()), &blocks)?;
+            let inner = block["cells"].as_array().map_or(0, |c| {
+                c.iter()
+                    .map(|x| x["blocks"].as_array().map_or(0, Vec::len))
+                    .sum()
+            });
+            if blocks.len() + 1 + inner > MAX_TOTAL_BLOCKS {
+                return fail("pageFull", "content.blocks");
             }
-            let id = block["id"].as_str().unwrap_or_default();
-            if !identifier(id) {
-                return fail("invalidId", "block.id");
-            }
-            if blocks.iter().any(|b| b["id"] == id) {
-                return fail("duplicateId", "block.id");
-            }
-            if block["kind"] == "native" {
-                return fail("nativeSection", "block.kind");
-            }
-            let global = block.get("global").and_then(Value::as_str);
-            if (block["kind"] == "global") != global.is_some()
-                || global.is_some_and(|g| {
-                    !g.starts_with("global-") || !(8..=100).contains(&g.len()) || !slug(g)
-                })
-            {
-                return fail("invalidValue", "block.global");
-            }
-            // The complete section shape, as the page contract normalizes it for every writer.
-            let block = serde_json::from_value::<super::Block>(block.clone())
-                .ok()
-                .and_then(|b| serde_json::to_value(b).ok())
-                .map_or_else(|| fail("invalidValue", "block"), Ok)?;
-            page["content"]["blocks"]
-                .as_array_mut()
-                .unwrap()
-                .insert(*at as usize, block);
+            let id = block["id"].as_str().unwrap_or_default().to_string();
+            let block = shape(block).map_or_else(|| fail("invalidValue", "block"), Ok)?;
+            list_mut(page, &list).insert(*at as usize, block);
             json!({"op":"removeSection","target":id})
         }
-        MoveSection { target, to } => {
-            let from = find(target)?;
-            if *to < 0 || *to as usize >= blocks.len() {
+        MoveSection { target, to, parent } => {
+            let index = find(target)?;
+            let from = located[index].list.clone();
+            let dest = list_pointer(page, parent.as_ref())?;
+            let same = from == dest;
+            let moved = blocks[index].clone();
+            let kind = moved["kind"].as_str().unwrap_or_default();
+            if !is_top(parent.as_ref()) && NOT_NESTED.contains(&kind) {
+                return fail("wrongKind", "target");
+            }
+            if is_top(parent.as_ref()) && !same && top_len >= MAX_BLOCKS {
+                return fail("pageFull", "content.blocks");
+            }
+            let limit = if same {
+                list_len(page, &from) - 1
+            } else {
+                list_len(page, &dest)
+            };
+            if *to < 0 || *to as usize > limit {
                 return fail("outOfRange", "to");
             }
-            let list = page["content"]["blocks"].as_array_mut().unwrap();
-            let moved = list.remove(from);
-            list.insert(*to as usize, moved);
-            json!({"op":"moveSection","target":target,"to":from})
+            let old = located[index].index;
+            let old_parent = located[index].parent.clone();
+            let taken = list_mut(page, &from).remove(old);
+            // Removing a top-level section can shift the columns section that holds the destination.
+            let dest = list_pointer(page, parent.as_ref())?;
+            list_mut(page, &dest).insert(*to as usize, taken);
+            let mut inverse = json!({"op":"moveSection","target":target,"to":old});
+            if old_parent.is_some() || !is_top(parent.as_ref()) {
+                inverse["parent"] = old_parent.unwrap_or(Value::Null);
+            }
+            inverse
         }
         RemoveSection { target } => {
             let index = find(target)?;
             editable(index)?;
-            let removed = page["content"]["blocks"]
-                .as_array_mut()
-                .unwrap()
-                .remove(index);
-            json!({"op":"insertSection","at":index,"block":removed})
+            let list = located[index].list.clone();
+            let removed = list_mut(page, &list).remove(located[index].index);
+            let mut inverse =
+                json!({"op":"insertSection","at":located[index].index,"block":removed});
+            if let Some(parent) = &located[index].parent {
+                inverse["parent"] = parent.clone();
+            }
+            inverse
         }
         DuplicateSection { target, id } => {
             let index = find(target)?;
             editable(index)?;
-            if blocks.len() >= MAX_BLOCKS {
+            if blocks[index]["kind"] == "columns" {
+                return fail("wrongKind", "target");
+            }
+            if located[index].parent.is_none() && top_len >= MAX_BLOCKS {
+                return fail("pageFull", "content.blocks");
+            }
+            if blocks.len() + 1 > MAX_TOTAL_BLOCKS {
                 return fail("pageFull", "content.blocks");
             }
             if !identifier(id) {
@@ -472,11 +519,153 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
             }
             let mut copy = blocks[index].clone();
             copy["id"] = json!(id);
+            let list = located[index].list.clone();
+            list_mut(page, &list).insert(located[index].index + 1, copy);
+            json!({"op":"removeSection","target":id})
+        }
+        NestSections { block, cells } => {
+            if block["kind"] != "columns" {
+                return fail("wrongKind", "block.kind");
+            }
+            if !(1..=6).contains(&cells.len()) {
+                return fail("invalidValue", "cells");
+            }
+            let top = page["content"]["blocks"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default();
+            let mut members = vec![];
+            for cell in cells {
+                let list = cell["members"]
+                    .as_array()
+                    .map_or_else(|| fail("invalidValue", "cells"), Ok)?;
+                members.extend(
+                    list.iter()
+                        .map(|m| m.as_str().unwrap_or_default().to_string()),
+                );
+            }
+            let positions: Vec<Option<usize>> = members
+                .iter()
+                .map(|m| top.iter().position(|b| b["id"] == m.as_str()))
+                .collect();
+            // Members are one contiguous run of top-level sections, in column order.
+            if members.is_empty()
+                || positions
+                    .iter()
+                    .enumerate()
+                    .any(|(i, p)| p.is_none() || (i > 0 && *p != positions[i - 1].map(|x| x + 1)))
+            {
+                return fail("invalidValue", "cells.members");
+            }
+            let first = positions[0].unwrap_or_default();
+            if top[first..first + members.len()]
+                .iter()
+                .any(|b| NOT_NESTED.contains(&b["kind"].as_str().unwrap_or_default()))
+            {
+                return fail("wrongKind", "cells.members");
+            }
+            let mut shell = block.clone();
+            shell["cells"] = Value::Array(
+                cells
+                    .iter()
+                    .map(|c| {
+                        let mut cell = json!({"id":c["id"],"blocks":[]});
+                        if let Some(span) = c.get("span").filter(|s| !s.is_null()) {
+                            cell["span"] = span.clone();
+                        }
+                        cell
+                    })
+                    .collect(),
+            );
+            admit(&shell, "block", false, &blocks)?;
+            let taken: Vec<Value> = page["content"]["blocks"]
+                .as_array_mut()
+                .unwrap()
+                .drain(first..first + members.len())
+                .collect();
+            for (i, c) in cells.iter().enumerate() {
+                shell["cells"][i]["blocks"] = Value::Array(
+                    c["members"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|m| taken.iter().find(|b| b["id"] == *m).cloned())
+                        .collect(),
+                );
+            }
+            let id = shell["id"].clone();
+            let shell = shape(&shell).map_or_else(|| fail("invalidValue", "block"), Ok)?;
             page["content"]["blocks"]
                 .as_array_mut()
                 .unwrap()
-                .insert(index + 1, copy);
-            json!({"op":"removeSection","target":id})
+                .insert(first, shell);
+            json!({"op":"unnestSection","target":id})
+        }
+        UnnestSection { target } => {
+            let top = page["content"]["blocks"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default();
+            let at = top
+                .iter()
+                .position(|b| b["id"] == target.as_str())
+                .map_or_else(|| fail("unknownTarget", "target"), Ok)?;
+            if top[at]["kind"] != "columns" {
+                return fail("wrongKind", "target");
+            }
+            let cells = top[at]["cells"].as_array().cloned().unwrap_or_default();
+            let inner: Vec<Value> = cells
+                .iter()
+                .flat_map(|c| c["blocks"].as_array().cloned().unwrap_or_default())
+                .collect();
+            if top.len() - 1 + inner.len() > MAX_BLOCKS {
+                return fail("pageFull", "content.blocks");
+            }
+            let mut shell = top[at].clone();
+            if let Some(o) = shell.as_object_mut() {
+                o.remove("cells");
+            }
+            let list = page["content"]["blocks"].as_array_mut().unwrap();
+            list.splice(at..at + 1, inner);
+            json!({"op":"nestSections","block":shell,"cells":cells.iter().map(|c| {
+                let mut cell = json!({"id":c["id"],"members":c["blocks"].as_array().into_iter().flatten().map(|b| b["id"].clone()).collect::<Vec<_>>()});
+                if let Some(span) = c.get("span").filter(|s| !s.is_null()) {
+                    cell["span"] = span.clone();
+                }
+                cell
+            }).collect::<Vec<_>>()})
+        }
+        SetCellSpan {
+            target,
+            cell,
+            breakpoint,
+            span,
+        } => {
+            let index = find(target)?;
+            if blocks[index]["kind"] != "columns" {
+                return fail("wrongKind", "target");
+            }
+            let position = blocks[index]["cells"]
+                .as_array()
+                .and_then(|c| c.iter().position(|x| x["id"] == cell.as_str()))
+                .map_or_else(|| fail("unknownTarget", "cell"), Ok)?;
+            if !["base", "tablet", "mobile"].contains(&breakpoint.as_str()) {
+                return fail("invalidValue", "breakpoint");
+            }
+            if span.is_some_and(|s| !(1..=6).contains(&s)) {
+                return fail("invalidValue", "span");
+            }
+            let old = blocks[index]["cells"][position]["span"][breakpoint].clone();
+            edit_block(page, index, &mut |b| {
+                if let Some(target) = b
+                    .get_mut("cells")
+                    .and_then(|c| c.get_mut(position))
+                    .and_then(Value::as_object_mut)
+                {
+                    set_key(target, "span", breakpoint, span.map(|s| json!(s)));
+                }
+            });
+            json!({"op":"setCellSpan","target":target,"cell":cell,"breakpoint":breakpoint,"span":old})
         }
         SetText {
             target,
@@ -643,7 +832,9 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
                 return fail("invalidValue", "config");
             }
             let old = blocks[index]["part"]["config"].clone();
-            page["content"]["blocks"][index]["part"]["config"] = config.clone();
+            if let Some(b) = page.pointer_mut(&at_of(index)) {
+                b["part"]["config"] = config.clone();
+            }
             json!({"op":"setPart","target":target,"config":old})
         }
         SetFields { target, fields } => {
@@ -656,7 +847,9 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
                 return fail("invalidValue", "fields");
             }
             let old = blocks[index].get("fields").cloned().unwrap_or(json!([]));
-            page["content"]["blocks"][index]["fields"] = fields.clone();
+            if let Some(b) = page.pointer_mut(&at_of(index)) {
+                b["fields"] = fields.clone();
+            }
             json!({"op":"setFields","target":target,"fields":old})
         }
         SetChrome {
@@ -784,6 +977,161 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
     };
     Ok(inverse)
 }
+/// Kinds that cannot sit inside a column.
+const NOT_NESTED: [&str; 3] = ["native", "columns", "form"];
+/// Sections on a page including those inside columns.
+const MAX_TOTAL_BLOCKS: usize = 48;
+/// One section with the JSON pointer of the list it sits in and its column, if any.
+struct Located {
+    block: Value,
+    list: String,
+    index: usize,
+    parent: Option<Value>,
+}
+/// Every section of a page: top level first, then each column in order.
+fn flatten(page: &Value) -> Vec<Located> {
+    let mut out = vec![];
+    for (i, block) in page["content"]["blocks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        out.push(Located {
+            block: block.clone(),
+            list: "/content/blocks".into(),
+            index: i,
+            parent: None,
+        });
+        for (c, cell) in block["cells"].as_array().into_iter().flatten().enumerate() {
+            for (k, inner) in cell["blocks"].as_array().into_iter().flatten().enumerate() {
+                out.push(Located {
+                    block: inner.clone(),
+                    list: format!("/content/blocks/{i}/cells/{c}/blocks"),
+                    index: k,
+                    parent: Some(json!({"section":block["id"],"cell":cell["id"]})),
+                });
+            }
+        }
+    }
+    out
+}
+fn is_top(parent: Option<&Value>) -> bool {
+    parent.is_none_or(Value::is_null)
+}
+/// The JSON pointer of the list a parent names: the top level or one column of a top-level columns section.
+fn list_pointer(page: &Value, parent: Option<&Value>) -> Outcome<String> {
+    let Some(parent) = parent.filter(|p| !p.is_null()) else {
+        return Ok("/content/blocks".into());
+    };
+    let section = parent["section"].as_str().unwrap_or_default();
+    let cell = parent["cell"].as_str().unwrap_or_default();
+    let blocks = page["content"]["blocks"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    let i = blocks
+        .iter()
+        .position(|b| b["id"] == section && b["kind"] == "columns")
+        .map_or_else(|| fail("unknownTarget", "parent"), Ok)?;
+    let c = blocks[i]["cells"]
+        .as_array()
+        .and_then(|cells| cells.iter().position(|x| x["id"] == cell))
+        .map_or_else(|| fail("unknownTarget", "parent"), Ok)?;
+    Ok(format!("/content/blocks/{i}/cells/{c}/blocks"))
+}
+fn list_len(page: &Value, pointer: &str) -> usize {
+    page.pointer(pointer)
+        .and_then(Value::as_array)
+        .map_or(0, Vec::len)
+}
+fn list_mut<'a>(page: &'a mut Value, pointer: &str) -> &'a mut Vec<Value> {
+    if !page.pointer(pointer).is_some_and(Value::is_array) {
+        if let Some(slot) = page.pointer_mut(pointer) {
+            *slot = json!([]);
+        }
+    }
+    page.pointer_mut(pointer)
+        .and_then(Value::as_array_mut)
+        .expect("list pointer resolved before")
+}
+/// The complete section shape, as the page contract normalizes it for every writer.
+fn shape(block: &Value) -> Option<Value> {
+    serde_json::from_value::<super::Block>(block.clone())
+        .ok()
+        .and_then(|b| serde_json::to_value(b).ok())
+}
+fn span_ok(span: &Value) -> bool {
+    span.is_null()
+        || span.as_object().is_some_and(|m| {
+            m.iter().all(|(k, v)| {
+                ["base", "tablet", "mobile"].contains(&k.as_str())
+                    && v.as_i64().is_some_and(|n| (1..=6).contains(&n))
+                    && v.is_i64()
+            })
+        })
+}
+/// Checks a new section (and its columns) against the page: ids, kinds, references and nesting.
+fn admit(block: &Value, field: &str, nested: bool, existing: &[Value]) -> Outcome<()> {
+    if !block.is_object() {
+        return fail("invalidValue", field);
+    }
+    let id = block["id"].as_str().unwrap_or_default();
+    if !identifier(id) {
+        return fail("invalidId", format!("{field}.id"));
+    }
+    if existing.iter().any(|b| b["id"] == id) {
+        return fail("duplicateId", format!("{field}.id"));
+    }
+    let kind = block["kind"].as_str().unwrap_or_default();
+    if kind == "native" {
+        return fail("nativeSection", format!("{field}.kind"));
+    }
+    if nested && NOT_NESTED.contains(&kind) {
+        return fail("wrongKind", format!("{field}.kind"));
+    }
+    let global = block.get("global").and_then(Value::as_str);
+    if (kind == "global") != global.is_some()
+        || global
+            .is_some_and(|g| !g.starts_with("global-") || !(8..=100).contains(&g.len()) || !slug(g))
+    {
+        return fail("invalidValue", format!("{field}.global"));
+    }
+    let cells = block.get("cells").filter(|c| !c.is_null());
+    if (kind == "columns") != cells.is_some_and(Value::is_array) {
+        return fail("invalidValue", format!("{field}.cells"));
+    }
+    if let Some(cells) = cells.and_then(Value::as_array) {
+        if !(1..=6).contains(&cells.len()) {
+            return fail("invalidValue", format!("{field}.cells"));
+        }
+        let mut seen = std::collections::HashSet::new();
+        let mut inner = std::collections::HashSet::new();
+        for cell in cells {
+            let cid = cell["id"].as_str().unwrap_or_default();
+            if !identifier(cid) || !seen.insert(cid.to_string()) {
+                return fail("invalidId", format!("{field}.cells"));
+            }
+            if !span_ok(cell.get("span").unwrap_or(&Value::Null)) {
+                return fail("invalidValue", format!("{field}.cells.span"));
+            }
+            for b in cell["blocks"].as_array().into_iter().flatten() {
+                let bid = b["id"].as_str().unwrap_or_default();
+                if !identifier(bid)
+                    || !inner.insert(bid.to_string())
+                    || bid == id
+                    || existing.iter().any(|e| e["id"] == bid)
+                {
+                    return fail("duplicateId", format!("{field}.cells.blocks"));
+                }
+                if NOT_NESTED.contains(&b["kind"].as_str().unwrap_or_default()) {
+                    return fail("wrongKind", format!("{field}.cells"));
+                }
+            }
+        }
+    }
+    Ok(())
+}
 fn set_theme(page: &mut Value, token: &str, value: Option<Value>) {
     if !page["theme"].is_object() {
         page["theme"] = json!({});
@@ -829,8 +1177,11 @@ pub fn apply_all(
 /// The fields each operation defines; everything else a model adds is dropped before parsing.
 fn fields_of(op: &str) -> &'static [&'static str] {
     match op {
-        "insertSection" => &["at", "block"],
-        "moveSection" => &["target", "to"],
+        "insertSection" => &["at", "block", "parent"],
+        "moveSection" => &["target", "to", "parent"],
+        "nestSections" => &["block", "cells"],
+        "unnestSection" => &["target"],
+        "setCellSpan" => &["target", "cell", "breakpoint", "span"],
         "removeSection" => &["target"],
         "duplicateSection" => &["target", "id"],
         "setText" | "setRichText" | "setAlt" | "setCaption" => &["target", "language", "value"],
@@ -886,6 +1237,9 @@ pub fn model_schema() -> Value {
     let ops = [
         "insertSection",
         "moveSection",
+        "nestSections",
+        "unnestSection",
+        "setCellSpan",
         "removeSection",
         "duplicateSection",
         "setText",
@@ -939,6 +1293,14 @@ pub fn model_schema() -> Value {
             "id":{"type":"string","maxLength":32},"kind":{"enum":["text","email","textarea","checkbox","number"]},
             "required":{"type":"boolean"},"label":{"type":"object","additionalProperties":{"type":"string","maxLength":100}}}}},
         "config":{"type":"object","additionalProperties":{"type":["string","number","boolean"]}},
+        "parent":{"type":["object","null"],"additionalProperties":false,"required":["section","cell"],"properties":{
+            "section":{"type":"string","maxLength":32},"cell":{"type":"string","maxLength":32}}},
+        "cells":{"type":"array","minItems":1,"maxItems":6,"items":{"type":"object","additionalProperties":false,"required":["id","members"],"properties":{
+            "id":{"type":"string","maxLength":32},
+            "span":{"type":"object","additionalProperties":false,"properties":{"base":{"type":"integer","minimum":1,"maximum":6},"tablet":{"type":"integer","minimum":1,"maximum":6},"mobile":{"type":"integer","minimum":1,"maximum":6}}},
+            "members":{"type":"array","maxItems":24,"items":{"type":"string","maxLength":32}}}}},
+        "cell":{"type":"string","maxLength":32},
+        "span":{"type":["integer","null"],"minimum":1,"maximum":6},
     });
     if let (Some(p), Some(e)) = (schema["properties"].as_object_mut(), extra.as_object()) {
         p.extend(e.clone());
@@ -952,6 +1314,7 @@ pub fn schema() -> Value {
     let target = json!({"type":"string","maxLength":32});
     let language = json!({"type":"string","maxLength":35});
     let nullable = json!({"type":["string","null"]});
+    let parent = json!({"type":["object","null"],"properties":{"section":{"type":"string"},"cell":{"type":"string"}}});
     let variant = |op: &str, props: Value, required: &[&str]| {
         let mut p = props.as_object().cloned().unwrap_or_default();
         p.insert("op".into(), json!({"const":op}));
@@ -960,8 +1323,11 @@ pub fn schema() -> Value {
         json!({"type":"object","additionalProperties":false,"properties":p,"required":r})
     };
     json!({"oneOf":[
-        variant("insertSection", json!({"at":s("integer"),"block":s("object")}), &["at","block"]),
-        variant("moveSection", json!({"target":target,"to":s("integer")}), &["target","to"]),
+        variant("insertSection", json!({"at":s("integer"),"block":s("object"),"parent":parent}), &["at","block"]),
+        variant("moveSection", json!({"target":target,"to":s("integer"),"parent":parent}), &["target","to"]),
+        variant("nestSections", json!({"block":s("object"),"cells":{"type":"array","minItems":1,"maxItems":6,"items":s("object")}}), &["block","cells"]),
+        variant("unnestSection", json!({"target":target}), &["target"]),
+        variant("setCellSpan", json!({"target":target,"cell":target,"breakpoint":{"enum":["base","tablet","mobile"]},"span":{"type":["integer","null"],"minimum":1,"maximum":6}}), &["target","cell","breakpoint","span"]),
         variant("removeSection", json!({"target":target}), &["target"]),
         variant("duplicateSection", json!({"target":target,"id":target}), &["target","id"]),
         variant("setText", json!({"target":target,"language":language,"value":nullable}), &["target","language","value"]),
@@ -1055,7 +1421,7 @@ mod tests {
             parse(&json!({"op":"setText","target":1})).unwrap_err().code,
             "invalidValue"
         );
-        assert_eq!(schema()["oneOf"].as_array().unwrap().len(), 19);
+        assert_eq!(schema()["oneOf"].as_array().unwrap().len(), 22);
         // A flat model object keeps only its operation's fields; the rest of the checks still apply.
         let flat = json!({"op":"setText","target":"hero","language":"en-GB","value":"Hi","breakpoint":"base","at":0});
         let kept = for_operation(&flat, "de-DE");
@@ -1085,8 +1451,7 @@ mod tests {
             model_schema()["properties"]["op"]["enum"]
                 .as_array()
                 .unwrap()
-                .len()
-                == 19
+                .len() == 22
         );
     }
 }

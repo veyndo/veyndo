@@ -17,7 +17,8 @@ export type BlockKind =
   | "app"
   | "native"
   | "part"
-  | "global";
+  | "global"
+  | "columns";
 /** A storefront-kit part placed on a page: its contract id/version and builder configuration. */
 export type PartRef = {
   id: string;
@@ -44,6 +45,12 @@ export type SectionStyle = {
   motion?: "none" | "fade" | "rise" | "zoom";
 };
 /** A button or link target: an owned product, page, category or a safe URL. */
+/** One column of a `columns` section: its span (of six) per viewport and the sections inside it. */
+export type Cell = {
+  id: string;
+  span?: Partial<Record<Breakpoint, number>>;
+  blocks: Block[];
+};
 export type SiteLink = {
   kind: "product" | "page" | "category" | "url";
   target: string;
@@ -76,6 +83,8 @@ export type Block = {
   link?: SiteLink;
   /** For `kind: "global"`: the slug (`global-…`) of the reusable section page it shows. */
   global?: string;
+  /** For `kind: "columns"`: one to six columns holding sections. */
+  cells?: Cell[];
 };
 export type Theme = {
   accent?: string | null;

@@ -301,6 +301,96 @@
       "seo": null,
       "author": null,
       "category": null
+    },
+    "columns": {
+      "channel": "default",
+      "slug": "story",
+      "title": {
+        "en-GB": "Home"
+      },
+      "kind": "page",
+      "status": "draft",
+      "starts_at": null,
+      "content": {
+        "blocks": [
+          {
+            "id": "hero",
+            "kind": "hero",
+            "text": {
+              "en-GB": "hero text"
+            },
+            "rich": null,
+            "image": "",
+            "products": [],
+            "fields": []
+          },
+          {
+            "id": "split",
+            "kind": "columns",
+            "text": {
+              "en-GB": "split text"
+            },
+            "rich": null,
+            "image": "",
+            "products": [],
+            "fields": [],
+            "cells": [
+              {
+                "id": "left",
+                "span": {
+                  "base": 4
+                },
+                "blocks": [
+                  {
+                    "id": "inside_a",
+                    "kind": "text",
+                    "text": {
+                      "en-GB": "inside_a text"
+                    },
+                    "rich": null,
+                    "image": "",
+                    "products": [],
+                    "fields": []
+                  }
+                ]
+              },
+              {
+                "id": "right",
+                "blocks": [
+                  {
+                    "id": "inside_b",
+                    "kind": "image",
+                    "text": {
+                      "en-GB": "inside_b text"
+                    },
+                    "rich": null,
+                    "image": "",
+                    "products": [],
+                    "fields": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "story",
+            "kind": "text",
+            "text": {
+              "en-GB": "story text"
+            },
+            "rich": null,
+            "image": "",
+            "products": [],
+            "fields": []
+          }
+        ]
+      },
+      "theme": {
+        "accent": "#0877e8"
+      },
+      "seo": null,
+      "author": null,
+      "category": null
     }
   },
   "cases": [
@@ -6453,6 +6543,1429 @@
         "op": "setImage",
         "target": "photo",
         "image": "/media/demo/../../secret"
+      },
+      "error": "invalidValue"
+    },
+    {
+      "name": "put two sections side by side",
+      "page": "home",
+      "command": {
+        "op": "nestSections",
+        "block": {
+          "id": "pair",
+          "kind": "columns",
+          "text": {
+            "en-GB": "pair text"
+          },
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": []
+        },
+        "cells": [
+          {
+            "id": "first",
+            "span": {
+              "base": 4,
+              "mobile": 6
+            },
+            "members": [
+              "intro"
+            ]
+          },
+          {
+            "id": "second",
+            "members": [
+              "grid"
+            ]
+          }
+        ]
+      },
+      "result": {
+        "channel": "default",
+        "slug": "home",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "Welcome",
+                "de-DE": "Willkommen"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "pair",
+              "kind": "columns",
+              "text": {
+                "en-GB": "pair text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "first",
+                  "span": {
+                    "base": 4,
+                    "mobile": 6
+                  },
+                  "blocks": [
+                    {
+                      "id": "intro",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "intro text"
+                      },
+                      "rich": {
+                        "en-GB": [
+                          {
+                            "type": "paragraph",
+                            "text": "Hello"
+                          }
+                        ]
+                      },
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                },
+                {
+                  "id": "second",
+                  "blocks": [
+                    {
+                      "id": "grid",
+                      "kind": "products",
+                      "text": {
+                        "en-GB": "grid text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [
+                        "bag"
+                      ],
+                      "fields": [],
+                      "productMode": "selected"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "photo",
+              "kind": "image",
+              "text": {
+                "en-GB": "photo text"
+              },
+              "rich": null,
+              "image": "https://images.example/chair.jpg",
+              "products": [],
+              "fields": [],
+              "imageAlt": {
+                "en-GB": "Chair"
+              }
+            },
+            {
+              "id": "signup",
+              "kind": "form",
+              "text": {
+                "en-GB": "signup text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [
+                {
+                  "id": "email",
+                  "kind": "email",
+                  "required": true,
+                  "label": {
+                    "en-GB": "Email"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "spot",
+              "kind": "part",
+              "text": {
+                "en-GB": "spot text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "part": {
+                "id": "product-card",
+                "version": 1,
+                "config": {
+                  "productId": "bag"
+                }
+              }
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "unnestSection",
+        "target": "pair"
+      }
+    },
+    {
+      "name": "nest sections that are not next to each other",
+      "page": "home",
+      "command": {
+        "op": "nestSections",
+        "block": {
+          "id": "pair",
+          "kind": "columns",
+          "text": {
+            "en-GB": "pair text"
+          },
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": []
+        },
+        "cells": [
+          {
+            "id": "a",
+            "members": [
+              "hero"
+            ]
+          },
+          {
+            "id": "b",
+            "members": [
+              "grid"
+            ]
+          }
+        ]
+      },
+      "error": "invalidValue"
+    },
+    {
+      "name": "nest a form",
+      "page": "home",
+      "command": {
+        "op": "nestSections",
+        "block": {
+          "id": "pair",
+          "kind": "columns",
+          "text": {
+            "en-GB": "pair text"
+          },
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": []
+        },
+        "cells": [
+          {
+            "id": "a",
+            "members": [
+              "photo"
+            ]
+          },
+          {
+            "id": "b",
+            "members": [
+              "signup"
+            ]
+          }
+        ]
+      },
+      "error": "wrongKind"
+    },
+    {
+      "name": "take the columns apart",
+      "page": "columns",
+      "command": {
+        "op": "unnestSection",
+        "target": "split"
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "inside_a",
+              "kind": "text",
+              "text": {
+                "en-GB": "inside_a text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "inside_b",
+              "kind": "image",
+              "text": {
+                "en-GB": "inside_b text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "nestSections",
+        "block": {
+          "id": "split",
+          "kind": "columns",
+          "text": {
+            "en-GB": "split text"
+          },
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": []
+        },
+        "cells": [
+          {
+            "id": "left",
+            "span": {
+              "base": 4
+            },
+            "members": [
+              "inside_a"
+            ]
+          },
+          {
+            "id": "right",
+            "members": [
+              "inside_b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "insert into a column",
+      "page": "columns",
+      "command": {
+        "op": "insertSection",
+        "at": 1,
+        "block": {
+          "id": "note",
+          "kind": "text",
+          "text": {
+            "en-GB": "note text"
+          },
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": []
+        },
+        "parent": {
+          "section": "split",
+          "cell": "left"
+        }
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": [
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    },
+                    {
+                      "id": "note",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "note text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "inside_b text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "removeSection",
+        "target": "note"
+      }
+    },
+    {
+      "name": "insert a form into a column",
+      "page": "columns",
+      "command": {
+        "op": "insertSection",
+        "at": 0,
+        "block": {
+          "id": "ask",
+          "kind": "form",
+          "text": {
+            "en-GB": "ask text"
+          },
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": []
+        },
+        "parent": {
+          "section": "split",
+          "cell": "left"
+        }
+      },
+      "error": "wrongKind"
+    },
+    {
+      "name": "insert into a missing column",
+      "page": "columns",
+      "command": {
+        "op": "insertSection",
+        "at": 0,
+        "block": {
+          "id": "note",
+          "kind": "text",
+          "text": {
+            "en-GB": "note text"
+          },
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": []
+        },
+        "parent": {
+          "section": "split",
+          "cell": "middle"
+        }
+      },
+      "error": "unknownTarget"
+    },
+    {
+      "name": "drag a section from a column to the page",
+      "page": "columns",
+      "command": {
+        "op": "moveSection",
+        "target": "inside_a",
+        "to": 0,
+        "parent": null
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "inside_a",
+              "kind": "text",
+              "text": {
+                "en-GB": "inside_a text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": []
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "inside_b text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "moveSection",
+        "target": "inside_a",
+        "to": 0,
+        "parent": {
+          "section": "split",
+          "cell": "left"
+        }
+      }
+    },
+    {
+      "name": "drag a section between columns",
+      "page": "columns",
+      "command": {
+        "op": "moveSection",
+        "target": "inside_a",
+        "to": 1,
+        "parent": {
+          "section": "split",
+          "cell": "right"
+        }
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": []
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "inside_b text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    },
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "moveSection",
+        "target": "inside_a",
+        "to": 0,
+        "parent": {
+          "section": "split",
+          "cell": "left"
+        }
+      }
+    },
+    {
+      "name": "drag a page section into a column",
+      "page": "columns",
+      "command": {
+        "op": "moveSection",
+        "target": "story",
+        "to": 0,
+        "parent": {
+          "section": "split",
+          "cell": "left"
+        }
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": [
+                    {
+                      "id": "story",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "story text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    },
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "inside_b text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "moveSection",
+        "target": "story",
+        "to": 2,
+        "parent": null
+      }
+    },
+    {
+      "name": "drag columns into a column",
+      "page": "columns",
+      "command": {
+        "op": "moveSection",
+        "target": "split",
+        "to": 0,
+        "parent": {
+          "section": "split",
+          "cell": "left"
+        }
+      },
+      "error": "wrongKind"
+    },
+    {
+      "name": "edit text inside a column",
+      "page": "columns",
+      "command": {
+        "op": "setText",
+        "target": "inside_b",
+        "language": "en-GB",
+        "value": "Detail"
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": [
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "Detail"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "setText",
+        "target": "inside_b",
+        "language": "en-GB",
+        "value": "inside_b text"
+      }
+    },
+    {
+      "name": "remove a section inside a column",
+      "page": "columns",
+      "command": {
+        "op": "removeSection",
+        "target": "inside_b"
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": [
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                },
+                {
+                  "id": "right",
+                  "blocks": []
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "insertSection",
+        "at": 0,
+        "block": {
+          "id": "inside_b",
+          "kind": "image",
+          "text": {
+            "en-GB": "inside_b text"
+          },
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": []
+        },
+        "parent": {
+          "section": "split",
+          "cell": "right"
+        }
+      }
+    },
+    {
+      "name": "duplicate inside a column",
+      "page": "columns",
+      "command": {
+        "op": "duplicateSection",
+        "target": "inside_a",
+        "id": "inside_c"
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": [
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    },
+                    {
+                      "id": "inside_c",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "inside_b text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "removeSection",
+        "target": "inside_c"
+      }
+    },
+    {
+      "name": "column span on mobile",
+      "page": "columns",
+      "command": {
+        "op": "setCellSpan",
+        "target": "split",
+        "cell": "right",
+        "breakpoint": "mobile",
+        "span": 6
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": [
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "inside_b text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ],
+                  "span": {
+                    "mobile": 6
+                  }
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "setCellSpan",
+        "target": "split",
+        "cell": "right",
+        "breakpoint": "mobile",
+        "span": null
+      }
+    },
+    {
+      "name": "column span back to default",
+      "page": "columns",
+      "command": {
+        "op": "setCellSpan",
+        "target": "split",
+        "cell": "left",
+        "breakpoint": "base",
+        "span": null
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "blocks": [
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "inside_b text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "setCellSpan",
+        "target": "split",
+        "cell": "left",
+        "breakpoint": "base",
+        "span": 4
+      }
+    },
+    {
+      "name": "column span beyond the grid",
+      "page": "columns",
+      "command": {
+        "op": "setCellSpan",
+        "target": "split",
+        "cell": "left",
+        "breakpoint": "base",
+        "span": 7
       },
       "error": "invalidValue"
     },

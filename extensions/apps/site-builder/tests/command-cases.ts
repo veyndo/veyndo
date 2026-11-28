@@ -86,12 +86,33 @@ const layout: EditablePage = {
 const limits = { languages: ["en-GB", "de-DE"] };
 type Case = {
   name: string;
-  page: "home" | "layout" | "about";
+  page: "home" | "layout" | "about" | "columns";
   command: Command;
   error?: string;
 };
 const about = { ...page, slug: "about" };
-const pages = { home: page, layout, about };
+// A page with a two-column section holding sections.
+const columns: EditablePage = {
+  ...page,
+  slug: "story",
+  content: {
+    blocks: [
+      block("hero", "hero"),
+      block("split", "columns", {
+        cells: [
+          {
+            id: "left",
+            span: { base: 4 },
+            blocks: [block("inside_a", "text")],
+          },
+          { id: "right", blocks: [block("inside_b", "image")] },
+        ],
+      }),
+      block("story", "text"),
+    ],
+  },
+};
+const pages = { home: page, layout, about, columns };
 const ok = (
   name: string,
   command: Command,
@@ -524,6 +545,160 @@ const cases: Case[] = [
     "demo image path traversal",
     { op: "setImage", target: "photo", image: "/media/demo/../../secret" },
     "invalidValue",
+  ),
+  ok("put two sections side by side", {
+    op: "nestSections",
+    block: block("pair", "columns"),
+    cells: [
+      { id: "first", span: { base: 4, mobile: 6 }, members: ["intro"] },
+      { id: "second", members: ["grid"] },
+    ],
+  }),
+  no(
+    "nest sections that are not next to each other",
+    {
+      op: "nestSections",
+      block: block("pair", "columns"),
+      cells: [
+        { id: "a", members: ["hero"] },
+        { id: "b", members: ["grid"] },
+      ],
+    },
+    "invalidValue",
+  ),
+  no(
+    "nest a form",
+    {
+      op: "nestSections",
+      block: block("pair", "columns"),
+      cells: [
+        { id: "a", members: ["photo"] },
+        { id: "b", members: ["signup"] },
+      ],
+    },
+    "wrongKind",
+  ),
+  ok(
+    "take the columns apart",
+    { op: "unnestSection", target: "split" },
+    "columns",
+  ),
+  ok(
+    "insert into a column",
+    {
+      op: "insertSection",
+      at: 1,
+      block: block("note", "text"),
+      parent: { section: "split", cell: "left" },
+    },
+    "columns",
+  ),
+  no(
+    "insert a form into a column",
+    {
+      op: "insertSection",
+      at: 0,
+      block: block("ask", "form"),
+      parent: { section: "split", cell: "left" },
+    },
+    "wrongKind",
+    "columns",
+  ),
+  no(
+    "insert into a missing column",
+    {
+      op: "insertSection",
+      at: 0,
+      block: block("note", "text"),
+      parent: { section: "split", cell: "middle" },
+    },
+    "unknownTarget",
+    "columns",
+  ),
+  ok(
+    "drag a section from a column to the page",
+    { op: "moveSection", target: "inside_a", to: 0, parent: null },
+    "columns",
+  ),
+  ok(
+    "drag a section between columns",
+    {
+      op: "moveSection",
+      target: "inside_a",
+      to: 1,
+      parent: { section: "split", cell: "right" },
+    },
+    "columns",
+  ),
+  ok(
+    "drag a page section into a column",
+    {
+      op: "moveSection",
+      target: "story",
+      to: 0,
+      parent: { section: "split", cell: "left" },
+    },
+    "columns",
+  ),
+  no(
+    "drag columns into a column",
+    {
+      op: "moveSection",
+      target: "split",
+      to: 0,
+      parent: { section: "split", cell: "left" },
+    },
+    "wrongKind",
+    "columns",
+  ),
+  ok(
+    "edit text inside a column",
+    { op: "setText", target: "inside_b", language: "en-GB", value: "Detail" },
+    "columns",
+  ),
+  ok(
+    "remove a section inside a column",
+    { op: "removeSection", target: "inside_b" },
+    "columns",
+  ),
+  ok(
+    "duplicate inside a column",
+    { op: "duplicateSection", target: "inside_a", id: "inside_c" },
+    "columns",
+  ),
+  ok(
+    "column span on mobile",
+    {
+      op: "setCellSpan",
+      target: "split",
+      cell: "right",
+      breakpoint: "mobile",
+      span: 6,
+    },
+    "columns",
+  ),
+  ok(
+    "column span back to default",
+    {
+      op: "setCellSpan",
+      target: "split",
+      cell: "left",
+      breakpoint: "base",
+      span: null,
+    },
+    "columns",
+  ),
+  no(
+    "column span beyond the grid",
+    {
+      op: "setCellSpan",
+      target: "split",
+      cell: "left",
+      breakpoint: "base",
+      span: 7,
+    },
+    "invalidValue",
+    "columns",
   ),
   no(
     "unknown command",
