@@ -13,6 +13,7 @@ import type {
   Theme,
 } from "./model";
 import { sceneBounds } from "./model";
+import { isCinematic, parseCinematic } from "./cinematic/elements";
 
 export type ThemeToken =
   | "accent"
@@ -478,6 +479,13 @@ export function applyCommand<P extends EditablePage>(
     if (flat.some((l) => l.block.id === block.id))
       fail("duplicateId", `${field}.id`);
     if (block.kind === "native") fail("nativeSection", `${field}.kind`);
+    // A cinematic element is checked when it is placed, so one bad element never sinks a whole plan.
+    if (
+      block.kind === "part" &&
+      isCinematic(block.part?.id) &&
+      !parseCinematic(block.part!.id, block.part!.config).ok
+    )
+      fail("invalidValue", `${field}.part`);
     if (parent && notNested.includes(block.kind))
       fail("wrongKind", `${field}.kind`);
     if (
@@ -743,6 +751,11 @@ export function applyCommand<P extends EditablePage>(
       const block = editable(index);
       if (block.kind !== "part" || !block.part) fail("wrongKind", "target");
       if (!c.config || typeof c.config !== "object" || Array.isArray(c.config))
+        fail("invalidValue", "config");
+      if (
+        isCinematic(block.part!.id) &&
+        !parseCinematic(block.part!.id, c.config).ok
+      )
         fail("invalidValue", "config");
       return replace(index, {
         ...block,

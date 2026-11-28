@@ -179,11 +179,28 @@ pub(super) async fn propose(
         .into_iter()
         .flatten()
         .take(24)
-        .map(|p| json!({"id":p["id"],"name":p["name"]}))
+        .map(|p| {
+            // Product facts the agent may reuse (it never adds its own).
+            let about = p["description"].as_str().unwrap_or_default().chars().take(240).collect::<String>();
+            json!({"id":p["id"],"name":p["name"],"description":about,"images":product_images(p)})
+        })
         .collect::<Vec<_>>();
+    // The only images the agent may use: product media, the shop's page images and images already on the page.
+    let mut media = products
+        .iter()
+        .flat_map(|p| p["images"].as_array().cloned().unwrap_or_default())
+        .filter_map(|v| v.as_str().map(str::to_string))
+        .collect::<Vec<_>>();
+    media.extend(
+        veyndo_catalog::store::page_media::list(a, &tenant, 200)
+            .await?
+            .into_iter()
+            .map(|m| veyndo_catalog::service::page_media::url(&m.id)),
+    );
+    collect_images(&fields, None, &mut media);
     let main = enabled.first().cloned().unwrap_or_default();
     let prompt = format!(
-        "Mode: {}. Variants: {variants}. Instruction: {instruction}\nSelected sections (in order): {selection:?}. Viewport breakpoint: {breakpoint}. Editing language: {editing}. Shop main language: {main}. Enabled content languages: {enabled:?}. Current page fields: {fields}. Shop products (use only these IDs): {}. Registered app elements: {elements:?}. Page block contract: {}. Command schema (each change's command is one of these): {}. Reply in {}.",
+        "Mode: {}. Variants: {variants}. Instruction: {instruction}\nSelected sections (in order): {selection:?}. Viewport breakpoint: {breakpoint}. Editing language: {editing}. Shop main language: {main}. Enabled content languages: {enabled:?}. Current page fields: {fields}. Shop products (use only these IDs and only these images; never invent image paths): {}. Registered app elements: {elements:?}. Page block contract: {}. Command schema (each change's command is one of these): {}. Reply in {}.",
         if create {
             "create a complete page"
         } else {
@@ -225,6 +242,7 @@ pub(super) async fn propose(
         return Err(bad("Design provider returned no valid changes"));
     }
     let context = Evaluation {
+        media: &media,
         fields,
         entity,
         enabled: &enabled,
@@ -315,7 +333,33 @@ pub(super) async fn propose(
 }
 
 /// What one model plan is checked against.
+/// Public image addresses of one catalogue product.
+fn product_images(p: &Value) -> Vec<Value> {
+    p["media"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|m| m["url"].as_str())
+        .take(4)
+        .map(|u| json!(u))
+        .collect()
+}
+/// Image addresses a value names (`image`, `poster`, `video`, sequence `frames`), wherever they sit.
+fn collect_images(value: &Value, key: Option<&str>, out: &mut Vec<String>) {
+    match value {
+        Value::String(s) if matches!(key, Some("image" | "poster" | "video" | "frames")) => {
+            out.push(s.clone())
+        }
+        Value::Array(items) => items.iter().for_each(|v| collect_images(v, key, out)),
+        Value::Object(map) => map
+            .iter()
+            .for_each(|(k, v)| collect_images(v, Some(k.as_str()), out)),
+        _ => {}
+    }
+}
 struct Evaluation<'a> {
+    /// Images that exist in this shop; any other image in a command is refused.
+    media: &'a [String],
     fields: &'a Value,
     entity: &'a Entity,
     enabled: &'a [String],
@@ -365,6 +409,14 @@ impl Evaluation<'_> {
                     field: "command".into(),
                 })
                 .and_then(|value| {
+                    let mut used = vec![];
+                    collect_images(&value, None, &mut used);
+                    if used.iter().any(|u| !self.media.contains(u)) {
+                        return Err(commands::Refusal {
+                            code: "unknownMedia",
+                            field: "image".into(),
+                        });
+                    }
                     let command = commands::parse(&value)?;
                     let mut candidate = next.clone();
                     let inverse = commands::apply(&mut candidate, &command, Some(self.enabled))?;

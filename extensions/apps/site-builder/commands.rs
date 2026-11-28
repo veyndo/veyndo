@@ -863,7 +863,7 @@ pub fn apply(page: &mut Value, c: &Command, enabled: Option<&[String]>) -> Outco
             if blocks[index]["kind"] != "part" || !blocks[index]["part"].is_object() {
                 return fail("wrongKind", "target");
             }
-            if !config.is_object() {
+            if !config.is_object() || !cinematic_ok(&blocks[index]["part"]["id"], config) {
                 return fail("invalidValue", "config");
             }
             let old = blocks[index]["part"]["config"].clone();
@@ -1122,6 +1122,10 @@ fn admit(block: &Value, field: &str, nested: bool, existing: &[Value]) -> Outcom
     if kind == "native" {
         return fail("nativeSection", format!("{field}.kind"));
     }
+    // A cinematic element is checked when it is placed, so one bad element never sinks a whole plan.
+    if kind == "part" && !cinematic_ok(&block["part"]["id"], &block["part"]["config"]) {
+        return fail("invalidValue", format!("{field}.part"));
+    }
     if nested && NOT_NESTED.contains(&kind) {
         return fail("wrongKind", format!("{field}.kind"));
     }
@@ -1268,6 +1272,16 @@ pub fn for_operation(v: &Value, editing: &str) -> Value {
     Value::Object(kept)
 }
 /// One flat object schema for model output: `op` plus every field an operation may use.
+/// Cinematic elements (`cinema-…`) must match their schema; other parts are checked with the page.
+fn cinematic_ok(id: &Value, config: &Value) -> bool {
+    let Some(id) = id.as_str().filter(|id| id.starts_with("cinema-")) else {
+        return true;
+    };
+    crate::part_schemas::catalogue()
+        .get(id)
+        .and_then(|e| e["version"].as_u64())
+        .is_some_and(|version| crate::part_schemas::validate(id, version, config).is_ok())
+}
 /// A generated part schema as constrained decoding can use it: the keywords local grammars do not
 /// support are dropped; the server still validates the full schema.
 fn decodable(schema: &Value) -> Value {
@@ -1294,8 +1308,14 @@ fn part_blocks() -> Vec<Value> {
     crate::part_schemas::catalogue()
         .iter()
         .map(|(id, entry)| {
+            let mut config = decodable(&entry["config"]);
+            // The agent has no video sources; videos are added by merchants with a poster.
+            if let Some(p) = config["properties"].as_object_mut() {
+                p.remove("video");
+                p.remove("poster");
+            }
             json!({"type":"object","additionalProperties":false,"required":["id","version","config"],"properties":{
-                "id":{"const":id},"version":{"const":entry["version"]},"config":decodable(&entry["config"])}})
+                "id":{"const":id},"version":{"const":entry["version"]},"config":config}})
         })
         .collect()
 }
