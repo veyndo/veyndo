@@ -10,6 +10,7 @@ at a supplier's checkout.
 | You want | Use | Section |
 | --- | --- | --- |
 | An agent to search, quote and order through tool calls | MCP tools of your shop | [Let an agent buy](agent-purchase.md) |
+| An agent to pay with its own credential (ACP Shared Payment Token, AP2 mandate) | ACP checkout sessions, UCP payment handlers | [Agent payments](agent-payments.md) |
 | A platform to hand over a filled cart to your checkout | UCP Cart Transfer | [UCP Cart Transfer](#ucp-cart-transfer) |
 | A platform to pass the buyer's consent choices | UCP buyer consent | [Explicit buyer consent](#explicit-buyer-consent) |
 | An agent inside the shopper's browser to use your storefront | WebMCP tools | [Browser agents](#browser-agents-share-the-actual-cart-commands) |
@@ -144,7 +145,7 @@ sends a shop header get 404.
 | Sign-in for customers through an agent (`auth`, sessions) | Veyndo has no OAuth authorization server for agents. Guests only. |
 | The `ucp` entry and extension | Poppy allows it only when the UCP profile offers `dev.ucp.common.ask`, which Veyndo does not implement yet. |
 | Browser sessions and tasks | Not implemented. |
-| Recognizing signed agent requests (Web Bot Auth) | Not implemented. |
+| Recognizing signed agent requests (Web Bot Auth) | Not announced through Poppy. Checkout verifies Visa Trusted Agent Protocol signatures on ACP and UCP completions; see [agent identity](agent-payments.md#agent-identity). |
 
 A shop with a UCP profile is still reachable over UCP as before; it is just not
 announced through Poppy.
@@ -191,7 +192,10 @@ revision at one moment. Checkout confirms exactly that revision and total, or
 refuses, and the agent asks for a new offer. It does not reserve stock and it
 does not freeze a price the merchant changes afterwards: after such a change the
 old offer is still authentic but no longer honoured. It contains no buyer data
-and never the cart token. AP2 payment mandates are not part of it.
+and never the cart token. When a UCP platform negotiates the AP2 mandate
+extension, the same key signs each checkout as its `merchant_authorization`,
+and completion requires a checkout mandate over exactly those terms; see
+[agent payments](agent-payments.md#ucp-payment-handlers-and-ap2-mandates).
 
 ## Explicit buyer consent
 

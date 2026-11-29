@@ -49,6 +49,7 @@
       },
       "sources": [
         "docs/agentic-commerce.md",
+        "docs/agent-payments.md",
         "docs/connectors.md",
         "docs/ui-experience.md",
         "docs/product-guide-mcp-app.md",
