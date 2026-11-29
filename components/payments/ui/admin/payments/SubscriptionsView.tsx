@@ -1,5 +1,6 @@
 /** Subscriptions: the shop's subscribers with their billing cycles and dunning state, merchant pause/resume/cancel, and the plan terms of products. */
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "../../../../../frontend/src/kit/query";
 import {
   Badge,
   Button,
@@ -88,8 +89,6 @@ export default function SubscriptionsView({
 }) {
   const t = useMerchantPaymentText();
   const { locale } = useLocale();
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>();
-  const [plans, setPlans] = useState<PlanRow[]>([]);
   const [editing, setEditing] = useState<{
     productId: string;
     plan: Plan;
@@ -100,24 +99,19 @@ export default function SubscriptionsView({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      const [s, p]: [{ subscriptions: Subscription[] }, { plans: PlanRow[] }] =
-        await Promise.all([
-          request("/api/payments/subscriptions"),
-          request("/api/payments/subscription-plans"),
-        ]);
-      setSubscriptions(s.subscriptions);
-      setPlans(p.plans);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, [request]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const subscriptionQuery = useQuery<{ subscriptions: Subscription[] }>(
+    ["payments", "subscriptions"],
+    () => request("/api/payments/subscriptions"),
+  );
+  const planQuery = useQuery<{ plans: PlanRow[] }>(
+    ["payments", "subscription-plans"],
+    () => request("/api/payments/subscription-plans"),
+  );
+  const subscriptions = subscriptionQuery.data?.subscriptions;
+  const plans = planQuery.data?.plans ?? [];
+  const load = async () => {
+    await Promise.all([subscriptionQuery.refetch(), planQuery.refetch()]);
+  };
 
   const command = async (
     s: Subscription,
@@ -240,7 +234,7 @@ export default function SubscriptionsView({
                     )}
                   </Stack>
                   <div
-                    className="merchant-payments-table"
+                    className="assistant-markdown-table"
                     role="region"
                     aria-label={t("cycles")}
                     tabIndex={0}

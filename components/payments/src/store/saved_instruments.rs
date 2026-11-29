@@ -33,7 +33,17 @@ struct VaultMethod {
 pub async fn list(a: &State, t: &str, customer: &str) -> Result<Value> {
     let rows=sqlx::query!("SELECT id,provider,method,environment,metadata,created_at::text FROM payment_instruments WHERE tenant=$1 AND customer_id=$2 AND state='active' ORDER BY created_at DESC LIMIT 32", t, customer).fetch_all(&a.db).await?;
     let manifests:Vec<Value>=sqlx::query_scalar!("SELECT manifest FROM app_packages WHERE tenant=$1 AND active AND manifest->'paymentProvider' IS NOT NULL", t).fetch_all(&a.db).await?;
-    let methods: Vec<String> = manifests
+    let methods = vault_methods(&manifests, &["vault"]);
+    // Off-session (subscription) consent is offered only for methods that can also charge merchant-initiated.
+    let recurring = vault_methods(&manifests, &["vault", "recurring"]);
+    Ok(
+        json!({"supportedMethods":methods,"recurringMethods":recurring,"elements":rows.iter().map(|r|json!({"id":r.id,"provider":r.provider,"method":r.method,"environment":r.environment,"metadata":r.metadata,"createdAt":r.created_at})).collect::<Vec<_>>() }),
+    )
+}
+
+/// The checkout ids of installed methods that declare every listed capability.
+fn vault_methods(manifests: &[Value], required: &[&str]) -> Vec<String> {
+    manifests
         .iter()
         .map(view::<VaultManifest>)
         .flat_map(|m| {
@@ -44,10 +54,9 @@ pub async fn list(a: &State, t: &str, customer: &str) -> Result<Value> {
                 .flatten()
                 .map(view::<VaultMethod>)
                 .filter(|method| {
-                    method
-                        .capabilities
-                        .as_array()
-                        .is_some_and(|v| v.iter().any(|c| c == "vault"))
+                    method.capabilities.as_array().is_some_and(|v| {
+                        required.iter().all(|r| v.iter().any(|c| c == *r))
+                    })
                 })
                 .filter_map(|method| {
                     Some(format!(
@@ -58,10 +67,7 @@ pub async fn list(a: &State, t: &str, customer: &str) -> Result<Value> {
                 })
                 .collect::<Vec<_>>()
         })
-        .collect();
-    Ok(
-        json!({"supportedMethods":methods,"elements":rows.iter().map(|r|json!({"id":r.id,"provider":r.provider,"method":r.method,"environment":r.environment,"metadata":r.metadata,"createdAt":r.created_at})).collect::<Vec<_>>() }),
-    )
+        .collect()
 }
 pub async fn revoke(a: &State, t: &str, customer: &str, id: &str, key: &str) -> Result<Value> {
     let mut tx = a.db.begin().await?;

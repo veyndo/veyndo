@@ -83,6 +83,27 @@ export default function SavedPaymentChoice({
           </span>
         </label>
       )}
+      {!saved.failed &&
+        selection.paymentFunding?.save === true &&
+        saved.recurring.includes(selection.paymentMethodId) && (
+          <label className="saved-payment-consent">
+            <input
+              type="checkbox"
+              checked={selection.paymentFunding.offSession === true}
+              onChange={(e) =>
+                onChange({
+                  paymentFunding: e.target.checked
+                    ? { save: true, offSession: true }
+                    : { save: true },
+                })
+              }
+            />
+            <span>
+              {x("offSessionConsent")}
+              <small>{x("offSessionHint")}</small>
+            </span>
+          </label>
+        )}
     </fieldset>
   );
 }

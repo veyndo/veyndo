@@ -6,6 +6,7 @@ import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { usePosText } from "./pos-i18n";
 import type { useRegister } from "./useRegister";
 import ReceiptPrinter from "./ReceiptPrinter";
+import RegisterTerminal from "./RegisterTerminal";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import { AppSurfaceSlot } from "../../../../../frontend/src/shared/apps/AppSurfaces";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
@@ -126,6 +127,12 @@ export default function RegisterReceipt({
         >
           {t("paymentContinue")}
         </a>
+      )}
+      {o.payment.attemptId && !paid && !o.payment.approvalUrl && (
+        <RegisterTerminal
+          register={r}
+          canPair={rights.includes("payments.manage")}
+        />
       )}
       {o.payment.attemptId && !paid && (
         <button

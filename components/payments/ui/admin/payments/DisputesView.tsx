@@ -1,5 +1,6 @@
 /** Disputes: open cases by deadline with the funds they hold, and the evidence editor (prefilled from the order, saved as a draft under its revision, submitted or accepted through a confirmed provider job). */
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "../../../../../frontend/src/kit/query";
 import {
   Badge,
   Button,
@@ -104,7 +105,6 @@ export default function DisputesView({
 }) {
   const t = useMerchantPaymentText();
   const { locale } = useLocale();
-  const [list, setList] = useState<{ disputes: Dispute[]; totals: Totals[] }>();
   const [open, setOpen] = useState<Detail>();
   const [draft, setDraft] = useState<Evidence>({});
   const [revision, setRevision] = useState(0);
@@ -117,18 +117,12 @@ export default function DisputesView({
     d: { currency: string; currencyScale: number },
   ) => formatMinor(locale, minor, d.currency, d.currencyScale);
 
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      setList(await request("/api/payments/disputes"));
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, [request]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const query = useQuery<{ disputes: Dispute[]; totals: Totals[] }>(
+    ["payments", "disputes"],
+    () => request("/api/payments/disputes"),
+  );
+  const list = query.data;
+  const load = () => query.refetch();
 
   const show = async (id: string) => {
     setError("");
@@ -407,7 +401,7 @@ export default function DisputesView({
         <EmptyState title={t("noDisputes")} />
       ) : (
         <div
-          className="merchant-payments-table"
+          className="assistant-markdown-table"
           role="region"
           aria-label={t("disputes")}
           tabIndex={0}

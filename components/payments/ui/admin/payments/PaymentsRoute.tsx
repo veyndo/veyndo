@@ -6,7 +6,7 @@ import DisputesView from "./DisputesView";
 import PayoutsView from "./PayoutsView";
 import SubscriptionsView from "./SubscriptionsView";
 import { useMerchantPaymentText } from "./merchant-payments-i18n";
-import "./merchant-payments.css";
+import "../../../../../frontend/src/shared/content/assistant-markdown.css";
 
 export default function PaymentsRoute() {
   const { environment, workspace, request, openEntity, token } = useStudio();

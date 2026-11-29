@@ -261,6 +261,32 @@ export function useRegister(
       setOrder({ ...v.order, payment: { ...v.order.payment, ...v.payment } });
       return v.payment;
     },
+    /** The channel's paired card readers; `refresh` asks the provider for their current status. */
+    readers: async (refresh = false) =>
+      (await command("readers", { refresh })).readers as {
+        id: string;
+        label: string;
+        status: string;
+      }[],
+    pairReader: (registrationCode: string, label: string) =>
+      command("reader_register", {
+        registrationCode,
+        label,
+        requestKey: crypto.randomUUID(),
+      }),
+    /** Presents the sale on a reader (`terminal_collect`) or withdraws it (`terminal_cancel`). */
+    terminal: async (
+      operation: "terminal_collect" | "terminal_cancel",
+      readerId: string,
+    ) => {
+      const v = await command(operation, {
+        cartToken: current.current?.token,
+        readerId,
+        requestKey: crypto.randomUUID(),
+      });
+      setOrder({ ...v.order, payment: { ...v.order.payment, ...v.payment } });
+      return v.payment;
+    },
     resume,
     next: () => run(next),
     hold: () => run(next),

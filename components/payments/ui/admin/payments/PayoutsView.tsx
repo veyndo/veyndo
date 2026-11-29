@@ -1,5 +1,6 @@
 /** Payouts: balances per connected account and currency, the payout list, one payout's transactions with their fee split, and the accounting CSV. Read-only. */
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "../../../../../frontend/src/kit/query";
 import {
   Badge,
   Button,
@@ -65,56 +66,56 @@ export default function PayoutsView({
 }) {
   const t = useMerchantPaymentText();
   const { locale } = useLocale();
-  const [accounts, setAccounts] =
-    useState<{ account: Account; status: string; balances: Balance[] }[]>();
-  const [channel, setChannel] = useState<string>();
-  const [payouts, setPayouts] = useState<Payout[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
+  const balances = useQuery<{
+    accounts: { account: Account; status: string; balances: Balance[] }[];
+  }>(["payments", "balances"], () => request("/api/payments/balances"));
+  const accounts = balances.data?.accounts;
+  const [chosen, setChannel] = useState<string>();
+  const channel = chosen ?? accounts?.[0]?.account.channel;
+  const first = useQuery<{ payouts: Payout[]; nextCursor: string | null }>(
+    ["payments", "payouts", channel ?? ""],
+    () =>
+      request(
+        `/api/payments/payouts?${new URLSearchParams({ channel: channel ?? "", limit: "25" })}`,
+      ),
+    { enabled: !!channel },
+  );
+  // Later pages the merchant asked for, appended to the first page of the chosen channel.
+  const [more, setMore] = useState<{
+    channel?: string;
+    payouts: Payout[];
+    cursor: string | null;
+  }>({ payouts: [], cursor: null });
+  const extra = more.channel === channel ? more : { payouts: [], cursor: null };
+  const payouts = [...(first.data?.payouts ?? []), ...extra.payouts];
+  const cursor = extra.payouts.length
+    ? extra.cursor
+    : (first.data?.nextCursor ?? null);
   const [open, setOpen] = useState<{
     payout: Payout;
     transactions: Transaction[];
     totals: Totals;
   }>();
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const money = (minor: number, currency: string, scale: number) =>
     formatMinor(locale, minor, currency, scale);
 
-  const loadPayouts = useCallback(
-    async (target: string, after?: string | null) => {
-      const query = new URLSearchParams({ channel: target, limit: "25" });
-      if (after) query.set("cursor", after);
-      const page: { payouts: Payout[]; nextCursor: string | null } =
-        await request(`/api/payments/payouts?${query}`);
-      setPayouts((current) =>
-        after ? [...current, ...page.payouts] : page.payouts,
+  const loadMore = async (after: string) => {
+    const page: { payouts: Payout[]; nextCursor: string | null } =
+      await request(
+        `/api/payments/payouts?${new URLSearchParams({ channel: channel ?? "", limit: "25", cursor: after })}`,
       );
-      setCursor(page.nextCursor);
-    },
-    [request],
-  );
-
-  const load = useCallback(async () => {
-    setBusy(true);
+    setMore({
+      channel,
+      payouts: [...extra.payouts, ...page.payouts],
+      cursor: page.nextCursor,
+    });
+  };
+  const load = async () => {
     setError("");
-    try {
-      const v: {
-        accounts: { account: Account; status: string; balances: Balance[] }[];
-      } = await request("/api/payments/balances");
-      setAccounts(v.accounts);
-      const first = v.accounts[0]?.account.channel;
-      setChannel(first);
-      if (first) await loadPayouts(first);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }, [request, loadPayouts]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+    await Promise.all([balances.refetch(), first.refetch()]);
+  };
+  const busy = balances.fetching || first.fetching;
 
   const show = async (p: Payout) => {
     setError("");
@@ -130,11 +131,11 @@ export default function PayoutsView({
   };
 
   if (!accounts)
-    return busy ? (
+    return balances.status === "error" ? (
+      <Notice tone="danger">{(balances.error as Error).message}</Notice>
+    ) : (
       <Spinner label={t("loading")} />
-    ) : error ? (
-      <Notice tone="danger">{error}</Notice>
-    ) : null;
+    );
   if (!accounts.length) return <EmptyState title={t("noAccount")} />;
 
   if (open) {
@@ -185,7 +186,7 @@ export default function PayoutsView({
         </Card>
         <Card title={t("transactions")}>
           <div
-            className="merchant-payments-table"
+            className="assistant-markdown-table"
             role="region"
             aria-label={t("transactions")}
             tabIndex={0}
@@ -249,12 +250,7 @@ export default function PayoutsView({
               <Button
                 tone={channel === a.account.channel ? "primary" : "ghost"}
                 aria-pressed={channel === a.account.channel}
-                onClick={() => {
-                  setChannel(a.account.channel);
-                  void loadPayouts(a.account.channel).catch((e: Error) =>
-                    setError(e.message),
-                  );
-                }}
+                onClick={() => setChannel(a.account.channel)}
               >
                 {`${a.account.provider} · ${a.account.channel}`}
               </Button>
@@ -288,7 +284,7 @@ export default function PayoutsView({
           <EmptyState title={t("noPayouts")} />
         ) : (
           <div
-            className="merchant-payments-table"
+            className="assistant-markdown-table"
             role="region"
             aria-label={t("payouts")}
             tabIndex={0}
@@ -329,9 +325,7 @@ export default function PayoutsView({
           <Button
             tone="ghost"
             onClick={() =>
-              void loadPayouts(channel, cursor).catch((e: Error) =>
-                setError(e.message),
-              )
+              void loadMore(cursor).catch((e: Error) => setError(e.message))
             }
           >
             {t("more")}

@@ -50,6 +50,90 @@ const text = {
     "Enregistrer ce moyen pour mon prochain achat",
     "Guardar este método para mi próxima compra",
   ],
+  offSessionConsent: [
+    "Also allow the shop to charge this method for my subscription renewals",
+    "Dem Shop außerdem erlauben, dieses Zahlungsmittel für meine Abo-Verlängerungen zu belasten",
+    "Autoriser aussi la boutique à débiter ce moyen pour les renouvellements de mon abonnement",
+    "Permitir también que la tienda cargue este método en las renovaciones de mi suscripción",
+  ],
+  offSessionHint: [
+    "Required for subscriptions. Renewals are charged on schedule without you being present; your bank may still ask you to confirm. You can cancel the subscription or remove the method in your account.",
+    "Für Abonnements nötig. Verlängerungen werden planmäßig ohne dein Zutun belastet; deine Bank kann trotzdem eine Bestätigung verlangen. Du kannst das Abo kündigen oder das Zahlungsmittel in deinem Konto entfernen.",
+    "Nécessaire pour les abonnements. Les renouvellements sont débités selon le calendrier sans votre présence ; votre banque peut demander une confirmation. Vous pouvez résilier l’abonnement ou supprimer le moyen dans votre compte.",
+    "Necesario para suscripciones. Las renovaciones se cargan según el calendario sin tu intervención; tu banco puede pedir una confirmación. Puedes cancelar la suscripción o eliminar el método en tu cuenta.",
+  ],
+  usageOffSession: [
+    "Also used for subscription renewals",
+    "Auch für Abo-Verlängerungen genutzt",
+    "Utilisé aussi pour les renouvellements d’abonnement",
+    "También se usa para renovaciones de suscripción",
+  ],
+  subscriptions: [
+    "Subscriptions",
+    "Abonnements",
+    "Abonnements",
+    "Suscripciones",
+  ],
+  noSubscriptions: [
+    "You have no subscriptions.",
+    "Du hast keine Abonnements.",
+    "Vous n’avez aucun abonnement.",
+    "No tienes suscripciones.",
+  ],
+  subscriptionError: [
+    "Subscriptions could not be loaded.",
+    "Abonnements konnten nicht geladen werden.",
+    "Les abonnements n’ont pas pu être chargés.",
+    "No se pudieron cargar las suscripciones.",
+  ],
+  subscriptionNext: [
+    "Next charge on {date}",
+    "Nächste Abbuchung am {date}",
+    "Prochain prélèvement le {date}",
+    "Próximo cargo el {date}",
+  ],
+  subscriptionEnds: [
+    "Ends on {date}",
+    "Endet am {date}",
+    "Se termine le {date}",
+    "Termina el {date}",
+  ],
+  subscriptionPause: ["Pause", "Pausieren", "Suspendre", "Pausar"],
+  subscriptionResume: ["Resume", "Fortsetzen", "Reprendre", "Reanudar"],
+  subscriptionCancel: [
+    "Cancel at the end of this period",
+    "Zum Ende dieses Zeitraums kündigen",
+    "Résilier à la fin de cette période",
+    "Cancelar al final de este periodo",
+  ],
+  subscriptionAuthenticate: [
+    "Confirm the payment with your bank",
+    "Zahlung bei deiner Bank bestätigen",
+    "Confirmer le paiement auprès de votre banque",
+    "Confirmar el pago con tu banco",
+  ],
+  subscriptionStatusActive: ["Active", "Aktiv", "Actif", "Activa"],
+  subscriptionStatusTrialing: ["Trial", "Testphase", "Essai", "Prueba"],
+  subscriptionStatusPaused: ["Paused", "Pausiert", "En pause", "En pausa"],
+  subscriptionStatusPastDue: [
+    "Payment overdue",
+    "Zahlung überfällig",
+    "Paiement en retard",
+    "Pago vencido",
+  ],
+  subscriptionStatusActionRequired: [
+    "Your confirmation is needed",
+    "Deine Bestätigung wird benötigt",
+    "Votre confirmation est requise",
+    "Se necesita tu confirmación",
+  ],
+  subscriptionStatusCancelled: [
+    "Cancelled",
+    "Gekündigt",
+    "Résilié",
+    "Cancelada",
+  ],
+  subscriptionStatusUnpaid: ["Unpaid", "Unbezahlt", "Impayé", "Impagada"],
   savePaymentHint: [
     "Saved after successful payment. You can revoke it in your account at any time.",
     "Wird nach erfolgreicher Zahlung gespeichert. Du kannst es jederzeit in deinem Konto widerrufen.",
@@ -379,5 +463,12 @@ export function useCheckoutText() {
         : context.locale === "es-ES"
           ? 3
           : 0;
-  return { ...context, x: (key: keyof typeof text) => text[key][index] };
+  return {
+    ...context,
+    x: (key: keyof typeof text, values: Record<string, string> = {}) =>
+      text[key][index].replace(
+        /\{(\w+)\}/g,
+        (_, name: string) => values[name] ?? "",
+      ),
+  };
 }
