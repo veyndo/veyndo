@@ -62,13 +62,13 @@ impl Jwk {
     /// Verifies `signature` over `message` with this key; a key type that does not fit the algorithm fails.
     pub fn verify(&self, alg: Algorithm, message: &[u8], signature: &[u8]) -> bool {
         match (alg, self.kty.as_str()) {
-            (Algorithm::Ed25519, "OKP") if self.crv == "Ed25519" => b64(&self.x)
-                .filter(|k| k.len() == 32)
-                .is_some_and(|k| {
+            (Algorithm::Ed25519, "OKP") if self.crv == "Ed25519" => {
+                b64(&self.x).filter(|k| k.len() == 32).is_some_and(|k| {
                     UnparsedPublicKey::new(&ED25519, k)
                         .verify(message, signature)
                         .is_ok()
-                }),
+                })
+            }
             (Algorithm::EcdsaP256, "EC") if self.crv == "P-256" => {
                 let (Some(x), Some(y)) = (b64(&self.x), b64(&self.y)) else {
                     return false;
@@ -131,9 +131,7 @@ pub(crate) mod tests {
     use super::{Algorithm, Jwk};
     use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
     use ring::rand::SystemRandom;
-    use ring::signature::{
-        ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, Ed25519KeyPair, KeyPair,
-    };
+    use ring::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, Ed25519KeyPair, KeyPair};
 
     /// A fixed Ed25519 test key and its public JWK.
     pub(crate) fn ed25519() -> (Ed25519KeyPair, Jwk) {
@@ -158,9 +156,8 @@ pub(crate) mod tests {
         assert!(!jwk.verify(Algorithm::EcdsaP256, b"message", sig.as_ref()));
         let rng = SystemRandom::new();
         let pkcs8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &rng).unwrap();
-        let ec =
-            EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, pkcs8.as_ref(), &rng)
-                .unwrap();
+        let ec = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, pkcs8.as_ref(), &rng)
+            .unwrap();
         let point = ec.public_key().as_ref();
         let ejwk = Jwk {
             kty: "EC".into(),

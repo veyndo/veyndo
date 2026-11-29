@@ -2,8 +2,8 @@
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::Deserialize;
 use serde_json::Value;
-use veyndo_core::document::{lenient, lenient_list, view};
 use sha2::{Digest, Sha256};
+use veyndo_core::document::{lenient, lenient_list, view};
 use veyndo_identity::domain::jwk::{Algorithm, Jwk, b64};
 
 /// The UCP extension name and version.
@@ -21,6 +21,9 @@ pub mod code {
     pub const REPLAYED: &str = "mandate_replayed";
 }
 
+/// Checks the shop's own signature: `(alg, kid, signing input, signature)`.
+pub type MerchantCheck = dyn Fn(&str, &str, &[u8], &[u8]) -> bool;
+
 /// RFC 8785 canonical JSON: sorted keys (UTF-16 order), no whitespace, serde's minimal escapes.
 pub fn jcs(v: &Value) -> String {
     match v {
@@ -33,10 +36,7 @@ pub fn jcs(v: &Value) -> String {
                 .collect();
             format!("{{{}}}", body.join(","))
         }
-        Value::Array(items) => format!(
-            "[{}]",
-            items.iter().map(jcs).collect::<Vec<_>>().join(",")
-        ),
+        Value::Array(items) => format!("[{}]", items.iter().map(jcs).collect::<Vec<_>>().join(",")),
         other => other.to_string(),
     }
 }
@@ -54,9 +54,7 @@ fn unsigned(checkout: &Value) -> Value {
 
 /// The protected header and the JWS signing input of a merchant authorization (RFC 7515 Appendix F).
 pub fn merchant_signing_input(checkout: &Value, alg: &str, kid: &str) -> (String, String) {
-    let header = URL_SAFE_NO_PAD.encode(
-        jcs(&serde_json::json!({"alg":alg,"kid":kid})).as_bytes(),
-    );
+    let header = URL_SAFE_NO_PAD.encode(jcs(&serde_json::json!({"alg":alg,"kid":kid})).as_bytes());
     let payload = URL_SAFE_NO_PAD.encode(jcs(&unsigned(checkout)).as_bytes());
     let input = format!("{header}.{payload}");
     (header, input)
@@ -100,7 +98,7 @@ fn verified(jws: &Jws, key: &Jwk) -> bool {
 /// Verifies the shop's merchant authorization embedded in a checkout; `merchant(alg, kid, input, signature)` checks the shop's own key.
 pub fn verify_merchant_authorization(
     checkout: &Value,
-    merchant: &dyn Fn(&str, &str, &[u8], &[u8]) -> bool,
+    merchant: &MerchantCheck,
 ) -> Result<(), &'static str> {
     let auth = checkout
         .pointer("/ap2/merchant_authorization")
@@ -220,7 +218,11 @@ fn disclose(payload: &mut Value, disclosures: &[&str]) -> Result<(), &'static st
     let listed: Vec<String> = payload
         .get("_sd")
         .and_then(Value::as_array)
-        .map(|d| d.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+        .map(|d| {
+            d.iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect()
+        })
         .unwrap_or_default();
     let object = payload.as_object_mut().ok_or(code::SIGNATURE)?;
     for d in disclosures {
@@ -254,7 +256,7 @@ pub struct Expected<'a> {
 pub fn verify_checkout_mandate(
     raw: &str,
     issuer: &dyn Fn(&str) -> Option<Jwk>,
-    merchant: &dyn Fn(&str, &str, &[u8], &[u8]) -> bool,
+    merchant: &MerchantCheck,
     expected: &Expected<'_>,
 ) -> Result<CheckoutMandate, &'static str> {
     if raw.len() > 65536 {
@@ -295,7 +297,10 @@ pub fn verify_checkout_mandate(
     {
         return Err(code::SCOPE);
     }
-    let expires_at = claims.get("exp").and_then(Value::as_i64).ok_or(code::EXPIRED)?;
+    let expires_at = claims
+        .get("exp")
+        .and_then(Value::as_i64)
+        .ok_or(code::EXPIRED)?;
     if expires_at <= expected.now
         || claimed
             .iat
@@ -316,7 +321,11 @@ pub fn verify_checkout_mandate(
         .map_or_else(|| digest.clone(), str::to_string);
     Ok(CheckoutMandate {
         digest,
-        signer: if kid.is_empty() { key.thumbprint() } else { kid.into() },
+        signer: if kid.is_empty() {
+            key.thumbprint()
+        } else {
+            kid.into()
+        },
         expires_at,
         mandate_id,
     })
@@ -348,7 +357,11 @@ pub fn check_payment_mandate(
         return Err(code::SIGNATURE);
     }
     let mut claims = jwt.payload;
-    let disclosures: Vec<&str> = raw.split('~').skip(1).filter(|d| d.len() > 20 && !d.contains('.')).collect();
+    let disclosures: Vec<&str> = raw
+        .split('~')
+        .skip(1)
+        .filter(|d| d.len() > 20 && !d.contains('.'))
+        .collect();
     disclose(&mut claims, &disclosures)?;
     let expires_at = claims.get("exp").and_then(Value::as_i64).unwrap_or(0);
     if expires_at <= now {
@@ -416,7 +429,8 @@ pub(crate) mod tests {
         let (shop, _) = pair(1, "shop-key");
         let (platform, _) = pair(2, "platform-key");
         let (holder, holder_jwk) = pair(3, "");
-        let disclosure = URL_SAFE_NO_PAD.encode(json!(["salt", "checkout", authorized(&shop, total)]).to_string());
+        let disclosure = URL_SAFE_NO_PAD
+            .encode(json!(["salt", "checkout", authorized(&shop, total)]).to_string());
         let digest = URL_SAFE_NO_PAD.encode(Sha256::digest(disclosure.as_bytes()));
         let issued = jwt(
             &platform,
@@ -438,12 +452,17 @@ pub(crate) mod tests {
     }
 
     fn merchant(alg: &str, kid: &str, input: &[u8], sig: &[u8]) -> bool {
-        alg == "EdDSA" && kid == "shop-key" && pair(1, "shop-key").1.verify(Algorithm::Ed25519, input, sig)
+        alg == "EdDSA"
+            && kid == "shop-key"
+            && pair(1, "shop-key").1.verify(Algorithm::Ed25519, input, sig)
     }
 
     #[test]
     fn jcs_sorts_keys_and_drops_whitespace() {
-        assert_eq!(jcs(&json!({"b":1,"a":[true,null,"x"],"c":{"z":1,"y":2}})), r#"{"a":[true,null,"x"],"b":1,"c":{"y":2,"z":1}}"#);
+        assert_eq!(
+            jcs(&json!({"b":1,"a":[true,null,"x"],"c":{"z":1,"y":2}})),
+            r#"{"a":[true,null,"x"],"b":1,"c":{"y":2,"z":1}}"#
+        );
     }
 
     #[test]
@@ -464,15 +483,27 @@ pub(crate) mod tests {
         assert_eq!(first_use(&verdict, &|id| id == "m-1"), Err(code::REPLAYED));
         // Altered amount: the mandate covers a different total than the cart now has.
         let altered = mandate(4990, 2000, "shop", "cart-1", "m-2");
-        assert_eq!(verify_checkout_mandate(&altered, &issuer, &merchant, &ok), Err(code::SCOPE));
+        assert_eq!(
+            verify_checkout_mandate(&altered, &issuer, &merchant, &ok),
+            Err(code::SCOPE)
+        );
         // Wrong seller: bound to another shop's audience.
         let wrong_seller = mandate(5990, 2000, "other-shop", "cart-1", "m-3");
-        assert_eq!(verify_checkout_mandate(&wrong_seller, &issuer, &merchant, &ok), Err(code::SCOPE));
+        assert_eq!(
+            verify_checkout_mandate(&wrong_seller, &issuer, &merchant, &ok),
+            Err(code::SCOPE)
+        );
         // Expired.
         let expired = mandate(5990, 999, "shop", "cart-1", "m-4");
-        assert_eq!(verify_checkout_mandate(&expired, &issuer, &merchant, &ok), Err(code::EXPIRED));
+        assert_eq!(
+            verify_checkout_mandate(&expired, &issuer, &merchant, &ok),
+            Err(code::EXPIRED)
+        );
         // Unknown issuer key.
-        assert_eq!(verify_checkout_mandate(&good, &|_| None, &merchant, &ok), Err(code::MISSING_KEY));
+        assert_eq!(
+            verify_checkout_mandate(&good, &|_| None, &merchant, &ok),
+            Err(code::MISSING_KEY)
+        );
         // Merchant authorization by another key.
         assert_eq!(
             verify_checkout_mandate(&good, &issuer, &|_, _, _, _| false, &ok),
@@ -480,15 +511,21 @@ pub(crate) mod tests {
         );
         // Tampered disclosure.
         let mut parts: Vec<String> = good.split('~').map(str::to_string).collect();
-        parts[1] = URL_SAFE_NO_PAD.encode(json!(["salt","checkout",checkout(1)]).to_string());
-        assert_eq!(verify_checkout_mandate(&parts.join("~"), &issuer, &merchant, &ok), Err(code::SIGNATURE));
+        parts[1] = URL_SAFE_NO_PAD.encode(json!(["salt", "checkout", checkout(1)]).to_string());
+        assert_eq!(
+            verify_checkout_mandate(&parts.join("~"), &issuer, &merchant, &ok),
+            Err(code::SIGNATURE)
+        );
         // A cart that changed after the mandate was signed.
         let changed = checkout(6990);
         let later = Expected {
             checkout: &changed,
             ..ok
         };
-        assert_eq!(verify_checkout_mandate(&good, &issuer, &merchant, &later), Err(code::SCOPE));
+        assert_eq!(
+            verify_checkout_mandate(&good, &issuer, &merchant, &later),
+            Err(code::SCOPE)
+        );
     }
 
     #[test]
@@ -501,10 +538,32 @@ pub(crate) mod tests {
                 &json!({"exp":exp,"payment":{"payee":payee,"amount":amount,"currency":"EUR"}}),
             )
         };
-        assert_eq!(check_payment_mandate(&pm("shop", 5990, 2000), &issuer, "shop", 5990, "EUR", 1000), Ok(2000));
-        assert_eq!(check_payment_mandate(&pm("shop", 5991, 2000), &issuer, "shop", 5990, "EUR", 1000), Err(code::SCOPE));
-        assert_eq!(check_payment_mandate(&pm("evil", 5990, 2000), &issuer, "shop", 5990, "EUR", 1000), Err(code::SCOPE));
-        assert_eq!(check_payment_mandate(&pm("shop", 5990, 900), &issuer, "shop", 5990, "EUR", 1000), Err(code::EXPIRED));
-        assert_eq!(check_payment_mandate(&pm("shop", 5990, 2000), &|_| None, "shop", 5990, "EUR", 1000), Err(code::MISSING_KEY));
+        assert_eq!(
+            check_payment_mandate(&pm("shop", 5990, 2000), &issuer, "shop", 5990, "EUR", 1000),
+            Ok(2000)
+        );
+        assert_eq!(
+            check_payment_mandate(&pm("shop", 5991, 2000), &issuer, "shop", 5990, "EUR", 1000),
+            Err(code::SCOPE)
+        );
+        assert_eq!(
+            check_payment_mandate(&pm("evil", 5990, 2000), &issuer, "shop", 5990, "EUR", 1000),
+            Err(code::SCOPE)
+        );
+        assert_eq!(
+            check_payment_mandate(&pm("shop", 5990, 900), &issuer, "shop", 5990, "EUR", 1000),
+            Err(code::EXPIRED)
+        );
+        assert_eq!(
+            check_payment_mandate(
+                &pm("shop", 5990, 2000),
+                &|_| None,
+                "shop",
+                5990,
+                "EUR",
+                1000
+            ),
+            Err(code::MISSING_KEY)
+        );
     }
 }

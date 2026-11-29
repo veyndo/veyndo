@@ -301,7 +301,12 @@ pub async fn prepare_remote(
     let mut context = json!({"apiVersion":"1","accountRef":r.account_ref,"method":method.id,"capabilities":method.capabilities,"checkout":method.checkout,"intent":intent,"channel":channel,"returnOrigin":return_origin,"currencyScale":order.cart.price.currency_scale});
     let kinds = method.credential_kinds();
     if !kinds.is_empty() {
-        merge(&mut context, CredentialKinds { credential_kinds: &kinds })?;
+        merge(
+            &mut context,
+            CredentialKinds {
+                credential_kinds: &kinds,
+            },
+        )?;
     }
     let id = uid();
     merge(
@@ -413,7 +418,11 @@ pub async fn credential_methods(
         }
         let manifest: Manifest =
             serde_json::from_value(row.manifest).map_err(|_| bad("Invalid installed provider"))?;
-        for method in manifest.payment_provider.map(|p| p.methods).unwrap_or_default() {
+        for method in manifest
+            .payment_provider
+            .map(|p| p.methods)
+            .unwrap_or_default()
+        {
             let kinds = method.credential_kinds();
             if !kinds.is_empty() && enables(&row.data, &method.id) {
                 out.push(CredentialMethod {

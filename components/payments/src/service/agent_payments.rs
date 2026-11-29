@@ -35,8 +35,12 @@ fn policy_refusal(code: &str) -> Error {
     let text = match code {
         "agent_not_allowed" => "this shop does not accept purchases from this agent",
         "agent_category_blocked" => "the cart contains a product category agents may not buy here",
-        "agent_order_limit_exceeded" => "the order total exceeds this shop's per-order limit for agents",
-        "agent_daily_limit_exceeded" => "the order would exceed this shop's daily limit for this agent",
+        "agent_order_limit_exceeded" => {
+            "the order total exceeds this shop's per-order limit for agents"
+        }
+        "agent_daily_limit_exceeded" => {
+            "the order would exceed this shop's daily limit for this agent"
+        }
         _ => "autonomous agent purchases in this shop require a signed AP2 mandate",
     };
     refuse(StatusCode::FORBIDDEN, code, text)
@@ -102,7 +106,9 @@ pub async fn preflight(
             Ok(Some(refuse(
                 StatusCode::CONFLICT,
                 "agent_approval_required",
-                &format!("the merchant must approve this purchase first (approval {id}); retry the same cart afterwards"),
+                &format!(
+                    "the merchant must approve this purchase first (approval {id}); retry the same cart afterwards"
+                ),
             )))
         }
     }
@@ -237,7 +243,11 @@ pub async fn admit(
             None => false,
         };
         return Err(if replayed {
-            refuse(StatusCode::CONFLICT, "mandate_replayed", "this checkout mandate was already used")
+            refuse(
+                StatusCode::CONFLICT,
+                "mandate_replayed",
+                "this checkout mandate was already used",
+            )
         } else {
             refuse(
                 StatusCode::PAYMENT_REQUIRED,
@@ -282,7 +292,10 @@ pub async fn observe(
         Outcome::Consumed { provider_ref } => ("consumed", None, provider_ref.as_deref()),
         Outcome::Refused { code } => ("refused", Some(code.as_str()), None),
     };
-    if let Some(slot) = context.get_mut("delegatedCredential").and_then(Value::as_object_mut) {
+    if let Some(slot) = context
+        .get_mut("delegatedCredential")
+        .and_then(Value::as_object_mut)
+    {
         slot.remove("token");
     }
     store::erase_token(&mut *tx, tenant, attempt).await?;

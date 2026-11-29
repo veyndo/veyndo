@@ -24,13 +24,20 @@ pub struct ProviderMethod {
 }
 
 /// The agent-supplied credential kinds a payment method can declare.
-pub const DELEGATED_CREDENTIAL_KINDS: &[&str] =
-    &["shared_payment_token", "network_token", "ap2_payment_mandate"];
+pub const DELEGATED_CREDENTIAL_KINDS: &[&str] = &[
+    "shared_payment_token",
+    "network_token",
+    "ap2_payment_mandate",
+];
 
 impl ProviderMethod {
     /// The credential kinds the method accepts; the capability alone means Shared Payment Tokens.
     pub fn credential_kinds(&self) -> Vec<String> {
-        if !self.capabilities.iter().any(|c| c == "delegated_credential") {
+        if !self
+            .capabilities
+            .iter()
+            .any(|c| c == "delegated_credential")
+        {
             return vec![];
         }
         self.delegated_credentials
@@ -85,7 +92,10 @@ pub fn validate_contract(m: &Manifest) -> Result<()> {
                     || kinds
                         .iter()
                         .any(|k| !DELEGATED_CREDENTIAL_KINDS.contains(&k.as_str()))
-                    || !method.capabilities.iter().any(|c| c == "delegated_credential")
+                    || !method
+                        .capabilities
+                        .iter()
+                        .any(|c| c == "delegated_credential")
             })
             || method.capabilities.iter().any(|c| {
                 ![

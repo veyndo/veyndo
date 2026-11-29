@@ -53,8 +53,7 @@ pub fn admit(c: &DelegatedCredential, charge: &Charge<'_>) -> Result<(), &'stati
     if k.max_amount_minor < charge.amount_minor || charge.amount_minor <= 0 {
         return Err("credential_amount_exceeded");
     }
-    if k
-        .checkout_session_id
+    if k.checkout_session_id
         .as_deref()
         .is_some_and(|id| id != charge.cart_id)
     {
@@ -123,12 +122,20 @@ struct Echo {
 pub enum Outcome {
     /// No credential was presented for this attempt.
     None,
-    Consumed { provider_ref: Option<String> },
-    Refused { code: String },
+    Consumed {
+        provider_ref: Option<String>,
+    },
+    Refused {
+        code: String,
+    },
 }
 
 /// Checks the exact echo: identity and digest must match; financial success requires `consumed:true`; a refusal must name a known code.
-pub fn check_echo(presented: Option<&Presented>, receipt: &Value, status: &str) -> Result<Outcome, &'static str> {
+pub fn check_echo(
+    presented: Option<&Presented>,
+    receipt: &Value,
+    status: &str,
+) -> Result<Outcome, &'static str> {
     let Some(p) = presented else {
         return Ok(Outcome::None);
     };
@@ -140,13 +147,18 @@ pub fn check_echo(presented: Option<&Presented>, receipt: &Value, status: &str) 
             Err("Delegated credential echo missing")
         };
     };
-    let echo: Echo = serde_json::from_value(echo.clone()).map_err(|_| "Malformed delegated credential echo")?;
+    let echo: Echo =
+        serde_json::from_value(echo.clone()).map_err(|_| "Malformed delegated credential echo")?;
     if echo.credential_id.as_deref() != Some(p.credential_id.as_str())
         || echo.token_digest.as_deref() != Some(p.token_digest.as_str())
     {
         return Err("Delegated credential echo mismatch");
     }
-    if echo.provider_ref.as_deref().is_some_and(|r| r.is_empty() || r.len() > 200) {
+    if echo
+        .provider_ref
+        .as_deref()
+        .is_some_and(|r| r.is_empty() || r.len() > 200)
+    {
         return Err("Invalid delegated credential provider reference");
     }
     match (echo.consumed, echo.refusal) {
@@ -201,7 +213,10 @@ mod tests {
     #[test]
     fn every_constraint_refuses_with_its_own_code() {
         assert_eq!(admit(&credential(), &charge(5990)), Ok(()));
-        assert_eq!(admit(&credential(), &charge(6001)), Err("credential_amount_exceeded"));
+        assert_eq!(
+            admit(&credential(), &charge(6001)),
+            Err("credential_amount_exceeded")
+        );
         let mut c = credential();
         c.constraints.seller = "other".into();
         assert_eq!(admit(&c, &charge(10)), Err("credential_seller_mismatch"));

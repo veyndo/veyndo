@@ -90,13 +90,17 @@ pub fn decide(p: &Policy, purchase: &Purchase<'_>) -> Verdict {
     {
         return Verdict::Refuse("agent_category_blocked");
     }
-    if p.max_order_minor.is_some_and(|max| purchase.amount_minor > max) {
+    if p.max_order_minor
+        .is_some_and(|max| purchase.amount_minor > max)
+    {
         return Verdict::Refuse("agent_order_limit_exceeded");
     }
-    if p
-        .max_day_minor
-        .is_some_and(|max| purchase.spent_today_minor.saturating_add(purchase.amount_minor) > max)
-    {
+    if p.max_day_minor.is_some_and(|max| {
+        purchase
+            .spent_today_minor
+            .saturating_add(purchase.amount_minor)
+            > max
+    }) {
         return Verdict::Refuse("agent_daily_limit_exceeded");
     }
     if purchase.autonomous && p.mandate_required && !purchase.mandate {
@@ -105,8 +109,7 @@ pub fn decide(p: &Policy, purchase: &Purchase<'_>) -> Verdict {
     if purchase.autonomous
         && purchase.operation_requires_approval
         && !purchase.approved
-        && p
-            .approval_threshold_minor
+        && p.approval_threshold_minor
             .is_some_and(|threshold| purchase.amount_minor >= threshold)
     {
         return Verdict::Approval;
@@ -142,14 +145,23 @@ mod tests {
             blocked_categories: vec!["alcohol".into()],
             ..Policy::default()
         };
-        assert_eq!(decide(&p, &purchase(5001)), Verdict::Refuse("agent_order_limit_exceeded"));
+        assert_eq!(
+            decide(&p, &purchase(5001)),
+            Verdict::Refuse("agent_order_limit_exceeded")
+        );
         let spent = Purchase {
             spent_today_minor: 6000,
             mandate: true,
             ..purchase(2500)
         };
-        assert_eq!(decide(&p, &spent), Verdict::Refuse("agent_daily_limit_exceeded"));
-        assert_eq!(decide(&p, &purchase(1000)), Verdict::Refuse("agent_mandate_required"));
+        assert_eq!(
+            decide(&p, &spent),
+            Verdict::Refuse("agent_daily_limit_exceeded")
+        );
+        assert_eq!(
+            decide(&p, &purchase(1000)),
+            Verdict::Refuse("agent_mandate_required")
+        );
         let mandated = Purchase {
             mandate: true,
             ..purchase(3000)
@@ -173,12 +185,18 @@ mod tests {
             mandate: true,
             ..purchase(10)
         };
-        assert_eq!(decide(&p, &blocked), Verdict::Refuse("agent_category_blocked"));
+        assert_eq!(
+            decide(&p, &blocked),
+            Verdict::Refuse("agent_category_blocked")
+        );
         let denied = Policy {
             allowed: false,
             ..Policy::default()
         };
-        assert_eq!(decide(&denied, &purchase(1)), Verdict::Refuse("agent_not_allowed"));
+        assert_eq!(
+            decide(&denied, &purchase(1)),
+            Verdict::Refuse("agent_not_allowed")
+        );
     }
 
     #[test]
@@ -199,7 +217,10 @@ mod tests {
         ];
         let own = effective(&rows, "visa_tap:k");
         assert_eq!(own.max_order_minor, Some(900));
-        assert_eq!(own.blocked_categories, vec!["b".to_string(), "a".to_string()]);
+        assert_eq!(
+            own.blocked_categories,
+            vec!["b".to_string(), "a".to_string()]
+        );
         assert_eq!(effective(&rows, "other").max_order_minor, Some(100));
         assert_eq!(effective(&[], "x"), Policy::default());
     }

@@ -78,7 +78,10 @@ async fn issuers(a: &App, tenant: &str) -> Result<Vec<Jwk>> {
         .get("ap2_platform")
         .and_then(Value::as_array)
     {
-        keys.extend(list.iter().filter_map(|k| serde_json::from_value(k.clone()).ok()));
+        keys.extend(
+            list.iter()
+                .filter_map(|k| serde_json::from_value(k.clone()).ok()),
+        );
     }
     Ok(keys.into_iter().filter(Jwk::usable).collect())
 }
@@ -193,9 +196,15 @@ pub(super) async fn present(
     let terms = mandate::terms(current);
     let total = terms.total.ok_or(bad("Checkout total unavailable"))?;
     let currency = terms.currency.clone().unwrap_or_else(|| "EUR".into());
-    let expires =
-        mandate::check_payment_mandate(&instrument.credential.token, &issuer, &t, total, &currency, now)
-            .map_err(refusal)?;
+    let expires = mandate::check_payment_mandate(
+        &instrument.credential.token,
+        &issuer,
+        &t,
+        total,
+        &currency,
+        now,
+    )
+    .map_err(refusal)?;
     purchase.credential = Some(DelegatedCredential {
         kind: kind_of(&instrument.credential, true).into(),
         scheme: "ap2".into(),
@@ -266,9 +275,10 @@ pub(super) async fn select_handler(
     let (id, provider, method) = agent_checkout::credential_method(a, h, kind)
         .await?
         .ok_or(Error(
-            StatusCode::PAYMENT_REQUIRED,
-            "credential_unsupported: no connected payment method of this shop charges this credential".into(),
-        ))?;
+        StatusCode::PAYMENT_REQUIRED,
+        "credential_unsupported: no connected payment method of this shop charges this credential"
+            .into(),
+    ))?;
     if !instrument.handler_id.is_empty()
         && instrument.handler_id != format!("veyndo.{provider}.{method}")
     {
@@ -278,7 +288,11 @@ pub(super) async fn select_handler(
     // The UCP buyer's contact is the native checkout contact the provider invoice needs.
     let email = match agent_checkout::current(a, &c).await?.customer_email {
         Some(_) => None,
-        None => c.data.buyer.as_ref().and_then(|b| view::<BuyerEmail>(b).email),
+        None => c
+            .data
+            .buyer
+            .as_ref()
+            .and_then(|b| view::<BuyerEmail>(b).email),
     };
     agent_checkout::select(
         a,

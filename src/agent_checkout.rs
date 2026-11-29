@@ -148,10 +148,7 @@ struct QuotedPrice {
 }
 
 /// The operations graph marks the native purchase as needing a person's approval (high risk or irreversible).
-pub(crate) fn purchase(
-    protocol: &'static str,
-    agent: Option<AgentIdentity>,
-) -> AgentPurchase {
+pub(crate) fn purchase(protocol: &'static str, agent: Option<AgentIdentity>) -> AgentPurchase {
     AgentPurchase {
         protocol,
         agent,

@@ -42,7 +42,9 @@ impl IntoResponse for AcpError {
     fn into_response(self) -> Response {
         let (status, detail) = (self.0.0, self.0.1);
         let (code, message) = match detail.split_once(": ") {
-            Some((c, m)) if !c.is_empty() && c.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') => {
+            Some((c, m))
+                if !c.is_empty() && c.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') =>
+            {
                 (c.to_string(), m.to_string())
             }
             _ => (
@@ -66,7 +68,11 @@ impl IntoResponse for AcpError {
         } else {
             "invalid_request"
         };
-        (status, Json(json!({"type":kind,"code":code,"message":message}))).into_response()
+        (
+            status,
+            Json(json!({"type":kind,"code":code,"message":message})),
+        )
+            .into_response()
     }
 }
 
@@ -84,7 +90,10 @@ fn bind(h: &RequestContext, id: &str) -> Result<RequestContext, Error> {
     let token = id
         .strip_prefix(PREFIX)
         .filter(|t| !t.is_empty() && t.len() <= 200)
-        .ok_or(Error(StatusCode::NOT_FOUND, "Checkout session not found".into()))?;
+        .ok_or(Error(
+            StatusCode::NOT_FOUND,
+            "Checkout session not found".into(),
+        ))?;
     let mut h = h.clone();
     h.insert(
         "sw-context-token",
@@ -261,7 +270,11 @@ async fn update(
     let input: SessionInput = view(&v);
     let mut c = load_cart(&a, &h).await?;
     if c.status != "open" {
-        return Err(Error(StatusCode::METHOD_NOT_ALLOWED, "conflict: the checkout session is no longer open".into()).into());
+        return Err(Error(
+            StatusCode::METHOD_NOT_ALLOWED,
+            "conflict: the checkout session is no longer open".into(),
+        )
+        .into());
     }
     if let Some(items) = input.items() {
         c = cart_mutation::set_items(&a, &h, items?, Some(c.revision)).await?;
@@ -351,9 +364,10 @@ fn credential(
                 .and_then(|e| chrono::DateTime::parse_from_rfc3339(e).ok())
                 .map_or(0, |d| d.timestamp()),
             single_use: true,
-            checkout_session_id: al.checkout_session_id.as_ref().map(|s| {
-                if s == id { cart.id.clone() } else { s.clone() }
-            }),
+            checkout_session_id: al
+                .checkout_session_id
+                .as_ref()
+                .map(|s| if s == id { cart.id.clone() } else { s.clone() }),
             declared: true,
         },
         None => CredentialConstraints {
@@ -430,7 +444,9 @@ async fn complete(
         agent_checkout::select(&a, &h, &c, &choice).await?;
         agent_checkout::place(&a, &h, purchase, &key).await?;
     } else if c.status != "completed" {
-        return Err(conflict("checkout_session_canceled: the checkout session was canceled").into());
+        return Err(
+            conflict("checkout_session_canceled: the checkout session was canceled").into(),
+        );
     }
     let c = load_cart(&a, &h).await?;
     reply(StatusCode::OK, session(&a, &h, &c).await?)

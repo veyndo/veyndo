@@ -33,16 +33,16 @@ pub const SCHEMES: &[&dyn Scheme] = &[&VisaTap];
 fn refuse(r: Refusal) -> Error {
     Error(
         StatusCode::UNAUTHORIZED,
-        format!(
-            "{}: the agent request signature was not accepted",
-            r.code()
-        ),
+        format!("{}: the agent request signature was not accepted", r.code()),
     )
 }
 
 /// The key an operator configured for every shop under `AGENT_IDENTITY_KEYS`.
 fn operator_key(scheme: &str, key_id: &str) -> Option<(Jwk, Option<String>)> {
-    let keys = process_config::get().agent_identity_keys.get(scheme)?.as_array()?;
+    let keys = process_config::get()
+        .agent_identity_keys
+        .get(scheme)?
+        .as_array()?;
     keys.iter().find_map(|k| {
         let jwk: Jwk = serde_json::from_value(k.clone()).ok()?;
         (jwk.kid == key_id && jwk.usable()).then(|| {

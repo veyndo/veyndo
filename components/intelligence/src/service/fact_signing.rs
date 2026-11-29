@@ -65,7 +65,9 @@ pub fn sign_bytes(bytes: &[u8]) -> Result<(String, Vec<u8>)> {
 /// The public JWK of this installation's signing key.
 pub fn public_jwk() -> Result<Value> {
     let public = URL_SAFE_NO_PAD.encode(key()?.public_key().as_ref());
-    Ok(json!({"kty":"OKP","crv":"Ed25519","x":public,"kid":hash(&public),"use":"sig","alg":"EdDSA"}))
+    Ok(
+        json!({"kty":"OKP","crv":"Ed25519","x":public,"kid":hash(&public),"use":"sig","alg":"EdDSA"}),
+    )
 }
 /// The public verification keys of this installation.
 pub async fn keys() -> Result<Json<Value>> {

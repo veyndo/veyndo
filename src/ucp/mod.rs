@@ -197,7 +197,8 @@ pub(crate) async fn ucp_complete(
         if selected.ap2 {
             purchase = ap2::present(&a, &h, &v, &checkout_now, purchase).await?;
         } else {
-            purchase.credential = Some(ap2::delegated(&current.tenant, &instrument, &checkout_now)?);
+            purchase.credential =
+                Some(ap2::delegated(&current.tenant, &instrument, &checkout_now)?);
         }
         let kind = purchase
             .credential

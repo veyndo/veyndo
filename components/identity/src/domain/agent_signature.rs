@@ -122,7 +122,10 @@ fn parse_member(member: &str, signatures: &str) -> Result<AgentSignature, Refusa
         .collect::<Result<Vec<_>, _>>()?;
     let (mut created, mut expires) = (None, None);
     let (mut key_id, mut alg, mut nonce, mut tag) = (None, None, None, None);
-    for param in value[close + 1..].split(';').filter(|p| !p.trim().is_empty()) {
+    for param in value[close + 1..]
+        .split(';')
+        .filter(|p| !p.trim().is_empty())
+    {
         let (k, v) = param.trim().split_once('=').ok_or(Refusal::Malformed)?;
         match k {
             "created" => created = v.parse::<i64>().ok(),
@@ -142,8 +145,7 @@ fn parse_member(member: &str, signatures: &str) -> Result<AgentSignature, Refusa
     if !TAGS.contains(&tag.as_str()) {
         return Err(Refusal::MissingParameter);
     }
-    if !components.iter().any(|c| c == "@authority") || !components.iter().any(|c| c == "@path")
-    {
+    if !components.iter().any(|c| c == "@authority") || !components.iter().any(|c| c == "@path") {
         return Err(Refusal::UnsupportedComponent);
     }
     let signature = split_members(signatures)
@@ -245,7 +247,13 @@ pub(crate) mod tests {
     fn a_tap_signature_verifies_and_every_alteration_is_refused() {
         let now = 1_764_000_000;
         let (_, key) = ed25519();
-        let (input, signature) = sign("shop.example", "/acp/checkout_sessions", now - 10, now + 300, "n1");
+        let (input, signature) = sign(
+            "shop.example",
+            "/acp/checkout_sessions",
+            now - 10,
+            now + 300,
+            "n1",
+        );
         let s = parse(Some(&input), Some(&signature)).unwrap();
         let c = Covered {
             authority: "shop.example",

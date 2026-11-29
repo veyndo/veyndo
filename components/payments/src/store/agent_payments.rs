@@ -86,12 +86,20 @@ pub async fn lock_spent_today(
 }
 
 /// Records one agent purchase; `None` when its credential digest or checkout mandate was already used.
-pub async fn insert(tx: &mut PgConnection, tenant: &str, p: &NewAgentPayment<'_>) -> Result<Option<String>> {
+pub async fn insert(
+    tx: &mut PgConnection,
+    tenant: &str,
+    p: &NewAgentPayment<'_>,
+) -> Result<Option<String>> {
     let (kind, scheme, digest, constraints) = match &p.credential {
         Some((k, s, d, c)) => (Some(*k), Some(*s), Some(*d), Some(c.clone())),
         None => (None, None, None, None),
     };
-    let state = if p.credential.is_some() { "bound" } else { "placed" };
+    let state = if p.credential.is_some() {
+        "bound"
+    } else {
+        "placed"
+    };
     Ok(sqlx::query_scalar!(
         "INSERT INTO agent_payments(tenant,id,cart_id,order_id,attempt_id,agent,identity,protocol,amount_minor,currency,credential_kind,credential_scheme,token_digest,constraints,mandate_id,mandates,approval_id,state) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) ON CONFLICT DO NOTHING RETURNING id",
         tenant,
@@ -263,7 +271,12 @@ pub async fn approvals<'e>(
 }
 
 /// Binds the credential evidence to the attempt's provider context; the token stays only until the provider confirmed its outcome.
-pub async fn bind_attempt(tx: &mut PgConnection, tenant: &str, attempt: &str, presented: &Value) -> Result<()> {
+pub async fn bind_attempt(
+    tx: &mut PgConnection,
+    tenant: &str,
+    attempt: &str,
+    presented: &Value,
+) -> Result<()> {
     sqlx::query!(
         "UPDATE payment_attempts SET provider_context=jsonb_set(provider_context,'{delegatedCredential}',$3) WHERE tenant=$1 AND id=$2",
         tenant,

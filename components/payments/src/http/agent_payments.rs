@@ -70,11 +70,17 @@ pub async fn save_policy(
     permit(&h, "payments.manage")?;
     let t = merchant(&h)?;
     if !valid_agent(&agent)
-        || [p.max_order_minor, p.max_day_minor, p.approval_threshold_minor]
-            .iter()
-            .any(|v| v.is_some_and(|v| v < 0))
+        || [
+            p.max_order_minor,
+            p.max_day_minor,
+            p.approval_threshold_minor,
+        ]
+        .iter()
+        .any(|v| v.is_some_and(|v| v < 0))
         || p.blocked_categories.len() > 200
-        || p.blocked_categories.iter().any(|c| c.is_empty() || c.len() > 120)
+        || p.blocked_categories
+            .iter()
+            .any(|c| c.is_empty() || c.len() > 120)
     {
         return Err(bad("Invalid agent payment policy"));
     }
@@ -91,7 +97,9 @@ pub async fn save_policy(
     let mut tx = a.db.begin().await?;
     let revision = store::save_policy(&mut tx, &t, &row, &actor(&h))
         .await?
-        .ok_or(conflict("Agent payment policy changed; reload before editing"))?;
+        .ok_or(conflict(
+            "Agent payment policy changed; reload before editing",
+        ))?;
     tx.commit().await?;
     Ok(Json(json!({"agent":agent,"revision":revision})))
 }
@@ -113,7 +121,9 @@ pub async fn delete_policy(
     let t = merchant(&h)?;
     let mut tx = a.db.begin().await?;
     if !store::delete_policy(&mut tx, &t, &agent, d.revision).await? {
-        return Err(conflict("Agent payment policy changed; reload before editing"));
+        return Err(conflict(
+            "Agent payment policy changed; reload before editing",
+        ));
     }
     tx.commit().await?;
     Ok(Json(json!({"deleted":agent})))
@@ -149,7 +159,9 @@ pub async fn save_agent(
             .iter()
             .any(|private| k.jwk.get(*private).is_some())
     {
-        return Err(bad("Invalid agent key: a public Ed25519, P-256 or RSA JWK is required"));
+        return Err(bad(
+            "Invalid agent key: a public Ed25519, P-256 or RSA JWK is required",
+        ));
     }
     let public = json!(Jwk {
         kid: k.key_id.clone(),
@@ -167,7 +179,9 @@ pub async fn save_agent(
     .await?
     .ok_or(conflict("Agent key changed; reload before editing"))?;
     tx.commit().await?;
-    Ok(Json(json!({"scheme":k.scheme,"keyId":k.key_id,"revision":revision})))
+    Ok(Json(
+        json!({"scheme":k.scheme,"keyId":k.key_id,"revision":revision}),
+    ))
 }
 
 /// A merchant's decision on an approval.
@@ -193,5 +207,7 @@ pub async fn decide(
         ));
     }
     tx.commit().await?;
-    Ok(Json(json!({"id":id,"state":if d.approve {"approved"} else {"denied"}})))
+    Ok(Json(
+        json!({"id":id,"state":if d.approve {"approved"} else {"denied"}}),
+    ))
 }

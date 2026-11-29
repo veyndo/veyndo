@@ -1,6 +1,7 @@
 //! Protocol surfaces of the operations graph: the native operations each UCP capability exposes; discovery and the buyer negotiation allowlist are generated from it.
 use crate::ucp::{
-    UCP_AP2, UCP_B2B, UCP_B2B_SCHEMA, UCP_B2B_VERSION, UCP_CART, UCP_CHECKOUT, UCP_CONSENT, UCP_VERSION,
+    UCP_AP2, UCP_B2B, UCP_B2B_SCHEMA, UCP_B2B_VERSION, UCP_CART, UCP_CHECKOUT, UCP_CONSENT,
+    UCP_VERSION,
 };
 
 /// One advertised UCP capability and the native operations that implement it.
