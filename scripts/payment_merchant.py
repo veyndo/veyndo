@@ -76,6 +76,8 @@ def manifest():
     m = json.loads((ROOT / 'extensions/apps/payment-provider/manifest.json').read_text())
     m['id'] = APP
     card = copy.deepcopy(m['paymentProvider']['methods'][0])
+    # The sample's agent credential kinds need `delegated_credential`, which these merchant methods do not declare.
+    card.pop('delegatedCredentials', None)
     card.update(id='card', checkout='redirect', intent='capture', currencies=['EUR'],
                 capabilities=['capture', 'refund', 'void', 'vault', 'recurring', 'disputes', 'payouts', 'details'])
     reader = copy.deepcopy(card)
@@ -381,6 +383,9 @@ try:
     payouts(fixture, attempt, order)
     subscriptions(fixture)
     terminal(fixture)
+    # Later suites buy `notebook` as a one-off product: deactivate the plan this suite created.
+    plan = next(p for p in call('/api/payments/subscription-plans', h=AH)['plans'] if p['productId'] == 'notebook')
+    call('/api/payments/subscription-plans/notebook', {'revision': plan['revision'], 'plan': {**plan['plan'], 'active': False}}, AH, 'PUT')
 finally:
     if server and server.poll() is None:
         server.terminate()
