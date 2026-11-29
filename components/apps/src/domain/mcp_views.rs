@@ -132,11 +132,10 @@ pub fn resource(
     // A declared catalog document renders in place of the frame; the host binds it to the read it ran.
     if let Some((document, translatable)) =
         crate::domain::view_documents::localized(m, contract, s, &locale_chain)
+        && let Some(fields) = definition.as_object_mut()
     {
-        if let Some(fields) = definition.as_object_mut() {
-            fields.insert("document".into(), document);
-            fields.insert("translatable".into(), translatable.into());
-        }
+        fields.insert("document".into(), document);
+        fields.insert("translatable".into(), translatable.into());
     }
     Ok(
         json!({"uri":requested,"mimeType":MIME,"text":document(&definition),
