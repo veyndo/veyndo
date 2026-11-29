@@ -19,9 +19,9 @@ pub(crate) use veyndo_payments::service::instructions::{
     for_document as document_instructions, for_flow as flow_instructions,
 };
 mod details;
+mod diagnostics;
 mod disputes;
 mod payouts;
-mod diagnostics;
 pub(crate) mod registry;
 pub(crate) use registry::*;
 pub(crate) mod capture_configuration;

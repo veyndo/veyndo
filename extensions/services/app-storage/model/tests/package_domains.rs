@@ -198,7 +198,12 @@ fn merchant_capabilities_and_the_terminal_checkout_belong_together() {
     let mut m = package("payment-provider");
     m.payment_provider.as_mut().unwrap().methods[0]
         .capabilities
-        .extend(["disputes".into(), "payouts".into(), "recurring".into(), "vault".into()]);
+        .extend([
+            "disputes".into(),
+            "payouts".into(),
+            "recurring".into(),
+            "vault".into(),
+        ]);
     payment_provider::validate_contract(&m).unwrap();
     let mut terminal = m.clone();
     terminal.payment_provider.as_mut().unwrap().methods[0].checkout = "terminal".into();

@@ -160,8 +160,12 @@ pub async fn invoke(
             }
             read_sale(a, &t, id, &c.id).await
         }
-        "readers" | "reader_register" | "reader_remove" | "terminal_collect" | "terminal_cancel" => {
-            Box::pin(crate::service::terminal::invoke(reg, a, &h, channel, op, &input)).await
+        "readers" | "reader_register" | "reader_remove" | "terminal_collect"
+        | "terminal_cancel" => {
+            Box::pin(crate::service::terminal::invoke(
+                reg, a, &h, channel, op, &input,
+            ))
+            .await
         }
         "context" => {
             let mut v = register_context(reg, a, &h).await?;

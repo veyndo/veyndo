@@ -82,7 +82,13 @@ pub fn order(
         .into_iter()
         .map(|mut d| {
             if let Some(fields) = d.as_object_mut() {
-                for key in ["trackingCode", "trackingUrl", "trackingCodes", "label", "shippedAt"] {
+                for key in [
+                    "trackingCode",
+                    "trackingUrl",
+                    "trackingCodes",
+                    "label",
+                    "shippedAt",
+                ] {
                     fields.remove(key);
                 }
                 fields.insert("state".into(), json!("open"));
@@ -103,7 +109,13 @@ pub fn order(
         })
         .collect();
     if let Some(fields) = o.as_object_mut() {
-        for key in ["internalComment", "customerComment", "workflow", "documents", "history"] {
+        for key in [
+            "internalComment",
+            "customerComment",
+            "workflow",
+            "documents",
+            "history",
+        ] {
             fields.remove(key);
         }
         if let Some(cart) = fields.get_mut("cart").and_then(Value::as_object_mut) {
@@ -140,7 +152,7 @@ struct Line {
 }
 
 /// The products and quantities of an order.
-pub fn lines(order: &Value) -> Vec<(String, i32)> {
+pub fn ordered_products(order: &Value) -> Vec<(String, i32)> {
     view::<Lines>(order)
         .line_items
         .into_iter()
@@ -163,28 +175,46 @@ mod tests {
             "deliveries":[{"state":"shipped","trackingCode":"T1"}],"transactions":[{"id":"o1-payment","state":"paid"}],
             "payment":{"method":{"id":"card"},"provider":"example","state":"captured","attemptId":"a1","environment":"sandbox","realMoneyCharged":true,"capturedMinor":2000},
             "internalComment":"private note"});
-        let o = order(&signup, ("o2", "RAC-o2"), "a2", ("sub", 2), "2026-12-29T00:00:00Z").unwrap();
+        let o = order(
+            &signup,
+            ("o2", "RAC-o2"),
+            "a2",
+            ("sub", 2),
+            "2026-12-29T00:00:00Z",
+        )
+        .unwrap();
         assert_eq!(o["id"], "o2");
         assert_eq!(o["state"], "placed");
         assert_eq!(o["revision"], 1);
         assert_eq!(o["totalMinor"], 2000);
-        assert_eq!(o["payment"], json!({"method":{"id":"card"},"provider":"example","state":"pending","attemptId":"a2","environment":"sandbox","realMoneyCharged":false}));
+        assert_eq!(
+            o["payment"],
+            json!({"method":{"id":"card"},"provider":"example","state":"pending","attemptId":"a2","environment":"sandbox","realMoneyCharged":false})
+        );
         assert_eq!(o["deliveries"][0], json!({"state":"open"}));
         assert_eq!(o["transactions"][0]["id"], "o2-payment");
         assert!(o["cart"].get("token").is_none() && o.get("internalComment").is_none());
         assert_eq!(o["subscription"], json!({"id":"sub","sequence":2}));
-        assert_eq!(lines(&o), vec![("box".to_owned(), 2)]);
+        assert_eq!(ordered_products(&o), vec![("box".to_owned(), 2)]);
         assert!(order(&json!(null), ("o", "n"), "a", ("s", 2), "t").is_err());
     }
 
     #[test]
     fn a_renewal_attempt_is_merchant_initiated_and_drops_signup_receipts() {
         let signup = json!({"apiVersion":"1","accountRef":"acct","method":"card","capabilities":["capture","vault","recurring"],"intent":"capture","channel":"default","captureReceipts":{"c":{}},"authorizationId":"auth","funding":{"save":true}});
-        let i = Instrument { id: "i1", reference: "vault-1", customer: "c1", consent: "i1" };
+        let i = Instrument {
+            id: "i1",
+            reference: "vault-1",
+            customer: "c1",
+            consent: "i1",
+        };
         let c = attempt_context(&signup, &i, ("sub", 3, "a1")).unwrap();
         assert!(c.get("captureReceipts").is_none() && c.get("authorizationId").is_none());
         assert_eq!(c["funding"]["offSession"], true);
-        assert_eq!(c["funding"]["mit"], json!({"reason":"recurring","initialAttemptId":"a1","subscriptionId":"sub","sequence":3}));
+        assert_eq!(
+            c["funding"]["mit"],
+            json!({"reason":"recurring","initialAttemptId":"a1","subscriptionId":"sub","sequence":3})
+        );
         assert_eq!(c["accountRef"], "acct");
     }
 }

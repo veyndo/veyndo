@@ -1,11 +1,11 @@
 //! Disputes of a shop: verified provider reports enter the ledger with their held funds and events; merchants read them, collect evidence (prefilled from the order, its shipments and the shop's policies) and submit or accept through durable provider jobs.
 use crate::domain::attempt::Attempt;
 use crate::domain::dispute_evidence::suggest;
-use crate::store::order_ledger::order_document;
 use crate::domain::disputes::{self, Evidence, needs_response};
 use crate::domain::receipt_ref::identity;
 use crate::domain::settlements;
 use crate::store::disputes::{self as store, Dispute};
+use crate::store::order_ledger::order_document;
 use crate::store::{attempts, commands};
 use crate::types::events::DisputeRecorded;
 use serde::Deserialize;
@@ -108,7 +108,10 @@ pub async fn list(a: &State, h: &RequestContext, input: &Value) -> Result<Value>
     let args: ListInput = view(input);
     let rows = store::list(&a.db, &t, args.attempt_id.as_deref()).await?;
     let mut totals = std::collections::BTreeMap::<String, (i64, i64, usize)>::new();
-    for d in rows.iter().filter(|d| d.closed_at.is_none() || d.status == "lost") {
+    for d in rows
+        .iter()
+        .filter(|d| d.closed_at.is_none() || d.status == "lost")
+    {
         let entry = totals.entry(d.currency.clone()).or_default();
         if d.status == "lost" {
             entry.1 += d.held();
@@ -227,10 +230,7 @@ pub async fn command(
                 json!({"disputeId":d.provider_dispute_id,"submit":true,"evidence":evidence,"evidenceRevision":d.evidence_revision}),
             )
         }
-        "accept" => (
-            "dispute_accept",
-            json!({"disputeId":d.provider_dispute_id}),
-        ),
+        "accept" => ("dispute_accept", json!({"disputeId":d.provider_dispute_id})),
         _ => return Err(bad("Unknown dispute operation")),
     };
     commands::enqueue(a, h, &d.attempt_id, op, key, &body).await

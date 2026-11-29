@@ -48,7 +48,9 @@ pub async fn prepare(
     let products: Vec<String> = c.data.items.iter().map(|i| i.id.clone()).collect();
     let off_session = choice.is_some_and(|f| f.save && f.off_session);
     if choice.is_some_and(|f| f.off_session && !f.save) {
-        return Err(bad("Consent to future charges requires saving the payment method"));
+        return Err(bad(
+            "Consent to future charges requires saving the payment method",
+        ));
     }
     {
         let order: FundedOrder = view(o);
@@ -59,8 +61,14 @@ pub async fn prepare(
             }
             None => false,
         };
-        crate::service::subscriptions::admit_checkout(tx, &c.tenant, &products, off_session, recurring)
-            .await?;
+        crate::service::subscriptions::admit_checkout(
+            tx,
+            &c.tenant,
+            &products,
+            off_session,
+            recurring,
+        )
+        .await?;
     }
     let Some(choice) = choice else {
         return Ok(());

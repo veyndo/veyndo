@@ -31,7 +31,10 @@ impl Reader {
             || self.device_type.is_empty()
             || self.device_type.len() > 64
             || !["online", "offline"].contains(&self.status.as_str())
-            || self.serial_number.as_ref().is_some_and(|s| s.is_empty() || s.len() > 64)
+            || self
+                .serial_number
+                .as_ref()
+                .is_some_and(|s| s.is_empty() || s.len() > 64)
             || self.location.as_ref().is_some_and(|s| s.len() > 100)
         {
             return Err(bad("Invalid provider reader"));
@@ -88,8 +91,18 @@ pub async fn readers(
     permit(h, "pos.use")?;
     if refresh {
         let b = account(a, &t, channel).await?;
-        let answer = account_rpc::call(gateway, &t, &b, "terminal", "list_readers", &veyndo_core::uid(), &json!({})).await?;
-        let list: Readers = serde_json::from_value(answer).map_err(|_| bad("Invalid provider readers"))?;
+        let answer = account_rpc::call(
+            gateway,
+            &t,
+            &b,
+            "terminal",
+            "list_readers",
+            &veyndo_core::uid(),
+            &json!({}),
+        )
+        .await?;
+        let list: Readers =
+            serde_json::from_value(answer).map_err(|_| bad("Invalid provider readers"))?;
         if list.readers.len() > 100 {
             return Err(bad("Too many readers"));
         }
@@ -105,7 +118,13 @@ pub async fn readers(
 }
 
 /// Registers a reader with its pairing code at the channel's provider account.
-pub async fn register(gateway: &dyn Gateway, a: &State, h: &RequestContext, channel: &str, input: &Value) -> Result<Value> {
+pub async fn register(
+    gateway: &dyn Gateway,
+    a: &State,
+    h: &RequestContext,
+    channel: &str,
+    input: &Value,
+) -> Result<Value> {
     let t = merchant(h)?;
     permit(h, "pos.use")?;
     permit(h, "payments.manage")?;
@@ -118,10 +137,23 @@ pub async fn register(gateway: &dyn Gateway, a: &State, h: &RequestContext, chan
         .label
         .filter(|l| !l.trim().is_empty() && l.chars().count() <= 100)
         .ok_or(bad("Reader label required"))?;
-    let key = args.request_key.filter(|k| (8..=128).contains(&k.len())).ok_or(bad("requestKey required"))?;
+    let key = args
+        .request_key
+        .filter(|k| (8..=128).contains(&k.len()))
+        .ok_or(bad("requestKey required"))?;
     let b = account(a, &t, channel).await?;
-    let answer = account_rpc::call(gateway, &t, &b, "terminal", "register_reader", &key, &json!({"registrationCode":code,"label":label,"location":args.location})).await?;
-    let one: OneReader = serde_json::from_value(answer).map_err(|_| bad("Invalid provider reader"))?;
+    let answer = account_rpc::call(
+        gateway,
+        &t,
+        &b,
+        "terminal",
+        "register_reader",
+        &key,
+        &json!({"registrationCode":code,"label":label,"location":args.location}),
+    )
+    .await?;
+    let one: OneReader =
+        serde_json::from_value(answer).map_err(|_| bad("Invalid provider reader"))?;
     one.reader.validate()?;
     let mut tx = a.db.begin().await?;
     let row = store::register(&mut tx, &t, &b, &one.reader).await?;
@@ -130,16 +162,37 @@ pub async fn register(gateway: &dyn Gateway, a: &State, h: &RequestContext, chan
 }
 
 /// Removes a reader at the provider and from the channel.
-pub async fn remove(gateway: &dyn Gateway, a: &State, h: &RequestContext, channel: &str, input: &Value) -> Result<Value> {
+pub async fn remove(
+    gateway: &dyn Gateway,
+    a: &State,
+    h: &RequestContext,
+    channel: &str,
+    input: &Value,
+) -> Result<Value> {
     let t = merchant(h)?;
     permit(h, "pos.use")?;
     permit(h, "payments.manage")?;
     let args: ReaderInput = view(input);
     let id = args.reader_id.ok_or(bad("readerId required"))?;
-    let key = args.request_key.filter(|k| (8..=128).contains(&k.len())).ok_or(bad("requestKey required"))?;
-    let r = store::get(&a.db, &t, &id).await?.filter(|r| r.channel == channel).ok_or(Error(StatusCode::NOT_FOUND, "Reader not found".into()))?;
+    let key = args
+        .request_key
+        .filter(|k| (8..=128).contains(&k.len()))
+        .ok_or(bad("requestKey required"))?;
+    let r = store::get(&a.db, &t, &id)
+        .await?
+        .filter(|r| r.channel == channel)
+        .ok_or(Error(StatusCode::NOT_FOUND, "Reader not found".into()))?;
     let b = account(a, &t, channel).await?;
-    let answer = account_rpc::call(gateway, &t, &b, "terminal", "remove_reader", &key, &json!({"readerId":r.reader_ref})).await?;
+    let answer = account_rpc::call(
+        gateway,
+        &t,
+        &b,
+        "terminal",
+        "remove_reader",
+        &key,
+        &json!({"readerId":r.reader_ref}),
+    )
+    .await?;
     #[derive(Deserialize, Default)]
     #[serde(default, rename_all = "camelCase")]
     struct Removed {
@@ -159,13 +212,22 @@ pub async fn remove(gateway: &dyn Gateway, a: &State, h: &RequestContext, channe
 }
 
 /// Queues `terminal_collect` (present the sale's amount on the reader) or `terminal_cancel` for a sale's attempt.
-pub async fn command(a: &State, h: &RequestContext, attempt: &str, op: &str, reader: &str, key: &str) -> Result<Value> {
+pub async fn command(
+    a: &State,
+    h: &RequestContext,
+    attempt: &str,
+    op: &str,
+    reader: &str,
+    key: &str,
+) -> Result<Value> {
     let t = merchant(h)?;
     permit(h, "pos.use")?;
     if !["terminal_collect", "terminal_cancel"].contains(&op) {
         return Err(bad("Unknown terminal operation"));
     }
-    let p = attempts::find(&a.db, &t, attempt).await?.ok_or(Error(StatusCode::NOT_FOUND, "Payment not found".into()))?;
+    let p = attempts::find(&a.db, &t, attempt)
+        .await?
+        .ok_or(Error(StatusCode::NOT_FOUND, "Payment not found".into()))?;
     let ctx = p.ctx();
     if !ctx.can("terminal") || ctx.checkout != "terminal" {
         return Err(bad("Payment method is not a card terminal"));
@@ -173,8 +235,15 @@ pub async fn command(a: &State, h: &RequestContext, attempt: &str, op: &str, rea
     if !["pending", "ready"].contains(&p.state.as_str()) {
         return Err(conflict("Payment is no longer waiting for the card"));
     }
-    let r = store::get(&a.db, &t, reader).await?.ok_or(Error(StatusCode::NOT_FOUND, "Reader not found".into()))?;
-    if r.removed || r.provider != p.provider || r.environment != p.environment || Some(r.account_ref.as_str()) != ctx.account_ref.as_str() || Some(r.channel.as_str()) != ctx.channel.as_str() {
+    let r = store::get(&a.db, &t, reader)
+        .await?
+        .ok_or(Error(StatusCode::NOT_FOUND, "Reader not found".into()))?;
+    if r.removed
+        || r.provider != p.provider
+        || r.environment != p.environment
+        || Some(r.account_ref.as_str()) != ctx.account_ref.as_str()
+        || Some(r.channel.as_str()) != ctx.channel.as_str()
+    {
         return Err(bad("Reader belongs to another account or register"));
     }
     commands::enqueue(a, h, attempt, op, key, &json!({"readerId":r.reader_ref})).await

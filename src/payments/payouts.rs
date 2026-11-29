@@ -13,7 +13,10 @@ fn input(q: &HashMap<String, String>) -> Value {
     let mut v = serde_json::Map::new();
     for (k, value) in q {
         if k == "limit" {
-            v.insert(k.clone(), value.parse::<i64>().map(Value::from).unwrap_or(Value::Null));
+            v.insert(
+                k.clone(),
+                value.parse::<i64>().map(Value::from).unwrap_or(Value::Null),
+            );
         } else {
             v.insert(k.clone(), Value::from(value.clone()));
         }

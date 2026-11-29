@@ -23,6 +23,12 @@ impl PaymentsApi<'_> {
             .request(Method::GET, "/api/payments", &[], options)
             .await
     }
+    /// `GET /api/payments/balances` · permission `payments.read`
+    pub async fn get_payments_balances(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/payments/balances", &[], options)
+            .await
+    }
     /// `GET /api/payments/{id}/details` · permission `payments.read`
     pub async fn get_payments_by_id_details(
         &self,
@@ -53,6 +59,27 @@ impl PaymentsApi<'_> {
             )
             .await
     }
+    /// `GET /api/payments/disputes` · permission `payments.read`
+    pub async fn get_payments_disputes(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/payments/disputes", &[], options)
+            .await
+    }
+    /// `GET /api/payments/disputes/{id}` · permission `payments.read`
+    pub async fn get_payments_disputes_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/payments/disputes/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/payments/jobs/{id}` · permission `payments.read`
     pub async fn get_payments_jobs_by_id(
         &self,
@@ -68,6 +95,65 @@ impl PaymentsApi<'_> {
             )
             .await
     }
+    /// `GET /api/payments/payouts` · permission `payments.read`
+    pub async fn get_payments_payouts(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/payments/payouts", &[], options)
+            .await
+    }
+    /// `GET /api/payments/payouts/{id}` · permission `payments.read`
+    pub async fn get_payments_payouts_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/payments/payouts/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/payments/payouts/{id}/export` · permission `payments.read`
+    pub async fn get_payments_payouts_by_id_export(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/payments/payouts/{id}/export",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/payments/subscription-plans` · permission `payments.read`
+    pub async fn get_payments_subscription_plans(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/payments/subscription-plans",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/payments/subscriptions` · permission `payments.read`
+    pub async fn get_payments_subscriptions(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/payments/subscriptions", &[], options)
+            .await
+    }
     /// `GET /store-api/account/payment-methods`
     pub async fn get_store_account_payment_methods(
         &self,
@@ -77,6 +163,20 @@ impl PaymentsApi<'_> {
             .request(
                 Method::GET,
                 "/store-api/account/payment-methods",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /store-api/account/subscriptions`
+    pub async fn get_store_account_subscriptions(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/account/subscriptions",
                 &[],
                 options,
             )
@@ -158,6 +258,38 @@ impl PaymentsApi<'_> {
             )
             .await
     }
+    /// `POST /api/payments/disputes/{id}/{operation}` · permission `payments.manage`
+    pub async fn post_payments_disputes_by_id_by_operation(
+        &self,
+        id: &str,
+        operation: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/payments/disputes/{id}/{operation}",
+                &[("id", id), ("operation", operation)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/payments/subscriptions/{id}/{operation}` · permission `payments.manage`
+    pub async fn post_payments_subscriptions_by_id_by_operation(
+        &self,
+        id: &str,
+        operation: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/payments/subscriptions/{id}/{operation}",
+                &[("id", id), ("operation", operation)],
+                options,
+            )
+            .await
+    }
     /// `POST /store-api/account/payment-methods/{id}/revoke`
     pub async fn post_store_account_payment_methods_by_id_revoke(
         &self,
@@ -169,6 +301,22 @@ impl PaymentsApi<'_> {
                 Method::POST,
                 "/store-api/account/payment-methods/{id}/revoke",
                 &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/account/subscriptions/{id}/{operation}`
+    pub async fn post_store_account_subscriptions_by_id_by_operation(
+        &self,
+        id: &str,
+        operation: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/account/subscriptions/{id}/{operation}",
+                &[("id", id), ("operation", operation)],
                 options,
             )
             .await
@@ -214,6 +362,36 @@ impl PaymentsApi<'_> {
                 Method::POST,
                 "/store-api/payments/paypal/webhooks",
                 &[],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/payments/disputes/{id}/evidence` · permission `payments.manage`
+    pub async fn put_payments_disputes_by_id_evidence(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/payments/disputes/{id}/evidence",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/payments/subscription-plans/{id}` · permission `payments.manage`
+    pub async fn put_payments_subscription_plans_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/payments/subscription-plans/{id}",
+                &[("id", id)],
                 options,
             )
             .await

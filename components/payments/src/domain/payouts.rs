@@ -205,12 +205,12 @@ pub fn decimal(minor: i64, scale: i16) -> String {
 
 /// One CSV field: quoted when needed, and a leading formula character is neutralized for spreadsheets.
 fn field(value: &str) -> String {
-    let safe = if value.starts_with(['=', '+', '-', '@', '\t', '\r']) && value.parse::<f64>().is_err()
-    {
-        format!("'{value}")
-    } else {
-        value.to_owned()
-    };
+    let safe =
+        if value.starts_with(['=', '+', '-', '@', '\t', '\r']) && value.parse::<f64>().is_err() {
+            format!("'{value}")
+        } else {
+            value.to_owned()
+        };
     if safe.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", safe.replace('"', "\"\""))
     } else {
@@ -222,7 +222,11 @@ fn field(value: &str) -> String {
 pub const CSV_HEADER: &str = "payout_id,payout_status,payout_arrival_date,transaction_id,type,created_at,currency,gross,fee,net,provider_fee,platform_fee,tax_fee,order_number,attempt_id,source_ref";
 
 /// The reconciliation CSV of one payout; `order` names the order number of a known attempt.
-pub fn csv(payout: &Payout, rows: &[Transaction], order: &dyn Fn(&str) -> Option<String>) -> String {
+pub fn csv(
+    payout: &Payout,
+    rows: &[Transaction],
+    order: &dyn Fn(&str) -> Option<String>,
+) -> String {
     let mut out = String::from(CSV_HEADER);
     out.push('\n');
     let s = payout.currency_scale;
@@ -313,12 +317,17 @@ mod tests {
         adjustment.kind = "adjustment".into();
         adjustment.attempt_id = None;
         adjustment.fees.clear();
-        let text = csv(&p, &[c.clone(), adjustment.clone()], &|id| (id == "att-1").then(|| "=HYPERLINK(1)".into()));
+        let text = csv(&p, &[c.clone(), adjustment.clone()], &|id| {
+            (id == "att-1").then(|| "=HYPERLINK(1)".into())
+        });
         let lines: Vec<_> = text.lines().collect();
         assert_eq!(lines[0], CSV_HEADER);
         assert!(lines[1].contains(",100.00,2.90,97.10,2.90,0.00,0.00,'=HYPERLINK(1),att-1,ch_1"));
         assert!(lines[2].contains(",-0.80,0.00,-0.80,"));
         let t = totals(&[c, adjustment]);
-        assert_eq!((t.gross_minor, t.fee_minor, t.net_minor, t.count), (9920, 290, 9630, 2));
+        assert_eq!(
+            (t.gross_minor, t.fee_minor, t.net_minor, t.count),
+            (9920, 290, 9630, 2)
+        );
     }
 }

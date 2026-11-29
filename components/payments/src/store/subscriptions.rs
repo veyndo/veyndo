@@ -31,7 +31,10 @@ impl PlanRow {
 }
 
 /// The shop's plans with their product names.
-pub async fn plans<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str) -> Result<Vec<PlanRow>> {
+pub async fn plans<'e>(
+    db: impl Executor<'e, Database = Postgres>,
+    tenant: &str,
+) -> Result<Vec<PlanRow>> {
     Ok(sqlx::query_as!(
         PlanRow,
         r#"SELECT s.product_id,p.name AS "product_name?",s.interval_unit,s.interval_count,s.trial_days,s.retry_days,s.final_status,s.active,s.revision FROM payment_subscription_plans s LEFT JOIN products p ON p.tenant=s.tenant AND p.id=s.product_id WHERE s.tenant=$1 ORDER BY s.product_id LIMIT 500"#,
@@ -42,7 +45,11 @@ pub async fn plans<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str)
 }
 
 /// The active plans among the given products.
-pub async fn plans_of(tx: &mut PgConnection, tenant: &str, products: &[String]) -> Result<Vec<PlanRow>> {
+pub async fn plans_of(
+    tx: &mut PgConnection,
+    tenant: &str,
+    products: &[String],
+) -> Result<Vec<PlanRow>> {
     Ok(sqlx::query_as!(
         PlanRow,
         r#"SELECT s.product_id,NULL::text AS "product_name?",s.interval_unit,s.interval_count,s.trial_days,s.retry_days,s.final_status,s.active,s.revision FROM payment_subscription_plans s WHERE s.tenant=$1 AND s.product_id = ANY($2) AND s.active"#,
@@ -231,7 +238,11 @@ pub struct Cycle {
 }
 
 /// The latest 50 cycles of a subscription, newest first.
-pub async fn cycles<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str, id: &str) -> Result<Vec<Cycle>> {
+pub async fn cycles<'e>(
+    db: impl Executor<'e, Database = Postgres>,
+    tenant: &str,
+    id: &str,
+) -> Result<Vec<Cycle>> {
     Ok(sqlx::query_as!(
         Cycle,
         r#"SELECT sequence,to_jsonb(period_start)#>>'{}' AS "period_start!",to_jsonb(period_end)#>>'{}' AS "period_end!",amount_minor,status,order_id,attempt_id,attempts,to_jsonb(next_retry_at)#>>'{}' AS next_retry_at,decline_code,action_url FROM payment_subscription_cycles WHERE tenant=$1 AND subscription_id=$2 ORDER BY sequence DESC LIMIT 50"#,
@@ -264,7 +275,12 @@ pub struct Locked {
 }
 
 /// Locks one subscription of the shop (optionally of one customer).
-pub async fn lock(tx: &mut PgConnection, tenant: &str, id: &str, customer: Option<&str>) -> Result<Option<Locked>> {
+pub async fn lock(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    customer: Option<&str>,
+) -> Result<Option<Locked>> {
     Ok(sqlx::query_as!(
         Locked,
         r#"SELECT tenant,id,customer_id,instrument_id,consent_id,initial_order_id,initial_attempt_id,plan,status,amount_minor,currency,interval_unit,interval_count,to_jsonb(current_period_end)#>>'{}' AS "current_period_end!",cancel_at_period_end,sequence,revision FROM payment_subscriptions WHERE tenant=$1 AND id=$2 AND ($3::text IS NULL OR customer_id=$3) FOR UPDATE"#,
@@ -388,7 +404,13 @@ pub struct CycleChange<'a> {
     pub action_url: Option<&'a str>,
 }
 
-pub async fn update_cycle(tx: &mut PgConnection, tenant: &str, id: &str, sequence: i32, c: &CycleChange<'_>) -> Result<()> {
+pub async fn update_cycle(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    sequence: i32,
+    c: &CycleChange<'_>,
+) -> Result<()> {
     sqlx::query!(
         "UPDATE payment_subscription_cycles SET status=$4,order_id=coalesce($5,order_id),attempt_id=coalesce($6,attempt_id),attempts=$7,next_retry_at=$8::text::timestamptz,decline_code=$9,action_url=$10,updated_at=now() WHERE tenant=$1 AND subscription_id=$2 AND sequence=$3",
         tenant, id, sequence, c.status, c.order, c.attempt, c.attempts, c.next_retry_at, c.decline_code, c.action_url
@@ -421,7 +443,12 @@ pub struct Charging {
     pub consent_active: bool,
 }
 
-pub async fn charging(tx: &mut PgConnection, tenant: &str, instrument: &str, consent: &str) -> Result<Option<Charging>> {
+pub async fn charging(
+    tx: &mut PgConnection,
+    tenant: &str,
+    instrument: &str,
+    consent: &str,
+) -> Result<Option<Charging>> {
     Ok(sqlx::query_as!(
         Charging,
         r#"SELECT i.reference,i.provider,i.adapter_version,i.account_ref,i.environment,i.method,EXISTS(SELECT 1 FROM payment_consents k WHERE k.tenant=i.tenant AND k.id=$3 AND k.scope='off_session' AND k.revoked_at IS NULL) AS "consent_active!" FROM payment_instruments i WHERE i.tenant=$1 AND i.id=$2 AND i.state='active' FOR SHARE"#,
@@ -435,20 +462,32 @@ pub async fn charging(tx: &mut PgConnection, tenant: &str, instrument: &str, con
 
 /// The order a subscription was signed up with.
 pub async fn order(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<Value> {
-    Ok(sqlx::query_scalar!("SELECT data FROM orders WHERE tenant=$1 AND id=$2", tenant, id)
-        .fetch_one(tx)
-        .await?)
+    Ok(sqlx::query_scalar!(
+        "SELECT data FROM orders WHERE tenant=$1 AND id=$2",
+        tenant,
+        id
+    )
+    .fetch_one(tx)
+    .await?)
 }
 
 /// The cart a subscription's signup order was placed from.
 pub async fn order_cart(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<String> {
-    Ok(sqlx::query_scalar!("SELECT cart_id FROM orders WHERE tenant=$1 AND id=$2", tenant, id)
-        .fetch_one(tx)
-        .await?)
+    Ok(sqlx::query_scalar!(
+        "SELECT cart_id FROM orders WHERE tenant=$1 AND id=$2",
+        tenant,
+        id
+    )
+    .fetch_one(tx)
+    .await?)
 }
 
 /// The provider context of the signup attempt, the template of every renewal attempt.
-pub async fn attempt_context(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<(Value, String, i16)> {
+pub async fn attempt_context(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+) -> Result<(Value, String, i16)> {
     let r = sqlx::query!(
         "SELECT provider_context,currency,currency_scale FROM payment_attempts WHERE tenant=$1 AND id=$2",
         tenant,

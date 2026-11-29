@@ -161,7 +161,9 @@ mod tests {
     use super::*;
 
     fn at(text: &str) -> DateTime<Utc> {
-        DateTime::parse_from_rfc3339(text).unwrap().with_timezone(&Utc)
+        DateTime::parse_from_rfc3339(text)
+            .unwrap()
+            .with_timezone(&Utc)
     }
 
     #[test]
@@ -169,9 +171,18 @@ mod tests {
         let jan31 = at("2026-01-31T09:00:00Z");
         let feb = advance(jan31, "month", 1, 31).unwrap();
         assert_eq!(feb, at("2026-02-28T09:00:00Z"));
-        assert_eq!(advance(feb, "month", 1, 31).unwrap(), at("2026-03-31T09:00:00Z"));
-        assert_eq!(advance(at("2028-02-29T00:00:00Z"), "year", 1, 29).unwrap(), at("2029-02-28T00:00:00Z"));
-        assert_eq!(advance(jan31, "week", 2, 31).unwrap(), at("2026-02-14T09:00:00Z"));
+        assert_eq!(
+            advance(feb, "month", 1, 31).unwrap(),
+            at("2026-03-31T09:00:00Z")
+        );
+        assert_eq!(
+            advance(at("2028-02-29T00:00:00Z"), "year", 1, 29).unwrap(),
+            at("2029-02-28T00:00:00Z")
+        );
+        assert_eq!(
+            advance(jan31, "week", 2, 31).unwrap(),
+            at("2026-02-14T09:00:00Z")
+        );
         assert!(advance(jan31, "fortnight", 1, 31).is_err());
         assert!(advance(jan31, "day", 0, 31).is_err());
     }
@@ -212,7 +223,8 @@ mod tests {
 
     #[test]
     fn plans_are_bounded() {
-        let mut p: Plan = serde_json::from_value(serde_json::json!({"intervalUnit":"month"})).unwrap();
+        let mut p: Plan =
+            serde_json::from_value(serde_json::json!({"intervalUnit":"month"})).unwrap();
         assert!(p.validate().is_ok());
         assert_eq!(p.retry_days, vec![1, 3, 5, 7]);
         p.retry_days = vec![0];

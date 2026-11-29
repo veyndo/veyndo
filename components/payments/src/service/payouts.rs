@@ -88,10 +88,20 @@ pub async fn balances(
     let q: Query = view(input);
     let mut out = Vec::new();
     for b in accounts(a, &t, &q).await? {
-        let entry = match account_rpc::call(gateway, &t, &b, "payments/account", "balances", &uid(), &json!({})).await {
+        let entry = match account_rpc::call(
+            gateway,
+            &t,
+            &b,
+            "payments/account",
+            "balances",
+            &uid(),
+            &json!({}),
+        )
+        .await
+        {
             Ok(answer) => {
-                let parsed: Balances = serde_json::from_value(answer)
-                    .map_err(|_| bad("Invalid provider balances"))?;
+                let parsed: Balances =
+                    serde_json::from_value(answer).map_err(|_| bad("Invalid provider balances"))?;
                 if parsed.balances.len() > 32 {
                     return Err(bad("Too many balances"));
                 }
@@ -100,7 +110,9 @@ pub async fn balances(
                 }
                 json!({"account":account_rpc::describe(&b),"status":"available","balances":parsed.balances})
             }
-            Err(_) => json!({"account":account_rpc::describe(&b),"status":"unavailable","balances":[]}),
+            Err(_) => {
+                json!({"account":account_rpc::describe(&b),"status":"unavailable","balances":[]})
+            }
         };
         out.push(entry);
     }
@@ -121,7 +133,14 @@ pub async fn list(
     for time in [&q.created_from, &q.created_to].into_iter().flatten() {
         crate::domain::disputes::timestamp(time)?;
     }
-    let b = account_rpc::one(a, &t, "payouts", q.provider.as_deref(), q.channel.as_deref()).await?;
+    let b = account_rpc::one(
+        a,
+        &t,
+        "payouts",
+        q.provider.as_deref(),
+        q.channel.as_deref(),
+    )
+    .await?;
     let answer = account_rpc::call(
         gateway,
         &t,
@@ -141,7 +160,9 @@ pub async fn list(
         p.validate()?;
     }
     cursor(&page.next_cursor)?;
-    Ok(json!({"account":account_rpc::describe(&b),"payouts":page.payouts,"nextCursor":page.next_cursor}))
+    Ok(
+        json!({"account":account_rpc::describe(&b),"payouts":page.payouts,"nextCursor":page.next_cursor}),
+    )
 }
 
 /// The JSON fields of a payout detail read.
@@ -190,7 +211,12 @@ async fn page(
 }
 
 /// The shop's own attempts among the transactions, with their order numbers; a foreign attempt ID is dropped.
-async fn orders(a: &State, t: &str, b: &Bound, rows: &[Transaction]) -> Result<HashMap<String, (String, Option<String>)>> {
+async fn orders(
+    a: &State,
+    t: &str,
+    b: &Bound,
+    rows: &[Transaction],
+) -> Result<HashMap<String, (String, Option<String>)>> {
     let ids: Vec<String> = rows.iter().filter_map(|r| r.attempt_id.clone()).collect();
     let found = payout_orders::of_attempts(&a.db, t, &b.app, &ids).await?;
     Ok(found
@@ -214,7 +240,14 @@ pub async fn detail(
         return Err(bad("Invalid payout id"));
     }
     cursor(&q.cursor)?;
-    let b = account_rpc::one(a, &t, "payouts", q.provider.as_deref(), q.channel.as_deref()).await?;
+    let b = account_rpc::one(
+        a,
+        &t,
+        "payouts",
+        q.provider.as_deref(),
+        q.channel.as_deref(),
+    )
+    .await?;
     let d = page(gateway, &t, &b, id, &q.cursor, limit(q.limit)?).await?;
     let known = orders(a, &t, &b, &d.transactions).await?;
     let rows: Vec<Value> = d
@@ -225,7 +258,10 @@ pub async fn detail(
             let mut v = json!(r);
             if let Some(fields) = v.as_object_mut() {
                 fields.insert("orderId".into(), json!(order.map(|o| &o.0)));
-                fields.insert("orderNumber".into(), json!(order.and_then(|o| o.1.as_ref())));
+                fields.insert(
+                    "orderNumber".into(),
+                    json!(order.and_then(|o| o.1.as_ref())),
+                );
                 if order.is_none() {
                     fields.remove("attemptId");
                 }
@@ -233,7 +269,9 @@ pub async fn detail(
             v
         })
         .collect();
-    Ok(json!({"account":account_rpc::describe(&b),"payout":d.payout,"transactions":rows,"totals":payouts::totals(&d.transactions),"nextCursor":d.next_cursor}))
+    Ok(
+        json!({"account":account_rpc::describe(&b),"payout":d.payout,"transactions":rows,"totals":payouts::totals(&d.transactions),"nextCursor":d.next_cursor}),
+    )
 }
 
 /// Pages a payout's transactions into the reconciliation CSV (at most 50 pages of 100).
@@ -250,7 +288,14 @@ pub async fn export(
     if !crate::domain::disputes::opaque(id) {
         return Err(bad("Invalid payout id"));
     }
-    let b = account_rpc::one(a, &t, "payouts", q.provider.as_deref(), q.channel.as_deref()).await?;
+    let b = account_rpc::one(
+        a,
+        &t,
+        "payouts",
+        q.provider.as_deref(),
+        q.channel.as_deref(),
+    )
+    .await?;
     let mut rows = Vec::new();
     let mut after = None;
     let mut payout = None;
@@ -264,13 +309,18 @@ pub async fn export(
         }
     }
     if after.is_some() {
-        return Err(bad("Payout has more than 5000 transactions; export by date range"));
+        return Err(bad(
+            "Payout has more than 5000 transactions; export by date range",
+        ));
     }
     let payout = payout.ok_or(bad("Payout not found"))?;
     let known = orders(a, &t, &b, &rows).await?;
     // An attempt ID the provider reports that is not this shop's own is not exported.
     for r in &mut rows {
-        if r.attempt_id.as_ref().is_some_and(|id| !known.contains_key(id)) {
+        if r.attempt_id
+            .as_ref()
+            .is_some_and(|id| !known.contains_key(id))
+        {
             r.attempt_id = None;
         }
     }

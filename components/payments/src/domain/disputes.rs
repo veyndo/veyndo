@@ -201,7 +201,7 @@ pub struct Shipping {
 /// One text document attached to the evidence.
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Document {
+pub struct EvidenceDocument {
     pub kind: String,
     pub name: String,
     pub content_type: String,
@@ -233,7 +233,7 @@ pub struct Evidence {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uncategorized_text: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub documents: Vec<Document>,
+    pub documents: Vec<EvidenceDocument>,
 }
 
 /// The document kinds the provider contract names.
@@ -361,11 +361,20 @@ mod tests {
     #[test]
     fn reports_are_bound_to_the_captured_amount_and_their_state() {
         let p = sample();
-        assert_eq!(report("needs_response", 1000, 0).validate(&p, 1000).unwrap(), "fraudulent");
+        assert_eq!(
+            report("needs_response", 1000, 0)
+                .validate(&p, 1000)
+                .unwrap(),
+            "fraudulent"
+        );
         assert!(report("needs_response", 1000, 0).validate(&p, 999).is_err());
         assert!(report("won", 1000, 0).validate(&p, 1000).is_err());
         assert!(report("won", 1000, 1000).validate(&p, 1000).is_ok());
-        assert!(report("warning_needs_response", 10, 0).validate(&p, 1000).is_err());
+        assert!(
+            report("warning_needs_response", 10, 0)
+                .validate(&p, 1000)
+                .is_err()
+        );
         assert!(report("lost", 10, 20).validate(&p, 1000).is_err());
         let mut unknown = report("lost", 1000, 0);
         unknown.reason = "aliens".into();
@@ -390,7 +399,7 @@ mod tests {
         e.service_date = Some("20.11.2026".into());
         assert!(e.validate().is_err());
         e.service_date = None;
-        e.documents.push(Document {
+        e.documents.push(EvidenceDocument {
             kind: "terms".into(),
             name: "terms.pdf".into(),
             content_type: "application/pdf".into(),
@@ -405,10 +414,22 @@ mod tests {
 
     #[test]
     fn events_follow_the_stored_change() {
-        assert_eq!(event_kind(None, "needs_response"), Some("payment.dispute.created"));
-        assert_eq!(event_kind(Some("under_review"), "won"), Some("payment.dispute.won"));
-        assert_eq!(event_kind(Some("under_review"), "lost"), Some("payment.dispute.lost"));
-        assert_eq!(event_kind(Some("needs_response"), "under_review"), Some("payment.dispute.updated"));
+        assert_eq!(
+            event_kind(None, "needs_response"),
+            Some("payment.dispute.created")
+        );
+        assert_eq!(
+            event_kind(Some("under_review"), "won"),
+            Some("payment.dispute.won")
+        );
+        assert_eq!(
+            event_kind(Some("under_review"), "lost"),
+            Some("payment.dispute.lost")
+        );
+        assert_eq!(
+            event_kind(Some("needs_response"), "under_review"),
+            Some("payment.dispute.updated")
+        );
         assert_eq!(event_kind(Some("lost"), "lost"), None);
     }
 }

@@ -94,7 +94,11 @@ pub async fn cancel_open(a: &veyndo_core::State, id: &str) -> veyndo_core::Resul
 }
 
 /// The document of a completed cart, the template a subscription renewal copies.
-pub async fn completed_data(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<Option<Value>> {
+pub async fn completed_data(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+) -> Result<Option<Value>> {
     Ok(sqlx::query_scalar!(
         "SELECT data FROM carts WHERE tenant=$1 AND id=$2 AND status='completed'",
         tenant,

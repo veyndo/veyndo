@@ -36,7 +36,13 @@ pub async fn register(tx: &mut PgConnection, tenant: &str, b: &Bound, r: &Reader
 }
 
 /// Updates the reported status of a known reader.
-pub async fn observe(tx: &mut PgConnection, tenant: &str, b: &Bound, reader: &str, status: &str) -> Result<()> {
+pub async fn observe(
+    tx: &mut PgConnection,
+    tenant: &str,
+    b: &Bound,
+    reader: &str,
+    status: &str,
+) -> Result<()> {
     sqlx::query!(
         "UPDATE payment_terminal_readers SET status=$6,updated_at=now() WHERE tenant=$1 AND provider=$2 AND environment=$3 AND account_ref=$4 AND reader_ref=$5",
         tenant, b.app, b.environment, b.account_ref, reader, status
@@ -47,7 +53,11 @@ pub async fn observe(tx: &mut PgConnection, tenant: &str, b: &Bound, reader: &st
 }
 
 /// The channel's current readers.
-pub async fn list<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str, channel: &str) -> Result<Vec<Row>> {
+pub async fn list<'e>(
+    db: impl Executor<'e, Database = Postgres>,
+    tenant: &str,
+    channel: &str,
+) -> Result<Vec<Row>> {
     Ok(sqlx::query_as!(
         Row,
         r#"SELECT id,provider,environment,account_ref,channel,reader_ref,label,device_type,status,serial_number,(removed_at IS NOT NULL) AS "removed!",to_jsonb(updated_at)#>>'{}' AS "updated_at!" FROM payment_terminal_readers WHERE tenant=$1 AND channel=$2 AND removed_at IS NULL ORDER BY label LIMIT 100"#,
@@ -59,7 +69,11 @@ pub async fn list<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str, 
 }
 
 /// One reader of the shop.
-pub async fn get<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str, id: &str) -> Result<Option<Row>> {
+pub async fn get<'e>(
+    db: impl Executor<'e, Database = Postgres>,
+    tenant: &str,
+    id: &str,
+) -> Result<Option<Row>> {
     Ok(sqlx::query_as!(
         Row,
         r#"SELECT id,provider,environment,account_ref,channel,reader_ref,label,device_type,status,serial_number,(removed_at IS NOT NULL) AS "removed!",to_jsonb(updated_at)#>>'{}' AS "updated_at!" FROM payment_terminal_readers WHERE tenant=$1 AND id=$2"#,

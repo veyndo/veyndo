@@ -16,6 +16,10 @@ export class PaymentsApi {
   getPayments(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/payments", {}, options);
   }
+  /** `GET /api/payments/balances` · permission `payments.read` */
+  getPaymentsBalances(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/balances", {}, options);
+  }
   /** `GET /api/payments/{id}/details` · permission `payments.read` */
   getPaymentsByIdDetails(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/payments/{id}/details", params, options);
@@ -24,13 +28,45 @@ export class PaymentsApi {
   getPaymentsByIdInstructions(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/payments/{id}/instructions", params, options);
   }
+  /** `GET /api/payments/disputes` · permission `payments.read` */
+  getPaymentsDisputes(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/disputes", {}, options);
+  }
+  /** `GET /api/payments/disputes/{id}` · permission `payments.read` */
+  getPaymentsDisputesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/disputes/{id}", params, options);
+  }
   /** `GET /api/payments/jobs/{id}` · permission `payments.read` */
   getPaymentsJobsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/payments/jobs/{id}", params, options);
   }
+  /** `GET /api/payments/payouts` · permission `payments.read` */
+  getPaymentsPayouts(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/payouts", {}, options);
+  }
+  /** `GET /api/payments/payouts/{id}` · permission `payments.read` */
+  getPaymentsPayoutsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/payouts/{id}", params, options);
+  }
+  /** `GET /api/payments/payouts/{id}/export` · permission `payments.read` */
+  getPaymentsPayoutsByIdExport(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/payouts/{id}/export", params, options);
+  }
+  /** `GET /api/payments/subscription-plans` · permission `payments.read` */
+  getPaymentsSubscriptionPlans(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/subscription-plans", {}, options);
+  }
+  /** `GET /api/payments/subscriptions` · permission `payments.read` */
+  getPaymentsSubscriptions(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/subscriptions", {}, options);
+  }
   /** `GET /store-api/account/payment-methods` */
   getStoreAccountPaymentMethods(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/account/payment-methods", {}, options);
+  }
+  /** `GET /store-api/account/subscriptions` */
+  getStoreAccountSubscriptions(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/account/subscriptions", {}, options);
   }
   /** `GET /store-api/payments/{id}` */
   getStorePaymentsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
@@ -52,9 +88,21 @@ export class PaymentsApi {
   postPaymentsByIdByOperation(params: { "id": string; "operation": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/payments/{id}/{operation}", params, options);
   }
+  /** `POST /api/payments/disputes/{id}/{operation}` · permission `payments.manage` */
+  postPaymentsDisputesByIdByOperation(params: { "id": string; "operation": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/payments/disputes/{id}/{operation}", params, options);
+  }
+  /** `POST /api/payments/subscriptions/{id}/{operation}` · permission `payments.manage` */
+  postPaymentsSubscriptionsByIdByOperation(params: { "id": string; "operation": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/payments/subscriptions/{id}/{operation}", params, options);
+  }
   /** `POST /store-api/account/payment-methods/{id}/revoke` */
   postStoreAccountPaymentMethodsByIdRevoke(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/account/payment-methods/{id}/revoke", params, options);
+  }
+  /** `POST /store-api/account/subscriptions/{id}/{operation}` */
+  postStoreAccountSubscriptionsByIdByOperation(params: { "id": string; "operation": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/account/subscriptions/{id}/{operation}", params, options);
   }
   /** `POST /store-api/payment-providers/{id}/webhooks` */
   postStorePaymentProvidersByIdWebhooks(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
@@ -67,5 +115,13 @@ export class PaymentsApi {
   /** `POST /store-api/payments/paypal/webhooks` */
   postStorePaymentsPaypalWebhooks(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/payments/paypal/webhooks", {}, options);
+  }
+  /** `PUT /api/payments/disputes/{id}/evidence` · permission `payments.manage` */
+  putPaymentsDisputesByIdEvidence(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/payments/disputes/{id}/evidence", params, options);
+  }
+  /** `PUT /api/payments/subscription-plans/{id}` · permission `payments.manage` */
+  putPaymentsSubscriptionPlansById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/payments/subscription-plans/{id}", params, options);
   }
 }

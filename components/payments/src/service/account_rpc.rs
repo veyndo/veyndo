@@ -75,7 +75,9 @@ pub async fn one(
             "No connected provider account offers this capability".into(),
         )),
         1 => Ok(found.remove(0)),
-        _ => Err(bad("Several provider accounts match; choose provider and channel")),
+        _ => Err(bad(
+            "Several provider accounts match; choose provider and channel",
+        )),
     }
 }
 
@@ -162,11 +164,21 @@ mod tests {
         };
         let ok = json!({"apiVersion":"1","provider":"example","adapterVersion":"1.0.0","tenant":"shop","environment":"sandbox","accountRef":"acct"});
         assert!(echoes("shop", &b, &ok).is_ok());
-        for key in ["apiVersion", "provider", "adapterVersion", "tenant", "environment", "accountRef"] {
+        for key in [
+            "apiVersion",
+            "provider",
+            "adapterVersion",
+            "tenant",
+            "environment",
+            "accountRef",
+        ] {
             let mut wrong = ok.clone();
             wrong[key] = json!("foreign");
             assert!(echoes("shop", &b, &wrong).is_err(), "{key}");
         }
-        assert_eq!(body("shop", &b, "balances", "k", &json!({}))["channel"], "default");
+        assert_eq!(
+            body("shop", &b, "balances", "k", &json!({}))["channel"],
+            "default"
+        );
     }
 }

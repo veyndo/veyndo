@@ -22,12 +22,19 @@ impl Renewals for RenewalPlacement {
         order: &'a Value,
     ) -> PortFuture<'a, ()> {
         Box::pin(async move {
-            let signup = veyndo_checkout::store::carts::completed_data(&mut *tx, tenant, signup_cart)
-                .await?
-                .ok_or(bad("Signup cart missing"))?;
+            let signup =
+                veyndo_checkout::store::carts::completed_data(&mut *tx, tenant, signup_cart)
+                    .await?
+                    .ok_or(bad("Signup cart missing"))?;
             let cart = uid();
-            veyndo_checkout::store::app_carts::insert_completed(&mut *tx, &cart, tenant, &uid(), &signup)
-                .await?;
+            veyndo_checkout::store::app_carts::insert_completed(
+                &mut *tx,
+                &cart,
+                tenant,
+                &uid(),
+                &signup,
+            )
+            .await?;
             let id = order_id(order)?;
             veyndo_orders::store::placement::insert_order(
                 &mut *tx,
@@ -73,7 +80,9 @@ pub(crate) async fn merchant_command(
     Path((id, op)): Path<(String, String)>,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    Ok(Json(subscriptions::merchant_command(&a, &h, &id, &op, &v).await?))
+    Ok(Json(
+        subscriptions::merchant_command(&a, &h, &id, &op, &v).await?,
+    ))
 }
 
 pub(crate) async fn plans(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {

@@ -33,7 +33,8 @@ pub async fn execute(
         "dispute_accept",
         "terminal_cancel",
     ]
-    .contains(&op) {
+    .contains(&op)
+    {
         Value::Null
     } else {
         order_document(&a.db, &p.tenant, &p.order).await?

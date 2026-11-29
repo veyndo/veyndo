@@ -1,5 +1,5 @@
 //! The dispute evidence a shop already holds for an order: what was bought, how and when it shipped, and the legal texts frozen at purchase; the merchant reviews it before anything is sent.
-use crate::domain::disputes::{Document, Evidence, Shipping};
+use crate::domain::disputes::{Evidence, EvidenceDocument, Shipping};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -137,7 +137,7 @@ pub fn suggest(order: &Value) -> Evidence {
         ("shipping", "other", "shipping-policy.txt"),
     ] {
         if let Some(t) = legal(key) {
-            documents.push(Document {
+            documents.push(EvidenceDocument {
                 kind: kind.into(),
                 name: name.into(),
                 content_type: "text/plain".into(),
@@ -177,11 +177,17 @@ mod tests {
             "legal":{"documents":{"withdrawal":{"de":"Widerruf","en":"Withdrawal"},"terms":{"en-GB":"Terms"}}},
             "billingAddress":{"name":"Private Person"},"orderCustomer":{"email":"private@example.test"}});
         let e = suggest(&order);
-        assert_eq!(e.product_description.as_deref(), Some("Order RAC-1\n2 × Notebook (NB-1)"));
+        assert_eq!(
+            e.product_description.as_deref(),
+            Some("Order RAC-1\n2 × Notebook (NB-1)")
+        );
         assert_eq!(e.refund_policy.as_deref(), Some("Widerruf"));
         assert_eq!(e.service_date.as_deref(), Some("2026-11-20"));
         let s = e.shipping.clone().unwrap();
-        assert_eq!((s.carrier.as_deref(), s.tracking_number.as_deref()), (Some("DHL"), Some("T1")));
+        assert_eq!(
+            (s.carrier.as_deref(), s.tracking_number.as_deref()),
+            (Some("DHL"), Some("T1"))
+        );
         assert_eq!(e.documents.len(), 2);
         assert!(e.validate().is_ok());
         let text = serde_json::to_string(&e).unwrap();

@@ -65,7 +65,11 @@ pub async fn upsert(
     .await?;
     let instant = |v: &str| timestamp(v).map(|t| t.to_rfc3339());
     let due = r.evidence_due_by.as_deref().map(instant).transpose()?;
-    let submitted = r.evidence_submitted_at.as_deref().map(instant).transpose()?;
+    let submitted = r
+        .evidence_submitted_at
+        .as_deref()
+        .map(instant)
+        .transpose()?;
     let fees = serde_json::json!(r.fees);
     let closed = terminal(&r.status);
     if let Some(row) = existing {

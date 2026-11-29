@@ -95,7 +95,10 @@ pub async fn on_saved(
     instrument: &str,
 ) -> Result<()> {
     let funding = view::<Scope>(&p.context).funding;
-    let customer = funding.customer_id.as_deref().ok_or(bad("Customer required"))?;
+    let customer = funding
+        .customer_id
+        .as_deref()
+        .ok_or(bad("Customer required"))?;
     let consent_scope = scope(&p.context);
     store::record_consent(
         tx,
@@ -105,7 +108,10 @@ pub async fn on_saved(
             customer,
             instrument,
             scope: consent_scope,
-            version: funding.consent_version.as_deref().unwrap_or("save-payment@1"),
+            version: funding
+                .consent_version
+                .as_deref()
+                .unwrap_or("save-payment@1"),
             channel: p.ctx().channel.as_str().unwrap_or("default"),
         },
     )
@@ -114,7 +120,10 @@ pub async fn on_saved(
         return Ok(());
     }
     let order = store::order(tx, &p.tenant, &p.order).await?;
-    let products: Vec<String> = renewals::lines(&order).into_iter().map(|(id, _)| id).collect();
+    let products: Vec<String> = renewals::ordered_products(&order)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
     let plans = store::plans_of(tx, &p.tenant, &products).await?;
     let Some(row) = plans.first() else {
         return Ok(());
@@ -162,7 +171,17 @@ pub async fn on_saved(
         let s = store::lock(tx, &p.tenant, &id, None)
             .await?
             .ok_or(bad("Subscription missing"))?;
-        publish(tx, &p.tenant, "subscription.created", &s, status, (1, Some(&p.order)), &rfc(end), (None, None)).await?;
+        publish(
+            tx,
+            &p.tenant,
+            "subscription.created",
+            &s,
+            status,
+            (1, Some(&p.order)),
+            &rfc(end),
+            (None, None),
+        )
+        .await?;
     }
     Ok(())
 }
@@ -188,10 +207,18 @@ async fn charge(
     let attempt = uid();
     let prefix = veyndo_orders::store::company::order_prefix(tx, &s.tenant).await?;
     let number = veyndo_orders::domain::company_model::order_number(&prefix, &order_id);
-    let document = renewals::order(&signup, (&order_id, &number), &attempt, (&s.id, sequence), &rfc(Utc::now()))?;
+    let document = renewals::order(
+        &signup,
+        (&order_id, &number),
+        &attempt,
+        (&s.id, sequence),
+        &rfc(Utc::now()),
+    )?;
     let key = format!("subscription:{}:{sequence}:{try_number}", s.id);
     let cart = store::order_cart(tx, &s.tenant, &s.initial_order_id).await?;
-    renewals.place(tx, &s.tenant, &cart, &key, &document).await?;
+    renewals
+        .place(tx, &s.tenant, &cart, &key, &document)
+        .await?;
     let context = renewals::attempt_context(
         &signup_context,
         &Instrument {
@@ -218,10 +245,21 @@ async fn charge(
         },
     )
     .await?;
-    for (product, quantity) in renewals::lines(&document) {
-        veyndo_inventory::store::attempt_reservations::reserve(tx, &s.tenant, &attempt, &product, quantity).await?;
+    for (product, quantity) in renewals::ordered_products(&document) {
+        veyndo_inventory::store::attempt_reservations::reserve(
+            tx, &s.tenant, &attempt, &product, quantity,
+        )
+        .await?;
     }
-    enqueue_tx(tx, &s.tenant, &attempt, "create", &format!("{attempt}:create"), &json!({})).await?;
+    enqueue_tx(
+        tx,
+        &s.tenant,
+        &attempt,
+        "create",
+        &format!("{attempt}:create"),
+        &json!({}),
+    )
+    .await?;
     Ok(Some((order_id, attempt)))
 }
 
@@ -247,33 +285,164 @@ pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
         let outcome = if c.due {
             Outcome::Declined
         } else {
-            rules::outcome(c.attempt_state.as_deref().unwrap_or(""), result.authentication_required == Some(true))
+            rules::outcome(
+                c.attempt_state.as_deref().unwrap_or(""),
+                result.authentication_required == Some(true),
+            )
         };
         if s.status == "cancelled" {
-            store::update_cycle(&mut tx, &c.tenant, &c.subscription_id, c.sequence, &CycleChange { status: if outcome == Outcome::Paid {"paid"} else {"void"}, order: None, attempt: None, attempts: c.attempts, next_retry_at: None, decline_code: None, action_url: None }).await?;
+            store::update_cycle(
+                &mut tx,
+                &c.tenant,
+                &c.subscription_id,
+                c.sequence,
+                &CycleChange {
+                    status: if outcome == Outcome::Paid {
+                        "paid"
+                    } else {
+                        "void"
+                    },
+                    order: None,
+                    attempt: None,
+                    attempts: c.attempts,
+                    next_retry_at: None,
+                    decline_code: None,
+                    action_url: None,
+                },
+            )
+            .await?;
         } else if c.due {
             // A due retry charges the same cycle again with a new renewal order.
             match charge(renewals, &mut tx, &s, c.sequence, c.attempts + 1).await? {
                 Some((order, attempt)) => {
-                    store::update_cycle(&mut tx, &c.tenant, &c.subscription_id, c.sequence, &CycleChange { status: "charging", order: Some(&order), attempt: Some(&attempt), attempts: c.attempts + 1, next_retry_at: None, decline_code: None, action_url: None }).await?;
+                    store::update_cycle(
+                        &mut tx,
+                        &c.tenant,
+                        &c.subscription_id,
+                        c.sequence,
+                        &CycleChange {
+                            status: "charging",
+                            order: Some(&order),
+                            attempt: Some(&attempt),
+                            attempts: c.attempts + 1,
+                            next_retry_at: None,
+                            decline_code: None,
+                            action_url: None,
+                        },
+                    )
+                    .await?;
                 }
-                None => fail(&mut tx, &s, &c.period_end, c.sequence, c.attempts, Some("other"), &snapshot).await?,
+                None => {
+                    fail(
+                        &mut tx,
+                        &s,
+                        &c.period_end,
+                        c.sequence,
+                        c.attempts,
+                        Some("other"),
+                        &snapshot,
+                    )
+                    .await?
+                }
             }
         } else {
             match outcome {
                 Outcome::Paid => {
-                    store::update_cycle(&mut tx, &c.tenant, &c.subscription_id, c.sequence, &CycleChange { status: "paid", order: None, attempt: None, attempts: c.attempts, next_retry_at: None, decline_code: None, action_url: None }).await?;
-                    store::update(&mut tx, &s.tenant, &s.id, &Change { status: "active", period_start: Some(&c.period_start), period_end: Some(&c.period_end), sequence: c.sequence, cancel_at_period_end: s.cancel_at_period_end }).await?;
-                    publish(&mut tx, &s.tenant, "subscription.renewed", &s, "active", (c.sequence, c.order_id.as_deref()), &c.period_end, (None, None)).await?;
+                    store::update_cycle(
+                        &mut tx,
+                        &c.tenant,
+                        &c.subscription_id,
+                        c.sequence,
+                        &CycleChange {
+                            status: "paid",
+                            order: None,
+                            attempt: None,
+                            attempts: c.attempts,
+                            next_retry_at: None,
+                            decline_code: None,
+                            action_url: None,
+                        },
+                    )
+                    .await?;
+                    store::update(
+                        &mut tx,
+                        &s.tenant,
+                        &s.id,
+                        &Change {
+                            status: "active",
+                            period_start: Some(&c.period_start),
+                            period_end: Some(&c.period_end),
+                            sequence: c.sequence,
+                            cancel_at_period_end: s.cancel_at_period_end,
+                        },
+                    )
+                    .await?;
+                    publish(
+                        &mut tx,
+                        &s.tenant,
+                        "subscription.renewed",
+                        &s,
+                        "active",
+                        (c.sequence, c.order_id.as_deref()),
+                        &c.period_end,
+                        (None, None),
+                    )
+                    .await?;
                 }
                 Outcome::ActionRequired => {
-                    store::update_cycle(&mut tx, &c.tenant, &c.subscription_id, c.sequence, &CycleChange { status: "action_required", order: None, attempt: None, attempts: c.attempts, next_retry_at: None, decline_code: Some("authentication_required"), action_url: c.approval_url.as_deref() }).await?;
-                    store::update(&mut tx, &s.tenant, &s.id, &Change { status: "action_required", period_start: None, period_end: None, sequence: s.sequence, cancel_at_period_end: s.cancel_at_period_end }).await?;
-                    publish(&mut tx, &s.tenant, "subscription.action_required", &s, "action_required", (c.sequence, c.order_id.as_deref()), &s.current_period_end, (Some("authentication_required"), c.approval_url.as_deref())).await?;
+                    store::update_cycle(
+                        &mut tx,
+                        &c.tenant,
+                        &c.subscription_id,
+                        c.sequence,
+                        &CycleChange {
+                            status: "action_required",
+                            order: None,
+                            attempt: None,
+                            attempts: c.attempts,
+                            next_retry_at: None,
+                            decline_code: Some("authentication_required"),
+                            action_url: c.approval_url.as_deref(),
+                        },
+                    )
+                    .await?;
+                    store::update(
+                        &mut tx,
+                        &s.tenant,
+                        &s.id,
+                        &Change {
+                            status: "action_required",
+                            period_start: None,
+                            period_end: None,
+                            sequence: s.sequence,
+                            cancel_at_period_end: s.cancel_at_period_end,
+                        },
+                    )
+                    .await?;
+                    publish(
+                        &mut tx,
+                        &s.tenant,
+                        "subscription.action_required",
+                        &s,
+                        "action_required",
+                        (c.sequence, c.order_id.as_deref()),
+                        &s.current_period_end,
+                        (Some("authentication_required"), c.approval_url.as_deref()),
+                    )
+                    .await?;
                 }
                 Outcome::Declined => {
                     let code = rules::decline(result.decline_code.as_deref());
-                    fail(&mut tx, &s, &c.period_end, c.sequence, c.attempts, Some(code), &snapshot).await?;
+                    fail(
+                        &mut tx,
+                        &s,
+                        &c.period_end,
+                        c.sequence,
+                        c.attempts,
+                        Some(code),
+                        &snapshot,
+                    )
+                    .await?;
                 }
                 Outcome::Pending => {}
             }
@@ -286,25 +455,114 @@ pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
         return Ok(false);
     };
     if s.status == "paused" {
-        store::update(&mut tx, &s.tenant, &s.id, &Change { status: "active", period_start: None, period_end: None, sequence: s.sequence, cancel_at_period_end: s.cancel_at_period_end }).await?;
-        publish(&mut tx, &s.tenant, "subscription.resumed", &s, "active", (s.sequence, None), &s.current_period_end, (None, None)).await?;
+        store::update(
+            &mut tx,
+            &s.tenant,
+            &s.id,
+            &Change {
+                status: "active",
+                period_start: None,
+                period_end: None,
+                sequence: s.sequence,
+                cancel_at_period_end: s.cancel_at_period_end,
+            },
+        )
+        .await?;
+        publish(
+            &mut tx,
+            &s.tenant,
+            "subscription.resumed",
+            &s,
+            "active",
+            (s.sequence, None),
+            &s.current_period_end,
+            (None, None),
+        )
+        .await?;
     } else if s.cancel_at_period_end {
-        store::update(&mut tx, &s.tenant, &s.id, &Change { status: "cancelled", period_start: None, period_end: None, sequence: s.sequence, cancel_at_period_end: true }).await?;
-        publish(&mut tx, &s.tenant, "subscription.cancelled", &s, "cancelled", (s.sequence, None), &s.current_period_end, (None, None)).await?;
+        store::update(
+            &mut tx,
+            &s.tenant,
+            &s.id,
+            &Change {
+                status: "cancelled",
+                period_start: None,
+                period_end: None,
+                sequence: s.sequence,
+                cancel_at_period_end: true,
+            },
+        )
+        .await?;
+        publish(
+            &mut tx,
+            &s.tenant,
+            "subscription.cancelled",
+            &s,
+            "cancelled",
+            (s.sequence, None),
+            &s.current_period_end,
+            (None, None),
+        )
+        .await?;
     } else {
         let snapshot: Snapshot = view(&s.plan);
         let start = parse(&s.current_period_end)?;
-        let end = rules::advance(start, &s.interval_unit, s.interval_count, snapshot.anchor_day.unwrap_or(start.day()))?;
+        let end = rules::advance(
+            start,
+            &s.interval_unit,
+            s.interval_count,
+            snapshot.anchor_day.unwrap_or(start.day()),
+        )?;
         let sequence = s.sequence + 1;
         match charge(renewals, &mut tx, &s, sequence, 1).await? {
             Some((order, attempt)) => {
-                store::open_cycle(&mut tx, &s.tenant, &s.id, sequence, (&rfc(start), &rfc(end)), s.amount_minor, (&order, &attempt)).await?;
+                store::open_cycle(
+                    &mut tx,
+                    &s.tenant,
+                    &s.id,
+                    sequence,
+                    (&rfc(start), &rfc(end)),
+                    s.amount_minor,
+                    (&order, &attempt),
+                )
+                .await?;
             }
             None => {
-                store::open_cycle_failed(&mut tx, &s.tenant, &s.id, sequence, (&rfc(start), &rfc(end)), s.amount_minor).await?;
-                let status = rules::exhausted(snapshot.final_status.as_deref().unwrap_or("cancelled"));
-                store::update(&mut tx, &s.tenant, &s.id, &Change { status, period_start: None, period_end: None, sequence: s.sequence, cancel_at_period_end: s.cancel_at_period_end }).await?;
-                publish(&mut tx, &s.tenant, "subscription.payment_failed", &s, status, (sequence, None), &s.current_period_end, (Some("other"), None)).await?;
+                store::open_cycle_failed(
+                    &mut tx,
+                    &s.tenant,
+                    &s.id,
+                    sequence,
+                    (&rfc(start), &rfc(end)),
+                    s.amount_minor,
+                )
+                .await?;
+                let status =
+                    rules::exhausted(snapshot.final_status.as_deref().unwrap_or("cancelled"));
+                store::update(
+                    &mut tx,
+                    &s.tenant,
+                    &s.id,
+                    &Change {
+                        status,
+                        period_start: None,
+                        period_end: None,
+                        sequence: s.sequence,
+                        cancel_at_period_end: s.cancel_at_period_end,
+                    },
+                )
+                .await?;
+                publish(
+                    &mut tx,
+                    &s.tenant,
+                    "subscription.payment_failed",
+                    &s,
+                    status,
+                    (sequence, None),
+                    &s.current_period_end,
+                    (Some("other"), None),
+                )
+                .await?;
             }
         }
     }
@@ -324,26 +582,111 @@ async fn fail(
 ) -> Result<()> {
     match rules::retry_at(Utc::now(), &snapshot.retry_days, attempts) {
         Some(at) => {
-            store::update_cycle(tx, &s.tenant, &s.id, sequence, &CycleChange { status: "retrying", order: None, attempt: None, attempts, next_retry_at: Some(&rfc(at)), decline_code: code, action_url: None }).await?;
-            store::update(tx, &s.tenant, &s.id, &Change { status: "past_due", period_start: None, period_end: None, sequence: s.sequence, cancel_at_period_end: s.cancel_at_period_end }).await?;
-            publish(tx, &s.tenant, "subscription.payment_failed", s, "past_due", (sequence, None), period_end, (code, None)).await?;
+            store::update_cycle(
+                tx,
+                &s.tenant,
+                &s.id,
+                sequence,
+                &CycleChange {
+                    status: "retrying",
+                    order: None,
+                    attempt: None,
+                    attempts,
+                    next_retry_at: Some(&rfc(at)),
+                    decline_code: code,
+                    action_url: None,
+                },
+            )
+            .await?;
+            store::update(
+                tx,
+                &s.tenant,
+                &s.id,
+                &Change {
+                    status: "past_due",
+                    period_start: None,
+                    period_end: None,
+                    sequence: s.sequence,
+                    cancel_at_period_end: s.cancel_at_period_end,
+                },
+            )
+            .await?;
+            publish(
+                tx,
+                &s.tenant,
+                "subscription.payment_failed",
+                s,
+                "past_due",
+                (sequence, None),
+                period_end,
+                (code, None),
+            )
+            .await?;
         }
         None => {
             let status = rules::exhausted(snapshot.final_status.as_deref().unwrap_or("cancelled"));
-            store::update_cycle(tx, &s.tenant, &s.id, sequence, &CycleChange { status: "failed", order: None, attempt: None, attempts, next_retry_at: None, decline_code: code, action_url: None }).await?;
-            store::update(tx, &s.tenant, &s.id, &Change { status, period_start: None, period_end: None, sequence: s.sequence, cancel_at_period_end: s.cancel_at_period_end }).await?;
-            let kind = if status == "cancelled" { "subscription.cancelled" } else { "subscription.payment_failed" };
-            publish(tx, &s.tenant, kind, s, status, (sequence, None), period_end, (code, None)).await?;
+            store::update_cycle(
+                tx,
+                &s.tenant,
+                &s.id,
+                sequence,
+                &CycleChange {
+                    status: "failed",
+                    order: None,
+                    attempt: None,
+                    attempts,
+                    next_retry_at: None,
+                    decline_code: code,
+                    action_url: None,
+                },
+            )
+            .await?;
+            store::update(
+                tx,
+                &s.tenant,
+                &s.id,
+                &Change {
+                    status,
+                    period_start: None,
+                    period_end: None,
+                    sequence: s.sequence,
+                    cancel_at_period_end: s.cancel_at_period_end,
+                },
+            )
+            .await?;
+            let kind = if status == "cancelled" {
+                "subscription.cancelled"
+            } else {
+                "subscription.payment_failed"
+            };
+            publish(
+                tx,
+                &s.tenant,
+                kind,
+                s,
+                status,
+                (sequence, None),
+                period_end,
+                (code, None),
+            )
+            .await?;
         }
     }
     Ok(())
 }
 
 /// The projection of one subscription with its latest cycles.
-async fn project(a: &State, t: &str, s: &store::Subscription, merchant_view: bool) -> Result<Value> {
+async fn project(
+    a: &State,
+    t: &str,
+    s: &store::Subscription,
+    merchant_view: bool,
+) -> Result<Value> {
     let cycles = store::cycles(&a.db, t, &s.id).await?;
-    Ok(json!({"id":s.id,"customerId":s.customer_id,"customerEmail":if merchant_view {json!(s.customer_email)} else {Value::Null},"instrumentId":s.instrument_id,"instrumentActive":s.instrument_active,"initialOrderId":s.initial_order_id,"productId":s.product_id,"productName":s.product_name,"plan":s.plan,"status":s.status,"amountMinor":s.amount_minor,"currency":s.currency,"currencyScale":s.currency_scale,"intervalUnit":s.interval_unit,"intervalCount":s.interval_count,"currentPeriodStart":s.current_period_start,"currentPeriodEnd":s.current_period_end,"trialEnd":s.trial_end,"cancelAtPeriodEnd":s.cancel_at_period_end,"pausedAt":s.paused_at,"cancelledAt":s.cancelled_at,"sequence":s.sequence,"revision":s.revision,"createdAt":s.created_at,
-        "cycles":cycles.iter().map(|c|json!({"sequence":c.sequence,"periodStart":c.period_start,"periodEnd":c.period_end,"amountMinor":c.amount_minor,"status":c.status,"orderId":c.order_id,"attempts":c.attempts,"nextRetryAt":c.next_retry_at,"declineCode":c.decline_code,"actionUrl":c.action_url})).collect::<Vec<_>>()}))
+    Ok(
+        json!({"id":s.id,"customerId":s.customer_id,"customerEmail":if merchant_view {json!(s.customer_email)} else {Value::Null},"instrumentId":s.instrument_id,"instrumentActive":s.instrument_active,"initialOrderId":s.initial_order_id,"productId":s.product_id,"productName":s.product_name,"plan":s.plan,"status":s.status,"amountMinor":s.amount_minor,"currency":s.currency,"currencyScale":s.currency_scale,"intervalUnit":s.interval_unit,"intervalCount":s.interval_count,"currentPeriodStart":s.current_period_start,"currentPeriodEnd":s.current_period_end,"trialEnd":s.trial_end,"cancelAtPeriodEnd":s.cancel_at_period_end,"pausedAt":s.paused_at,"cancelledAt":s.cancelled_at,"sequence":s.sequence,"revision":s.revision,"createdAt":s.created_at,
+        "cycles":cycles.iter().map(|c|json!({"sequence":c.sequence,"periodStart":c.period_start,"periodEnd":c.period_end,"amountMinor":c.amount_minor,"status":c.status,"orderId":c.order_id,"attempts":c.attempts,"nextRetryAt":c.next_retry_at,"declineCode":c.decline_code,"actionUrl":c.action_url})).collect::<Vec<_>>()}),
+    )
 }
 
 /// The shop's subscriptions for the merchant.
@@ -377,7 +720,14 @@ struct CommandInput {
 }
 
 /// Pauses, resumes or cancels one subscription (a customer only their own); cancellation never refunds automatically.
-pub async fn command(a: &State, tenant: &str, customer: Option<&str>, id: &str, op: &str, input: &Value) -> Result<Value> {
+pub async fn command(
+    a: &State,
+    tenant: &str,
+    customer: Option<&str>,
+    id: &str,
+    op: &str,
+    input: &Value,
+) -> Result<Value> {
     let args: CommandInput = view(input);
     if !["pause", "resume", "cancel"].contains(&op) {
         return Err(bad("Unknown subscription operation"));
@@ -385,14 +735,29 @@ pub async fn command(a: &State, tenant: &str, customer: Option<&str>, id: &str, 
     let mut tx = a.db.begin().await?;
     let s = store::lock(&mut tx, tenant, id, customer)
         .await?
-        .ok_or(Error(StatusCode::NOT_FOUND, "Subscription not found".into()))?;
+        .ok_or(Error(
+            StatusCode::NOT_FOUND,
+            "Subscription not found".into(),
+        ))?;
     if args.revision.is_some_and(|r| r != s.revision) {
         return Err(conflict("Subscription changed; reload it"));
     }
     let at_end = args.at_period_end.unwrap_or(customer.is_some());
     let next = rules::command(&s.status, op, at_end)?;
     let cancel_later = op == "cancel" && at_end && next != "cancelled";
-    let revision = store::update(&mut tx, tenant, id, &Change { status: next, period_start: None, period_end: None, sequence: s.sequence, cancel_at_period_end: cancel_later || (s.cancel_at_period_end && op != "resume") }).await?;
+    let revision = store::update(
+        &mut tx,
+        tenant,
+        id,
+        &Change {
+            status: next,
+            period_start: None,
+            period_end: None,
+            sequence: s.sequence,
+            cancel_at_period_end: cancel_later || (s.cancel_at_period_end && op != "resume"),
+        },
+    )
+    .await?;
     if next == "cancelled" {
         store::void_open_cycles(&mut tx, tenant, id).await?;
     }
@@ -403,14 +768,30 @@ pub async fn command(a: &State, tenant: &str, customer: Option<&str>, id: &str, 
         _ => None,
     };
     if let Some(kind) = kind {
-        publish(&mut tx, tenant, kind, &s, next, (s.sequence, None), &s.current_period_end, (None, None)).await?;
+        publish(
+            &mut tx,
+            tenant,
+            kind,
+            &s,
+            next,
+            (s.sequence, None),
+            &s.current_period_end,
+            (None, None),
+        )
+        .await?;
     }
     tx.commit().await?;
     Ok(json!({"id":id,"status":next,"cancelAtPeriodEnd":cancel_later,"revision":revision}))
 }
 
 /// A merchant command with `payments.manage` and explicit approval.
-pub async fn merchant_command(a: &State, h: &RequestContext, id: &str, op: &str, input: &Value) -> Result<Value> {
+pub async fn merchant_command(
+    a: &State,
+    h: &RequestContext,
+    id: &str,
+    op: &str,
+    input: &Value,
+) -> Result<Value> {
     let t = merchant(h)?;
     permit(h, "payments.manage")?;
     if view::<Approve>(input).approve != Some(true) {
@@ -432,7 +813,9 @@ pub async fn plans(a: &State, h: &RequestContext) -> Result<Value> {
     let t = merchant(h)?;
     permit(h, "payments.read")?;
     let rows = store::plans(&a.db, &t).await?;
-    Ok(json!({"plans":rows.iter().map(|r|json!({"productId":r.product_id,"productName":r.product_name,"plan":r.plan(),"revision":r.revision})).collect::<Vec<_>>()}))
+    Ok(
+        json!({"plans":rows.iter().map(|r|json!({"productId":r.product_id,"productName":r.product_name,"plan":r.plan(),"revision":r.revision})).collect::<Vec<_>>()}),
+    )
 }
 
 /// The JSON fields of a plan edit.
@@ -445,14 +828,21 @@ struct PlanInput {
 }
 
 /// Creates or changes a product's plan; existing subscriptions keep their frozen snapshot (no proration).
-pub async fn save_plan(a: &State, h: &RequestContext, product: &str, input: &Value) -> Result<Value> {
+pub async fn save_plan(
+    a: &State,
+    h: &RequestContext,
+    product: &str,
+    input: &Value,
+) -> Result<Value> {
     let t = merchant(h)?;
     permit(h, "payments.manage")?;
     let args: PlanInput = view(input);
-    let plan: Plan = serde_json::from_value(args.plan).map_err(|_| bad("Invalid subscription plan"))?;
+    let plan: Plan =
+        serde_json::from_value(args.plan).map_err(|_| bad("Invalid subscription plan"))?;
     plan.validate()?;
     let mut tx = a.db.begin().await?;
-    let revision = store::save_plan(&mut tx, &t, product, &plan, args.revision.unwrap_or(0)).await?;
+    let revision =
+        store::save_plan(&mut tx, &t, product, &plan, args.revision.unwrap_or(0)).await?;
     tx.commit().await?;
     Ok(json!({"productId":product,"plan":plan,"revision":revision}))
 }
@@ -468,18 +858,30 @@ pub async fn admit_checkout(
     let plans = store::plans_of(tx, tenant, products).await?;
     if plans.is_empty() {
         if off_session && !method_recurring {
-            return Err(bad("This payment method does not support merchant-initiated payments"));
+            return Err(bad(
+                "This payment method does not support merchant-initiated payments",
+            ));
         }
         return Ok(());
     }
     let first = (&plans[0].interval_unit, plans[0].interval_count);
-    if plans.len() != products.iter().collect::<std::collections::HashSet<_>>().len()
-        || plans.iter().any(|p| (&p.interval_unit, p.interval_count) != first)
+    if plans.len()
+        != products
+            .iter()
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+        || plans
+            .iter()
+            .any(|p| (&p.interval_unit, p.interval_count) != first)
     {
-        return Err(bad("A subscription checkout contains only plan products with the same interval"));
+        return Err(bad(
+            "A subscription checkout contains only plan products with the same interval",
+        ));
     }
     if !off_session || !method_recurring {
-        return Err(bad("Subscriptions need a saved payment method with consent to future charges"));
+        return Err(bad(
+            "Subscriptions need a saved payment method with consent to future charges",
+        ));
     }
     Ok(())
 }
