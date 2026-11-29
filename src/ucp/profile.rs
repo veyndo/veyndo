@@ -72,12 +72,11 @@ pub(crate) async fn ucp_profile(State(a): State<App>, h: RequestContext) -> Resu
     // Retain tenant query in discovery; callers also send x-tenant and channel headers.
     let mut meta = discovery_meta(url.as_str());
     meta.payment_handlers = Some(super::ap2::handlers(&a, &h).await?);
-    let mut profile = json!({"ucp":meta});
     // The shop's signing key verifies AP2 merchant authorizations and signed offers alike.
-    if let Ok(key) = veyndo_intelligence::service::fact_signing::public_jwk() {
-        profile["keys"] = json!([key]);
-    }
-    Ok(Json(profile))
+    let keys = veyndo_intelligence::service::fact_signing::public_jwk()
+        .ok()
+        .map(|key| vec![key]);
+    Ok(Json(json!({"ucp":meta,"keys":keys})))
 }
 /// An advertised profile grants protocol compatibility only, never customer or merchant authority.
 #[derive(Clone, Copy)]

@@ -1,6 +1,6 @@
 //! UCP payment handlers and the AP2 mandate extension as a protocol adapter: advertise one handler per connected credential-capable provider method, sign each checkout as the merchant authorization, and translate a completion's checkout mandate and payment instrument into the provider-neutral agent purchase. Verification rules belong to `veyndo_payments::domain::mandate`.
 use super::document::{UcpCapability, UcpDocument};
-use crate::agent_checkout;
+use crate::agent_checkout::{self, SelectionPatch};
 use crate::foundation::App;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -81,6 +81,13 @@ async fn issuers(a: &App, tenant: &str) -> Result<Vec<Jwk>> {
         keys.extend(list.iter().filter_map(|k| serde_json::from_value(k.clone()).ok()));
     }
     Ok(keys.into_iter().filter(Jwk::usable).collect())
+}
+
+/// The contact of a UCP buyer object.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct BuyerEmail {
+    email: Option<String>,
 }
 
 /// The completion fields this adapter reads.
@@ -183,10 +190,9 @@ pub(super) async fn present(
         .into_iter()
         .next()
         .ok_or(refusal(code::REQUIRED))?;
-    let total = mandate::terms(current)["total"]
-        .as_i64()
-        .ok_or(bad("Checkout total unavailable"))?;
-    let currency = current["currency"].as_str().unwrap_or("EUR").to_string();
+    let terms = mandate::terms(current);
+    let total = terms.total.ok_or(bad("Checkout total unavailable"))?;
+    let currency = terms.currency.clone().unwrap_or_else(|| "EUR".into());
     let expires =
         mandate::check_payment_mandate(&instrument.credential.token, &issuer, &t, total, &currency, now)
             .map_err(refusal)?;
@@ -200,7 +206,7 @@ pub(super) async fn present(
             currency,
             expires_at: expires.min(verified.expires_at),
             single_use: true,
-            checkout_session_id: current["id"].as_str().map(str::to_string),
+            checkout_session_id: terms.id.clone(),
             declared: true,
         },
     });
@@ -220,9 +226,8 @@ pub(super) fn delegated(
     instrument: &Instrument,
     current: &Value,
 ) -> Result<DelegatedCredential> {
-    let total = mandate::terms(current)["total"]
-        .as_i64()
-        .ok_or(bad("Checkout total unavailable"))?;
+    let terms = mandate::terms(current);
+    let total = terms.total.ok_or(bad("Checkout total unavailable"))?;
     let kind = kind_of(&instrument.credential, false);
     if kind == "unsupported" || instrument.credential.token.is_empty() {
         return Err(Error(
@@ -242,10 +247,10 @@ pub(super) fn delegated(
         constraints: CredentialConstraints {
             seller: t.into(),
             max_amount_minor: total,
-            currency: current["currency"].as_str().unwrap_or("EUR").into(),
+            currency: terms.currency.clone().unwrap_or_else(|| "EUR".into()),
             expires_at: chrono::Utc::now().timestamp() + 600,
             single_use: true,
-            checkout_session_id: current["id"].as_str().map(str::to_string),
+            checkout_session_id: terms.id.clone(),
             declared: false,
         },
     })
@@ -270,26 +275,22 @@ pub(super) async fn select_handler(
         return Err(bad("Unknown payment handler"));
     }
     let c = crate::cart_storage::load_cart(a, h).await?;
-    let billing = instrument.billing_address.clone();
-    let email = c
-        .data
-        .buyer
-        .as_ref()
-        .and_then(|b| b.get("email"))
-        .and_then(Value::as_str)
-        .map(str::to_string);
-    agent_checkout::select(a, h, &c, |s| {
-        s["paymentMethodId"] = json!(id);
-        if let Some(b) = billing {
-            s["billingAddress"] = b;
-        }
-        // The UCP buyer's contact is the native checkout contact the provider invoice needs.
-        if s.get("customerEmail").is_none_or(Value::is_null)
-            && let Some(email) = email
-        {
-            s["customerEmail"] = json!(email);
-        }
-    })
+    // The UCP buyer's contact is the native checkout contact the provider invoice needs.
+    let email = match agent_checkout::current(a, &c).await?.customer_email {
+        Some(_) => None,
+        None => c.data.buyer.as_ref().and_then(|b| view::<BuyerEmail>(b).email),
+    };
+    agent_checkout::select(
+        a,
+        h,
+        &c,
+        &SelectionPatch {
+            payment_method_id: Some(id),
+            billing_address: instrument.billing_address.clone(),
+            customer_email: email,
+            ..SelectionPatch::default()
+        },
+    )
     .await?;
     Ok(())
 }

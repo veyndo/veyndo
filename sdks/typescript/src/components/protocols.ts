@@ -16,6 +16,10 @@ export class ProtocolsApi {
   getMcp(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/mcp", {}, options);
   }
+  /** `GET /store-api/acp/checkout_sessions/{id}` */
+  getStoreAcpCheckoutSessionsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/acp/checkout_sessions/{id}", params, options);
+  }
   /** `GET /ucp/2026-10-13/b2b-negotiation.json` */
   getUcp20261013B2bNegotiationJson(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/ucp/2026-10-13/b2b-negotiation.json", {}, options);
@@ -35,6 +39,22 @@ export class ProtocolsApi {
   /** `POST /mcp` */
   postMcp(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/mcp", {}, options);
+  }
+  /** `POST /store-api/acp/checkout_sessions` */
+  postStoreAcpCheckoutSessions(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/acp/checkout_sessions", {}, options);
+  }
+  /** `POST /store-api/acp/checkout_sessions/{id}` */
+  postStoreAcpCheckoutSessionsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/acp/checkout_sessions/{id}", params, options);
+  }
+  /** `POST /store-api/acp/checkout_sessions/{id}/cancel` */
+  postStoreAcpCheckoutSessionsByIdCancel(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/acp/checkout_sessions/{id}/cancel", params, options);
+  }
+  /** `POST /store-api/acp/checkout_sessions/{id}/complete` */
+  postStoreAcpCheckoutSessionsByIdComplete(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/acp/checkout_sessions/{id}/complete", params, options);
   }
   /** `POST /ucp/v1/carts` */
   postUcpV1Carts(options?: RequestOptions): Promise<JsonValue> {

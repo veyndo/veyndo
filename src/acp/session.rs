@@ -3,10 +3,10 @@ use super::PREFIX;
 use crate::cart_price::cart_json;
 use crate::foundation::App;
 use crate::ucp::keep_present;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::Result;
-use veyndo_core::document::{lenient, view};
+use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::request_context::RequestContext;
 use veyndo_shop::types::cart::StoredCart;
 
@@ -54,6 +54,14 @@ impl Price {
             _ => 0,
         }
     }
+}
+
+/// The cart-level price of a quote, for the adapter's completion.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub(super) struct Quoted {
+    #[serde(deserialize_with = "lenient")]
+    pub(super) price: Price,
 }
 
 #[derive(Deserialize, Default)]
@@ -125,6 +133,12 @@ struct Order {
 struct OrderPayment {
     state: Value,
     provider: Value,
+}
+
+/// The order a completed session links to.
+#[derive(Serialize)]
+struct Placed {
+    order: Value,
 }
 
 fn total(kind: &str, text: &str, amount: i64) -> Value {
@@ -203,8 +217,13 @@ pub(super) async fn session(a: &App, h: &RequestContext, c: &StoredCart) -> Resu
         "payment_provider": {"provider":"delegated_credential","supported_payment_methods":["card"]},
     });
     if let Some(order) = c.data.order.as_ref().map(view::<Order>) {
-        s["order"] = json!({"id":order.id,"checkout_session_id":id,"permalink_url":null,
-            "payment":{"state":order.payment.state,"provider":order.payment.provider}});
+        merge(
+            &mut s,
+            Placed {
+                order: json!({"id":order.id,"checkout_session_id":id,"permalink_url":null,
+                    "payment":{"state":order.payment.state,"provider":order.payment.provider}}),
+            },
+        )?;
     }
     Ok(s)
 }

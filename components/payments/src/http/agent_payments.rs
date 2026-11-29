@@ -151,8 +151,10 @@ pub async fn save_agent(
     {
         return Err(bad("Invalid agent key: a public Ed25519, P-256 or RSA JWK is required"));
     }
-    let mut public = json!(jwk);
-    public["kid"] = json!(k.key_id);
+    let public = json!(Jwk {
+        kid: k.key_id.clone(),
+        ..jwk
+    });
     let mut tx = a.db.begin().await?;
     let revision = veyndo_identity::store::agent_identities::save(
         &mut tx,

@@ -5,10 +5,10 @@ use crate::cart_price::cart_json;
 use crate::cart_storage::load_cart;
 use crate::foundation::App;
 use crate::order_checkout::checkout;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use veyndo_core::agent_purchase::{AgentIdentity, AgentPurchase};
-use veyndo_core::document::{lenient, view};
+use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::{Result, bad};
 use veyndo_shop::types::cart::StoredCart;
@@ -67,20 +67,56 @@ struct OptionPayment {
     provider_method: Option<String>,
 }
 
+/// The native checkout selection fields an agent protocol may set; absent fields stay as they are.
+#[derive(Serialize, Default, Clone)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SelectionPatch {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub payment_method_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub customer_email: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub address: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub billing_address: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shipping_method_id: Option<String>,
+}
+
+/// The selection fields a patch may depend on.
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub(crate) struct CurrentSelection {
+    pub customer_email: Option<String>,
+}
+
+/// The current native selection of a cart's projection.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Projected {
+    checkout: Value,
+}
+
+/// The cart's current checkout contact.
+pub(crate) async fn current(a: &App, c: &StoredCart) -> Result<CurrentSelection> {
+    Ok(view(&view::<Projected>(&cart_json(a, c).await?).checkout))
+}
+
 /// Changes the native checkout selection of the cart through the native selection owner.
 pub(crate) async fn select(
     a: &App,
     h: &RequestContext,
     c: &StoredCart,
-    patch: impl FnOnce(&mut Value),
+    patch: &SelectionPatch,
 ) -> Result<StoredCart> {
-    let projected = cart_json(a, c).await?;
-    let mut selection = projected.get("checkout").cloned().unwrap_or(Value::Null);
+    let mut selection = view::<Projected>(&cart_json(a, c).await?).checkout;
     if !selection.is_object() {
         selection = serde_json::json!({});
     }
     let before = selection.clone();
-    patch(&mut selection);
+    merge(&mut selection, patch)?;
     if selection == before {
         // An unchanged selection keeps the cart revision, so an approval for this revision stays valid.
         return Ok(c.clone());

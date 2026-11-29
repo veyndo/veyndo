@@ -21,6 +21,21 @@ impl ProtocolsApi<'_> {
     pub async fn get_mcp(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client.request(Method::GET, "/mcp", &[], options).await
     }
+    /// `GET /store-api/acp/checkout_sessions/{id}`
+    pub async fn get_store_acp_checkout_sessions_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/acp/checkout_sessions/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /ucp/2026-10-13/b2b-negotiation.json`
     pub async fn get_ucp20261013_b2b_negotiation_json(
         &self,
@@ -75,6 +90,65 @@ impl ProtocolsApi<'_> {
     pub async fn post_mcp(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/mcp", &[], options)
+            .await
+    }
+    /// `POST /store-api/acp/checkout_sessions`
+    pub async fn post_store_acp_checkout_sessions(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/acp/checkout_sessions",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/acp/checkout_sessions/{id}`
+    pub async fn post_store_acp_checkout_sessions_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/acp/checkout_sessions/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/acp/checkout_sessions/{id}/cancel`
+    pub async fn post_store_acp_checkout_sessions_by_id_cancel(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/acp/checkout_sessions/{id}/cancel",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/acp/checkout_sessions/{id}/complete`
+    pub async fn post_store_acp_checkout_sessions_by_id_complete(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/acp/checkout_sessions/{id}/complete",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `POST /ucp/v1/carts`

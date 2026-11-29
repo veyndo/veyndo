@@ -1,5 +1,5 @@
 //! Agentic Commerce Protocol (ACP 2026-04-17) checkout sessions as a protocol adapter: create, update, retrieve, complete and cancel map onto the native cart, selection, quote and checkout owners; prices come from Commerce Core; the Shared Payment Token is presented to the payments owner as a delegated credential. No business rule lives here.
-use crate::agent_checkout;
+use crate::agent_checkout::{self, SelectionPatch};
 use crate::cart_mutation;
 use crate::cart_price::cart_json;
 use crate::cart_storage::load_cart;
@@ -188,44 +188,41 @@ async fn apply(
     if buyer.is_none() && fulfillment.is_none() && shipping.is_none() {
         return Ok(c);
     }
-    agent_checkout::select(a, h, &c, |s| {
-        let email = buyer
-            .as_ref()
-            .and_then(|b| b.email.clone())
-            .or_else(|| fulfillment.as_ref().and_then(|f| f.email.clone()));
-        if let Some(email) = email {
-            s["customerEmail"] = json!(email);
-        }
-        if let Some(addr) = fulfillment.as_ref().and_then(|f| f.address.clone()) {
-            let name = addr
-                .name
-                .clone()
-                .or_else(|| fulfillment.as_ref().and_then(|f| f.name.clone()))
-                .or_else(|| buyer.as_ref().and_then(|b| b.full_name.clone()))
-                .or_else(|| {
-                    buyer.as_ref().map(|b| {
-                        format!(
-                            "{} {}",
-                            b.first_name.clone().unwrap_or_default(),
-                            b.last_name.clone().unwrap_or_default()
-                        )
-                        .trim()
-                        .to_string()
-                    })
+    let email = buyer
+        .as_ref()
+        .and_then(|b| b.email.clone())
+        .or_else(|| fulfillment.as_ref().and_then(|f| f.email.clone()));
+    let mut patch = SelectionPatch {
+        customer_email: email,
+        shipping_method_id: shipping,
+        ..SelectionPatch::default()
+    };
+    if let Some(addr) = fulfillment.as_ref().and_then(|f| f.address.clone()) {
+        let name = addr
+            .name
+            .clone()
+            .or_else(|| fulfillment.as_ref().and_then(|f| f.name.clone()))
+            .or_else(|| buyer.as_ref().and_then(|b| b.full_name.clone()))
+            .or_else(|| {
+                buyer.as_ref().map(|b| {
+                    format!(
+                        "{} {}",
+                        b.first_name.clone().unwrap_or_default(),
+                        b.last_name.clone().unwrap_or_default()
+                    )
+                    .trim()
+                    .to_string()
                 })
-                .unwrap_or_default();
-            let country = addr.country.to_ascii_uppercase();
-            // The native address has no free-text region: subdivisions are validated IDs, so ACP `state` is not carried.
-            let native = json!({"name":name,"street":addr.line_one,"additionalAddressLine1":addr.line_two.clone().unwrap_or_default(),"postalCode":addr.postal_code,"city":addr.city,"country":country});
-            s["country"] = json!(country);
-            s["address"] = native.clone();
-            s["billingAddress"] = native;
-        }
-        if let Some(id) = shipping {
-            s["shippingMethodId"] = json!(id);
-        }
-    })
-    .await
+            })
+            .unwrap_or_default();
+        let country = addr.country.to_ascii_uppercase();
+        // The native address has no free-text region: subdivisions are validated IDs, so ACP `state` is not carried.
+        let native = json!({"name":name,"street":addr.line_one,"additionalAddressLine1":addr.line_two.clone().unwrap_or_default(),"postalCode":addr.postal_code,"city":addr.city,"country":country});
+        patch.country = Some(country);
+        patch.address = Some(native.clone());
+        patch.billing_address = Some(native);
+    }
+    agent_checkout::select(a, h, &c, &patch).await
 }
 
 async fn create(State(a): State<App>, h: RequestContext, Json(v): Json<Value>) -> Reply {
@@ -414,8 +411,8 @@ async fn complete(
             c = apply(&a, &h, c, &patch).await?;
         }
         let mut purchase = agent_checkout::purchase("acp", identity);
-        let quote = cart_json(&a, &c).await?;
-        let price: session::Price = view(&quote["price"]);
+        let quote: session::Quoted = view(&cart_json(&a, &c).await?);
+        let price = quote.price;
         let total = price.minor();
         let t = tenant(&h)?;
         let cred = credential(&t, &id, &c, total, &price.code(), &input.payment_data)?;
@@ -426,7 +423,11 @@ async fn complete(
                 "credential_unsupported: no connected payment method of this shop charges Shared Payment Tokens".into(),
             ))?;
         purchase.credential = Some(cred);
-        agent_checkout::select(&a, &h, &c, |s| s["paymentMethodId"] = json!(method)).await?;
+        let choice = SelectionPatch {
+            payment_method_id: Some(method),
+            ..SelectionPatch::default()
+        };
+        agent_checkout::select(&a, &h, &c, &choice).await?;
         agent_checkout::place(&a, &h, purchase, &key).await?;
     } else if c.status != "completed" {
         return Err(conflict("checkout_session_canceled: the checkout session was canceled").into());

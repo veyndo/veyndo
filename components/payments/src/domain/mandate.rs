@@ -1,6 +1,8 @@
 //! AP2 mandates of the UCP `dev.ucp.common.payment.ap2_mandate` extension: JCS canonicalisation, the shop's detached merchant authorization, SD-JWT+kb checkout mandates and the payment mandate, each checked against the current checkout before payment. Pure; keys come from the caller's resolvers.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use serde_json::{Map, Value};
+use serde::Deserialize;
+use serde_json::Value;
+use veyndo_core::document::{lenient, lenient_list, view};
 use sha2::{Digest, Sha256};
 use veyndo_identity::domain::jwk::{Algorithm, Jwk, b64};
 
@@ -122,25 +124,86 @@ pub fn verify_merchant_authorization(
     }
 }
 
+/// The checkout fields the terms are read from.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct CheckoutView {
+    id: Value,
+    currency: Value,
+    #[serde(deserialize_with = "lenient_list")]
+    totals: Vec<TotalView>,
+    #[serde(deserialize_with = "lenient_list")]
+    line_items: Vec<LineView>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct TotalView {
+    #[serde(rename = "type")]
+    kind: Value,
+    amount: Value,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct LineView {
+    #[serde(deserialize_with = "lenient")]
+    item: ItemView,
+    quantity: Value,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct ItemView {
+    id: Value,
+}
+
 /// The purchase terms a mandate must carry: checkout id, currency, total and the exact lines.
-pub fn terms(checkout: &Value) -> Value {
-    let total = checkout
-        .get("totals")
-        .and_then(Value::as_array)
-        .and_then(|t| t.iter().find(|t| t["type"] == "total"))
-        .map(|t| t["amount"].clone())
-        .unwrap_or(Value::Null);
-    let mut lines: Vec<(String, String)> = checkout
-        .get("line_items")
-        .and_then(Value::as_array)
-        .map(|l| {
-            l.iter()
-                .map(|l| (jcs(&l["item"]["id"]), jcs(&l["quantity"])))
-                .collect()
-        })
-        .unwrap_or_default();
+#[derive(Debug, PartialEq, Eq)]
+pub struct Terms {
+    pub id: Option<String>,
+    pub currency: Option<String>,
+    pub total: Option<i64>,
+    lines: Vec<(String, String)>,
+}
+
+pub fn terms(checkout: &Value) -> Terms {
+    let c: CheckoutView = view(checkout);
+    let mut lines: Vec<(String, String)> = c
+        .line_items
+        .iter()
+        .map(|l| (jcs(&l.item.id), jcs(&l.quantity)))
+        .collect();
     lines.sort();
-    serde_json::json!({"id":checkout.get("id"),"currency":checkout.get("currency"),"total":total,"lines":lines})
+    Terms {
+        id: c.id.as_str().map(str::to_string),
+        currency: c.currency.as_str().map(str::to_string),
+        total: c
+            .totals
+            .iter()
+            .find(|t| t.kind == "total")
+            .and_then(|t| t.amount.as_i64()),
+        lines,
+    }
+}
+
+/// The key-binding JWT claims.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Binding {
+    sd_hash: Value,
+    aud: Value,
+    nonce: Value,
+    iat: Value,
+}
+
+/// The payment claims of a payment mandate.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct PaymentClaims {
+    payee: Value,
+    amount: Value,
+    currency: Value,
 }
 
 /// The verified facts of a checkout mandate.
@@ -225,15 +288,17 @@ pub fn verify_checkout_mandate(
     let presented = &raw[..raw.len() - kb.len()];
     let sd_hash = URL_SAFE_NO_PAD.encode(Sha256::digest(presented.as_bytes()));
     let checkout = claims.get("checkout").ok_or(code::SCOPE)?;
-    if binding.payload["sd_hash"] != sd_hash.as_str()
-        || binding.payload["aud"] != expected.audience
-        || binding.payload["nonce"] != expected.checkout["id"]
+    let claimed: Binding = view(&binding.payload);
+    if claimed.sd_hash != sd_hash.as_str()
+        || claimed.aud != expected.audience
+        || claimed.nonce.as_str() != terms(expected.checkout).id.as_deref()
     {
         return Err(code::SCOPE);
     }
     let expires_at = claims.get("exp").and_then(Value::as_i64).ok_or(code::EXPIRED)?;
     if expires_at <= expected.now
-        || binding.payload["iat"]
+        || claimed
+            .iat
             .as_i64()
             .is_none_or(|iat| iat > expected.now + 60 || iat < expected.now - 600)
     {
@@ -289,10 +354,11 @@ pub fn check_payment_mandate(
     if expires_at <= now {
         return Err(code::EXPIRED);
     }
-    let payment = claims.get("payment").cloned().unwrap_or(Value::Object(Map::new()));
-    if payment["payee"] != payee
-        || payment["amount"] != amount_minor
-        || !payment["currency"]
+    let payment: PaymentClaims = claims.get("payment").map(view).unwrap_or_default();
+    if payment.payee != payee
+        || payment.amount != amount_minor
+        || !payment
+            .currency
             .as_str()
             .is_some_and(|c| c.eq_ignore_ascii_case(currency))
     {
