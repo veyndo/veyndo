@@ -12,7 +12,9 @@ import NativeProductPreview from "./NativeProductPreview";
 import NativeCategoryPreview, {
   type PreviewCategory,
 } from "./NativeCategoryPreview";
-import EditableSection, { DropPosition } from "./EditableSection";
+import EditableSection, { CellEnd, DropPosition } from "./EditableSection";
+import EmptyCanvas from "./EmptyCanvas";
+import { useWysiwygText } from "./wysiwyg-i18n";
 import type { Designer } from "./useDesigner";
 export default function DesignerPreview({
   d,
@@ -32,7 +34,12 @@ export default function DesignerPreview({
   previewId,
   onCategory,
   onCategories,
+  onKey,
+  sideBySide = false,
 }: {
+  onKey?: (event: KeyboardEvent) => void;
+  /** Shows desktop, tablet and mobile previews next to each other. */
+  sideBySide?: boolean;
   d: Designer;
   request: RequestFn;
   workspace: string;
@@ -51,7 +58,8 @@ export default function DesignerPreview({
   onCategory: (id: string) => void;
   onCategories: (items: PreviewCategory[]) => void;
 }) {
-  const t = useOverviewText();
+  const t = useOverviewText(),
+    x = useWysiwygText();
   const page = comparison ?? d.draft;
   const kind = layoutKind(page);
   const product =
@@ -70,13 +78,23 @@ export default function DesignerPreview({
         channel={d.channel}
         request={request}
         decorate={
-          !comparison
-            ? (block, index, section) => (
+          !comparison && !sideBySide
+            ? (block, index, section, parent) => (
                 <EditableSection
                   key={block.id}
                   block={block}
                   index={index}
-                  count={d.draft!.content.blocks.length}
+                  parent={parent}
+                  count={
+                    parent
+                      ? (d
+                          .draft!.content.blocks.find(
+                            (b) => b.id === parent.section,
+                          )
+                          ?.cells?.find((c) => c.id === parent.cell)?.blocks
+                          .length ?? 0)
+                      : d.draft!.content.blocks.length
+                  }
                   selected={d.selected === block.id}
                 >
                   {section}
@@ -84,32 +102,36 @@ export default function DesignerPreview({
               )
             : undefined
         }
+        cellTrailing={
+          !comparison && !sideBySide
+            ? (parent, count) => <CellEnd parent={parent} count={count} />
+            : undefined
+        }
         trailing={
-          !comparison ? (
-            <DropPosition at={page.content.blocks.length} />
+          !comparison && !sideBySide ? (
+            <>
+              <DropPosition at={page.content.blocks.length} />
+              {writable && !page.content.blocks.length && <EmptyCanvas />}
+            </>
           ) : undefined
         }
         selected={d.selected}
-        onSelect={(id) => {
-          d.setSelected(id);
+        onSelect={(id, additive) => {
+          if (additive && !id.startsWith("chrome."))
+            d.setSelection(
+              d.selection.includes(id)
+                ? d.selection.filter((s) => s !== id)
+                : [...d.selection.filter((s) => !s.startsWith("chrome.")), id],
+            );
+          else d.setSelected(id);
           onEdit();
         }}
         onInline={
           writable && !comparison
             ? (id, text) =>
-                d.edit({
-                  ...d.draft!,
-                  content: {
-                    blocks: d.draft!.content.blocks.map((b) =>
-                      b.id === id
-                        ? {
-                            ...b,
-                            text: { ...b.text, [language]: text },
-                          }
-                        : b,
-                    ),
-                  },
-                })
+                d.dispatch([
+                  { op: "setText", target: id, language, value: text },
+                ])
             : undefined
         }
       />
@@ -153,6 +175,34 @@ export default function DesignerPreview({
     ) : (
       render()
     );
+  if (sideBySide)
+    // Read-only previews of every viewport at once; editing stays in the single canvas.
+    return (
+      <div className="designer-side-by-side">
+        {(["desktop", "tablet", "mobile"] as const).map((kind) => (
+          <figure key={kind}>
+            <figcaption>
+              {kind === "desktop" ? x("desktop") : x(kind)}
+            </figcaption>
+            <StorefrontCanvas
+              previewOnly
+              pageKey={d.draft?.id}
+              request={request}
+              workspace={workspace}
+              shopName={shopName}
+              channel={d.channel}
+              language={language}
+              device={kind}
+              appearance={d.draft ? theme : undefined}
+              products={d.context!.catalogue.elements}
+              onHome={onHome}
+            >
+              {content}
+            </StorefrontCanvas>
+          </figure>
+        ))}
+      </div>
+    );
   return (
     <StorefrontCanvas
       key={`${workspace}:${d.channel}:${language}`}
@@ -167,6 +217,15 @@ export default function DesignerPreview({
       products={d.context!.catalogue.elements}
       onHome={onHome}
       onSnapshot={onSnapshot}
+      onKey={onKey}
+      onChrome={
+        d.draft && writable && !comparison
+          ? (id) => {
+              d.setSelected(id);
+              onEdit();
+            }
+          : undefined
+      }
     >
       {content}
     </StorefrontCanvas>

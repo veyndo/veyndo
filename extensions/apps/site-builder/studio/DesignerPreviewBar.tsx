@@ -5,6 +5,7 @@ import { PlacementStatus } from "./EditableSection";
 import { useDesignText } from "./design-i18n";
 import { useOverviewText } from "./overview-i18n";
 import type { Designer } from "./useDesigner";
+import { useWysiwygText } from "./wysiwyg-i18n";
 
 export default function DesignerPreviewBar({
   d,
@@ -17,7 +18,11 @@ export default function DesignerPreviewBar({
   onPages,
   toolsOpen,
   onTools,
+  sideBySide,
+  onSideBySide,
 }: {
+  sideBySide?: boolean;
+  onSideBySide?: () => void;
   toolsOpen?: boolean;
   onTools?: () => void;
   d: Designer;
@@ -31,7 +36,8 @@ export default function DesignerPreviewBar({
 }) {
   const cv = useCanvasText();
   const t = useDesignText(),
-    o = useOverviewText();
+    o = useOverviewText(),
+    x = useWysiwygText();
   return (
     <div className="designer-preview-bar">
       <button type="button" aria-pressed={overview} onClick={onOverview}>
@@ -56,6 +62,15 @@ export default function DesignerPreviewBar({
             {t(kind)}
           </button>
         ))}
+        {onSideBySide && !overview && (
+          <button
+            type="button"
+            aria-pressed={!!sideBySide}
+            onClick={onSideBySide}
+          >
+            {x("allViewports")}
+          </button>
+        )}
       </div>
       {!overview && (
         <div>

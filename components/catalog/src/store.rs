@@ -12,6 +12,7 @@ pub mod imports;
 pub mod intelligence_reads;
 pub mod media_jobs;
 pub mod order_downloads;
+pub mod page_media;
 pub mod product_edit;
 pub mod product_fields;
 pub mod product_list;

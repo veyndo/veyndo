@@ -1,7 +1,11 @@
 /** Assign experiments only after current personalization consent; discard stale responses on withdrawal. */
 import { useEffect } from "react";
 import { shopApi, type Cart } from "../../shared/api/shop-api";
-type Experience = { variant: string; headline?: string };
+type Experience = {
+  variant: string;
+  headline?: string;
+  pages?: { control: string; treatment: string } | null;
+};
 export function useConsentedExperience(
   cart: Cart | undefined,
   adaptation: boolean,
@@ -14,11 +18,7 @@ export function useConsentedExperience(
       return;
     }
     let active = true;
-    void shopApi<{ variant: string; headline?: string }>(
-      "/api/experience",
-      { session },
-      cart.token,
-    )
+    void shopApi<Experience>("/api/experience", { session }, cart.token)
       .then((v) => {
         if (active) setExperience(v);
       })

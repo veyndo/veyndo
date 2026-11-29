@@ -102,6 +102,14 @@ ALTER TABLE ONLY public.app_record_indexes
 
 ALTER TABLE ONLY public.app_record_indexes FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.app_record_named_versions
+    ADD CONSTRAINT app_record_named_versions_pkey PRIMARY KEY (tenant, app, entity, record_id, revision);
+
+ALTER TABLE ONLY public.app_record_named_versions
+    ADD CONSTRAINT app_record_named_versions_tenant_app_fkey FOREIGN KEY (tenant, app) REFERENCES public.app_packages(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.app_record_named_versions FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.app_record_references
     ADD CONSTRAINT app_record_references_pkey PRIMARY KEY (tenant, app, entity, record_id, field, "position");
 
@@ -1056,6 +1064,11 @@ ALTER TABLE ONLY public.outbox_tenant_dispatch
 
 ALTER TABLE ONLY public.outbox_tenant_dispatch FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.page_media
+    ADD CONSTRAINT page_media_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.page_media FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.pair_evidence
     ADD CONSTRAINT pair_evidence_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.outbox(id);
 
@@ -1510,6 +1523,8 @@ ALTER TABLE public.app_packages ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.app_record_indexes ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.app_record_named_versions ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.app_record_references ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.app_record_versions ENABLE ROW LEVEL SECURITY;
@@ -1696,6 +1711,8 @@ ALTER TABLE public.outbox_checkpoints ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.outbox_subscriber_failures ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.outbox_tenant_dispatch ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.page_media ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.pair_evidence ENABLE ROW LEVEL SECURITY;
 
@@ -2819,6 +2836,8 @@ CREATE INDEX outbox_tenant_dispatch_order ON public.outbox_tenant_dispatch USING
 
 CREATE INDEX outbox_tenant_ready ON public.outbox USING btree (tenant, id) WHERE ((delivered_at IS NULL) AND (dead_letter_at IS NULL));
 
+CREATE INDEX page_media_recent ON public.page_media USING btree (tenant, created_at DESC);
+
 CREATE INDEX pair_evidence_event_retention ON public.pair_evidence USING btree (event_id);
 
 CREATE INDEX payment_instruments_customer ON public.payment_instruments USING btree (tenant, customer_id, state, created_at);
@@ -2877,6 +2896,8 @@ CREATE INDEX translation_jobs_work ON public.translation_jobs USING btree (creat
 
 CREATE INDEX translation_search_substring ON public.product_translations USING gin (lower(((COALESCE(name, ''::text) || ' '::text) || COALESCE(description, ''::text))) public.gin_trgm_ops);
 
+CREATE POLICY app_record_named_version_scope ON public.app_record_named_versions USING ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))) WITH CHECK ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)));
+
 CREATE POLICY app_record_version_scope ON public.app_record_versions USING ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))) WITH CHECK ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)));
 
 CREATE POLICY authenticated_member ON public.merchant_users USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (EXISTS ( SELECT 1
@@ -2900,6 +2921,8 @@ CREATE POLICY authenticated_scope ON public.app_models AS RESTRICTIVE USING ((CO
 CREATE POLICY authenticated_scope ON public.app_packages AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.app_record_indexes AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.app_record_named_versions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.app_record_references AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -3062,6 +3085,8 @@ CREATE POLICY authenticated_scope ON public.outbox_checkpoints AS RESTRICTIVE US
 CREATE POLICY authenticated_scope ON public.outbox_subscriber_failures AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.outbox_tenant_dispatch AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.page_media AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.pair_evidence AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -3316,6 +3341,8 @@ CREATE POLICY core_tenant_scope ON public.outbox_checkpoints USING (((current_se
 CREATE POLICY core_tenant_scope ON public.outbox_subscriber_failures USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.outbox_tenant_dispatch USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.page_media USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.pair_evidence USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -3594,6 +3621,22 @@ CREATE TABLE public.app_record_indexes (
     value jsonb NOT NULL,
     value_hash bytea GENERATED ALWAYS AS (sha256(jsonb_send(value))) STORED,
     is_unique boolean NOT NULL
+);
+
+CREATE TABLE public.app_record_named_versions (
+    tenant text NOT NULL,
+    app text NOT NULL,
+    entity text NOT NULL,
+    record_id text NOT NULL,
+    revision bigint NOT NULL,
+    label text NOT NULL,
+    fields jsonb NOT NULL,
+    read_scopes jsonb NOT NULL,
+    actor text,
+    source text NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    named_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT app_record_named_versions_label_check CHECK (((char_length(label) >= 1) AND (char_length(label) <= 80)))
 );
 
 CREATE TABLE public.app_record_references (
@@ -4608,6 +4651,19 @@ CREATE TABLE public.outbox_tenant_dispatch (
     CONSTRAINT outbox_tenant_dispatch_served_order_check CHECK ((served_order >= 0))
 );
 
+CREATE TABLE public.page_media (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    filename text NOT NULL,
+    mime text NOT NULL,
+    content bytea NOT NULL,
+    digest text NOT NULL,
+    created_by text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT page_media_mime_check CHECK ((mime = ANY (ARRAY['image/png'::text, 'image/jpeg'::text, 'image/webp'::text]))),
+    CONSTRAINT page_media_size_check CHECK (((octet_length(content) >= 1) AND (octet_length(content) <= 8388608)))
+);
+
 CREATE TABLE public.pair_evidence (
     tenant text NOT NULL,
     left_id text NOT NULL,
@@ -5372,6 +5428,9 @@ COPY public.app_packages (tenant, id, version, manifest, digest, active, revisio
 COPY public.app_record_indexes (tenant, app, entity, field, record_id, value, is_unique) FROM stdin;
 
 
+COPY public.app_record_named_versions (tenant, app, entity, record_id, revision, label, fields, read_scopes, actor, source, created_at, named_at) FROM stdin;
+
+
 COPY public.app_record_references (tenant, app, entity, record_id, field, "position", target_entity, target_id, product_id, customer_id, order_id, channel_id, company_id, unit_id, asset_id) FROM stdin;
 
 
@@ -5667,6 +5726,9 @@ COPY public.outbox_subscriber_failures (tenant, event_id, subscriber, attempts, 
 
 
 COPY public.outbox_tenant_dispatch (tenant, served_order) FROM stdin;
+
+
+COPY public.page_media (tenant, id, filename, mime, content, digest, created_by, created_at) FROM stdin;
 
 
 COPY public.pair_evidence (tenant, left_id, right_id, order_id, event_id, simulated) FROM stdin;

@@ -244,6 +244,10 @@ export class AppsApi {
   postWebhooksAppsByTenantByAppByWebhook(params: { "tenant": string; "app": string; "webhook": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/webhooks/apps/{tenant}/{app}/{webhook}", params, options);
   }
+  /** `PUT /api/apps/{app}/entities/{entity}/{record}/history/{revision}/label` · permission `read` */
+  putAppsByAppEntitiesByEntityByRecordHistoryByRevisionLabel(params: { "app": string; "entity": string; "record": string; "revision": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/apps/{app}/entities/{entity}/{record}/history/{revision}/label", params, options);
+  }
   /** `PUT /api/apps/{id}` · permission `apps.manage` */
   putAppsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/api/apps/{id}", params, options);

@@ -308,6 +308,11 @@ class AppsApi:
         """`POST /webhooks/apps/{tenant}/{app}/{webhook}`."""
         return self._transport.request("POST", "/webhooks/apps/{tenant}/{app}/{webhook}", {"tenant": tenant, "app": app, "webhook": webhook}, body=body, query=query, headers=headers)
 
+    def put_apps_by_app_entities_by_entity_by_record_history_by_revision_label(self, app: str, entity: str, record: str, revision: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/apps/{app}/entities/{entity}/{record}/history/{revision}/label`. Permission `read`."""
+        return self._transport.request("PUT", "/api/apps/{app}/entities/{entity}/{record}/history/{revision}/label", {"app": app, "entity": entity, "record": record, "revision": revision}, body=body, query=query, headers=headers)
+
     def put_apps_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`PUT /api/apps/{id}`. Permission `apps.manage`."""

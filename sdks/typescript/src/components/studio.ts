@@ -76,6 +76,14 @@ export class StudioApi {
   postMerchantSiteApply(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/site/apply", {}, options);
   }
+  /** `POST /api/merchant/site/commands` · permission `channels.manage` */
+  postMerchantSiteCommands(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/site/commands", {}, options);
+  }
+  /** `POST /api/merchant/site/edit` · permission `channels.manage` */
+  postMerchantSiteEdit(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/site/edit", {}, options);
+  }
   /** `POST /api/merchant/site/plan` · permission `channels.manage` */
   postMerchantSitePlan(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/site/plan", {}, options);

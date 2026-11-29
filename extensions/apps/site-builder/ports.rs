@@ -1,4 +1,4 @@
-//! What the site builder needs from the server: the shared state, the model context, the catalogue page, proposal application, the app surface registry, design reference capture and the coding-agent connection.
+//! What the site builder needs from the server: the shared state, the model context, the catalogue page, proposal application, page saves, the app surface registry, design reference capture and the coding-agent connection.
 use serde_json::Value;
 use veyndo_catalog::types::catalog_page::CatalogCriteria;
 use veyndo_core::{PortFuture, RequestContext, Result, State};
@@ -22,6 +22,8 @@ pub trait SiteHost: Send + Sync {
         id: &'a str,
         h: &'a RequestContext,
     ) -> PortFuture<'a, Value>;
+    /// Saves page fields through the site builder's own `save_page` action with the caller's rights and record CAS.
+    fn save_page<'a>(&'a self, h: &'a RequestContext, v: &'a Value) -> PortFuture<'a, Value>;
     /// The app surfaces of the shop in its languages; `public` keeps storefront surfaces only.
     fn surfaces<'a>(&'a self, h: &'a RequestContext, public: bool) -> PortFuture<'a, Value>;
     /// Bounded design references (public pages and images) as model evidence.

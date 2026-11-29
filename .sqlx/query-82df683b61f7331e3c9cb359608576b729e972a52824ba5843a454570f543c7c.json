@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO page_media(tenant,id,filename,mime,content,digest,created_by) SELECT $1,id,filename,mime,content,digest,created_by FROM page_media WHERE tenant=$2 AND id=$3 ON CONFLICT(tenant,id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "82df683b61f7331e3c9cb359608576b729e972a52824ba5843a454570f543c7c"
+}

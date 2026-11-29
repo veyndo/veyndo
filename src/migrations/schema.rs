@@ -80,4 +80,12 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "apps/0002-package-contracts",
         include_str!("../../components/apps/migrations/0002-package-contracts.sql"),
     ),
+    (
+        "catalog/0003-page-media",
+        include_str!("../../components/catalog/migrations/0003-page-media.sql"),
+    ),
+    (
+        "apps/0003-named-versions",
+        include_str!("../../components/apps/migrations/0003-named-versions.sql"),
+    ),
 ];

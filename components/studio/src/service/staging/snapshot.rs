@@ -1,4 +1,4 @@
-//! Fixed publishable units: product content/translations, settings, experience and app packages.
+//! Fixed publishable units: product content/translations, settings, experience, page experiments and app packages.
 use crate::store::staging_clone::scope_app_records;
 use crate::store::staging_snapshot as db;
 use crate::store::{
@@ -42,6 +42,10 @@ pub async fn snapshot(tx: &mut Tx<'_>, t: &str) -> Result<Value> {
     }
     if let Some(data) = db::experience(tx, t).await? {
         result.insert("experience".into(), data);
+    }
+    // Page A/B tests travel as their preregistered design; the live start stays a separate approval.
+    for (id, unit) in veyndo_intelligence::store::experiment_release::snapshot(tx, t).await? {
+        result.insert(format!("experiment:{id}"), unit);
     }
     for package in db::packages(tx, t).await? {
         let app = package.id;

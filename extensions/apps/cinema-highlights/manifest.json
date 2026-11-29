@@ -1,0 +1,171 @@
+{
+  "id": "cinema_highlights",
+  "version": "1.0.0",
+  "coreApi": "1",
+  "runtime": "declarative",
+  "category": "design",
+  "name": {
+    "en": "Cinematic highlights",
+    "de": "Kinoreife Highlights",
+    "fr": "Moments forts cinématiques",
+    "es": "Destacados cinematográficos"
+  },
+  "permissions": [
+    "data.read",
+    "data.write",
+    "storefront.slot"
+  ],
+  "entities": [
+    {
+      "name": "highlights",
+      "label": {
+        "en": "Highlights",
+        "de": "Highlights",
+        "fr": "Moments forts",
+        "es": "Destacados"
+      },
+      "publicRead": true,
+      "fields": [
+        {
+          "name": "title",
+          "label": {
+            "en": "Title",
+            "de": "Titel",
+            "fr": "Titre",
+            "es": "Título"
+          },
+          "kind": "string",
+          "translatable": true,
+          "required": true,
+          "indexed": false
+        },
+        {
+          "name": "caption",
+          "label": {
+            "en": "Caption",
+            "de": "Bildunterschrift",
+            "fr": "Légende",
+            "es": "Pie de foto"
+          },
+          "kind": "string",
+          "translatable": true,
+          "required": false,
+          "indexed": false
+        },
+        {
+          "name": "product_id",
+          "kind": "string",
+          "indexed": true,
+          "required": true,
+          "coreReference": "product",
+          "label": {
+            "en": "Product",
+            "de": "Produkt",
+            "fr": "Produit",
+            "es": "Producto"
+          }
+        }
+      ]
+    }
+  ],
+  "slots": [],
+  "views": [
+    {
+      "id": "highlights",
+      "layout": "grid",
+      "blocks": [
+        {
+          "id": "cards",
+          "kind": "cards",
+          "title": {
+            "en": "Highlights",
+            "de": "Highlights",
+            "fr": "Moments forts",
+            "es": "Destacados"
+          },
+          "entity": "highlights",
+          "readAction": "list_highlights"
+        }
+      ]
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "highlight_cards",
+      "location": "storefront.block",
+      "label": {
+        "en": "Cinematic highlights",
+        "de": "Kinoreife Highlights",
+        "fr": "Moments forts cinématiques",
+        "es": "Destacados cinematográficos"
+      },
+      "uiPath": "native/highlights",
+      "actions": [
+        "list_highlights"
+      ]
+    }
+  ],
+  "apiRoutes": [
+    {
+      "path": "highlights",
+      "method": "GET",
+      "scope": "storefront",
+      "action": "list_highlights"
+    },
+    {
+      "path": "highlights",
+      "method": "POST",
+      "scope": "admin",
+      "action": "save_highlights"
+    }
+  ],
+  "actions": [
+    {
+      "name": "list_highlights",
+      "description": "List highlights",
+      "handler": "list",
+      "entity": "highlights",
+      "public": true,
+      "readOnly": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer"
+          },
+          "after": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "save_highlights",
+      "description": "Save highlight",
+      "handler": "save",
+      "entity": "highlights",
+      "public": false,
+      "flowAllowed": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "fields": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "fields"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

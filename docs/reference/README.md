@@ -20,7 +20,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | --- | ---: | ---: | ---: |
 | [Identity](identity.md) | 35 | 4 | 0 |
 | [Shop](shop.md) | 29 | 9 | 2 |
-| [Catalog](catalog.md) | 40 | 26 | 4 |
+| [Catalog](catalog.md) | 43 | 26 | 4 |
 | [Inventory](inventory.md) | 2 | 0 | 0 |
 | [Pricing](pricing.md) | 7 | 7 | 1 |
 | [Shipping](shipping.md) | 1 | 1 | 1 |
@@ -31,9 +31,9 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
-| [Apps](apps.md) | 63 | 9 | 1 |
+| [Apps](apps.md) | 64 | 9 | 1 |
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
-| [Studio](studio.md) | 24 | 14 | 0 |
+| [Studio](studio.md) | 26 | 16 | 0 |
 | [Protocols](protocols.md) | 13 | 2 | 1 |
 | [Host](host.md) | 1 | 0 | 1 |
 
@@ -245,6 +245,8 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.scenario.status`](intelligence.md#tool-merchant-scenario-status) | intelligence | merchant | no | low | no |
 | [`merchant.scenario.stock`](intelligence.md#tool-merchant-scenario-stock) | intelligence | merchant | yes | low | no |
 | [`merchant.site.apply`](studio.md#tool-merchant-site-apply) | studio | merchant | yes | medium | no |
+| [`merchant.site.commands`](studio.md#tool-merchant-site-commands) | studio | merchant | yes | low | no |
+| [`merchant.site.edit`](studio.md#tool-merchant-site-edit) | studio | merchant | no | low | no |
 | [`merchant.site.plan`](studio.md#tool-merchant-site-plan) | studio | merchant | yes | low | no |
 | [`merchant.site.propose`](studio.md#tool-merchant-site-propose) | studio | merchant | yes | low | no |
 | [`merchant.site.task`](studio.md#tool-merchant-site-task) | studio | merchant | no | low | no |

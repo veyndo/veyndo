@@ -1,4 +1,4 @@
-//! Scoped visual proposals reuse central inference and native revision-bound tasks; models cannot publish or execute.
+//! Scoped visual proposals and typed page commands reuse central inference and native revision-bound records; models cannot publish or execute.
 use crate::{SiteHost, SiteState};
 use axum::Json;
 use axum::Router;
@@ -24,6 +24,7 @@ use veyndo_identity::route_policy::SecureRoutes;
 use veyndo_identity::{merchant, permit};
 use veyndo_shop::service::language::language_context;
 mod agent_handoff;
+mod edits;
 mod proposals;
 const DESIGN_PROMPT: &str = include_str!("prompts/site-design.v1.txt");
 pub(crate) fn router<S>() -> Router<S>
@@ -48,6 +49,16 @@ where
             post(plan_route),
         )
         .secure_route(
+            "/api/merchant/site/edit",
+            &[("POST", "channels.manage")],
+            post(edit_route),
+        )
+        .secure_route(
+            "/api/merchant/site/commands",
+            &[("POST", "channels.manage")],
+            post(commands_route),
+        )
+        .secure_route(
             "/api/merchant/site/apply",
             &[("POST", "channels.manage")],
             post(apply_route),
@@ -67,10 +78,16 @@ pub fn schema(name: &str) -> Option<Value> {
             json!({"id":{"type":"string"},"revision":{"type":"integer"},"instruction":{"type":"string","maxLength":2000},"selected":{"type":"string"},"summary":{"type":"string","maxLength":500},"fields":{"type":"object"}})
         }
         "merchant.site.apply" => json!({"taskId":{"type":"string"},"approve":{"type":"boolean"}}),
+        "merchant.site.edit" => {
+            json!({"id":{"type":"string"},"revision":{"type":"integer"},"instruction":{"type":"string","minLength":1,"maxLength":2000},"selection":{"type":"array","maxItems":24,"items":{"type":"string","maxLength":32}},"breakpoint":{"type":"string","enum":["base","tablet","mobile"]},"language":{"type":"string","maxLength":35},"mode":{"type":"string","enum":["edit","create"]},"variants":{"type":"integer","minimum":1,"maximum":3}})
+        }
+        "merchant.site.commands" => {
+            json!({"id":{"type":"string"},"revision":{"type":"integer"},"commands":{"type":"array","maxItems":crate::commands::MAX_COMMANDS,"items":crate::commands::schema()},"taskId":{"type":"string"},"decision":{"type":"object","properties":{"accepted":{"type":"array","items":{"type":"string"}},"rejected":{"type":"array","items":{"type":"string"}}}}})
+        }
         _ => return None,
     };
     Some(
-        json!({"type":"object","properties":p,"additionalProperties":false,"required":if name.ends_with("apply"){vec!["taskId","approve"]}else if name.ends_with("propose"){vec!["id","revision","fields","instruction"]}else{vec!["id","revision","instruction"]}}),
+        json!({"type":"object","properties":p,"additionalProperties":false,"required":if name.ends_with("apply"){vec!["taskId","approve"]}else if name.ends_with("propose"){vec!["id","revision","fields","instruction"]}else if name.ends_with("commands"){vec!["id","revision","commands"]}else{vec!["id","revision","instruction"]}}),
     )
 }
 /// The input of a design operation: the saved page and revision, the instruction, the selected block,
@@ -97,6 +114,27 @@ pub(crate) struct DesignRequest {
     fields: Option<serde_json::Map<String, Value>>,
     #[serde(deserialize_with = "lenient")]
     summary: Option<String>,
+    /// Typed page commands (`merchant.site.commands`), checked one by one.
+    #[serde(deserialize_with = "lenient")]
+    commands: Option<Vec<Value>>,
+    /// The sections an agent edit is about.
+    #[serde(deserialize_with = "lenient")]
+    selection: Option<Vec<String>>,
+    /// The viewport whose styles an agent edit changes.
+    #[serde(deserialize_with = "lenient")]
+    breakpoint: Option<String>,
+    /// `create` asks for a complete page; anything else edits.
+    #[serde(deserialize_with = "lenient")]
+    mode: Option<String>,
+    /// How many alternatives the agent prepares (1–3).
+    #[serde(deserialize_with = "lenient")]
+    variants: Option<usize>,
+    /// The merchant's accept/reject decision on a stored agent edit task.
+    #[serde(deserialize_with = "lenient")]
+    decision: Option<Value>,
+    /// The content language the merchant is editing; text commands without a language use it.
+    #[serde(deserialize_with = "lenient")]
+    language: Option<String>,
 }
 
 impl DesignRequest {
@@ -129,6 +167,13 @@ pub async fn invoke(
         ));
     }
     let input: DesignRequest = view(v);
+    // A decision on a stored agent edit writes no page, so it needs no current revision.
+    if name == "merchant.site.commands"
+        && input.task_id.is_some()
+        && input.commands.as_ref().is_none_or(Vec::is_empty)
+    {
+        return edits::decide(a, h, &input).await;
+    }
     if name == "merchant.site.apply" {
         if input.approve != Some(true) {
             return Err(bad("Explicit approval required"));
@@ -152,6 +197,8 @@ pub async fn invoke(
         "merchant.site.plan",
         "merchant.site.task",
         "merchant.site.propose",
+        "merchant.site.edit",
+        "merchant.site.commands",
     ]
     .contains(&name)
     {
@@ -168,8 +215,13 @@ pub async fn invoke(
     let instruction = input
         .instruction
         .as_str()
-        .filter(|s| !s.trim().is_empty() && s.len() <= 2000)
-        .ok_or(bad("Describe a design change in 1..2000 bytes"))?;
+        .filter(|s| !s.trim().is_empty() && s.len() <= 2000);
+    let instruction = match (name, instruction) {
+        // Commands carry their own intent; every other operation needs an instruction.
+        ("merchant.site.commands", _) => "",
+        (_, Some(instruction)) => instruction,
+        _ => return Err(bad("Describe a design change in 1..2000 bytes")),
+    };
     let m = package(a, &t, "site_builder", true).await?;
     let entity = m
         .entities
@@ -188,6 +240,12 @@ pub async fn invoke(
     let mut fields = row.clone();
     fields.as_object_mut().unwrap().remove("id");
     fields.as_object_mut().unwrap().remove("revision");
+    if name == "merchant.site.commands" {
+        return edits::apply(site, h, entity, &fields, &input).await;
+    }
+    if name == "merchant.site.edit" {
+        return edits::propose(site, h, entity, &fields, &input, instruction).await;
+    }
     if name == "merchant.site.task" {
         return agent_handoff::export(site, h, &fields, &input).await;
     }
@@ -271,6 +329,22 @@ async fn plan_route(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     Ok(Json(invoke(&*site, &h, "merchant.site.plan", &v).await?))
+}
+async fn edit_route(
+    State(SiteState(site)): State<SiteState>,
+    h: RequestContext,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    Ok(Json(invoke(&*site, &h, "merchant.site.edit", &v).await?))
+}
+async fn commands_route(
+    State(SiteState(site)): State<SiteState>,
+    h: RequestContext,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    Ok(Json(
+        invoke(&*site, &h, "merchant.site.commands", &v).await?,
+    ))
 }
 async fn apply_route(
     State(SiteState(site)): State<SiteState>,

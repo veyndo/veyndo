@@ -3,7 +3,7 @@ use crate::domain::entity_access::entity_access;
 use crate::ports::Platform;
 use crate::store::locks;
 use crate::store::packages::package;
-use crate::store::{record_restore, records};
+use crate::store::{named_versions, record_restore, records};
 use axum::Json;
 use axum::extract::{Path, State as Shared};
 use serde::Deserialize;
@@ -52,15 +52,62 @@ pub async fn list(
     let e = entity(&m, &name, &h, false)?;
     let mut tx = a.db.begin().await?;
     locks::tenant_scope(&mut tx, &t).await?;
-    let rows = shared::list(
-        &mut tx,
-        records::key(&t, &app, &name, &id),
-        &record_restore::Current(&h),
-    )
-    .await?;
+    let key = records::key(&t, &app, &name, &id);
+    let reader = record_restore::Current(&h);
+    let recent = shared::list(&mut tx, key, &reader).await?;
+    // Named versions are copies, so they stay listed after the recent history moved past them.
+    let named = named_versions::list(&mut tx, key, &reader).await?;
     tx.commit().await?;
+    let shown = |revision: i64,
+                 fields: &Value,
+                 actor: Option<String>,
+                 source: String,
+                 label: Option<String>,
+                 created: String| {
+        json!({"revision":revision,"fields":e.fields.iter().map(|f|(f.name.clone(),fields[&f.name].clone())).collect::<serde_json::Map<String,Value>>(),"actor":actor,"source":source,"label":label,"createdAt":created})
+    };
+    let label = |revision: i64| {
+        named
+            .iter()
+            .find(|n| n.revision == revision)
+            .map(|n| n.label.clone())
+    };
+    let mut versions = recent
+        .iter()
+        .map(|r| {
+            let revision = r.get::<i64, _>("revision");
+            (
+                revision,
+                shown(
+                    revision,
+                    &r.get::<Value, _>("fields"),
+                    r.get("actor"),
+                    r.get("source"),
+                    label(revision),
+                    r.get("created_at"),
+                ),
+            )
+        })
+        .collect::<Vec<_>>();
+    // Named versions are copies, so they stay listed after the recent history moved past them.
+    for n in &named {
+        if !versions.iter().any(|(revision, _)| *revision == n.revision) {
+            versions.push((
+                n.revision,
+                shown(
+                    n.revision,
+                    &n.fields,
+                    n.actor.clone(),
+                    n.source.clone(),
+                    Some(n.label.clone()),
+                    n.created_at.clone(),
+                ),
+            ));
+        }
+    }
+    versions.sort_by_key(|(revision, _)| std::cmp::Reverse(*revision));
     Ok(Json(
-        json!({"versions":rows.iter().map(|r|json!({"revision":r.get::<i64,_>("revision"),"fields":e.fields.iter().map(|f|(f.name.clone(),r.get::<Value,_>("fields")[&f.name].clone())).collect::<serde_json::Map<String,Value>>(),"actor":r.get::<Option<String>,_>("actor"),"source":r.get::<String,_>("source"),"createdAt":r.get::<String,_>("created_at")})).collect::<Vec<_>>(),"canRestore":entity(&m,&e.name,&h,true).is_ok()}),
+        json!({"versions":versions.into_iter().map(|(_, v)| v).collect::<Vec<_>>(),"canRestore":entity(&m,&e.name,&h,true).is_ok()}),
     ))
 }
 /// The JSON fields `restore` reads, typed as it reads them.
@@ -107,6 +154,53 @@ pub async fn restore(
     Ok(Json(result))
 }
 
+/// The JSON fields `label` reads.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct LabelInput {
+    label: Value,
+}
+/// Names or unnames one stored version of a record (1–80 characters, at most 50 named versions).
+pub async fn label(
+    Shared(a): Shared<Platform>,
+    h: RequestContext,
+    Path((app, name, id, revision)): Path<(String, String, String, i64)>,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    let input: LabelInput = view(&v);
+    let t = merchant(&h)?;
+    let m = package(&a, &t, &app, true).await?;
+    entity(&m, &name, &h, true)?;
+    let label = match &input.label {
+        Value::Null => None,
+        Value::String(s) => {
+            let s = s.trim();
+            if s.is_empty() || s.chars().count() > 80 || s.chars().any(char::is_control) {
+                return Err(bad("Name a version with 1–80 characters"));
+            }
+            Some(s.to_string())
+        }
+        _ => return Err(bad("Name a version with 1–80 characters")),
+    };
+    let mut tx = a.db.begin().await?;
+    locks::tenant_scope(&mut tx, &t).await?;
+    let done = named_versions::name(
+        &mut tx,
+        records::key(&t, &app, &name, &id),
+        revision,
+        label.as_deref(),
+    )
+    .await
+    .map_err(|_| bad("Version could not be named"))?;
+    if !done {
+        return Err(Error(
+            StatusCode::CONFLICT,
+            "Version unavailable or 50 versions are already named".into(),
+        ));
+    }
+    tx.commit().await?;
+    Ok(Json(json!({"revision":revision,"label":label})))
+}
 /// MCP calls the exact HTTP domain operations, retaining entity and historical read permissions.
 pub fn schema(name: &str) -> Option<Value> {
     if !["merchant.app.history", "merchant.app.restore"].contains(&name) {

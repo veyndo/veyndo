@@ -14,10 +14,15 @@
         "priceKind": {
           "default": "gross",
           "type": "string",
-          "enum": ["gross", "net"]
+          "enum": [
+            "gross",
+            "net"
+          ]
         }
       },
-      "required": ["productId"]
+      "required": [
+        "productId"
+      ]
     }
   },
   "product-summary": {
@@ -33,7 +38,931 @@
           "format": "product-id"
         }
       },
-      "required": ["productId"]
+      "required": [
+        "productId"
+      ]
+    }
+  },
+  "cinema-hero": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "headline": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "subline": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "format": "site-image"
+        },
+        "video": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "format": "video-url"
+        },
+        "poster": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "format": "site-image"
+        },
+        "overlay": {
+          "default": 35,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 90
+        },
+        "height": {
+          "default": "screen",
+          "type": "string",
+          "enum": [
+            "screen",
+            "tall",
+            "medium"
+          ]
+        },
+        "align": {
+          "default": "center",
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        "cta": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "product",
+                "page",
+                "category",
+                "url"
+              ]
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "label": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 35
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 80
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "target"
+          ],
+          "format": "site-link"
+        }
+      },
+      "required": [
+        "headline"
+      ]
+    }
+  },
+  "cinema-scroll-story": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "steps": {
+          "minItems": 2,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 35
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 120
+                }
+              },
+              "body": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 35
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 400
+                }
+              },
+              "image": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "format": "site-image"
+              }
+            },
+            "required": [
+              "title"
+            ]
+          }
+        },
+        "side": {
+          "default": "start",
+          "type": "string",
+          "enum": [
+            "start",
+            "end"
+          ]
+        }
+      },
+      "required": [
+        "steps"
+      ]
+    }
+  },
+  "cinema-parallax": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "headline": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "layers": {
+          "minItems": 1,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "image": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "format": "site-image"
+              },
+              "depth": {
+                "default": 30,
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "image"
+            ]
+          }
+        }
+      },
+      "required": [
+        "layers"
+      ]
+    }
+  },
+  "cinema-text-reveal": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "unit": {
+          "default": "word",
+          "type": "string",
+          "enum": [
+            "word",
+            "line"
+          ]
+        },
+        "size": {
+          "default": "l",
+          "type": "string",
+          "enum": [
+            "m",
+            "l",
+            "xl"
+          ]
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  },
+  "cinema-sequence": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "frames": {
+          "minItems": 2,
+          "maxItems": 24,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "format": "site-image"
+          }
+        },
+        "caption": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "required": [
+        "frames"
+      ]
+    }
+  },
+  "cinema-lookbook": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "format": "site-image"
+        },
+        "headline": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "hotspots": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "format": "product-id"
+              },
+              "x": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "productId",
+              "x",
+              "y"
+            ]
+          }
+        }
+      },
+      "required": [
+        "image",
+        "hotspots"
+      ]
+    }
+  },
+  "cinema-slider": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "slides": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "image": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "format": "site-image"
+              },
+              "headline": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 35
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 120
+                }
+              },
+              "link": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "product",
+                      "page",
+                      "category",
+                      "url"
+                    ]
+                  },
+                  "target": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "label": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 35
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "target"
+                ],
+                "format": "site-link"
+              }
+            },
+            "required": [
+              "image"
+            ]
+          }
+        },
+        "autoplay": {
+          "default": false,
+          "type": "boolean"
+        },
+        "interval": {
+          "default": 6,
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 12
+        }
+      },
+      "required": [
+        "slides"
+      ]
+    }
+  },
+  "cinema-split": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "format": "site-image"
+        },
+        "headline": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "body": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "side": {
+          "default": "start",
+          "type": "string",
+          "enum": [
+            "start",
+            "end"
+          ]
+        },
+        "cta": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "product",
+                "page",
+                "category",
+                "url"
+              ]
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "label": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 35
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 80
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "target"
+          ],
+          "format": "site-link"
+        }
+      },
+      "required": [
+        "image",
+        "headline"
+      ]
+    }
+  },
+  "cinema-marquee": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "items": {
+          "minItems": 1,
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 35
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        },
+        "speed": {
+          "default": "normal",
+          "type": "string",
+          "enum": [
+            "slow",
+            "normal",
+            "fast"
+          ]
+        }
+      },
+      "required": [
+        "items"
+      ]
+    }
+  },
+  "cinema-countdown": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "headline": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "endsAt": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 30,
+          "format": "date-time"
+        },
+        "tone": {
+          "default": "accent",
+          "type": "string",
+          "enum": [
+            "accent",
+            "inverted",
+            "muted"
+          ]
+        },
+        "cta": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "product",
+                "page",
+                "category",
+                "url"
+              ]
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "label": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 35
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 80
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "target"
+          ],
+          "format": "site-link"
+        }
+      },
+      "required": [
+        "headline",
+        "endsAt"
+      ]
+    }
+  },
+  "cinema-quote": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "quote": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "source": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      },
+      "required": [
+        "quote",
+        "author"
+      ]
+    }
+  },
+  "cinema-spotlight": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "format": "product-id"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "headline": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "body": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 35
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "format": "site-image"
+        }
+      }
+    }
+  },
+  "cinema-stage": {
+    "version": 1,
+    "config": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "rows": {
+          "default": 6,
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 12
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "image",
+                  "button",
+                  "shape",
+                  "app"
+                ]
+              },
+              "x": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "w": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "h": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "text": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 35
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "image": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "format": "site-image"
+              },
+              "link": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "product",
+                      "page",
+                      "category",
+                      "url"
+                    ]
+                  },
+                  "target": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "label": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 35
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "target"
+                ],
+                "format": "site-link"
+              },
+              "element": {
+                "type": "object",
+                "properties": {
+                  "app": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "surface": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "app",
+                  "surface"
+                ]
+              },
+              "tone": {
+                "default": "default",
+                "type": "string",
+                "enum": [
+                  "default",
+                  "accent",
+                  "inverted",
+                  "muted"
+                ]
+              },
+              "size": {
+                "default": "m",
+                "type": "string",
+                "enum": [
+                  "s",
+                  "m",
+                  "l",
+                  "xl"
+                ]
+              },
+              "motion": {
+                "default": "none",
+                "type": "string",
+                "enum": [
+                  "none",
+                  "fade",
+                  "rise",
+                  "zoom",
+                  "slide",
+                  "blur"
+                ]
+              },
+              "delay": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2000
+              }
+            },
+            "required": [
+              "kind",
+              "x",
+              "y",
+              "w",
+              "h"
+            ]
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
     }
   }
 }

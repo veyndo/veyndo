@@ -42,6 +42,7 @@ fn asset_scope(request: &Request, h: &mut RequestContext, path: &str) -> Result<
     if (path.starts_with("/store-api/assets/")
         || path.starts_with("/api/merchant/assets/")
         || path.starts_with("/store-api/company-logo/")
+        || path.starts_with("/store-api/site-media/")
         || path.starts_with("/products/")
         || path.starts_with("/channel-preview/"))
         && header(h, "x-tenant").is_none()

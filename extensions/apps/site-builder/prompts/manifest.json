@@ -4,6 +4,16 @@
       "id": "site-design@1",
       "path": "prompts/site-design.v1.txt",
       "sha256": "83355d38042164ff0b0329cc494e9200d8ce8c9ede6cd7ee3ea7a434d70165e8"
+    },
+    {
+      "id": "site-edit@1",
+      "path": "prompts/site-edit.v1.txt",
+      "sha256": "9e6f6fc873a4326273b60303bb69e8d6f56c18ec1fbba117ae37eeb2825fe7ac"
+    },
+    {
+      "id": "site-edit@2",
+      "path": "prompts/site-edit.v2.txt",
+      "sha256": "b8222b719dddbafd0b6f861f497d98d7ab7abc54f118a9ab6423a6fafc911e4b"
     }
   ]
 }

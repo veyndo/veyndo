@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO intelligence_experiments(tenant,id,channel,data,state,actor) VALUES($1,$2,$3,$4,'draft',$5) ON CONFLICT (tenant,id) DO UPDATE SET channel=EXCLUDED.channel,data=EXCLUDED.data,revision=intelligence_experiments.revision+1 WHERE intelligence_experiments.state='draft' AND intelligence_experiments.data IS DISTINCT FROM EXCLUDED.data",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cea7f0d4d9e85768f05cc988d3b8bda0526d8f3a6af9338f923c01a8e66b358d"
+}

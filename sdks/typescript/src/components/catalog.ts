@@ -44,6 +44,10 @@ export class CatalogApi {
   getMerchantProductsByIdMediaJobs(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/products/{id}/media/jobs", params, options);
   }
+  /** `GET /api/merchant/site/media` · permission `channels.read` */
+  getMerchantSiteMedia(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/site/media", {}, options);
+  }
   /** `GET /api/merchant/translations` · permission `catalog.read` */
   getMerchantTranslations(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/translations", {}, options);
@@ -84,6 +88,10 @@ export class CatalogApi {
   getStoreProductByIdFactsSigned(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/product/{id}/facts/signed", params, options);
   }
+  /** `GET /store-api/site-media/{id}` */
+  getStoreSiteMediaById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/site-media/{id}", params, options);
+  }
   /** `POST /api/merchant/catalog/intake` · permission `catalog.write` */
   postMerchantCatalogIntake(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/catalog/intake", {}, options);
@@ -115,6 +123,10 @@ export class CatalogApi {
   /** `POST /api/merchant/products/{id}/media/jobs` · permission `catalog.write` */
   postMerchantProductsByIdMediaJobs(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/products/{id}/media/jobs", params, options);
+  }
+  /** `POST /api/merchant/site/media` · permission `channels.manage` */
+  postMerchantSiteMedia(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/site/media", {}, options);
   }
   /** `POST /api/merchant/translations` · permission `catalog.write` */
   postMerchantTranslations(options?: RequestOptions): Promise<JsonValue> {

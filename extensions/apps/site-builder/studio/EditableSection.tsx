@@ -1,4 +1,4 @@
-/** Preview-only controls decorate the actual storefront renderer; the published renderer has no editor UI. */
+/** Preview-only controls decorate the actual storefront renderer (selection, toolbar, spacing handle, tracked-change and override badges); the published renderer has no editor UI. */
 import { useEffect, useRef, type DragEvent, type ReactNode } from "react";
 import type { Block, Page } from "../model";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
@@ -8,19 +8,43 @@ import { useInteractionText } from "./interaction-i18n";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import { useCanvasText } from "../../../../frontend/src/shared/canvas/canvas-i18n";
 import { useBlocks } from "./useBlockEditing";
-export function DropPosition({ at }: { at: number }) {
+import CanvasToolbar, { SpacingHandle } from "./CanvasToolbar";
+import { useCanvas } from "./canvas-context";
+import { useCinematicLabel } from "../cinematic/cinematic-i18n";
+import { useWysiwygText } from "./wysiwyg-i18n";
+import { uploadPageImage } from "./usePageMedia";
+import { sectionStyle } from "../section-style";
+import { hasOverride, type Parent } from "../commands";
+export function DropPosition({ at, parent }: { at: number; parent?: Parent }) {
   const editing = useBlocks(),
     t = useInteractionText();
   if (!editing?.enabled) return null;
+  const here =
+    editing.target === at &&
+    (editing.targetParent?.section ?? "") === (parent?.section ?? "") &&
+    (editing.targetParent?.cell ?? "") === (parent?.cell ?? "");
   return (
     <div
-      className={`designer-drop-position ${editing.dragging ? "accepting" : ""} ${editing.target === at ? "active" : ""}`}
-      data-drop-position={at}
-      onDragOver={(e) => editing.over(e, at)}
-      onDrop={(e) => editing.drop(e, at)}
+      className={`designer-drop-position ${editing.dragging ? "accepting" : ""} ${here ? "active" : ""}`}
+      data-drop-position={parent ? undefined : at}
+      data-drop-cell={
+        parent ? `${parent.section}:${parent.cell}:${at}` : undefined
+      }
+      onDragOver={(e) => editing.over(e, at, parent)}
+      onDrop={(e) => editing.drop(e, at, parent)}
     >
       <span>{t("dropHere")}</span>
     </div>
+  );
+}
+/** The end of a column: a drop zone, and a hint when the column is still empty. */
+export function CellEnd({ parent, count }: { parent: Parent; count: number }) {
+  const x = useWysiwygText();
+  return (
+    <>
+      <DropPosition at={count} parent={parent} />
+      {!count && <p className="designer-empty-cell">{x("emptyCell")}</p>}
+    </>
   );
 }
 export default function EditableSection({
@@ -29,15 +53,21 @@ export default function EditableSection({
   count,
   selected,
   children,
+  parent,
 }: {
+  /** The column this section sits in, if any. */
+  parent?: Parent;
   block: Block;
   index: number;
   count: number;
   selected: boolean;
   children: ReactNode;
 }) {
-  const c = useCanvasText();
+  const c = useCanvasText(),
+    canvas = useCanvas(),
+    x = useWysiwygText();
   const { language, mainLocale } = useContentLanguage();
+  const cine = useCinematicLabel();
   const editing = useBlocks(),
     t = useDesignText(),
     i = useInteractionText();
@@ -47,7 +77,10 @@ export default function EditableSection({
       tools.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [selected, editing?.dragging]);
   if (!editing?.enabled) return children;
-  const label = contentText(block.text, language, mainLocale) || t(block.kind);
+  const label =
+    cine(block.part, (m) => contentText(m, language, mainLocale)) ||
+    contentText(block.text, language, mainLocale) ||
+    (block.kind === "columns" ? x("columnsKind") : t(block.kind));
   const boundary = (e: DragEvent) =>
     index +
     (e.clientY >
@@ -55,12 +88,89 @@ export default function EditableSection({
       e.currentTarget.getBoundingClientRect().height / 2
       ? 1
       : 0);
+  const look = sectionStyle(block);
+  const acceptsFiles =
+    !!canvas?.writable && (block.kind === "hero" || block.kind === "image");
+  const dropFile = async (file: File) => {
+    if (!canvas) return;
+    const result = await uploadPageImage(canvas.request, file);
+    if ("problem" in result)
+      canvas.announce(
+        result.problem === "failed" ? x("uploadFailed") : x("uploadRules"),
+      );
+    else if (
+      canvas.d.dispatch([
+        { op: "setImage", target: block.id, image: result.url },
+      ])
+    )
+      canvas.announce(x("uploaded", { name: result.filename }));
+  };
+  const pending =
+    canvas?.d.pendingChanges.filter((t) => t.target === block.id) ?? [];
+  const inSelection = canvas?.d.selection.includes(block.id) ?? false;
+  const breakpoint = canvas?.breakpoint ?? "base";
+  const hidden = !!look.layout[`data-hidden-${breakpoint[0]}`];
+  const findings = canvas?.shopper.counts[block.id] ?? 0;
   return (
     <div
-      className={`designer-editable-section ${selected ? "selected" : ""}`}
+      data-in-cell={parent ? parent.cell : undefined}
+      data-cine-scrub={
+        canvas?.scrub?.id === block.id ? canvas.scrub.value : undefined
+      }
+      className={`designer-editable-section ${selected ? "selected" : ""}${inSelection && !selected ? " in-selection" : ""}${pending.length ? " is-tracked" : ""}`}
       data-editor-block={block.id}
+      style={look.layoutStyle}
+      {...look.layout}
     >
-      <DropPosition at={index} />
+      {block.kind === "global" && (
+        <span className="designer-badge is-global">
+          {x("globalBadge", {
+            // Saved pages plus the open draft as it is now.
+            count: [
+              ...(canvas?.pages.filter((p) => p.id !== canvas.d.draft?.id) ??
+                []),
+              ...(canvas?.d.draft ? [canvas.d.draft] : []),
+            ].filter((p) =>
+              p.content.blocks.some(
+                (b) => b.kind === "global" && b.global === block.global,
+              ),
+            ).length,
+          })}
+        </span>
+      )}
+      {(pending.length > 0 || hasOverride(block) || hidden || findings > 0) && (
+        <div
+          className="designer-section-badges"
+          aria-hidden={selected || undefined}
+        >
+          {findings > 0 && (
+            <span
+              className="designer-badge is-finding"
+              title={x("shopperFinding")}
+            >
+              <Icon name="people" size={12} />
+              {x("shopperBadge", { count: findings })}
+            </span>
+          )}
+          {pending.length > 0 && (
+            <span className="designer-badge is-agent">
+              <Icon name="spark" size={12} />
+              {x("agentChange")}
+            </span>
+          )}
+          {breakpoint !== "base" && hasOverride(block, breakpoint) && (
+            <span className="designer-badge is-override">
+              {x("override", { viewport: x(breakpoint) })}
+            </span>
+          )}
+          {hidden && (
+            <span className="designer-badge">
+              {x("hiddenOn", { viewport: x(breakpoint) })}
+            </span>
+          )}
+        </div>
+      )}
+      <DropPosition at={index} parent={parent} />
       <div
         ref={tools}
         className="designer-section-tools"
@@ -138,12 +248,29 @@ export default function EditableSection({
           </svg>
         </button>
       </div>
+      {selected && <CanvasToolbar block={block} />}
       <div
-        onDragOver={(e) => editing.over(e, boundary(e))}
-        onDrop={(e) => editing.drop(e, boundary(e))}
+        onDragOver={(e) => {
+          // Image files dropped on an image section become its image.
+          if (acceptsFiles && e.dataTransfer.types.includes("Files")) {
+            e.preventDefault();
+            return;
+          }
+          editing.over(e, boundary(e), parent);
+        }}
+        onDrop={(e) => {
+          if (acceptsFiles && e.dataTransfer.files.length) {
+            e.preventDefault();
+            e.stopPropagation();
+            void dropFile(e.dataTransfer.files[0]);
+            return;
+          }
+          editing.drop(e, boundary(e), parent);
+        }}
       >
         {children}
       </div>
+      {selected && <SpacingHandle block={block} />}
     </div>
   );
 }

@@ -17,7 +17,44 @@ pub async fn snapshot_assets(
     for v in rows {
         result.insert(format!("asset:{}", view::<Identified>(&v).id.unwrap()), v);
     }
+    // Page images are their own release units: identity and digest, never the bytes.
+    for v in veyndo_catalog::store::page_media::snapshot(tx, t).await? {
+        result.insert(
+            format!("sitemedia:{}", view::<Identified>(&v).id.unwrap()),
+            v,
+        );
+    }
     Ok(())
+}
+/// Publishes one page image into the live shop.
+pub async fn publish_page_media(tx: &mut Tx<'_>, live: &str, stage: &str, id: &str) -> Result<()> {
+    veyndo_catalog::store::page_media::publish(tx, live, stage, id).await
+}
+/// A published page must not show an image whose bytes stayed in the sandbox.
+pub async fn validate_page_media(tx: &mut Tx<'_>, live: &str, fields: &Value) -> Result<()> {
+    let mut ids = vec![];
+    collect_page_media(fields, &mut ids);
+    for id in ids {
+        if !veyndo_catalog::store::page_media::exists(tx, live, &id).await? {
+            return Err(conflict("Publish the page's images together with the page"));
+        }
+    }
+    Ok(())
+}
+fn collect_page_media(value: &Value, out: &mut Vec<String>) {
+    match value {
+        Value::String(s) => {
+            if let Some(rest) = s.strip_prefix("/store-api/site-media/") {
+                let id = rest.split(['?', '#']).next().unwrap_or_default();
+                if !id.is_empty() && id.len() <= 100 && !out.iter().any(|x| x == id) {
+                    out.push(id.to_string());
+                }
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|v| collect_page_media(v, out)),
+        Value::Object(fields) => fields.values().for_each(|v| collect_page_media(v, out)),
+        _ => {}
+    }
 }
 /// Publishes one asset; its product must already exist in the live shop.
 pub async fn publish_asset(tx: &mut Tx<'_>, live: &str, stage: &str, id: &str) -> Result<()> {

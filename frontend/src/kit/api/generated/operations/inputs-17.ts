@@ -2,6 +2,36 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs17 {
+  "b2b.company": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.company.save": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
   "b2b.unit.save": {
     cartRevision?: number;
     companyId?: string;
@@ -118,8 +148,5 @@ export interface Inputs17 {
   "merchant.operations.list": {
     includeUnavailable?: boolean;
     names?: Array<string>;
-  };
-  "merchant.operations.check": {
-    steps: Array<{ arguments?: JsonValue; name: string }>;
   };
 }

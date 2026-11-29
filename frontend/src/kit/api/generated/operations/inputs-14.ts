@@ -2,6 +2,14 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs14 {
+  "pos.catalog": {
+    after?: string;
+    barcode?: string;
+    cartToken?: string;
+    channelId: string;
+    query?: string;
+  };
+  "pos.context": { channelId: string };
   "pos.detail": {
     after?: string;
     cartToken?: string;
@@ -50,20 +58,4 @@ export interface Inputs14 {
     totalMinor: string;
   };
   "pos.held": { channelId: string };
-  "pos.sales": { channelId: string };
-  "b2b.company.create": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
 }

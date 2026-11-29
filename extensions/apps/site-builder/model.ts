@@ -16,12 +16,79 @@ export type BlockKind =
   | "articles"
   | "app"
   | "native"
-  | "part";
+  | "part"
+  | "global"
+  | "columns";
 /** A storefront-kit part placed on a page: its contract id/version and builder configuration. */
 export type PartRef = {
   id: string;
   version: number;
   config: Record<string, unknown>;
+};
+/** Viewport a style applies to: `base` for every viewport, `tablet` and `mobile` override it. */
+export type Breakpoint = "base" | "tablet" | "mobile";
+export const breakpoints: Breakpoint[] = ["base", "tablet", "mobile"];
+/** Bounded section appearance; no CSS strings, every value is a token the renderer maps. */
+export type SectionStyle = {
+  padding?: number;
+  align?: "start" | "center" | "end";
+  columns?: number;
+  /** Column span in the page's six-column grid: full, half, a third or two thirds. */
+  width?: "full" | "half" | "third" | "two-thirds";
+  tone?: "default" | "muted" | "accent" | "inverted";
+  hidden?: boolean;
+  /** Image crop: aspect ratio token and focal point (percent from the left/top). */
+  ratio?: "auto" | "square" | "portrait" | "landscape" | "wide";
+  focalX?: number;
+  focalY?: number;
+  /** Entrance motion of the section on the Batch M motion tokens (read from base). */
+  motion?: "none" | "fade" | "rise" | "zoom" | "blur" | "slide";
+  /** Scroll-driven keyframes for this viewport: from/to between start and end of the section's pass (percent). */
+  scroll?: ScrollScene | null;
+};
+/** One animatable frame; opacity and scale in percent, x/y in px, rotate in degrees, blur in px. */
+export type SceneFrame = {
+  opacity?: number;
+  x?: number;
+  y?: number;
+  scale?: number;
+  rotate?: number;
+  blur?: number;
+};
+export type ScrollScene = {
+  start: number;
+  end: number;
+  from: SceneFrame;
+  to: SceneFrame;
+};
+/** Bounds of every scene property; the browser and the server check the same ranges. */
+export const sceneBounds: Record<keyof SceneFrame, [number, number]> = {
+  opacity: [0, 100],
+  x: [-400, 400],
+  y: [-400, 400],
+  scale: [50, 150],
+  rotate: [-30, 30],
+  blur: [0, 24],
+};
+/** A button or link target: an owned product, page, category or a safe URL. */
+/** One column of a `columns` section: its span (of six) per viewport and the sections inside it. */
+export type Cell = {
+  id: string;
+  span?: Partial<Record<Breakpoint, number>>;
+  blocks: Block[];
+};
+export type SiteLink = {
+  kind: "product" | "page" | "category" | "url";
+  target: string;
+  label?: LocalizedText;
+};
+/** One shop navigation entry in the header. */
+export type NavItem = { id: string; label: LocalizedText; link: SiteLink };
+/** Header announcement, navigation and footer text the home page carries for the whole shop. */
+export type Chrome = {
+  announcement?: LocalizedText;
+  navigation?: NavItem[];
+  footer?: LocalizedText;
 };
 export type Block = {
   id: string;
@@ -36,6 +103,14 @@ export type Block = {
   fields: FormField[];
   extension?: { app: string; surface: string } | null;
   part?: PartRef | null;
+  /** Per-breakpoint appearance; `tablet`/`mobile` override `base`. */
+  style?: Partial<Record<Breakpoint, SectionStyle>>;
+  /** The section's call-to-action target. */
+  link?: SiteLink;
+  /** For `kind: "global"`: the slug (`global-…`) of the reusable section page it shows. */
+  global?: string;
+  /** For `kind: "columns"`: one to six columns holding sections. */
+  cells?: Cell[];
 };
 export type Theme = {
   accent?: string | null;
@@ -49,6 +124,8 @@ export type Theme = {
   motion?: MotionIntensity | null;
   /** The brand token document; only home pages carry one, and it themes the whole shop. */
   brand?: BrandTheme | null;
+  /** Header announcement, navigation and footer; home pages only, like the brand. */
+  chrome?: Chrome | null;
 };
 export type PageFields = {
   channel: string;
@@ -79,6 +156,7 @@ export const defaultTheme: Required<Theme> = {
   columns: 3,
   motion: null,
   brand: null,
+  chrome: null,
 };
 export const appPath = "/api/apps/site_builder/actions/";
 export function newBlock(

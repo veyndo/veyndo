@@ -19,6 +19,8 @@ import NativeHomePreview, {
 import { useDesignText } from "./design-i18n";
 import { ShopBrandProvider } from "../../../../frontend/src/shared/content/shop-brand";
 import { AppSurfaceProvider } from "../../../../frontend/src/shared/apps/AppSurfaces";
+import { MediaScope, useMediaScope } from "../site-media";
+import usePrivateMedia from "./usePrivateMedia";
 import "../../../../frontend/src/storefront/styles/shop.css";
 import "../../../../frontend/src/storefront/styles/storefront-polish.css";
 import "../../../../frontend/src/storefront/styles/company-identity.css";
@@ -42,7 +44,13 @@ export default function StorefrontCanvas({
   onSnapshot,
   pageKey,
   previewOnly = false,
+  onChrome,
+  onKey,
 }: {
+  /** Key presses inside the frame, for designer shortcuts. */
+  onKey?: (event: KeyboardEvent) => void;
+  /** Selects the shop header or footer for editing. */
+  onChrome?: (id: "chrome.navigation" | "chrome.footer") => void;
   pageKey?: string;
   previewOnly?: boolean;
   request: RequestFn;
@@ -64,11 +72,17 @@ export default function StorefrontCanvas({
     [scale, setScale] = useState(1),
     [height, setHeight] = useState(900),
     [company, setCompany] = useState<Record<string, string>>({});
+  // Inside the designer the designer's private image copies are reused; elsewhere this canvas loads its own.
+  const inherited = useMediaScope(),
+    own = usePrivateMedia(workspace),
+    media = inherited.resolve ? inherited : own;
   useLayoutEffect(() => {
     const canvas = host.current?.closest<HTMLElement>(".designer-canvas");
     if (canvas) canvas.scrollTop = 0;
   }, [pageKey, workspace, channel]);
   const width = device === "mobile" ? 390 : device === "tablet" ? 768 : 1280;
+  const keyListener = useRef(onKey);
+  keyListener.current = onKey;
   const snapshotListener = useRef(onSnapshot);
   snapshotListener.current = onSnapshot;
   const publicRequest: RequestFn = useMemo(
@@ -161,9 +175,12 @@ export default function StorefrontCanvas({
       event.preventDefault();
     };
     if (!previewOnly) doc.addEventListener("wheel", wheel, { passive: false });
+    const key = (event: KeyboardEvent) => keyListener.current?.(event);
+    if (!previewOnly) doc.addEventListener("keydown", key);
     return () => {
       observer.disconnect();
       doc.removeEventListener("wheel", wheel);
+      doc.removeEventListener("keydown", key);
     };
   }, [mount, previewOnly]);
   const snapshot = (): HomeSnapshot => {
@@ -217,47 +234,58 @@ export default function StorefrontCanvas({
       </div>
       {mount &&
         createPortal(
-          <AppSurfaceProvider
-            request={publicRequest}
-            public
-            scopeKey={`${workspace}:${channel}:${language}`}
-          >
-            <LocaleScope locale={language}>
-              <ShopBrandProvider value={name}>
-                <div
-                  className="shop"
-                  data-designed={appearance ? "true" : undefined}
-                  data-motion={appearance?.motion ?? undefined}
-                  style={appearance ? themeStyle(appearance) : undefined}
-                  onClickCapture={(event) => {
-                    const el = event.target as Element;
-                    if (
-                      el.closest("a,button") &&
-                      !el.closest(".is-design-preview")
-                    ) {
+          <MediaScope.Provider value={media}>
+            <AppSurfaceProvider
+              request={publicRequest}
+              public
+              scopeKey={`${workspace}:${channel}:${language}`}
+            >
+              <LocaleScope locale={language}>
+                <ShopBrandProvider value={name}>
+                  <div
+                    className="shop"
+                    data-designed={appearance ? "true" : undefined}
+                    data-motion={appearance?.motion ?? undefined}
+                    style={appearance ? themeStyle(appearance) : undefined}
+                    onClickCapture={(event) => {
+                      const el = event.target as Element;
+                      if (
+                        el.closest("a,button") &&
+                        !el.closest(".is-design-preview")
+                      ) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        if (!children) {
+                          if (el.closest(".shop-hero")) select("hero");
+                          else if (el.closest(".shop-collection"))
+                            select("products");
+                        }
+                      }
+                      if (onChrome && !el.closest(".is-design-preview")) {
+                        if (el.closest(".shop-nav"))
+                          onChrome("chrome.navigation");
+                        else if (el.closest(".shop-footer"))
+                          onChrome("chrome.footer");
+                      }
+                    }}
+                    onSubmitCapture={(event) => {
                       event.preventDefault();
                       event.stopPropagation();
-                      if (!children) {
-                        if (el.closest(".shop-hero")) select("hero");
-                        else if (el.closest(".shop-collection"))
-                          select("products");
-                      }
-                    }
-                  }}
-                  onSubmitCapture={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                  }}
-                >
-                  <PreviewHeader displayName={name} company={company} />
-                  {children || (
-                    <NativeHomePreview products={products} onSelect={select} />
-                  )}
-                  <PreviewFooter name={name} />
-                </div>
-              </ShopBrandProvider>
-            </LocaleScope>
-          </AppSurfaceProvider>,
+                    }}
+                  >
+                    <PreviewHeader displayName={name} company={company} />
+                    {children || (
+                      <NativeHomePreview
+                        products={products}
+                        onSelect={select}
+                      />
+                    )}
+                    <PreviewFooter name={name} />
+                  </div>
+                </ShopBrandProvider>
+              </LocaleScope>
+            </AppSurfaceProvider>
+          </MediaScope.Provider>,
           mount,
         )}
     </div>

@@ -1,4 +1,4 @@
-//! Image evidence uses owned assets, bundled demo fixtures or DNS-pinned public HTTPS; decoded thumbnails strip metadata before inference.
+//! Image evidence uses owned product assets and page images, bundled demo fixtures or DNS-pinned public HTTPS; decoded thumbnails strip metadata before inference.
 use crate::ports::PublicEgress;
 use crate::store::product_reads::owned_image;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -25,6 +25,17 @@ pub async fn read(
             StatusCode::NOT_FOUND,
             "Owned image unavailable".into(),
         ))?
+    } else if let Some(path) = url.strip_prefix("/store-api/site-media/") {
+        // The shop's own page images: read from the catalog's page media, never fetched over HTTP.
+        permit(h, "channels.read")?;
+        let id = path.split(['?', '#']).next().unwrap_or("");
+        veyndo_catalog::store::page_media::delivered(a, &merchant(h)?, id)
+            .await?
+            .map(|f| f.content)
+            .ok_or(Error(
+                StatusCode::NOT_FOUND,
+                "Page image unavailable".into(),
+            ))?
     } else if bundled_demo(url) {
         let path = format!("frontend/dist{url}");
         if tokio::fs::metadata(&path)

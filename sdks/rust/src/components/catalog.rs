@@ -116,6 +116,12 @@ impl CatalogApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/site/media` · permission `channels.read`
+    pub async fn get_merchant_site_media(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/site/media", &[], options)
+            .await
+    }
     /// `GET /api/merchant/translations` · permission `catalog.read`
     pub async fn get_merchant_translations(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -244,6 +250,21 @@ impl CatalogApi<'_> {
             )
             .await
     }
+    /// `GET /store-api/site-media/{id}`
+    pub async fn get_store_site_media_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/site-media/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/catalog/intake` · permission `catalog.write`
     pub async fn post_merchant_catalog_intake(
         &self,
@@ -331,6 +352,12 @@ impl CatalogApi<'_> {
                 &[("id", id)],
                 options,
             )
+            .await
+    }
+    /// `POST /api/merchant/site/media` · permission `channels.manage`
+    pub async fn post_merchant_site_media(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/merchant/site/media", &[], options)
             .await
     }
     /// `POST /api/merchant/translations` · permission `catalog.write`
