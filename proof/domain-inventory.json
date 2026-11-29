@@ -913,6 +913,86 @@
     "components/pricing/src/domain/validation.rs::ValidationError::new": {
       "status": "unproved",
       "reason": "constructor-or-accessor"
+    },
+    "components/payments/src/domain/agent_policy.rs::Policy::default": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/payments/src/domain/agent_policy.rs::decide": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/agent_policy.rs::effective": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/attempt.rs::AttemptContext::accepts_credential": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/delegated.rs::Presented::of": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/payments/src/domain/delegated.rs::admit": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/delegated.rs::check_echo": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/delegated.rs::digest": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/payments/src/domain/mandate.rs::check_payment_mandate": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/mandate.rs::compact": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/payments/src/domain/mandate.rs::detached": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/payments/src/domain/mandate.rs::disclose": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/mandate.rs::first_use": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/mandate.rs::jcs": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/payments/src/domain/mandate.rs::merchant_signing_input": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/payments/src/domain/mandate.rs::terms": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/payments/src/domain/mandate.rs::unsigned": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/payments/src/domain/mandate.rs::verified": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/mandate.rs::verify_checkout_mandate": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/mandate.rs::verify_merchant_authorization": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
     }
   }
 }

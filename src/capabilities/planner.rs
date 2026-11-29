@@ -490,7 +490,10 @@ mod tests {
         );
         assert_eq!(
             checkout["operations"][0]["ucp"],
-            json!(["dev.ucp.shopping.checkout"])
+            json!([
+                "dev.ucp.common.payment.ap2_mandate",
+                "dev.ucp.shopping.checkout"
+            ])
         );
         assert_eq!(
             checkout["flowActions"].as_array().unwrap().len(),
