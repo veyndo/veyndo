@@ -937,8 +937,8 @@
     },
     "components/apps/src/domain/mcp_views.rs": {
       "status": "reviewed-binding",
-      "sha256": "cd684f265476302ede5bd2c560cf908a7f6f04d5ca7d1bcd0bb5a6ed47145e56",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "a7945d263c4677abc09add344858f2562dfc09e1309c2913cc71ca0b0e83ad55",
+      "review": "Release merge of ui-server (catalog UI documents) and the designer (typed site commands, page media, named versions, A/B page experiments, cinematic elements); no adapter claimed as proved"
     },
     "components/apps/src/domain/model_contract.rs": {
       "status": "unproved",
@@ -6637,8 +6637,8 @@
     },
     "extensions/apps/site-builder/design_agent/edits.rs": {
       "status": "unproved",
-      "sha256": "a029e2eff13a867df2770c3c49b8306e93cdb46aff9a0730c7cb98c72b120b97",
-      "review": "Cinematic designer polish and templates reviewed in this branch"
+      "sha256": "bddf976096978c33c6838481e75573c9890a3690b95deb656b959d5d3cb5b8bc",
+      "review": "Release merge of ui-server (catalog UI documents) and the designer (typed site commands, page media, named versions, A/B page experiments, cinematic elements); no adapter claimed as proved"
     },
     "extensions/apps/site-builder/design_agent/proposals.rs": {
       "status": "unproved",
