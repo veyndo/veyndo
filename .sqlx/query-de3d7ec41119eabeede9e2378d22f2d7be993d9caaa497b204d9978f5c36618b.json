@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_subscriptions SET status=$3,current_period_start=coalesce($4::text::timestamptz,current_period_start),current_period_end=coalesce($5::text::timestamptz,current_period_end),sequence=$6,cancel_at_period_end=$7,paused_at=CASE WHEN $3='paused' THEN coalesce(paused_at,now()) END,resume_at=CASE WHEN $3='paused' THEN resume_at END,cancelled_at=CASE WHEN $3 IN ('cancelled','unpaid') THEN coalesce(cancelled_at,now()) END,revision=revision+1,updated_at=now() WHERE tenant=$1 AND id=$2 RETURNING revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "de3d7ec41119eabeede9e2378d22f2d7be993d9caaa497b204d9978f5c36618b"
+}

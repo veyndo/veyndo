@@ -1,0 +1,275 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id,d.attempt_id,p.order_id,o.data->>'orderNumber' AS order_number,d.provider,d.environment,d.provider_dispute_id,d.status,d.reason,d.amount_minor,d.currency,d.currency_scale,d.capture_id,d.withdrawn_minor,d.reinstated_minor,d.fees,to_jsonb(d.evidence_due_by)#>>'{}' AS evidence_due_by,d.network_reason_code,d.evidence,d.evidence_revision,to_jsonb(d.evidence_submitted_at)#>>'{}' AS evidence_submitted_at,to_jsonb(d.opened_at)#>>'{}' AS \"opened_at!\",to_jsonb(d.closed_at)#>>'{}' AS closed_at,to_jsonb(d.updated_at)#>>'{}' AS \"updated_at!\"\n           FROM payment_disputes d JOIN payment_attempts p ON p.tenant=d.tenant AND p.id=d.attempt_id LEFT JOIN orders o ON o.tenant=p.tenant AND o.id=p.order_id\n           WHERE d.tenant=$1 AND ($2::text IS NULL OR d.attempt_id=$2)\n           ORDER BY (d.closed_at IS NULL) DESC, d.evidence_due_by ASC NULLS LAST, d.updated_at DESC LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "attempt_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "order_number",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "provider",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "provider"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "environment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "environment"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "provider_dispute_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "provider_dispute_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "amount_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "amount_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "currency_scale",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "currency_scale"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "capture_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "capture_id"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "withdrawn_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "withdrawn_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "reinstated_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "reinstated_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "fees",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "fees"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "evidence_due_by",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
+        "name": "network_reason_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "network_reason_code"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "evidence",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "evidence"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "evidence_revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "evidence_revision"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "evidence_submitted_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 21,
+        "name": "opened_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 22,
+        "name": "closed_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 23,
+        "name": "updated_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      null,
+      true,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "60fd5a5c38ac86325f80290545fa8a94dafb9a3cce4c3a8fd66a05b74a872960"
+}

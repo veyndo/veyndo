@@ -268,6 +268,12 @@ pub async fn export(
     }
     let payout = payout.ok_or(bad("Payout not found"))?;
     let known = orders(a, &t, &b, &rows).await?;
+    // An attempt ID the provider reports that is not this shop's own is not exported.
+    for r in &mut rows {
+        if r.attempt_id.as_ref().is_some_and(|id| !known.contains_key(id)) {
+            r.attempt_id = None;
+        }
+    }
     Ok(payouts::csv(&payout, &rows, &|attempt| {
         known.get(attempt).and_then(|o| o.1.clone())
     }))

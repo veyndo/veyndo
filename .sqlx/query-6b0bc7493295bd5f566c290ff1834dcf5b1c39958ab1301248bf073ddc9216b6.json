@@ -1,0 +1,97 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.reference,i.provider,i.adapter_version,i.account_ref,i.environment,i.method,EXISTS(SELECT 1 FROM payment_consents k WHERE k.tenant=i.tenant AND k.id=$3 AND k.scope='off_session' AND k.revoked_at IS NULL) AS \"consent_active!\" FROM payment_instruments i WHERE i.tenant=$1 AND i.id=$2 AND i.state='active' FOR SHARE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "reference",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_instruments",
+            "name": "reference"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "provider",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_instruments",
+            "name": "provider"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "adapter_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_instruments",
+            "name": "adapter_version"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "account_ref",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_instruments",
+            "name": "account_ref"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "environment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_instruments",
+            "name": "environment"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "method",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_instruments",
+            "name": "method"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "consent_active!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "6b0bc7493295bd5f566c290ff1834dcf5b1c39958ab1301248bf073ddc9216b6"
+}

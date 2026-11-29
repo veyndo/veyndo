@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_terminal_readers SET removed_at=now(),updated_at=now() WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8c53d1b8f9b117eb29f0cc75692b02881cef86b082a1baba8bac0bb408bd53bb"
+}

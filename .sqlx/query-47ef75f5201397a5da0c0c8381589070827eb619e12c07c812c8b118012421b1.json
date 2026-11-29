@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO payment_consents(tenant,id,customer_id,instrument_id,scope,text_version,channel) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "47ef75f5201397a5da0c0c8381589070827eb619e12c07c812c8b118012421b1"
+}

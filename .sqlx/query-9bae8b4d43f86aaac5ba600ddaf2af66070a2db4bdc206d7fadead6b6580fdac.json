@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_subscription_cycles SET status='void',next_retry_at=NULL,updated_at=now() WHERE tenant=$1 AND subscription_id=$2 AND status IN ('pending','retrying','action_required')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9bae8b4d43f86aaac5ba600ddaf2af66070a2db4bdc206d7fadead6b6580fdac"
+}

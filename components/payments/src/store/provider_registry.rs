@@ -341,7 +341,7 @@ async fn available_environments(
     channel: &str,
     currency: &str,
 ) -> Result<AvailableMethods> {
-    let rows = sqlx::query_as!(ProviderRow, "SELECT DISTINCT ON (p.id) p.id,p.version,p.manifest,a.ready,a.data,a.environment FROM app_packages p JOIN payment_provider_accounts a ON a.tenant=p.tenant AND a.app=p.id WHERE p.tenant=$1 AND p.active AND a.channel IN ($2,'default') ORDER BY p.id,(a.channel=$2) DESC", t, channel).fetch_all(&a.db).await?;
+    let rows = sqlx::query_as!(ProviderRow, r#"SELECT DISTINCT ON (p.id) p.id,p.version,p.manifest,a.ready,a.data,a.environment,coalesce((SELECT s.data->>'kind' FROM sales_channels s WHERE s.tenant=p.tenant AND s.id=$2)='pos',false) AS "pos!" FROM app_packages p JOIN payment_provider_accounts a ON a.tenant=p.tenant AND a.app=p.id WHERE p.tenant=$1 AND p.active AND a.channel IN ($2,'default') ORDER BY p.id,(a.channel=$2) DESC"#, t, channel).fetch_all(&a.db).await?;
     enabled_rows(rows, currency)
 }
 /// An active payment package with the account of the requested (or default) channel.
@@ -352,6 +352,7 @@ struct ProviderRow {
     ready: bool,
     data: Value,
     environment: String,
+    pos: bool,
 }
 
 fn enabled_rows(rows: Vec<ProviderRow>, currency: &str) -> Result<AvailableMethods> {
@@ -367,7 +368,10 @@ fn enabled_rows(rows: Vec<ProviderRow>, currency: &str) -> Result<AvailableMetho
         let account: Value = row.data;
         if let Some(provider) = manifest.payment_provider {
             for method in provider.methods {
-                if method.currencies.iter().any(|c| c == currency) && enables(&account, &method.id)
+                // A card-present terminal method is offered only at a POS register.
+                if method.currencies.iter().any(|c| c == currency)
+                    && enables(&account, &method.id)
+                    && (method.checkout != "terminal" || row.pos)
                 {
                     enabled.insert((id.clone(), method.id), environment.clone());
                 }
@@ -415,7 +419,7 @@ pub async fn currency_methods_conn(
     code: &str,
     s: Settings,
 ) -> Result<Settings> {
-    let rows=sqlx::query_as!(ProviderRow, "SELECT DISTINCT ON (p.id) p.id,p.version,p.manifest,a.ready,a.data,a.environment FROM app_packages p JOIN payment_provider_accounts a ON a.tenant=p.tenant AND a.app=p.id WHERE p.tenant=$1 AND p.active AND a.channel IN ($2,'default') ORDER BY p.id,(a.channel=$2) DESC", t, channel).fetch_all(conn).await?;
+    let rows=sqlx::query_as!(ProviderRow, r#"SELECT DISTINCT ON (p.id) p.id,p.version,p.manifest,a.ready,a.data,a.environment,coalesce((SELECT s.data->>'kind' FROM sales_channels s WHERE s.tenant=p.tenant AND s.id=$2)='pos',false) AS "pos!" FROM app_packages p JOIN payment_provider_accounts a ON a.tenant=p.tenant AND a.app=p.id WHERE p.tenant=$1 AND p.active AND a.channel IN ($2,'default') ORDER BY p.id,(a.channel=$2) DESC"#, t, channel).fetch_all(conn).await?;
     Ok(filter_methods(&enabled_rows(rows, code)?, code, s))
 }
 

@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.product_id,p.name AS \"product_name?\",s.interval_unit,s.interval_count,s.trial_days,s.retry_days,s.final_status,s.active,s.revision FROM payment_subscription_plans s LEFT JOIN products p ON p.tenant=s.tenant AND p.id=s.product_id WHERE s.tenant=$1 ORDER BY s.product_id LIMIT 500",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_plans",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "product_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "interval_unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_plans",
+            "name": "interval_unit"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "interval_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_plans",
+            "name": "interval_count"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "trial_days",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_plans",
+            "name": "trial_days"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "retry_days",
+        "type_info": "Int4Array",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_plans",
+            "name": "retry_days"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "final_status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_plans",
+            "name": "final_status"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_plans",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_plans",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d950786244b7f7f0a2af0db24650fc21e521ade5e32607295895e8b94d1b387e"
+}

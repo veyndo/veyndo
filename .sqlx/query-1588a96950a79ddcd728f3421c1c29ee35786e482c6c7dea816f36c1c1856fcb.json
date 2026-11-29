@@ -1,0 +1,155 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.tenant,c.subscription_id,c.sequence,to_jsonb(c.period_start)#>>'{}' AS \"period_start!\",to_jsonb(c.period_end)#>>'{}' AS \"period_end!\",c.status,c.order_id,c.attempt_id,c.attempts,p.state AS \"attempt_state?\",p.provider_context AS \"attempt_context?\",p.approval_url AS \"approval_url?\",(c.status='retrying' AND c.next_retry_at<=now()) AS \"due!\"\n           FROM payment_subscription_cycles c LEFT JOIN payment_attempts p ON p.tenant=c.tenant AND p.id=c.attempt_id\n           WHERE (c.status='charging' AND (p.state IN ('captured','authorized','partially_captured','partially_refunded','refunded','cancelled','expired') OR (p.state='ready' AND p.provider_context->>'authenticationRequired'='true')))\n              OR (c.status='action_required' AND p.state IN ('captured','authorized','partially_captured','partially_refunded','refunded','cancelled','expired'))\n              OR (c.status='retrying' AND c.next_retry_at<=now())\n           ORDER BY c.updated_at LIMIT 1 FOR UPDATE OF c SKIP LOCKED",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_cycles",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "subscription_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_cycles",
+            "name": "subscription_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "sequence",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_cycles",
+            "name": "sequence"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "period_start!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "period_end!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_cycles",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_cycles",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "attempt_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_cycles",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "attempts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_cycles",
+            "name": "attempts"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "attempt_state?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "attempt_context?",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "provider_context"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "approval_url?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_attempts",
+            "name": "approval_url"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "due!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "1588a96950a79ddcd728f3421c1c29ee35786e482c6c7dea816f36c1c1856fcb"
+}

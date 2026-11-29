@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_consents SET revoked_at=coalesce(revoked_at,now()) WHERE tenant=$1 AND instrument_id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b6d0b4873ea25dddf9538ce95fe976bec7fbfcbf01ffdf2915e805dc6ddca4af"
+}

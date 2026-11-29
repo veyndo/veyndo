@@ -1,0 +1,270 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id,s.customer_id,c.email AS \"customer_email?\",s.instrument_id,(i.state='active') AS \"instrument_active!\",s.initial_order_id,s.product_id,p.name AS \"product_name?\",s.plan,s.status,s.amount_minor,s.currency,s.currency_scale,s.interval_unit,s.interval_count,to_jsonb(s.current_period_start)#>>'{}' AS \"current_period_start!\",to_jsonb(s.current_period_end)#>>'{}' AS \"current_period_end!\",to_jsonb(s.trial_end)#>>'{}' AS trial_end,s.cancel_at_period_end,to_jsonb(s.paused_at)#>>'{}' AS paused_at,to_jsonb(s.cancelled_at)#>>'{}' AS cancelled_at,s.sequence,s.revision,to_jsonb(s.created_at)#>>'{}' AS \"created_at!\"\n           FROM payment_subscriptions s JOIN payment_instruments i ON i.tenant=s.tenant AND i.id=s.instrument_id LEFT JOIN customers c ON c.tenant=s.tenant AND c.id=s.customer_id LEFT JOIN products p ON p.tenant=s.tenant AND p.id=s.product_id\n           WHERE s.tenant=$1 AND ($2::text IS NULL OR s.customer_id=$2) ORDER BY s.created_at DESC LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "customer_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "customer_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "customer_email?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "customers",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "instrument_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "instrument_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "instrument_active!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "initial_order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "initial_order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "product_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "plan",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "amount_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "amount_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "currency_scale",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "currency_scale"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "interval_unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "interval_unit"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "interval_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "interval_count"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "current_period_start!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 16,
+        "name": "current_period_end!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
+        "name": "trial_end",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 18,
+        "name": "cancel_at_period_end",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "cancel_at_period_end"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "paused_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 20,
+        "name": "cancelled_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 21,
+        "name": "sequence",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "sequence"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      false,
+      null,
+      null,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "69560550178844831b70294ab06083894de4bf208599a13402ed3ad6a6e1adfa"
+}

@@ -18,3 +18,4 @@ pub mod refund_receipts;
 pub mod saved_instruments;
 pub mod settlements;
 pub mod subscriptions;
+pub mod terminal_readers;

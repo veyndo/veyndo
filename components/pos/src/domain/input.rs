@@ -28,4 +28,8 @@ pub struct Input {
     pub codes: Option<Vec<String>>,
     pub terms: Option<bool>,
     pub digital_immediate: Option<bool>,
+    pub reader_id: Option<String>,
+    pub registration_code: Option<String>,
+    pub label: Option<String>,
+    pub refresh: Option<bool>,
 }

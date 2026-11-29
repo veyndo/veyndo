@@ -23,6 +23,7 @@
     "checkout_review",
     "payments",
     "payment_providers",
+    "payment_merchant",
     "startup_recovery",
     "extensions",
     "staging",

@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO payment_subscription_cycles(tenant,subscription_id,sequence,period_start,period_end,amount_minor,status,decline_code) VALUES($1,$2,$3,$4::text::timestamptz,$5::text::timestamptz,$6,'failed','other')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ab746cd9c060b334bed3dd3d101c9f4673f2d507ffbf12492c7865f60d45c3ec"
+}

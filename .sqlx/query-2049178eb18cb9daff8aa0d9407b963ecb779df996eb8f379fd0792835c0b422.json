@@ -1,0 +1,213 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.tenant,s.id,s.customer_id,s.instrument_id,s.consent_id,s.initial_order_id,s.initial_attempt_id,s.plan,s.status,s.amount_minor,s.currency,s.interval_unit,s.interval_count,to_jsonb(s.current_period_end)#>>'{}' AS \"current_period_end!\",s.cancel_at_period_end,s.sequence,s.revision\n           FROM payment_subscriptions s\n           WHERE ((s.status IN ('active','trialing') AND s.current_period_end <= now()) OR (s.status='paused' AND s.resume_at <= now()))\n             AND NOT EXISTS(SELECT 1 FROM payment_subscription_cycles c WHERE c.tenant=s.tenant AND c.subscription_id=s.id AND c.status IN ('pending','charging','retrying','action_required'))\n           ORDER BY s.current_period_end LIMIT 1 FOR UPDATE OF s SKIP LOCKED",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "customer_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "customer_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "instrument_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "instrument_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "consent_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "consent_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "initial_order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "initial_order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "initial_attempt_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "initial_attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "plan",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "amount_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "amount_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "interval_unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "interval_unit"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "interval_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "interval_count"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "current_period_end!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "cancel_at_period_end",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "cancel_at_period_end"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "sequence",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "sequence"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_subscriptions",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2049178eb18cb9daff8aa0d9407b963ecb779df996eb8f379fd0792835c0b422"
+}

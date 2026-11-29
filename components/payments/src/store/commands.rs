@@ -81,6 +81,10 @@ pub async fn enqueue(
                 return Err(conflict("Refund exceeds the remaining captured amount"));
             }
             refund_allocation::validate(&mut tx, &p, v).await?;
+        } else if crate::service::terminal::OPERATIONS.contains(&op) {
+            if !p.ctx().can("terminal") || !["pending", "ready"].contains(&p.state.as_str()) {
+                return Err(conflict("Payment is not waiting for a card terminal"));
+            }
         } else if crate::service::disputes::OPERATIONS.contains(&op) {
             if !p.ctx().can("disputes") {
                 return Err(bad("Method does not declare disputes"));

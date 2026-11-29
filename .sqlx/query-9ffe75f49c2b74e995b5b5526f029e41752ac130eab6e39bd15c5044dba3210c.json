@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_disputes SET evidence=$4,evidence_revision=evidence_revision+1,updated_at=now() WHERE tenant=$1 AND id=$2 AND evidence_revision=$3 AND closed_at IS NULL RETURNING evidence_revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "evidence_revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "evidence_revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9ffe75f49c2b74e995b5b5526f029e41752ac130eab6e39bd15c5044dba3210c"
+}

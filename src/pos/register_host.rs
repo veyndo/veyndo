@@ -1,4 +1,4 @@
-//! The server side of the assisted-selling register port (POS and manual orders): the guarded cart, quotes, currencies, checkout context, purchase, catalogue and receipt owners of this process.
+//! The server side of the assisted-selling register port (POS and manual orders): the guarded cart, quotes, currencies, checkout context, purchase, catalogue and receipt owners of this process and the payment provider transport.
 use crate::foundation::App;
 use axum::extract::{FromRef, Json, Path, Query, State};
 use serde_json::Value;
@@ -10,6 +10,7 @@ pub(crate) struct Register<'s> {
     app: &'s App,
     carts: crate::cart_storage::Carts<'s>,
     quotes: crate::cart_price::Quotes<'s>,
+    payments: crate::payments::host::Gateway<'s>,
 }
 impl<'s> Register<'s> {
     pub(crate) fn new(app: &'s App) -> Self {
@@ -17,6 +18,7 @@ impl<'s> Register<'s> {
             app,
             carts: crate::cart_storage::Carts(app),
             quotes: crate::cart_price::Quotes(app),
+            payments: crate::payments::host::Gateway(app),
         }
     }
 }
@@ -26,6 +28,9 @@ impl veyndo_pos::ports::Register for Register<'_> {
     }
     fn quotes(&self) -> &dyn veyndo_checkout::ports::Quotes {
         &self.quotes
+    }
+    fn payments(&self) -> Option<&dyn veyndo_payments::ports::Gateway> {
+        Some(&self.payments)
     }
     fn currency<'a>(
         &'a self,
