@@ -78,7 +78,7 @@ pub fn validate_contract(m: &Manifest) -> Result<()> {
                 && ["capture", "authorize", "void"]
                     .iter()
                     .any(|required| !method.capabilities.iter().any(|c| c == required)))
-            || method.capabilities.len() > 10
+            || method.capabilities.len() > 12
             || method.delegated_credentials.as_ref().is_some_and(|kinds| {
                 kinds.is_empty()
                     || kinds.len() > DELEGATED_CREDENTIAL_KINDS.len()

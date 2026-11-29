@@ -39,6 +39,8 @@ pub struct CredentialConstraints {
     pub single_use: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub checkout_session_id: Option<String>,
+    /// The issuer stated these limits (allowance, payment mandate); false when Core derived them from the checkout and only the provider knows the real limits.
+    pub declared: bool,
 }
 
 /// An agent-supplied payment credential: a Stripe Shared Payment Token, a network agentic token via a PSP or an AP2 payment mandate.

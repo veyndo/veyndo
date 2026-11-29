@@ -1,4 +1,4 @@
--- Agent identity (expand): public keys of shopping agents a shop recognises, and the nonces of
+-- Agent identity (expand): public keys of shopping agents and AP2 mandate issuers a shop recognises, and the nonces of
 -- signed agent requests already seen. Visa Trusted Agent Protocol and other RFC 9421 schemes
 -- verify a request signature against a registered key; a nonce is accepted once per key within
 -- its eight-minute window. New tables only; the previous release never reads them. Forced row
@@ -15,7 +15,7 @@ CREATE TABLE public.agent_identity_keys (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT agent_identity_keys_pkey PRIMARY KEY (tenant, scheme, key_id),
-    CONSTRAINT agent_identity_keys_scheme_check CHECK ((scheme = ANY (ARRAY['visa_tap'::text, 'web_bot_auth'::text]))),
+    CONSTRAINT agent_identity_keys_scheme_check CHECK ((scheme = ANY (ARRAY['visa_tap'::text, 'web_bot_auth'::text, 'ap2_platform'::text]))),
     CONSTRAINT agent_identity_keys_check CHECK (char_length(key_id) BETWEEN 1 AND 200 AND char_length(name) BETWEEN 1 AND 120 AND jsonb_typeof(jwk) = 'object')
 );
 

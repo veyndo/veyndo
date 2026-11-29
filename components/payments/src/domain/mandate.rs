@@ -39,11 +39,13 @@ pub fn jcs(v: &Value) -> String {
     }
 }
 
-/// The checkout without its `ap2` member, as the merchant authorization covers it.
+/// The checkout without its `ap2` member and cart capability, as the merchant authorization covers it.
 fn unsigned(checkout: &Value) -> Value {
     let mut c = checkout.clone();
     if let Some(o) = c.as_object_mut() {
         o.remove("ap2");
+        // The cart capability is returned once on creation and is never part of the signed terms.
+        o.remove("context_token");
     }
     c
 }
@@ -272,7 +274,7 @@ pub fn check_payment_mandate(
     amount_minor: i64,
     currency: &str,
     now: i64,
-) -> Result<(), &'static str> {
+) -> Result<i64, &'static str> {
     let first = raw.split('~').next().unwrap_or("");
     let jwt = compact(first).ok_or(code::SIGNATURE)?;
     let kid = jwt.header.get("kid").and_then(Value::as_str).unwrap_or("");
@@ -283,7 +285,8 @@ pub fn check_payment_mandate(
     let mut claims = jwt.payload;
     let disclosures: Vec<&str> = raw.split('~').skip(1).filter(|d| d.len() > 20 && !d.contains('.')).collect();
     disclose(&mut claims, &disclosures)?;
-    if claims.get("exp").and_then(Value::as_i64).is_none_or(|e| e <= now) {
+    let expires_at = claims.get("exp").and_then(Value::as_i64).unwrap_or(0);
+    if expires_at <= now {
         return Err(code::EXPIRED);
     }
     let payment = claims.get("payment").cloned().unwrap_or(Value::Object(Map::new()));
@@ -295,7 +298,7 @@ pub fn check_payment_mandate(
     {
         return Err(code::SCOPE);
     }
-    Ok(())
+    Ok(expires_at)
 }
 
 #[cfg(test)]
@@ -432,7 +435,7 @@ pub(crate) mod tests {
                 &json!({"exp":exp,"payment":{"payee":payee,"amount":amount,"currency":"EUR"}}),
             )
         };
-        assert_eq!(check_payment_mandate(&pm("shop", 5990, 2000), &issuer, "shop", 5990, "EUR", 1000), Ok(()));
+        assert_eq!(check_payment_mandate(&pm("shop", 5990, 2000), &issuer, "shop", 5990, "EUR", 1000), Ok(2000));
         assert_eq!(check_payment_mandate(&pm("shop", 5991, 2000), &issuer, "shop", 5990, "EUR", 1000), Err(code::SCOPE));
         assert_eq!(check_payment_mandate(&pm("evil", 5990, 2000), &issuer, "shop", 5990, "EUR", 1000), Err(code::SCOPE));
         assert_eq!(check_payment_mandate(&pm("shop", 5990, 900), &issuer, "shop", 5990, "EUR", 1000), Err(code::EXPIRED));

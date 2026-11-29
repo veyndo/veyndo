@@ -1,6 +1,8 @@
 //! Process lifetime only. See docs/source-map.md for domain responsibilities.
 mod accounts;
+mod acp;
 mod agent;
+mod agent_checkout;
 mod agent_host;
 mod agent_runs;
 mod apps;

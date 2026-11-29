@@ -388,6 +388,47 @@ fn enabled_rows(rows: Vec<ProviderRow>, currency: &str) -> Result<AvailableMetho
     Ok(enabled)
 }
 
+/// A ready, enabled provider method that charges agent-supplied credentials.
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CredentialMethod {
+    pub provider: String,
+    pub method: String,
+    pub version: String,
+    pub environment: String,
+    pub credential_kinds: Vec<String>,
+}
+
+/// The ready methods of the channel's accounts that declare `delegated_credential`, for UCP handlers and ACP method choice.
+pub async fn credential_methods(
+    a: &State,
+    t: &str,
+    channel: &str,
+) -> Result<Vec<CredentialMethod>> {
+    let rows = sqlx::query_as!(ProviderRow, "SELECT DISTINCT ON (p.id) p.id,p.version,p.manifest,a.ready,a.data,a.environment FROM app_packages p JOIN payment_provider_accounts a ON a.tenant=p.tenant AND a.app=p.id WHERE p.tenant=$1 AND p.active AND a.channel IN ($2,'default') ORDER BY p.id,(a.channel=$2) DESC", t, channel).fetch_all(&a.db).await?;
+    let mut out = vec![];
+    for row in rows {
+        if !row.ready || config(&row.id, &row.version, &row.environment).is_err() {
+            continue;
+        }
+        let manifest: Manifest =
+            serde_json::from_value(row.manifest).map_err(|_| bad("Invalid installed provider"))?;
+        for method in manifest.payment_provider.map(|p| p.methods).unwrap_or_default() {
+            let kinds = method.credential_kinds();
+            if !kinds.is_empty() && enables(&row.data, &method.id) {
+                out.push(CredentialMethod {
+                    provider: row.id.clone(),
+                    method: method.id,
+                    version: row.version.clone(),
+                    environment: row.environment.clone(),
+                    credential_kinds: kinds,
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// Provider declarations constrain quote discovery; authoritative preparation rechecks under locks.
 pub async fn currency_methods(
     a: &State,

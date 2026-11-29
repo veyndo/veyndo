@@ -632,19 +632,23 @@
         "src/mcp",
         "src/ucp",
         "src/capabilities.rs",
-        "src/capabilities"
+        "src/capabilities",
+        "src/acp",
+        "src/agent_checkout.rs"
       ],
       "tables": [],
       "uses": [
+        "apps",
         "catalog",
         "checkout",
         "core",
         "host",
+        "identity",
         "inference",
         "intelligence",
+        "payments",
         "pricing",
-        "shop",
-        "apps"
+        "shop"
       ],
       "foreign_tables": {},
       "glob_imports": 0,
