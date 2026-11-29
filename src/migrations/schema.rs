@@ -73,8 +73,16 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/studio/migrations/0001-baseline.sql"),
     ),
     (
+        "identity/0002-agent-identity",
+        include_str!("../../components/identity/migrations/0002-agent-identity.sql"),
+    ),
+    (
         "catalog/0002-exact-product-prices",
         include_str!("../../components/catalog/migrations/0002-exact-product-prices.sql"),
+    ),
+    (
+        "payments/0002-agent-payments",
+        include_str!("../../components/payments/migrations/0002-agent-payments.sql"),
     ),
     (
         "apps/0002-package-contracts",
