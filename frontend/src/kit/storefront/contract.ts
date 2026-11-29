@@ -130,4 +130,4 @@ export const productId = z
 export const url = z
   .string()
   .max(2000)
-  .regex(/^(\/(?!\/)|https:\/\/)/, "Only relative or https URLs");
+  .regex(/^(\/([^/]|$)|https:\/\/)/, "Only relative or https URLs");

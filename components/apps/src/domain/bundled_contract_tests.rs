@@ -367,6 +367,7 @@ mod packages {
             include_str!("../../../../extensions/apps/algolia/manifest.json"),
             include_str!("../../../../extensions/apps/care-studio/manifest.json"),
             include_str!("../../../../extensions/apps/catalog-export/manifest.json"),
+            include_str!("../../../../extensions/apps/cinema-highlights/manifest.json"),
             include_str!("../../../../extensions/apps/contentful/manifest.json"),
             include_str!("../../../../extensions/apps/edi/manifest.json"),
             include_str!("../../../../extensions/apps/email/manifest.json"),

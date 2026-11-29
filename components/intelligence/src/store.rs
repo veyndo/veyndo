@@ -12,6 +12,7 @@ pub mod documents;
 pub mod embedding_generations;
 pub mod embedding_jobs;
 pub mod evidence;
+pub mod experiment_release;
 pub mod experiments;
 pub mod flow_proposals;
 pub mod flow_tasks;

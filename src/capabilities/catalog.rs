@@ -39,6 +39,14 @@ pub(super) fn definitions() -> Vec<(&'static str, &'static str)> {
             "merchant.site.apply",
             "Approve a scoped shop-design proposal in staging",
         ),
+        (
+            "merchant.site.edit",
+            "Prepare typed page edit commands (sections, cinematic elements, scroll scenes) for tracked review in the designer",
+        ),
+        (
+            "merchant.site.commands",
+            "Apply typed page edit commands (including cinematic elements and scroll scenes) to a private sandbox draft",
+        ),
     ]);
     all.extend([
         (

@@ -22,6 +22,11 @@ pub(super) fn router() -> Router<App> {
             &[("POST", "read")],
             post(record_history::restore),
         )
+        .secure_route(
+            "/api/apps/{app}/entities/{entity}/{record}/history/{revision}/label",
+            &[("PUT", "read")],
+            axum::routing::put(record_history::label),
+        )
 }
 pub(crate) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
     record_history::invoke(&service_limits::platform(a), h, name, v).await

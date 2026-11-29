@@ -36,9 +36,10 @@ function position({ x, y }: Point): number | null {
   )
     return null;
   const local = (y - rect.top) / scale;
+  // Pointer placement works on top-level sections; columns take drops through their own drop zones.
   const sections = [
     ...frame.contentDocument.querySelectorAll<HTMLElement>("[data-block-id]"),
-  ];
+  ].filter((el) => !el.closest(".site-cell"));
   if (
     !sections.length &&
     !frame.contentDocument.querySelector("[data-site-page]")

@@ -38,7 +38,7 @@ fn meta(value: &mut Value) -> Option<&mut serde_json::Map<String, Value>> {
 
 /// Links the description of tool `name` to the view (standard key and the ChatGPT alias).
 pub(super) fn link(name: &str, tool: &mut Value) {
-    if TOOLS.contains(&name)
+    if (TOOLS.contains(&name) || super::catalog_documents::TOOLS.contains(&name))
         && let Some(meta) = meta(tool)
     {
         meta.insert("ui".into(), json!({"resourceUri": URI}));
@@ -111,6 +111,49 @@ pub(super) fn attach(h: &RequestContext, name: &str, result: &mut Value, origin:
     }
 }
 
+/// The buy box of a `catalog.detail` answer, its image made absolute on the shop origin.
+pub(super) fn summary(
+    answer: &Value,
+    locale: &str,
+    origin: Option<&str>,
+) -> Option<storefront_islands::Island> {
+    let detail: storefront_islands::Detail = serde_json::from_value(answer.clone()).ok()?;
+    let mut island = storefront_islands::props(&detail, locale)?;
+    island.product.image = island
+        .product
+        .image
+        .as_deref()
+        .and_then(|url| storefront_islands::media_url(url, origin));
+    Some(island)
+}
+
+/// The product cards of a `catalog.search` answer.
+pub(super) fn cards(
+    answer: &Value,
+    locale: &str,
+    shop: &str,
+    origin: Option<&str>,
+) -> Vec<storefront_islands::Card> {
+    serde_json::from_value::<storefront_islands::Listing>(answer.clone())
+        .map(|listing| storefront_islands::cards(&listing, locale, shop, origin))
+        .unwrap_or_default()
+}
+
+/// The cart summary of a cart answer (`cart.create`, `cart.quote`, `cart.replace`).
+pub(super) fn cart(
+    answer: &Value,
+    locale: &str,
+    origin: Option<&str>,
+) -> Option<storefront_islands::CartView> {
+    let quote: storefront_islands::Quote = serde_json::from_value(answer.clone()).ok()?;
+    storefront_islands::cart_view(&quote, locale, origin)
+}
+
+/// The shop page of a product on the public origin, if there is one.
+pub(super) fn product_link(shop: &str, id: &str, origin: Option<&str>) -> Option<String> {
+    origin.map(|o| format!("{o}{}", storefront_islands::product_path(shop, id)))
+}
+
 /// The part payload of a tool answer, or `None` when the answer has nothing to show.
 pub(super) fn payload(
     name: &str,
@@ -119,17 +162,10 @@ pub(super) fn payload(
     shop: &str,
     origin: Option<&str>,
 ) -> Option<Value> {
-    let link =
-        |id: &str| origin.map(|o| format!("{o}{}", storefront_islands::product_path(shop, id)));
+    let link = |id: &str| product_link(shop, id, origin);
     match name {
         "catalog.detail" => {
-            let detail: storefront_islands::Detail = serde_json::from_value(answer.clone()).ok()?;
-            let mut island = storefront_islands::props(&detail, locale)?;
-            island.product.image = island
-                .product
-                .image
-                .as_deref()
-                .and_then(|url| storefront_islands::media_url(url, origin));
+            let island = summary(answer, locale, origin)?;
             let id = island.product.id.clone();
             Some(
                 json!({"part":"product-summary","locale":locale,"props":island,
@@ -137,9 +173,7 @@ pub(super) fn payload(
             )
         }
         "catalog.search" => {
-            let listing: storefront_islands::Listing =
-                serde_json::from_value(answer.clone()).ok()?;
-            let cards = storefront_islands::cards(&listing, locale, shop, origin);
+            let cards = cards(answer, locale, shop, origin);
             (!cards.is_empty()).then(|| {
                 let links = cards
                     .iter()
@@ -151,8 +185,7 @@ pub(super) fn payload(
             })
         }
         "cart.create" | "cart.quote" | "cart.replace" => {
-            let quote: storefront_islands::Quote = serde_json::from_value(answer.clone()).ok()?;
-            let view = storefront_islands::cart_view(&quote, locale, origin)?;
+            let view = cart(answer, locale, origin)?;
             // Lines open their product page; changing the cart stays with the agent's tools.
             let links = view
                 .lines

@@ -15,6 +15,20 @@ It is the [Product Guide](../../docs/product-guide-mcp-app.md) package with a
 new app ID; that guide explains the two views and how a JavaScript host calls
 them.
 
+## A catalog document for the shopper view
+
+`contract.json`, the package contract next to the manifest, declares
+`views.shopper`: a card from the shared component catalog
+(`veyndo:components/1`) per content language. Veyndo's chats render it in place
+instead of the framed view. It binds only the read the view ran: `/rows/0/title`
+is the first record's title in the shopper's language (the shop's main language
+fills gaps), `/arguments/…` the tool's declared input. Review and installation
+(`POST /api/apps/review`, then `POST /api/apps` with `manifest` and `contract`)
+refuse unknown components, markup, actions and bindings outside that read, with
+a JSON pointer such as `/views/shopper/de`. The sandbox deploy script installs
+the manifest only, so there the framed view stays. See
+[App view documents](../../docs/agentic-component-ui.md#app-view-documents).
+
 ## Test, deploy, see it
 
 ```sh

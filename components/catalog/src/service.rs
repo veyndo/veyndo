@@ -6,6 +6,7 @@ pub mod categories;
 pub mod image_jobs;
 pub mod model_media;
 pub mod navigation;
+pub mod page_media;
 pub mod product_fields;
 pub mod product_identity;
 pub mod reviews;

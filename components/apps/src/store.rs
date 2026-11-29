@@ -31,6 +31,7 @@ pub mod languages;
 pub mod locks;
 pub mod managed_data;
 pub mod mcp_views;
+pub mod named_versions;
 pub mod native_lifecycle;
 pub mod package_contracts;
 pub mod package_fence;

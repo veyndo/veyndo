@@ -117,6 +117,8 @@ export type Preview = {
       criteria: Record<string, string | boolean>;
       components?: import("../../shared/grid/workspace-view").WorkspaceComponent[];
     } | null;
+    /** The admitted view as the server's validated A2UI document of the native workspace controls. */
+    view_document?: unknown;
     operations?: { name: string; label: string; arguments_json: string }[];
     summary: string;
     rationale?: string | null;

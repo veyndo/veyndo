@@ -110,6 +110,7 @@ pub fn resource(
     s: &Surface,
     locale: &str,
     main: &str,
+    contract: Option<&crate::domain::package_contract::Contract>,
 ) -> Result<Value> {
     let view = native_views::payload(m, s).ok_or(bad("App view unavailable"))?;
     let projected: ViewPayload = veyndo_core::document::view(&view);
@@ -127,6 +128,15 @@ pub fn resource(
                 .find(|field| field.core_reference.as_deref() == Some("product"))
                 .map(|field| &field.name)
         }).flatten()});
+    let mut definition = definition;
+    // A declared catalog document renders in place of the frame; the host binds it to the read it ran.
+    if let Some((document, translatable)) =
+        crate::domain::view_documents::localized(m, contract, s, &locale_chain)
+        && let Some(fields) = definition.as_object_mut()
+    {
+        fields.insert("document".into(), document);
+        fields.insert("translatable".into(), translatable.into());
+    }
     Ok(
         json!({"uri":requested,"mimeType":MIME,"text":document(&definition),
         "_meta":{"ui":{"csp":{"connectDomains":[],"resourceDomains":[]}},
@@ -303,7 +313,7 @@ mod tests {
             .insert("en".into(), "</script><img src=x onerror=alert(1)>".into());
         let s = &m.surfaces[1];
         let address = uri("demo", &m, s, &canonical_digest(&m));
-        let view = resource(&address, &m, s, "de-DE", "en-GB").unwrap();
+        let view = resource(&address, &m, s, "de-DE", "en-GB", None).unwrap();
         assert_eq!(view["uri"], address);
         assert_eq!(view["mimeType"], super::MIME);
         let definition = &view["_meta"]["ai.veyndo/definition"];
@@ -319,7 +329,7 @@ mod tests {
         assert!(text.contains("\\u003c/script\\u003e"));
         assert!(!document(&json!({})).contains("__APP_VIEW_DEFINITION__"));
         // The private view has no product reference for shoppers and still resolves for its entity.
-        let private = resource("ui://x", &m, &m.surfaces[2], "en-GB", "en-GB").unwrap();
+        let private = resource("ui://x", &m, &m.surfaces[2], "en-GB", "en-GB", None).unwrap();
         assert!(private["_meta"]["ai.veyndo/definition"]["productReference"].is_null());
     }
 }

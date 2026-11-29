@@ -193,8 +193,13 @@ pub async fn assign(
             s.tenant, id, s.cart, arm, baseline.clamp(0,1000) as f64/1000.0).execute(&mut **tx).await?;
         arm
     };
+    // Page arms tell the storefront which page the assigned page stands in for.
+    let pages = d
+        .pages()
+        .map(|(control, treatment)| json!({"control":control,"treatment":treatment}));
+    let variant = if arm == 0 { &d.control } else { &d.treatment };
     Ok(Some(
-        json!({"variant":if arm==0{d.control}else{d.treatment},"propensity":0.5,"experimentId":id,"arm":arm,"adaptation":{"localBehavior":true,"policy":"randomized fixed-horizon experiment; no adaptive reward"}}),
+        json!({"variant":variant,"pages":pages,"propensity":0.5,"experimentId":id,"arm":arm,"adaptation":{"localBehavior":true,"policy":"randomized fixed-horizon experiment; no adaptive reward"}}),
     ))
 }
 

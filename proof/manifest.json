@@ -802,8 +802,8 @@
     },
     "components/apps/src/domain/bundled_contract_tests.rs": {
       "status": "unproved",
-      "sha256": "fc8f57818054b8ffb978e305c0cd916cbc183887f53de8aedfe214d033afaa89",
-      "review": "Batch F3: bundled app contract tests, the app view read and the catalogue evidence callback moved into the apps component"
+      "sha256": "0534d5e73654c84d79043beaa2f5ec476b38dbfa69c24669d968d6e8b057d037",
+      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
     },
     "components/apps/src/domain/business_capability_tests.rs": {
       "status": "unproved",
@@ -937,8 +937,8 @@
     },
     "components/apps/src/domain/mcp_views.rs": {
       "status": "reviewed-binding",
-      "sha256": "2c365a7e9cf255b892d23f44edf88095970b938f30341d598d3cc9ddae59f34e",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "a7945d263c4677abc09add344858f2562dfc09e1309c2913cc71ca0b0e83ad55",
+      "review": "Release merge of ui-server (catalog UI documents) and the designer (typed site commands, page media, named versions, A/B page experiments, cinematic elements); no adapter claimed as proved"
     },
     "components/apps/src/domain/model_contract.rs": {
       "status": "unproved",
@@ -962,8 +962,8 @@
     },
     "components/apps/src/domain/package_contract.rs": {
       "status": "unproved",
-      "sha256": "9540e3c550735ee4ca88e8fd77abf616bee9c649a51c2aa5f20d8b88fee2d8b9",
-      "review": "Batch L: package contracts, app facts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "66ffc4a631bced8d98ec51f21b55c7632e530fb1a38c899643bd8eb73522b5c7",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "components/apps/src/domain/persistence.rs": {
       "status": "unproved",
@@ -1040,6 +1040,11 @@
       "sha256": "eb01df5d0da07c17900bb71488469b6f97bcb52681a0dce43e75f11cd7f35d3b",
       "review": "Record store, consent and core extension rules moved into the apps component without changing rules"
     },
+    "components/apps/src/domain/view_documents.rs": {
+      "status": "unproved",
+      "sha256": "b6cacfffb5df3cf88770afa32197575795cda194e256e2a21fe8bb0875b3f264",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+    },
     "components/apps/src/domain/webhook_scope.rs": {
       "status": "unproved",
       "sha256": "036782c6d6481d9a472f942c7ded6ec8232efe915847091e14ac59d6103f3b2f",
@@ -1052,8 +1057,8 @@
     },
     "components/apps/src/domain.rs": {
       "status": "unproved",
-      "sha256": "870b0e701006b54dab07e3afc94632da00f818e48eeefdca09eb0dfff9bc9572",
-      "review": "Batch L: package contracts, app facts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "b6db1b9d37f27b54f5d529d143cefb9f51a8e52af182e35dccdbe1531ed4bd3d",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "components/apps/src/http/actions.rs": {
       "status": "unproved",
@@ -1092,8 +1097,8 @@
     },
     "components/apps/src/http/record_history.rs": {
       "status": "unproved",
-      "sha256": "7d084802f87f3f74e128a3f684734e8b07202733afb24d2013ab6cf33a73eff2",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "649845b89308d09c32facba03954f8101f065b441b9f0240eb9fcaa75f8374cc",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/apps/src/http/sandbox.rs": {
       "status": "unproved",
@@ -1452,8 +1457,13 @@
     },
     "components/apps/src/store/mcp_views.rs": {
       "status": "unproved",
-      "sha256": "7edd77cf5d0ecc108dc2b18fa2924bb5fbccef3e8734cebf686357bd776a69a1",
-      "review": "Batch F3: bundled app contract tests, the app view read and the catalogue evidence callback moved into the apps component"
+      "sha256": "7ebfceb927402bfe5cd2126ac0db0f469ef7a747f93abaf2e3cf4f579eb4212c",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+    },
+    "components/apps/src/store/named_versions.rs": {
+      "status": "unproved",
+      "sha256": "4ad93fd704d8e299c4544b47b8273c2f5104cec65b5fd03b9daecb12e7a0952b",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/apps/src/store/native_lifecycle.rs": {
       "status": "unproved",
@@ -1577,8 +1587,8 @@
     },
     "components/apps/src/store.rs": {
       "status": "unproved",
-      "sha256": "aefa351eb5007a64478f6a5edb42a610b15500333e859136ef63829c8643a281",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "e409b237bb9b4ef04bdcf390f2a6836c8efc823d0289d7c513deee5a9f26b551",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/apps/src/types/events.rs": {
       "status": "unproved",
@@ -1870,6 +1880,11 @@
       "sha256": "8b7f0fee77f2d9bd9634444233e02c81733f2824063bce04b4b877149bb8ee6a",
       "review": "Asset upload, listing and publishing moved into components/catalog; no rule changed"
     },
+    "components/catalog/src/http/page_media.rs": {
+      "status": "unproved",
+      "sha256": "0e2a2fc69038584d09380b98cb4ce6383bbfe0b037a6243d16ec30247d5c630b",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+    },
     "components/catalog/src/http/reviews.rs": {
       "status": "unproved",
       "sha256": "b151cd619f31b65dfd129af987d8ec9f8ea6e1ff46836bea21d63c0cb4fd55d6",
@@ -1887,8 +1902,8 @@
     },
     "components/catalog/src/http.rs": {
       "status": "unproved",
-      "sha256": "90c9ed4aa21fd6a8cab0ce3c7714b72619310bbbfbf9cdb81f30692b189d7f7b",
-      "review": "Translation jobs move into catalog"
+      "sha256": "18d84300ac5e6260530228e0e7269e8cb5ee0ffffd03fb498fd2ab70fd73c0d1",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/catalog/src/lib.rs": {
       "status": "unproved",
@@ -1935,6 +1950,11 @@
       "sha256": "10e60f24118956fb7537f14e9bd01fb0c451e12705f337c4b66d907e6164a18d",
       "review": "Category navigation and seeding moved into components/catalog; no rule changed"
     },
+    "components/catalog/src/service/page_media.rs": {
+      "status": "unproved",
+      "sha256": "5852b55e678e67f70bc5a32161c394ac929c201e250e7e33878b96313e1a408e",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+    },
     "components/catalog/src/service/product_fields.rs": {
       "status": "unproved",
       "sha256": "42769340c81f5f4b2f977d8504f8d605dcea680cae2be92d14e1d69053acde2b",
@@ -1957,8 +1977,8 @@
     },
     "components/catalog/src/service.rs": {
       "status": "unproved",
-      "sha256": "de08a9b68b72c3c68cc531ca1a3c7edbcce993e0813357ebe7cc012b45b05972",
-      "review": "F9: media captions, design references, product knowledge and the translation worker moved into components"
+      "sha256": "61851dcb9ad4e86dd58bead9986f2aac0ff58bf421d8f0af18b2df18b075f96a",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/catalog/src/store/app_references.rs": {
       "status": "unproved",
@@ -2024,6 +2044,11 @@
       "status": "unproved",
       "sha256": "858313c135da999d73578fd5191b7b1b57c232d885cf507d3b017408ffe2e7f7",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "components/catalog/src/store/page_media.rs": {
+      "status": "unproved",
+      "sha256": "7e163e3caa4480cf2e93dc19d5c040cc2a2fb39b7b6c8937e6e164e3423a2282",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/catalog/src/store/product_edit.rs": {
       "status": "unproved",
@@ -2107,8 +2132,8 @@
     },
     "components/catalog/src/store.rs": {
       "status": "unproved",
-      "sha256": "c9e5be1e8c4ffedec8de24fffd27d9ff6862090b968075c669ed2ae4265fd43c",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "e87c19c5b684cfe87dff1d6ef2427388d63fad805a9d51f742d46f8e0c0fa622",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/catalog/src/types/asset.rs": {
       "status": "unproved",
@@ -3132,13 +3157,13 @@
     },
     "components/intelligence/src/domain/experiment_model.rs": {
       "status": "reviewed-binding",
-      "sha256": "1c429826983e273c1d4e84786a01791bafbfe4b5adf86c552f84b41c70e23679",
-      "review": "Unit tests for every public domain function of the components; no production code changed"
+      "sha256": "1abb6c584a1fc3b95ae46de579b8cc7bceba2704abed9eacd85afc5c058dc8fb",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/intelligence/src/domain/explanation.rs": {
       "status": "unproved",
-      "sha256": "0eff97865faa28bfb981b8868ec57ae70885126097e4f7a01112da75794a7e1a",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "0f3c6966d1403e985c0004551e83c82826ba99f72cb05bf79441535e1fce897b",
+      "review": "WYSIWYG designer: typed page edit commands and the merchant.site.edit/commands operations validate untrusted commands (structured model output, section shape normalization); covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "components/intelligence/src/domain/offer.rs": {
       "status": "unproved",
@@ -3322,8 +3347,8 @@
     },
     "components/intelligence/src/service/caption_source.rs": {
       "status": "unproved",
-      "sha256": "5b87f17a3b99173fde6b90b4b5c6a5bed9d9478c4a6d833d54d013f838c84337",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "498495dc5e191f2f3b65bf521e388a0432f371394c69ab0fe4dbd91492293fd2",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/intelligence/src/service/catalog_intake/csv.rs": {
       "status": "unproved",
@@ -3580,10 +3605,15 @@
       "sha256": "3456f9c08b018c4a790d361c77515a73dacecd0399a3ee600f48ac20bfd8cdfb",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/intelligence/src/store/experiment_release.rs": {
+      "status": "unproved",
+      "sha256": "abd4ef2ed6c343574a3d154f9cb30570ef4dfd675155c225db57df5970f69b85",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+    },
     "components/intelligence/src/store/experiments.rs": {
       "status": "unproved",
-      "sha256": "b61aba102b22d115af03d1c1c674fdae02c35189f31bd0e193229492a3fe7e72",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "ff4800c302f5a7a67ca9597b4063c2ae545651d238a35829a68f2d81db8589d8",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/intelligence/src/store/flow_proposals.rs": {
       "status": "unproved",
@@ -3667,8 +3697,8 @@
     },
     "components/intelligence/src/store.rs": {
       "status": "unproved",
-      "sha256": "aad8ec19b74de13cb230a43d405bcf81ef7b6dd6e9ac85d235b1e6609b1e812f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "d1db7e6cf2770d07f229b3f96d3cadf0ec371656f7cc03df39afd8c3c0780554",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/intelligence/src/types/events.rs": {
       "status": "unproved",
@@ -5382,8 +5412,8 @@
     },
     "components/studio/src/domain/proposal.rs": {
       "status": "unproved",
-      "sha256": "f7879708477f272f76f6454b03344cb3d89b799e3f4378f5f4dd227fdf03ed32",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "381b58bd1efed4988da732fa6b3e5aa15802a58c9254db8ea17a2319548de887",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "components/studio/src/domain/report_config.rs": {
       "status": "unproved",
@@ -5402,8 +5432,8 @@
     },
     "components/studio/src/domain/staging_access.rs": {
       "status": "unproved",
-      "sha256": "990fe5b466c1a2740ea1842f84ae4e7fb34d93d7cb4e346c156ac8a55c56923a",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "40090eb4d77db179b526d02404ed8f7c5fb72fca5a1d42ed48a8c2de0401a45a",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/studio/src/domain/view_components.rs": {
       "status": "unproved",
@@ -5420,10 +5450,15 @@
       "sha256": "54dabb02e4d9a03b5861ecbf8df694bf00a267e67ec9baf43b4c8942aa6be7b6",
       "review": "Unit tests for every public domain function of the components; no production code changed"
     },
+    "components/studio/src/domain/workspace_document.rs": {
+      "status": "unproved",
+      "sha256": "4a0cf055faff571ea0e058b7503680553f002fa8daac0ee21af208d081bd6784",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+    },
     "components/studio/src/domain.rs": {
       "status": "unproved",
-      "sha256": "6de9455bc138868655954804044afdb1b3f6d2b21c565a9713e3a223495b2c72",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "d227d7a346d81f07c68e9783b1d81be96f21e438d8f55947a2d1a7108912ec1f",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "components/studio/src/http/customers.rs": {
       "status": "unproved",
@@ -5572,8 +5607,8 @@
     },
     "components/studio/src/service/proposal_admission.rs": {
       "status": "unproved",
-      "sha256": "60748c8f3f0342ef25b9e2afbe143176261ace756fa181f243218edc91ec6475",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "a7b2507c6c8f1b4d69a104cfe156ed5fdf71a8b6e10767cbb30853ef9007684f",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "components/studio/src/service/proposal_apply.rs": {
       "status": "unproved",
@@ -5607,13 +5642,13 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "8e6923fb6a587a2fd7dd6cef1c54843fdd25765580f311daf405266489dedfcf",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "605b9552363ad98d94f214a6ab423b06de86f43b1cbf17c10110ca3018da85ba",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
-      "sha256": "a02485511e5f65f6157af9a96692fc62960f11f631027170ef1f8707cbb3615c",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "0993e5cdae16e5d34a464751af0cffa4edbd716ab231c442b698717f533e70ea",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
@@ -5697,8 +5732,8 @@
     },
     "components/studio/src/store/staging_assets.rs": {
       "status": "unproved",
-      "sha256": "f05c00e0c716b3d16965fbed5e21b6b479e88c41ff04fce0a577abea0df2f837",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "22e306c306af8430f66b71103f606c9c855626ec659cc60e095bf87abab78824",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/studio/src/store/staging_categories.rs": {
       "status": "unproved",
@@ -5917,8 +5952,8 @@
     },
     "crates/cognition/src/prompts.rs": {
       "status": "unproved",
-      "sha256": "59073e8455c0a79b15a7d5968e1fb7bbb65f4202d295ab976c684d6470f152cb",
-      "review": "Test-only change: fixed fixtures verify prompt evidence for merchant planner versions 1 and 6 independently of registry order, including embedded prompt markers and private context. All 16 cognition unit tests pass."
+      "sha256": "d34a9cda2cac81e142aebc939293c0b76875a8aee7a30aa8120a1264dd6b061e",
+      "review": "Designer second wave: review tasks, variants, page creation, structured agent output, reusable sections and crop/motion style tokens in the site-builder command model; covered by the command fixture and site_commands suite, not formally proved"
     },
     "crates/cognition/src/types/events.rs": {
       "status": "unproved",
@@ -6069,6 +6104,41 @@
       "status": "unproved",
       "sha256": "da3dbe6dfaa083fcdcdff099d1756572ea75baa2ecec7cf499a9b72e42841c53",
       "review": "Review compiler-enforced foundation crates with unchanged native owners; native provider read-tool aliases and current authorization, private checkpoint continuation and versioned prompt evidence; fixed subscriber acknowledgements preserve commit gaps, independent quarantine and explicit replay; traced requests/tasks/outbox without payloads; exact decimal-to-minor-unit rounding retains legacy price boundary; real SQL poison-isolation regression passes and workspace unit/clippy checks pass"
+    },
+    "crates/ui-catalog/src/build.rs": {
+      "status": "unproved",
+      "sha256": "b70e73f16aa021cc7a1e1ed57335ddfd376eca0f7366ec518e77f16df6129d40",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+    },
+    "crates/ui-catalog/src/catalog.rs": {
+      "status": "unproved",
+      "sha256": "9466e0b111261071e41dccca4ed0be94550efd8ff445e672128cb5d612f5916c",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+    },
+    "crates/ui-catalog/src/catalog_tests.rs": {
+      "status": "unproved",
+      "sha256": "e95475f5da729d7cd199d0017be3b14077d9c2c18589968e4d917b1517d5fa14",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+    },
+    "crates/ui-catalog/src/document.rs": {
+      "status": "unproved",
+      "sha256": "be65c5150dffaf9fdacc5ba1a1212770ce57e803b49355a37ffaaac9f82123d5",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+    },
+    "crates/ui-catalog/src/lib.rs": {
+      "status": "unproved",
+      "sha256": "d2b1e3fa02ec3015252292d2690b85d350b55bfd202107d674469177447872da",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+    },
+    "crates/ui-catalog/src/schema.rs": {
+      "status": "unproved",
+      "sha256": "6147622661c15380a124ccd18909879804fd1e7f8a1c869a1fba7c642062b90f",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+    },
+    "crates/ui-catalog/src/validate.rs": {
+      "status": "unproved",
+      "sha256": "84c067d297eff099c88f0a46ccae8047d0dddeb6ef83c2c2bf2ec24e8dfb7afb",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "extensions/apps/algolia/src/lib.rs": {
       "status": "unproved",
@@ -6542,13 +6612,18 @@
     },
     "extensions/apps/site-builder/block_validation.rs": {
       "status": "unproved",
-      "sha256": "b403c9871fac7f2cda4db0129bd8ba9994ec9d2276244cc2e4b48bd8ba64ec5c",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "1b7abbbad1bc5b34af8c1ed397895a95c937d560bbbadb73a7c346a7d41fcd40",
+      "review": "Release merge of ui-server and the designer, including the split of long site-builder functions; no adapter claimed as proved"
     },
     "extensions/apps/site-builder/brand_theme.rs": {
       "status": "unproved",
       "sha256": "2e1ad66bf2359ed1f4bc353fb7b965e289b746afb7f1089683a4598aee28ee47",
       "review": "m-brand: brand_theme.rs adds pure brand-theme validation (WCAG contrast, vetted fonts); covered by unit tests, not formally proved"
+    },
+    "extensions/apps/site-builder/commands.rs": {
+      "status": "unproved",
+      "sha256": "f25fd68a2e7714683ec339861d5f48e61a6d2a455f943937ff5f5ae5bd510b31",
+      "review": "Release merge of ui-server and the designer, including the split of long site-builder functions; no adapter claimed as proved"
     },
     "extensions/apps/site-builder/context.rs": {
       "status": "unproved",
@@ -6560,15 +6635,20 @@
       "sha256": "3c5e0832e43090442c51ed895963f372a784bb49b20c5ab94d4d9f6fc4901b47",
       "review": "F29 typed request inputs: proof bindings unchanged"
     },
+    "extensions/apps/site-builder/design_agent/edits.rs": {
+      "status": "unproved",
+      "sha256": "c27334ff9c44802c28bd025be38cc20a9cf59baf719ad3fed4f375b40e1b5f3c",
+      "review": "Release merge of ui-server and the designer, including the split of long site-builder functions; no adapter claimed as proved"
+    },
     "extensions/apps/site-builder/design_agent/proposals.rs": {
       "status": "unproved",
-      "sha256": "a8c81fe0877487b367ed6fc50fab447c6e541ab13b848211edf00c21a9c5845d",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "1478aabc9e34d08caccb18ac1df0e61a9faddd11a635fc45ae675db2143129c3",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "extensions/apps/site-builder/design_agent.rs": {
       "status": "unproved",
-      "sha256": "15b99cc3cbc0e23c938282ed72be70c8760dae1ca91005e893f7c0726220aa06",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "bc162373681a07a3d15d8c9d8a8a542261cd820c6ea89c23c5ea2fabc4ee4f2a",
+      "review": "Release merge of ui-server and the designer, including the split of long site-builder functions; no adapter claimed as proved"
     },
     "extensions/apps/site-builder/elements.rs": {
       "status": "unproved",
@@ -6577,23 +6657,23 @@
     },
     "extensions/apps/site-builder/part_schemas.rs": {
       "status": "unproved",
-      "sha256": "86c9d706e5d3043f99e5b356537b6a3e7316d80e578ce4282e445454d2a0e717",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "6dccd44fb2fed27615290f2e990c4a5bef55d8c6c673f0d9f18a5920023540ad",
+      "review": "Cinematic designer polish and templates reviewed in this branch"
     },
     "extensions/apps/site-builder/planning.rs": {
       "status": "unproved",
-      "sha256": "6c7610ff9c4cccf84f4355942388516624e3d9c6786a8c742d1a11363c56cbc5",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "780c742a5a39e29d4fcd276c0992f5cc50caf6884ef04c4d7b3f998279d260e2",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "extensions/apps/site-builder/ports.rs": {
       "status": "unproved",
-      "sha256": "763ada642a3fae65123b2037dde63587d6f26907c9321fb6ddd0f74557a9b5ff",
-      "review": "F20: site builder and site forms as crates behind the SiteHost port; no path attribute left in src"
+      "sha256": "6f946a6dac30eaeb5775b3df7f83a83bb0c5dee117fdeb11edab831954996bbd",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "extensions/apps/site-builder/server.rs": {
       "status": "unproved",
-      "sha256": "0b5705ac252822f4ccb30ae4faf5bab4bc57848f36fb64dbd7015e62d0f57c5b",
-      "review": "m-brand: brand_theme.rs adds pure brand-theme validation (WCAG contrast, vetted fonts); covered by unit tests, not formally proved"
+      "sha256": "5d6b14474fcde69d50ccb0a31aa793acfc1a2d83dc93e62d6d6b1fec034072bf",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "extensions/apps/site-forms/server.rs": {
       "status": "unproved",
@@ -7902,8 +7982,8 @@
     },
     "src/apps/record_history.rs": {
       "status": "unproved",
-      "sha256": "63d0b33b545659daa2e26c4298a0c5fd0298927a97930e6bb9a4cf3888dc42ad",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "51119394e723dd456327e0f49f0bad7fa72b10623ce16902f1a453cb8d29ba95",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "src/apps/record_import.rs": {
       "status": "unproved",
@@ -7947,8 +8027,8 @@
     },
     "src/apps/site_host.rs": {
       "status": "unproved",
-      "sha256": "2b12fe7d834526f7565827e4ec3cab273f42b95917f4c444bcd8027304f13108",
-      "review": "F20: site builder and site forms as crates behind the SiteHost port; no path attribute left in src"
+      "sha256": "3d5712d5ee0e06a128f594f8c2f8df81f40fe542526edf07e6da51abf3792bb6",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "src/apps/submissions.rs": {
       "status": "reviewed-binding",
@@ -8027,8 +8107,8 @@
     },
     "src/assets/mod.rs": {
       "status": "unproved",
-      "sha256": "892127e23b80388e75db08ccb4680a7a95ec9bdf9b288ffe25fb83d0de6db2a8",
-      "review": "F39 typed inputs: proof bindings unchanged"
+      "sha256": "f0aea5c4e414bddfd1417d481d6f17a694f33da42754dc5cfc5a44e3d521d8ef",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "src/assets/model_format.rs": {
       "status": "unproved",
@@ -8122,8 +8202,8 @@
     },
     "src/auth/middleware.rs": {
       "status": "reviewed-binding",
-      "sha256": "e585f865d3ec8b1c367c9e3c37bdd0b634b93d3032f4031ae81cbe5b0e296b44",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "ba04beb04fa5d9954ac5267ca1bcf251228ebf99c356eb199a4107ff36190e05",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "src/auth/mod.rs": {
       "status": "unproved",
@@ -8282,8 +8362,8 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "174790aae2705a2cb2d64edb5afd4ab923bdead58bff062b30b7bc65044622cf",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "7277dde32b52de62bab22e0036866c92799a4d251e471973dcfd66275fc3290e",
+      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
@@ -8292,8 +8372,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "c594dd47e6e34ae0cdc2d434a8128d6ed47e9c9f5b015d0c37edd5e1adaac7d4",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "140acd038a46ee41cb8d9fe7601ab3f554b42305d6eeb1e772de1e11c5dc634d",
+      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
@@ -8950,6 +9030,11 @@
       "sha256": "3737af8cef4ca956d39c8a69485c8ad57a48b5f6f9923112156f8e0cce7a0a04",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/mcp/catalog_documents.rs": {
+      "status": "unproved",
+      "sha256": "28765d7c9233c110962e34ca106f61bf665271c2f233a66af3fbf8d3923ab13f",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+    },
     "src/mcp/poppy.rs": {
       "status": "unproved",
       "sha256": "fe89e1e39d64026cbf4e0b618f25e5a0898685c8dd4f47690d3e533bc9006117",
@@ -8962,8 +9047,8 @@
     },
     "src/mcp/storefront_views.rs": {
       "status": "unproved",
-      "sha256": "73014815ee03b45c199a0aa2d493d2f0759f159941b0acd7029403edf3140a11",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "8abcd3e06c4718d1035b9841981e419756b13d1e81e1674959ca32c0e3b4a7a4",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "src/mcp/transport.rs": {
       "status": "unproved",
@@ -8972,13 +9057,13 @@
     },
     "src/mcp.rs": {
       "status": "unproved",
-      "sha256": "dd3ff4e0c0d48345323a71a4ead31703bc201519f9eeac9a2caef3de30be515e",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "a24b6605c1dadbf18ab72f8c6316a936b964a85260d74cebd7691e7c06ffa994",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "4a64d45c3af4fe1d6be6eb2ded5481f1322b791a1f070e769cd69b5487323a41",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "5caac1963b3aa7b60c8dd8c18a056b10357e91582b4aa7c9fb37191bb087ac67",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -9622,12 +9707,12 @@
       "review": "Batch P CLI: verify.yml also formats, lints, tests and builds the separate veyndo CLI workspace (sdks/cli) uninstrumented into its own target directory; no change to extracted policies, bindings or the server build"
     },
     "Cargo.lock": {
-      "sha256": "a19f43c120272aceb58cd55028bd9e9f75952ea216a19a678ed151392d3ec0b1",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "395bd9d3624bd9a7853c24f0db920b3397b07b76166f0a48e6e3342af8b27889",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "Cargo.toml": {
-      "sha256": "4ef6ef6f830d7d30f18306e89ba348bcd3b7c9bade632ae631a1be31f9e082df",
-      "review": "Batch J SDKs: workspace gains the generated client crate sdks/rust (veyndo-sdk, workspace dependencies reqwest/serde/serde_json/tokio only); no change to extracted policies or bindings"
+      "sha256": "f2dad1f793c0a1aa0ecb7852e649243cd99a1a9690e776a8fce2631921047a57",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -9636,6 +9721,10 @@
     "components/apps/migrations/0002-package-contracts.sql": {
       "sha256": "931f2df00c97b6d2593e30a876c44c9fafa6c71cea82e02b9c3b6b328168ddee",
       "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+    },
+    "components/apps/migrations/0003-named-versions.sql": {
+      "sha256": "77842923c8776ec3d22ddf5555c92da83238d91df11e0e9e0c3977838ac943fd",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/b2b/migrations/0001-baseline.sql": {
       "sha256": "49f76cbb456f844b8b219d95d3a14f4c8d4cbe5b5a06f39d9a58467ec15e58fb",
@@ -9648,6 +9737,10 @@
     "components/catalog/migrations/0002-exact-product-prices.sql": {
       "sha256": "8ff4c4935f8ce1105485a95c0a467d1628786a70cb894ab5434d1db0ad14434d",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+    },
+    "components/catalog/migrations/0003-page-media.sql": {
+      "sha256": "e83f715c581738f55b165ce8173cf70e71ad8882830977be4ab4ce8f3b816bea",
+      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
     "components/checkout/migrations/0001-baseline.sql": {
       "sha256": "2e379d1de9434ddcf03ec89a43a0b45ce8e0f5e59fc7a14fa1ffb32a4591ff16",
@@ -9841,9 +9934,13 @@
       "sha256": "d0dec1f7547d94ddbb4444238dc14340d7d9ab29b19a001eb8b302e72f8d76fb",
       "review": "Apps reader 0.25.0: current OAuth merchant/action admission, signed read-only fixed-schema host and shared original scope/page/field code; real independent PostgreSQL/HTTP/MCP/SDK and runtime/storage regressions pass. Native task context, privileged provisioning, object resolver and write owners retained. No new mathematical claim for host SQL or network."
     },
+    "crates/ui-catalog/Cargo.toml": {
+      "sha256": "61fe778644a948756489fdaeb9fa788e0f99459532676605ab7fdeba1396ba48",
+      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+    },
     "deploy/Dockerfile": {
-      "sha256": "5f0fbdb64095872bfd332d55915f10c2f89668a260c0a6b6e1f99abfa1e0aa1a",
-      "review": "p-docs: src/browser_reads.rs adds anonymous CORS for the 11 Store API reads listed in contracts/browser-reads.json (no credentials, cookies or cart tokens; preflight only for listed headers; MCP origin policy unchanged), wired as the outermost layer after logging in src/routes.rs, module in src/main.rs, contract copied into the Rust image by deploy/Dockerfile. Evidence: 3 unit tests, curl preflight/negative checks and a cross-origin browser call against a local server."
+      "sha256": "50ed2d09d04afa326a8a19ed0ef714f3110319442bebae41d0959edf5e7f12fa",
+      "review": "Commerce Dockerfile copies the embedded catalog and templates; no rule change"
     },
     "extensions/apps/marketplaces/Cargo.lock": {
       "sha256": "2b38dfedc96b9acb5ff19003964e3fcb1daa33df27ef594eb29bf4cdd1821e81",

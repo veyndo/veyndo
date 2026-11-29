@@ -1,6 +1,12 @@
 /** Shared page renderer: Studio previews and published shops use exactly these registered components. */
 import { mediaImage } from "../../../frontend/src/shared/media/product-media";
-import type { CSSProperties, ReactElement, ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import type { Block, Page, Theme } from "./model";
 import { defaultTheme, fonts, explicitTheme } from "./model";
 import { brandVariables } from "../../../frontend/src/kit/tokens";
@@ -14,7 +20,12 @@ import { useEditorText } from "./studio/editor-i18n";
 import AppElement from "./AppElement";
 import { layoutKind } from "./commerce-layout";
 import { SitePart } from "./site-parts";
+import { cellStyle, linkHref, sectionStyle } from "./section-style";
+import { mediaSrc, useMediaScope } from "./site-media";
+import type { Parent } from "./commands";
 import "./site.css";
+import "./cinematic/cinematic.css";
+import { observeScenes } from "./cinematic/scenes";
 export type SiteProduct = {
   id: string;
   name: string;
@@ -25,6 +36,8 @@ export type SiteProduct = {
   extra?: Product["extra"];
   media: { id: string; url: string; view: string }[];
 };
+/** Reusable section pages (`global-…`) are shown inside other pages, never as pages of their own. */
+export const isGlobal = (page: Page) => page.slug.startsWith("global-");
 export function themeStyle(theme: Theme): CSSProperties {
   const t = { ...defaultTheme, ...explicitTheme(theme) };
   const rgb = String(t.accent)
@@ -64,7 +77,16 @@ export default function SiteRenderer({
   decorate,
   trailing,
   nativeSections,
+  embedded = false,
+  parent,
+  cellTrailing,
 }: {
+  /** Sections inside a column or reusable section: no navigation, chrome or page-level slots. */
+  embedded?: boolean;
+  /** The column these sections sit in, passed to `decorate`. */
+  parent?: Parent;
+  /** Studio drop zone at the end of a column. */
+  cellTrailing?: (parent: Parent, count: number) => ReactNode;
   page: Page;
   pages?: Page[];
   products: SiteProduct[];
@@ -74,19 +96,69 @@ export default function SiteRenderer({
   request: RequestFn;
   channel: string;
   selected?: string;
-  onSelect?: (id: string) => void;
+  /** `additive` (Shift/⌘/Ctrl) adds the section to a multi-selection. */
+  onSelect?: (id: string, additive?: boolean) => void;
   onInline?: (id: string, text: string) => void;
   onProduct?: (id: string) => void;
   onAdd?: (id: string, quantity?: number) => void;
-  decorate?: (block: Block, index: number, section: ReactElement) => ReactNode;
+  decorate?: (
+    block: Block,
+    index: number,
+    section: ReactElement,
+    parent?: Parent,
+  ) => ReactNode;
   trailing?: ReactNode;
   nativeSections?: Record<string, ReactNode>;
 }) {
   const t = useEditorText(),
+    scope = useMediaScope(),
     preview = !!onSelect;
+  // One scroll-scene driver per page; nested renderers (columns, reusable sections) share it.
+  const root = useRef<HTMLElement>(null);
+  useEffect(
+    () => (embedded || !root.current ? undefined : observeScenes(root.current)),
+    [embedded],
+  );
   const commerce = !!nativeSections && layoutKind(page);
   const text = (map: Parameters<typeof contentText>[0]) =>
     contentText(map, language, mainLocale);
+  const chrome = theme.chrome;
+  /** Preview clicks select instead of navigating; the shop follows product links through its own route. */
+  const follow = (
+    event: { preventDefault: () => void; stopPropagation: () => void },
+    link: NonNullable<Block["link"]>,
+  ) => {
+    if (preview) {
+      event.preventDefault();
+      return;
+    }
+    if (link.kind === "product" && onProduct) {
+      event.preventDefault();
+      event.stopPropagation();
+      onProduct(link.target);
+    }
+  };
+  const chromeProps = (id: string) =>
+    preview
+      ? {
+          tabIndex: 0,
+          role: "button",
+          onClick: (e: {
+            preventDefault: () => void;
+            stopPropagation: () => void;
+          }) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onSelect?.(id);
+          },
+          onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelect?.(id);
+            }
+          },
+        }
+      : {};
   const money = (p: SiteProduct) =>
     new Intl.NumberFormat(language, {
       style: "currency",
@@ -94,17 +166,60 @@ export default function SiteRenderer({
     }).format(p.price);
   return (
     <article
+      ref={root}
+      // A page's own motion intensity (for example a cinematic landing page) governs its scenes.
+      data-motion={!embedded && theme.motion ? theme.motion : undefined}
       className={`site-document${preview ? " is-design-preview" : ""}`}
       style={themeStyle(theme)}
       data-site-page={page.id}
       data-commerce-layout={commerce || undefined}
     >
+      {!nativeSections && !embedded && text(chrome?.announcement ?? {}) && (
+        <p
+          className={`site-announcement site-chrome${selected === "chrome.announcement" ? " is-selected" : ""}`}
+          data-chrome="announcement"
+          {...chromeProps("chrome.announcement")}
+        >
+          {text(chrome!.announcement!)}
+        </p>
+      )}
+      {!nativeSections && !embedded && chrome?.navigation?.length ? (
+        <nav
+          className={`site-navigation site-chrome${selected === "chrome.navigation" ? " is-selected" : ""}`}
+          aria-label={text(page.title)}
+          data-chrome="navigation"
+          {...chromeProps("chrome.navigation")}
+        >
+          {chrome.navigation.map((item) => (
+            <a
+              key={item.id}
+              href={linkHref(item.link)}
+              onClick={(e) => follow(e, item.link)}
+            >
+              {text(item.label) || item.link.target}
+            </a>
+          ))}
+        </nav>
+      ) : null}
       {!nativeSections &&
-        pages.filter((p) => p.kind !== "article" && !layoutKind(p)).length >
-          1 && (
+        !embedded &&
+        !chrome?.navigation?.length &&
+        pages.filter(
+          (p) =>
+            p.kind !== "article" &&
+            p.status !== "archived" &&
+            !layoutKind(p) &&
+            !isGlobal(p),
+        ).length > 1 && (
           <nav className="site-navigation" aria-label={text(page.title)}>
             {pages
-              .filter((p) => p.kind !== "article" && !layoutKind(p))
+              .filter(
+                (p) =>
+                  p.kind !== "article" &&
+                  p.status !== "archived" &&
+                  !layoutKind(p) &&
+                  !isGlobal(p),
+              )
               .map((p) => (
                 <a
                   key={p.id}
@@ -116,7 +231,7 @@ export default function SiteRenderer({
               ))}
           </nav>
         )}
-      {page.content.blocks.length === 0 && (
+      {page.content.blocks.length === 0 && !embedded && (
         <p className="site-empty">{t("empty")}</p>
       )}
       {page.content.blocks.map((b, index) => {
@@ -156,7 +271,117 @@ export default function SiteRenderer({
               {nativeSections?.[b.id]}
             </div>
           );
-          return decorate ? decorate(b, index, section) : section;
+          return decorate ? decorate(b, index, section, parent) : section;
+        }
+        if (b.kind === "columns") {
+          // Columns hold ordinary sections, rendered by this same renderer inside each cell.
+          const look = sectionStyle(b);
+          const cells = b.cells ?? [];
+          const section = (
+            <section
+              key={b.id}
+              data-block-id={b.id}
+              tabIndex={preview ? 0 : undefined}
+              aria-label={preview ? text(b.text) || b.kind : undefined}
+              className={`site-section site-columns${selected === b.id ? " is-selected" : ""}`}
+              style={{ ...look.style, ...(decorate ? {} : look.layoutStyle) }}
+              {...look.attrs}
+              {...(decorate ? {} : look.layout)}
+              onClick={
+                preview
+                  ? (e) => {
+                      e.stopPropagation();
+                      onSelect(b.id, e.shiftKey || e.metaKey || e.ctrlKey);
+                    }
+                  : undefined
+              }
+            >
+              <div className="site-columns-grid">
+                {cells.map((cell) => {
+                  const here = { section: b.id, cell: cell.id };
+                  return (
+                    <div
+                      key={cell.id}
+                      className="site-cell"
+                      data-cell={cell.id}
+                      style={cellStyle(cell, cells.length)}
+                    >
+                      <SiteRenderer
+                        embedded
+                        parent={here}
+                        page={{ ...page, content: { blocks: cell.blocks } }}
+                        pages={pages}
+                        products={products}
+                        theme={{ ...theme, chrome: null }}
+                        language={language}
+                        mainLocale={mainLocale}
+                        request={request}
+                        channel={channel}
+                        selected={selected}
+                        onSelect={onSelect}
+                        onInline={onInline}
+                        onProduct={onProduct}
+                        onAdd={onAdd}
+                        decorate={decorate}
+                        trailing={cellTrailing?.(here, cell.blocks.length)}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          );
+          return decorate ? decorate(b, index, section, parent) : section;
+        }
+        if (b.kind === "global") {
+          // A reusable section shows the shared page's sections; it never nests another global section.
+          const shared = pages.find((p) => p.slug === b.global);
+          const look = sectionStyle(b);
+          const section = (
+            <section
+              key={b.id}
+              data-block-id={b.id}
+              data-global={b.global}
+              tabIndex={preview ? 0 : undefined}
+              aria-label={preview ? text(b.text) || b.global : undefined}
+              className={`site-section site-global${selected === b.id ? " is-selected" : ""}`}
+              style={{ ...look.style, ...(decorate ? {} : look.layoutStyle) }}
+              {...look.attrs}
+              {...(decorate ? {} : look.layout)}
+              onClick={
+                preview
+                  ? (e) => {
+                      e.stopPropagation();
+                      onSelect(b.id, e.shiftKey || e.metaKey || e.ctrlKey);
+                    }
+                  : undefined
+              }
+            >
+              {shared ? (
+                <SiteRenderer
+                  page={{
+                    ...shared,
+                    content: {
+                      blocks: shared.content.blocks.filter(
+                        (x) => x.kind !== "global",
+                      ),
+                    },
+                  }}
+                  products={products}
+                  theme={{ ...theme, chrome: null }}
+                  language={language}
+                  mainLocale={mainLocale}
+                  request={request}
+                  channel={channel}
+                  onProduct={onProduct}
+                  onAdd={onAdd}
+                />
+              ) : (
+                preview && <p className="site-empty">{b.global}</p>
+              )}
+            </section>
+          );
+          return decorate ? decorate(b, index, section, parent) : section;
         }
         const title = text(b.text),
           rows =
@@ -165,19 +390,42 @@ export default function SiteRenderer({
               : products;
         const photo =
           b.image || (b.kind === "hero" ? mediaImage(rows[0]?.media) : "");
+        const look = sectionStyle(b);
+        const cta = b.link && (
+          <a
+            className="site-cta"
+            href={linkHref(b.link)}
+            data-link-kind={b.link.kind}
+            onClick={(e) => follow(e, b.link!)}
+          >
+            {text(b.link.label ?? {}) ||
+              (b.link.kind === "product"
+                ? (products.find((p) => p.id === b.link!.target)?.name ??
+                  t("buy"))
+                : t("more"))}{" "}
+            ↗
+          </a>
+        );
         const section = (
           <section
             key={b.id}
             data-block-id={b.id}
-            data-vy-reveal={preview || index === 0 ? undefined : ""}
+            data-vy-reveal={
+              preview || index === 0 || b.style?.base?.motion === "none"
+                ? undefined
+                : ""
+            }
             tabIndex={preview ? 0 : undefined}
             aria-label={preview ? title || b.kind : undefined}
             className={`site-section site-${b.kind}${selected === b.id ? " is-selected" : ""}`}
+            style={{ ...look.style, ...(decorate ? {} : look.layoutStyle) }}
+            {...look.attrs}
+            {...(decorate ? {} : look.layout)}
             onClick={
               preview
                 ? (e) => {
                     e.stopPropagation();
-                    onSelect(b.id);
+                    onSelect(b.id, e.shiftKey || e.metaKey || e.ctrlKey);
                   }
                 : undefined
             }
@@ -213,7 +461,8 @@ export default function SiteRenderer({
                   }
                 />
               )}
-              {b.kind === "hero" && rows[0] && (
+              {cta}
+              {b.kind === "hero" && !b.link && rows[0] && (
                 <button
                   className="site-cta"
                   type="button"
@@ -230,7 +479,7 @@ export default function SiteRenderer({
             {photo && ["hero", "image"].includes(b.kind) && (
               <figure>
                 <img
-                  src={photo}
+                  src={mediaSrc(photo, scope)}
                   alt={
                     b.imageAlt?.[language] ??
                     b.imageAlt?.[language.split("-")[0]] ??
@@ -286,7 +535,11 @@ export default function SiteRenderer({
                 block={b}
                 products={products}
                 language={language}
+                mainLocale={mainLocale}
+                preview={preview}
+                channel={channel}
                 onAdd={onAdd}
+                onProduct={onProduct}
               />
             )}
             {b.kind === "app" && b.extension && (
@@ -333,10 +586,19 @@ export default function SiteRenderer({
             )}
           </section>
         );
-        return decorate ? decorate(b, index, section) : section;
+        return decorate ? decorate(b, index, section, parent) : section;
       })}
       {trailing}
-      {!preview && page.slug === "home" && (
+      {!nativeSections && !embedded && text(chrome?.footer ?? {}) && (
+        <p
+          className={`site-footer-note site-chrome${selected === "chrome.footer" ? " is-selected" : ""}`}
+          data-chrome="footer"
+          {...chromeProps("chrome.footer")}
+        >
+          {text(chrome!.footer!)}
+        </p>
+      )}
+      {!preview && !embedded && page.slug === "home" && (
         <AppSurfaceSlot
           location="storefront.home"
           context={{ salesChannel: channel }}

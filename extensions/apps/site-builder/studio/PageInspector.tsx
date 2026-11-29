@@ -4,6 +4,10 @@ import { useState } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
+import { useCanvas } from "./canvas-context";
+import CinematicForm from "../cinematic/CinematicForm";
+import TimelinePanel from "./TimelinePanel";
+import { isCinematic } from "../cinematic/elements";
 import LocalizedField from "../../../../frontend/src/shared/i18n/LocalizedField";
 import RichEditor from "../../../../frontend/src/shared/content/editor/RichEditor";
 import type { Block, Page, Theme, FormField } from "../model";
@@ -53,6 +57,7 @@ export default function PageInspector({
   onSelect: (id: string) => void;
   onSearch: (query: string) => Promise<void>;
 }) {
+  const canvasPages = useCanvas()?.pages ?? [];
   const t = useDesignText(),
     e = useEditorText(),
     { language, mainLocale } = useContentLanguage(),
@@ -174,13 +179,18 @@ export default function PageInspector({
         )}
         {block && block.kind !== "native" && (
           <section className="designer-block-properties">
-            <h3>{t(block.kind)}</h3>
-            <LocalizedField
-              label={t("titleField")}
-              value={block.text}
-              onChange={(text) => editBlock({ text })}
-              maxLength={2000}
-            />
+            {/* Cinematic elements carry their own headline; their editor names the element. */}
+            {!(block.kind === "part" && isCinematic(block.part?.id)) && (
+              <>
+                <h3>{t(block.kind)}</h3>
+                <LocalizedField
+                  label={t("titleField")}
+                  value={block.text}
+                  onChange={(text) => editBlock({ text })}
+                  maxLength={2000}
+                />
+              </>
+            )}
             {(["hero", "text"] as string[]).includes(block.kind) && (
               <RichEditor
                 key={`${page.id}:${block.id}`}
@@ -209,6 +219,25 @@ export default function PageInspector({
                 onChange={editBlock}
               />
             )}
+            {block.kind === "part" &&
+              block.part &&
+              isCinematic(block.part.id) &&
+              (() => {
+                const ref = block.part;
+                return (
+                  <CinematicForm
+                    id={ref.id}
+                    config={ref.config}
+                    products={products}
+                    pages={canvasPages}
+                    disabled={disabled}
+                    onChange={(config) =>
+                      editBlock({ part: { ...ref, config } })
+                    }
+                  />
+                );
+              })()}
+            {!disabled && <TimelinePanel block={block} inline />}
             {block.kind === "part" &&
               block.part &&
               sitePart(block.part.id) &&

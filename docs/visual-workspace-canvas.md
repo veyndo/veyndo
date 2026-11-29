@@ -158,6 +158,170 @@ version and return after reload. Raw image pixels and fetched HTML are not retai
 in the build record. The current dock shows uploaded thumbnails while reviewing;
 this is not a permanent original-design asset library.
 
+## One command model for people and agents
+
+Every change in the shop designer is a typed **edit command** with a stable target and
+an exact inverse. The canvas toolbar, inline text, drag and drop, the layers panel,
+keyboard shortcuts, the inspector forms, the designer agent and external agents all
+produce the same commands. The browser model is `extensions/apps/site-builder/commands.ts`;
+the server model is `commands.rs`; `tests/command-fixtures.json` is replayed by both, so
+they apply, refuse and invert every command identically.
+
+| Command | Target | Changes |
+| --- | --- | --- |
+| `insertSection`, `moveSection`, `removeSection`, `duplicateSection` | section ID | page structure; native commerce sections move but are never inserted or removed |
+| `setText`, `setRichText`, `setAlt`, `setCaption` | section ID + language | one content language; `null` inherits the main language |
+| `setImage` | section ID | owned product media or an HTTPS image |
+| `setStyle` | section ID + `base`/`tablet`/`mobile` | padding 0–160, align, columns 1–4, full/half width, tone, hidden |
+| `setProducts`, `setLink`, `setPart`, `setFields` | section ID | product source, button target, kit part configuration, form fields |
+| `setChrome`, `setNavigation` | `chrome.*` (home page) | announcement, navigation links, footer note |
+| `setTheme` | `theme.*` | accent/background/foreground, font, radius, spacing, columns, motion, brand |
+| `setPageText`, `setPageMeta` | `page.*` | title and description per language; slug, kind, status, schedule, author, category |
+| `nestSections`, `unnestSection`, `setCellSpan` | section ID (+ cell) | put consecutive sections side by side in a column grid, take it apart, change a column's width per viewport |
+
+Styles are bounded tokens, never CSS text: `section-style.ts` maps them to renderer-owned
+custom properties, and container queries on the page pick the base (above 1024 px), tablet
+(641–1024 px) or mobile (up to 640 px) value. Because the designer frame has the device
+width, what the designer shows at a viewport is what the shop shows there.
+
+Undo and redo apply inverse commands; typing into one field within a moment is one undo
+step. Autosave sends the commands' result through the ordinary `save_page` action with
+the page revision. A refused stale save opens a conflict choice: replay the unsaved
+commands on the newest revision (commands that no longer fit are skipped and counted) or
+keep the newest version.
+
+![Section toolbar on the selected section in the real storefront preview](assets/wysiwyg-20261128/designer-toolbar-light-en.png)
+
+### Agent changes are tracked, not applied blindly
+
+![The designer agent's real local-model reply as tracked changes (German)](assets/wysiwyg-20261128/designer-agent-dark-de.png)
+
+`merchant.site.edit` gives the model the page, the selected sections, the viewport, the
+editing language and the command schema (prompt `site-edit@1`, now `site-edit@2`). The model answers with
+one flat, fully typed command object per change (constrained decoding handles that far
+better than JSON text); the server keeps only the fields of the named operation, fills a
+missing text language with the editing language, and then treats the result like any
+other command. The agent can change text, images and descriptions, styles per viewport,
+buttons, product sources, sections, the announcement and footer text, theme tokens and
+page text; rich text, form fields, kit part settings and navigation lists stay manual
+(or external `merchant.site.commands`). Model output is untrusted: each command is
+parsed and applied to a working copy in order; a refused command is reported with its
+index and a stable code and does not affect the others; the accepted set must still pass
+the full page and shop validation. Each accepted command carries its inverse, an
+`outsideSelection` flag and one explanation action (origin `model`, untrusted text,
+sources: instruction digest, page revision, model output digest), built with the same
+explanation type as other agent proposals. The designer applies the commands live and
+marks them; rejecting one applies its inverse after checking that the field still holds
+the agent's value.
+
+### Review tasks, variants and page creation
+
+`merchant.site.edit` takes `mode` (`edit` or `create`) and `variants` (1–3). The model
+answers with flat typed command objects (rich text as typed `rich` blocks, navigation
+`items`, form `fields`, part `config`); prompt `site-edit@2`. The prompt forbids invented customer quotes, reviews, ratings, names and product facts: the model reuses page or product text or writes a marked placeholder such as `[Customer quote]`. Each plan (each variant) is
+checked on its own against the page and the shop; a variant that does not form a valid
+page is refused with `invalidPage` while the others stay. Every accepted plan is stored as
+a review task (`source: site.designer`, `kind: commands`, page, revision, changes,
+explanation and a revision-bound `save_page` proposal): `/api/agent/tasks` lists it for the
+Studio queue and the designer, `merchant.site.apply` approves it as a whole, and
+`merchant.site.commands` with `taskId` and `decision` records the merchant's per-change
+decision exactly once (a second decision conflicts).
+
+### Reusable sections and new style tokens
+
+`kind: "global"` sections name a page whose slug starts with `global-`; the renderer shows
+that page's sections inside the frame and never nests global sections, and such pages are
+excluded from navigation and page routes. Section styles add `width` third and two-thirds
+(a six-column page grid), `ratio`, `focalX`/`focalY` (image crop per viewport) and
+`motion` (none, fade, rise, zoom on the Batch M motion tokens). Bundled demo media under
+`/media/demo/` is an allowed image source besides owned `/store-api/` media and HTTPS.
+
+### Keyboard and screen readers
+
+The section toolbar is a labelled toolbar with arrow-key focus; the spacing handle is a
+slider with its value announced; the layers panel is a multi-select listbox (Enter
+selects, Shift+Enter adds, ⌥↑/⌥↓ moves, Delete removes); the command palette is a
+combobox with a listbox. Results of shortcuts (copied, pasted, undone) are announced in a
+polite live region; every control has a localized name in English, German, French and
+Spanish.
+
+### Column grids
+
+A `columns` section holds one to six cells; each cell holds sections and has a span of
+1–6 on the six-column grid per viewport (`base`, `tablet`, `mobile`). `nestSections`
+turns 2–6 consecutive top-level sections into one grid (exact inverse: `unnestSection`),
+`setCellSpan` changes a cell width, and `insertSection`/`moveSection` take an optional
+`parent: {section, cell}` to place or move a section into a column. Columns never hold
+forms, native commerce sections or other grids; a page holds at most 24 top-level and 48
+sections in total. The designer offers **Put side by side** when several sections are
+selected (layers panel: Shift-click), shows each cell with its own drop zones, and the
+layers panel lists nested sections as `Column n · name`. The agent prompt (`site-edit@2`)
+and MCP `merchant.site.commands` use the same commands.
+
+![Two sections side by side in a column grid, with the nesting in the layers panel](assets/wysiwyg-20261128/designer-columns-dark-de.png)
+
+### Page images
+
+Page images belong to the catalog component (`page_media`, migration
+`catalog/0003-page-media`, forced tenant RLS): PNG, JPEG or WebP only (type sniffed), at
+most 8 MiB each and 500 per shop, immutable once stored. Merchants upload in the image
+panel or drop a file straight onto a hero or image section
+(`POST /api/merchant/site/media`, `channels.manage`). A page stores the shop-independent
+address `/store-api/site-media/<id>`; the live storefront adds `?shop=`, and the designer
+loads private sandbox images with its credential and draws blob copies, because an image
+request cannot carry the Studio session. Each image is its own release unit
+(`sitemedia:<id>`, identity and digest, never the bytes); a page that shows an image which
+is not in the live shop is refused until the image is released with it. Alt text uses the
+same reviewed suggestion flow as before.
+
+![Uploading a page image in the image panel](assets/wysiwyg-20261128/designer-media-light-en.png)
+
+### Named versions
+
+Any version still in the page history can get a name (1–80 characters, at most 50 named
+versions per record). Naming copies the version into `app_record_named_versions` (apps
+owner, migration `apps/0003-named-versions`, forced tenant RLS), because the shared record
+history keeps only the newest 20 versions. Named versions therefore stay listed (with the
+reader's current field rights), can be restored as a new draft, and any two versions (or a
+version and the current draft) can be compared side by side.
+
+![Named versions and the comparison of two versions](assets/wysiwyg-20261128/designer-versions-light-en.png)
+
+### Simulated shoppers on the draft
+
+**Quality → Run simulated shoppers on this draft** checks the open draft three ways and
+pins each finding to the sections it concerns, with a badge on the canvas:
+
+- a deterministic page walk: buttons to pages or products that do not exist, unsafe
+  links, heroes whose next step is missing or sold out, product sections that are empty
+  or show products that cannot be bought, broken navigation entries;
+- the sandbox's checkout attack probes (`/api/agent/scenario-probes`); breached or
+  unclear probes are pinned to the sections that sell the probed product;
+- the newest customer test (`/api/agent/scenarios`); runs that did not end in a purchase
+  are pinned to the sections showing the last product the shopper looked at.
+
+Where a page edit helps, the finding has a **Fix** that dispatches typed commands (remove a
+broken button, keep only buyable products, link a hero to a buyable product); checkout
+findings have no page fix and are only revealed. On the live shop the check is the page
+walk only, because probes and customer tests place sandbox orders.
+
+![Shopper findings pinned to sections, with fixes](assets/wysiwyg-20261128/designer-shoppers-light-en.png)
+
+### A/B tests of a page
+
+The experiments owner (`intelligence_experiments`) accepts page arms (`page:<slug>`) next
+to the two storefront layouts. A page experiment never applies itself
+(`automation.apply` is refused); the winner goes live through the reviewed release. In a
+sandbox, **Quality → A/B test** creates a variant page (a copy without the shop-wide
+header and brand) or picks one, and prepares the experiment. The release carries it as
+`experiment:<id>` (the preregistered design only): it is refused unless both pages are
+published for the channel in the live shop after the same release, and it arrives there
+as a draft. On the live shop the same panel starts the test (the existing approved start)
+and reads it out. While it runs, the storefront shows the assigned page in place of the
+control page; a variant that is not live falls back to the control.
+
+![A prepared A/B test of the home page against a variant](assets/wysiwyg-20261128/designer-ab-light-en.png)
+
 ## Reference and verification
 
 Shopify documents the side-by-side overview, pan/zoom, fullscreen editing and

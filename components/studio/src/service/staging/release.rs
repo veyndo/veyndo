@@ -177,6 +177,26 @@ async fn publish_unit<H: ReleaseHost>(
         crate::store::order_workflow::save(tx, t, value).await?;
     } else if let Some(asset) = key.strip_prefix("asset:") {
         assets::publish_asset(tx, t, id, asset).await?;
+    } else if let Some(media) = key.strip_prefix("sitemedia:") {
+        permit(h, "channels.manage")?;
+        assets::publish_page_media(tx, t, id, media).await?;
+    } else if let Some(experiment) = key.strip_prefix("experiment:") {
+        permit(h, "settings.write")?;
+        if value.is_null() {
+            return Err(bad(
+                "A release never removes a live experiment; stop it in the live shop",
+            ));
+        }
+        let design = veyndo_intelligence::store::experiment_release::design(value)?;
+        experiment_pages(tx, t, &design).await?;
+        veyndo_intelligence::store::experiment_release::publish(
+            tx,
+            t,
+            experiment,
+            &design,
+            header(h, "x-rac-user").unwrap_or("unknown"),
+        )
+        .await?;
     } else if let Some(document) = key.strip_prefix("document:") {
         documents::publish(tx, t, id, document, value).await?;
     } else if key.starts_with("product:") {
@@ -213,6 +233,7 @@ async fn publish_unit<H: ReleaseHost>(
             .unwrap_or(0);
         let mut fields = value.clone();
         fields.as_object_mut().unwrap().remove("id");
+        assets::validate_page_media(tx, t, &fields).await?;
         entity_access(&m, e, h, "save")?;
         host.save_record(
             tx,
@@ -256,6 +277,48 @@ async fn publish_unit<H: ReleaseHost>(
             _ => return Err(bad("Unsupported release unit")),
         };
         db::replace_document(tx, table, t, value).await?;
+    }
+    Ok(())
+}
+/// The page record fields the A/B release check reads.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct PageFacts {
+    #[serde(deserialize_with = "lenient")]
+    slug: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    status: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    channel: Option<String>,
+}
+/// A page A/B test needs both of its pages published for its channel in the live shop.
+async fn experiment_pages(
+    tx: &mut Tx<'_>,
+    t: &str,
+    design: &veyndo_intelligence::domain::experiment_model::Design,
+) -> Result<()> {
+    let (control, treatment) = design.pages().ok_or(bad("Page experiment required"))?;
+    let manifest = db::manifest(tx, t, "site_builder").await?.ok_or(conflict(
+        "Publish both pages of the A/B test with the same release",
+    ))?;
+    let m: Manifest = serde_json::from_value(manifest).map_err(|_| bad("Invalid app"))?;
+    let e = m
+        .entities
+        .iter()
+        .find(|e| e.name == "pages")
+        .ok_or(bad("App entity missing"))?;
+    let pages = veyndo_app_platform::store::records::rows(tx, t, &m.id, e, 1001).await?;
+    for slug in [control, treatment] {
+        let live = pages.iter().map(view::<PageFacts>).any(|p| {
+            p.slug.as_deref() == Some(slug)
+                && p.status.as_deref() == Some("published")
+                && matches!(p.channel.as_deref(), Some(c) if c == design.channel || c == "*")
+        });
+        if !live {
+            return Err(conflict(
+                "Publish both pages of the A/B test with the same release",
+            ));
+        }
     }
     Ok(())
 }
@@ -312,9 +375,13 @@ pub async fn release<H: ReleaseHost>(
     // App records validate current native references (languages, channels, packages).
     // Apply all selected configuration before its dependent records in this same
     // transaction. Missing dependencies still fail and roll back the whole release.
-    let configuration = keys.iter().filter(|key| !key.starts_with("appdata:"));
+    let configuration = keys
+        .iter()
+        .filter(|key| !key.starts_with("appdata:") && !key.starts_with("experiment:"));
     let records = keys.iter().filter(|key| key.starts_with("appdata:"));
-    for key in configuration.chain(records) {
+    // Page experiments last: both of their pages must be live after this release.
+    let experiments = keys.iter().filter(|key| key.starts_with("experiment:"));
+    for key in configuration.chain(records).chain(experiments) {
         let s = req.selections.iter().find(|s| s.key == *key).unwrap();
         let value = &current[&s.key];
         publish_unit(host, &mut tx, &h, (&t, &id), (&s.key, value), &actual).await?;

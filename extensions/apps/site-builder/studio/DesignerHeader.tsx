@@ -1,4 +1,5 @@
 /** Channel, private save and agent entry remain visible above the shared preview. */
+import type { ReactNode } from "react";
 import { Button } from "../../../../frontend/src/kit/ui";
 import { canTestCustomers } from "../../../../components/intelligence/ui/admin/scenarios/scenario-access";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
@@ -22,7 +23,10 @@ export default function DesignerHeader({
   agentOpen,
   onTest,
   dataEditing = false,
+  status,
 }: {
+  /** Draft/live status, private preview link and conflict resolution. */
+  status?: ReactNode;
   dataEditing?: boolean;
   d: Designer;
   rights: string[];
@@ -76,7 +80,7 @@ export default function DesignerHeader({
           {e("unavailable")}
         </p>
       )}
-      {!dataEditing && d.saved && <p role="status">{t("saved")}</p>}
+      {!dataEditing && d.saved && !status && <p role="status">{t("saved")}</p>}
       {!dataEditing && (
         <>
           <div className="designer-toolbar">
@@ -92,6 +96,7 @@ export default function DesignerHeader({
                 {t("sandbox")} ↗
               </button>
             )}
+            {status}
             {d.draft && (
               <Button
                 tone="primary"

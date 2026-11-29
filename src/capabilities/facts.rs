@@ -1358,6 +1358,26 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .when(&[C::Sandbox]),
     ),
     (
+        "merchant.site.edit",
+        F::read(
+            Audience::Merchant,
+            &["assistant.use", "channels.read", "channels.manage"],
+        )
+        .on(&[E::Site])
+        .effects(&[S::ModelCall]),
+    ),
+    (
+        "merchant.site.commands",
+        F::write(
+            Audience::Merchant,
+            &["assistant.use", "channels.read", "channels.manage"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Site])
+        .when(&[C::Sandbox]),
+    ),
+    (
         "merchant.reports.read",
         F::read(Audience::Merchant, &["overview.read"])
             .on(&[E::Report, E::Order])

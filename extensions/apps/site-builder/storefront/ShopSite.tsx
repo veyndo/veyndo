@@ -5,12 +5,13 @@ import { useAppRegistry } from "../../../../frontend/src/shared/apps/AppSurfaces
 import { useStorefront } from "../../../../frontend/src/storefront/shell/StorefrontContext";
 import { productURL } from "../../../../components/catalog/ui/storefront/catalog/product-url";
 import { effectivePages, inheritedTheme, explicitTheme } from "../model";
-import SiteRenderer from "../Renderer";
+import SiteRenderer, { isGlobal } from "../Renderer";
 import { useEditorText } from "../studio/editor-i18n";
 import CollectionView from "../../../../frontend/src/storefront/shell/CollectionView";
 import { commercePage, layoutKind } from "../commerce-layout";
 import { usePublishedSite } from "./PublishedSite";
 import usePageProducts from "../usePageProducts";
+import { MediaScope } from "../site-media";
 import {
   shopApi,
   getContentLocale,
@@ -33,7 +34,17 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
     slug = c.appPath.startsWith("#page/")
       ? safeSlug(c.appPath.slice(6))
       : "home";
-  const page = visible.find((p) => p.slug === slug && !layoutKind(p)),
+  const shown = (wanted: string) =>
+    visible.find((p) => p.slug === wanted && !layoutKind(p) && !isGlobal(p));
+  // A running page experiment shows the assigned variant in place of the control page; a variant that is not live falls back to the control.
+  const arms = c.experience?.pages,
+    assigned =
+      arms &&
+      slug === arms.control &&
+      c.experience?.variant === `page:${arms.treatment}`
+        ? shown(arms.treatment)
+        : undefined;
+  const page = assigned ?? shown(slug),
     theme = {
       ...inheritedTheme(pages, c.salesChannel),
       ...explicitTheme(page?.theme),
@@ -83,10 +94,12 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
         {c.s("loading")}
       </p>
     );
+  // A category address always shows the native listing for that category, designed or not.
   if (
-    slug === "home" &&
-    c.appPath === "#collection" &&
-    commercePage(pages, c.salesChannel, "category")
+    c.appPath.startsWith("#collection/") ||
+    (slug === "home" &&
+      c.appPath === "#collection" &&
+      commercePage(pages, c.salesChannel, "category"))
   )
     return (
       <main className="shop-content">
@@ -107,26 +120,28 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
       fallback
     );
   return (
-    <main>
-      {selection.error && <p role="alert">{t("unavailable")}</p>}
-      <SiteRenderer
-        page={page}
-        pages={visible}
-        products={selection.products}
-        theme={theme}
-        language={language}
-        mainLocale={registry.mainLocale}
-        channel={c.salesChannel}
-        request={registry.request}
-        onProduct={(id) => {
-          const product = selection.products.find((p) => p.id === id);
-          if (product) location.href = productURL(product);
-        }}
-        onAdd={(id, quantity = 1) => {
-          const p = selection.products.find((p) => p.id === id);
-          if (p) void c.add(p.id, quantity);
-        }}
-      />
-    </main>
+    <MediaScope.Provider value={{ shop: c.shopTenant }}>
+      <main>
+        {selection.error && <p role="alert">{t("unavailable")}</p>}
+        <SiteRenderer
+          page={page}
+          pages={visible}
+          products={selection.products}
+          theme={theme}
+          language={language}
+          mainLocale={registry.mainLocale}
+          channel={c.salesChannel}
+          request={registry.request}
+          onProduct={(id) => {
+            const product = selection.products.find((p) => p.id === id);
+            if (product) location.href = productURL(product);
+          }}
+          onAdd={(id, quantity = 1) => {
+            const p = selection.products.find((p) => p.id === id);
+            if (p) void c.add(p.id, quantity);
+          }}
+        />
+      </main>
+    </MediaScope.Provider>
   );
 }

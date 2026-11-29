@@ -84,6 +84,8 @@ export function useStorefrontController({
   const [experience, setExperience] = useState<{
     variant: string;
     headline?: string;
+    /** A page experiment: the assigned page (`variant` `page:<slug>`) stands in for `control`. */
+    pages?: { control: string; treatment: string } | null;
   }>();
   const {
     products,
@@ -133,6 +135,15 @@ export function useStorefrontController({
   );
   useStorefrontNavigation(productId, setId, setAppPath);
   useStorefrontAnchors(id, appPath);
+  // `#collection/<category>` addresses one category of the native listing (shop page buttons and links use it).
+  useEffect(() => {
+    if (!appPath.startsWith("#collection/")) return;
+    try {
+      setCategory(decodeURIComponent(appPath.slice(12)) || "all");
+    } catch {
+      setCategory("all");
+    }
+  }, [appPath]);
   useEffect(() => {
     let active = true;
     (async () => {
@@ -206,11 +217,11 @@ export function useStorefrontController({
         if (receipt) setCart(c);
         else save(c);
         if (channelPreview()) return;
-        const exp = await shopApi<{ variant: string; headline?: string }>(
-          "/api/experience",
-          { session },
-          c.token,
-        );
+        const exp = await shopApi<{
+          variant: string;
+          headline?: string;
+          pages?: { control: string; treatment: string } | null;
+        }>("/api/experience", { session }, c.token);
         if (active) setExperience(exp);
       } catch (e) {
         if (active) setError((e as Error).message);

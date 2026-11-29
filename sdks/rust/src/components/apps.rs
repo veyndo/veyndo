@@ -758,6 +758,29 @@ impl AppsApi<'_> {
             )
             .await
     }
+    /// `PUT /api/apps/{app}/entities/{entity}/{record}/history/{revision}/label` · permission `read`
+    pub async fn put_apps_by_app_entities_by_entity_by_record_history_by_revision_label(
+        &self,
+        app: &str,
+        entity: &str,
+        record: &str,
+        revision: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/apps/{app}/entities/{entity}/{record}/history/{revision}/label",
+                &[
+                    ("app", app),
+                    ("entity", entity),
+                    ("record", record),
+                    ("revision", revision),
+                ],
+                options,
+            )
+            .await
+    }
     /// `PUT /api/apps/{id}` · permission `apps.manage`
     pub async fn put_apps_by_id(&self, id: &str, options: RequestOptions) -> Result<Value, Error> {
         self.client

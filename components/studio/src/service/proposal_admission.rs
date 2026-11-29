@@ -4,6 +4,7 @@ use crate::domain::grid_criteria::validate as validate_criteria;
 use crate::domain::proposal::{Proposal, View, validate_proposal};
 use crate::domain::view_components::validate as validate_components;
 use crate::domain::views::Criteria;
+use crate::domain::workspace_document;
 use crate::ports::WorkHost;
 use crate::store::products;
 use serde::Deserialize;
@@ -110,8 +111,14 @@ pub async fn admit<H: WorkHost>(
     if let Some(target) = &p.navigation {
         admit_navigation(a, authority, target).await?;
     }
+    // The working view's document is the server's statement of the admitted view, never the model's.
+    p.view_document = None;
     if let Some(view) = &mut p.view {
         admit_view(a, authority, view).await?;
+        p.view_document = Some(workspace_document::document(
+            view,
+            allowed(authority, "catalog.write"),
+        )?);
     }
     if !p.operations.is_empty() {
         if !p.changes.is_empty()

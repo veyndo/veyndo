@@ -3,6 +3,27 @@
 import type { JsonValue } from "./value";
 export interface Inputs12 {
   "merchant.site.apply": { approve: boolean; taskId: string };
+  "merchant.site.edit": {
+    breakpoint?: "base" | "tablet" | "mobile";
+    id: string;
+    instruction: string;
+    language?: string;
+    mode?: "edit" | "create";
+    revision: number;
+    selection?: Array<string>;
+    variants?: number;
+  };
+  "merchant.site.commands": {
+    commands: Array<JsonValue>;
+    decision?: {
+      accepted?: Array<string>;
+      rejected?: Array<string>;
+      [key: string]: JsonValue | undefined;
+    };
+    id: string;
+    revision: number;
+    taskId?: string;
+  };
   "merchant.reports.read": {
     channel?: string | null;
     channelType?: "all" | "storefront" | "headless" | "marketplace" | "pos";
@@ -99,26 +120,4 @@ export interface Inputs12 {
     shippingAddress?: JsonValue | null;
   };
   "merchant.order.context": { channelId: string; locale?: string };
-  "merchant.order.review": {
-    channelId: string;
-    checkout: JsonValue;
-    codes?: Array<string>;
-    currency: string;
-    customerId: string;
-    items: Array<{ id: string; quantity: number }>;
-    locale: string;
-  };
-  "merchant.order.complete": {
-    approve: boolean;
-    cartToken: string;
-    channelId: string;
-    customerAcknowledgement: boolean;
-    digitalImmediate: boolean;
-    locale: string;
-    policyVersion: string;
-    requestKey: string;
-    revision: number;
-    terms: boolean;
-    totalMinor: string;
-  };
 }

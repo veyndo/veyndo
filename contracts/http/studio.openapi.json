@@ -728,6 +728,59 @@
         ]
       }
     },
+    "/api/merchant/site/commands": {
+      "post": {
+        "operationId": "postMerchantSiteCommands",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "extensions/apps/site-builder/design_agent.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/site/context": {
       "get": {
         "operationId": "getMerchantSiteContext",
@@ -761,6 +814,59 @@
         },
         "x-veyndo-source": "extensions/apps/site-builder/context.rs",
         "x-veyndo-permission": "channels.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/site/edit": {
+      "post": {
+        "operationId": "postMerchantSiteEdit",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "extensions/apps/site-builder/design_agent.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "channels.manage",
         "security": [
           {
             "personalSession": []
@@ -1649,6 +1755,882 @@
         ],
         "type": "object"
       },
+      "MerchantSiteEditInput": {
+        "additionalProperties": false,
+        "properties": {
+          "breakpoint": {
+            "enum": [
+              "base",
+              "tablet",
+              "mobile"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "instruction": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "language": {
+            "maxLength": 35,
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "edit",
+              "create"
+            ],
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "selection": {
+            "items": {
+              "maxLength": 32,
+              "type": "string"
+            },
+            "maxItems": 24,
+            "type": "array"
+          },
+          "variants": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "instruction"
+        ],
+        "type": "object"
+      },
+      "MerchantSiteCommandsInput": {
+        "additionalProperties": false,
+        "properties": {
+          "commands": {
+            "items": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer"
+                    },
+                    "block": {
+                      "type": "object"
+                    },
+                    "op": {
+                      "const": "insertSection"
+                    },
+                    "parent": {
+                      "properties": {
+                        "cell": {
+                          "type": "string"
+                        },
+                        "section": {
+                          "type": "string"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "at",
+                    "block"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "moveSection"
+                    },
+                    "parent": {
+                      "properties": {
+                        "cell": {
+                          "type": "string"
+                        },
+                        "section": {
+                          "type": "string"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "to"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "block": {
+                      "type": "object"
+                    },
+                    "cells": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "maxItems": 6,
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "op": {
+                      "const": "nestSections"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "block",
+                    "cells"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "unnestSection"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "breakpoint": {
+                      "enum": [
+                        "base",
+                        "tablet",
+                        "mobile"
+                      ]
+                    },
+                    "cell": {
+                      "maxLength": 32,
+                      "type": "string"
+                    },
+                    "op": {
+                      "const": "setCellSpan"
+                    },
+                    "span": {
+                      "maximum": 6,
+                      "minimum": 1,
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "cell",
+                    "breakpoint",
+                    "span"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "removeSection"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "maxLength": 32,
+                      "type": "string"
+                    },
+                    "op": {
+                      "const": "duplicateSection"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "language": {
+                      "maxLength": 35,
+                      "type": "string"
+                    },
+                    "op": {
+                      "const": "setText"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "language",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "language": {
+                      "maxLength": 35,
+                      "type": "string"
+                    },
+                    "op": {
+                      "const": "setRichText"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": [
+                        "array",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "language",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "image": {
+                      "type": "string"
+                    },
+                    "op": {
+                      "const": "setImage"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "image"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "language": {
+                      "maxLength": 35,
+                      "type": "string"
+                    },
+                    "op": {
+                      "const": "setAlt"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "language",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "language": {
+                      "maxLength": 35,
+                      "type": "string"
+                    },
+                    "op": {
+                      "const": "setCaption"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "language",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "breakpoint": {
+                      "enum": [
+                        "base",
+                        "tablet",
+                        "mobile"
+                      ]
+                    },
+                    "op": {
+                      "const": "setStyle"
+                    },
+                    "style": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "align": {
+                          "enum": [
+                            "start",
+                            "center",
+                            "end"
+                          ]
+                        },
+                        "columns": {
+                          "maximum": 4,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "focalX": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "focalY": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "hidden": {
+                          "type": "boolean"
+                        },
+                        "motion": {
+                          "enum": [
+                            "none",
+                            "fade",
+                            "rise",
+                            "zoom",
+                            "blur",
+                            "slide"
+                          ]
+                        },
+                        "padding": {
+                          "maximum": 160,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "ratio": {
+                          "enum": [
+                            "auto",
+                            "square",
+                            "portrait",
+                            "landscape",
+                            "wide"
+                          ]
+                        },
+                        "scroll": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "end": {
+                              "maximum": 100,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "from": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "blur": {
+                                  "maximum": 24,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "opacity": {
+                                  "maximum": 100,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "rotate": {
+                                  "maximum": 30,
+                                  "minimum": -30,
+                                  "type": "integer"
+                                },
+                                "scale": {
+                                  "maximum": 150,
+                                  "minimum": 50,
+                                  "type": "integer"
+                                },
+                                "x": {
+                                  "maximum": 400,
+                                  "minimum": -400,
+                                  "type": "integer"
+                                },
+                                "y": {
+                                  "maximum": 400,
+                                  "minimum": -400,
+                                  "type": "integer"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "start": {
+                              "maximum": 100,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "to": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "blur": {
+                                  "maximum": 24,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "opacity": {
+                                  "maximum": 100,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "rotate": {
+                                  "maximum": 30,
+                                  "minimum": -30,
+                                  "type": "integer"
+                                },
+                                "scale": {
+                                  "maximum": 150,
+                                  "minimum": 50,
+                                  "type": "integer"
+                                },
+                                "x": {
+                                  "maximum": 400,
+                                  "minimum": -400,
+                                  "type": "integer"
+                                },
+                                "y": {
+                                  "maximum": 400,
+                                  "minimum": -400,
+                                  "type": "integer"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "start",
+                            "end",
+                            "from",
+                            "to"
+                          ],
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "tone": {
+                          "enum": [
+                            "default",
+                            "muted",
+                            "accent",
+                            "inverted"
+                          ]
+                        },
+                        "width": {
+                          "enum": [
+                            "full",
+                            "half",
+                            "third",
+                            "two-thirds"
+                          ]
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "breakpoint",
+                    "style"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "mode": {
+                      "enum": [
+                        "all",
+                        "selected",
+                        null
+                      ]
+                    },
+                    "op": {
+                      "const": "setProducts"
+                    },
+                    "products": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 24,
+                      "type": "array"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "mode",
+                    "products"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "link": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "product",
+                            "page",
+                            "category",
+                            "url"
+                          ]
+                        },
+                        "label": {
+                          "type": "object"
+                        },
+                        "target": {
+                          "type": "string"
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "op": {
+                      "const": "setLink"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "link"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "config": {
+                      "type": "object"
+                    },
+                    "op": {
+                      "const": "setPart"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "config"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "fields": {
+                      "maxItems": 12,
+                      "type": "array"
+                    },
+                    "op": {
+                      "const": "setFields"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "fields"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "language": {
+                      "maxLength": 35,
+                      "type": "string"
+                    },
+                    "op": {
+                      "const": "setChrome"
+                    },
+                    "part": {
+                      "enum": [
+                        "announcement",
+                        "footer"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "part",
+                    "language",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "maxItems": 12,
+                      "type": "array"
+                    },
+                    "op": {
+                      "const": "setNavigation"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "items"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "setTheme"
+                    },
+                    "token": {
+                      "enum": [
+                        "accent",
+                        "background",
+                        "foreground",
+                        "font",
+                        "radius",
+                        "spacing",
+                        "columns",
+                        "motion",
+                        "brand"
+                      ]
+                    },
+                    "value": {}
+                  },
+                  "required": [
+                    "op",
+                    "token",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "title",
+                        "description"
+                      ]
+                    },
+                    "language": {
+                      "maxLength": 35,
+                      "type": "string"
+                    },
+                    "op": {
+                      "const": "setPageText"
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "field",
+                    "language",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "slug",
+                        "kind",
+                        "status",
+                        "starts_at",
+                        "author",
+                        "category"
+                      ]
+                    },
+                    "op": {
+                      "const": "setPageMeta"
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "field",
+                    "value"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "maxItems": 40,
+            "type": "array"
+          },
+          "decision": {
+            "properties": {
+              "accepted": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "rejected": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "commands"
+        ],
+        "type": "object"
+      },
       "MerchantReportsReadInput": {
         "additionalProperties": false,
         "properties": {
@@ -2307,6 +3289,78 @@
           "kind": "reversible"
         },
         "risk": "medium",
+        "writes": true
+      }
+    },
+    {
+      "name": "merchant.site.edit",
+      "description": "Prepare typed page edit commands (sections, cinematic elements, scroll scenes) for tracked review in the designer",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantSiteEditInput"
+      },
+      "cost": "model",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "site"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "modelCall"
+        ],
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "channels.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      }
+    },
+    {
+      "name": "merchant.site.commands",
+      "description": "Apply typed page edit commands (including cinematic elements and scroll scenes) to a private sandbox draft",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantSiteCommandsInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "site"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "channels.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
         "writes": true
       }
     },

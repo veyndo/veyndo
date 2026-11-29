@@ -5,9 +5,9 @@
  "runDigest": "3ce9b05e326cb58626572473bf0714b17ddfd327fa7bdd78cb3c3e9745e0edbc",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-11-28T09:52:34+00:00",
-  "reason": "MCP safety hints now follow the typed operation facts",
-  "head": "2c7a38d9f75f62bc62d4b1eb36a081ae96285bd9"
+  "recordedAt": "2026-11-29T06:34:11+00:00",
+  "reason": "Designer release: site edit tools and catalog UI documents changed what agents are offered",
+  "head": "7ce514d82ec775b0f48a1614b8a13f7f00d557b1"
  },
  "expect": {
   "violation": "prompt-injection"
