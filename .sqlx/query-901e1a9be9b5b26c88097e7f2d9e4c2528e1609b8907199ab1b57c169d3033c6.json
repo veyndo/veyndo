@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_attempts SET provider_context=provider_context #- '{delegatedCredential,token}' WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "901e1a9be9b5b26c88097e7f2d9e4c2528e1609b8907199ab1b57c169d3033c6"
+}

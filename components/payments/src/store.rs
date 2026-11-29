@@ -1,4 +1,5 @@
 //! SQL of the payment ledger; admissions run inside the caller's transaction.
+pub mod agent_payments;
 pub mod attempts;
 pub mod capture_admission;
 pub mod capture_configuration;

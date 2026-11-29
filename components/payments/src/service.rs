@@ -1,4 +1,5 @@
 //! service of this component.
+pub mod agent_payments;
 pub mod commands;
 pub mod details;
 pub mod funding;

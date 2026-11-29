@@ -230,6 +230,13 @@ struct ProviderPayment<'a> {
     real_money_charged: bool,
 }
 
+/// The agent credential kinds the attempt's method accepts.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CredentialKinds<'a> {
+    credential_kinds: &'a [String],
+}
+
 pub async fn prepare_remote(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     c: &StoredCart,
@@ -291,7 +298,11 @@ pub async fn prepare_remote(
     }
     let environment: String = r.environment;
     config(provider, &m.version, &environment)?;
-    let context = json!({"apiVersion":"1","accountRef":r.account_ref,"method":method.id,"capabilities":method.capabilities,"checkout":method.checkout,"intent":intent,"channel":channel,"returnOrigin":return_origin,"currencyScale":order.cart.price.currency_scale});
+    let mut context = json!({"apiVersion":"1","accountRef":r.account_ref,"method":method.id,"capabilities":method.capabilities,"checkout":method.checkout,"intent":intent,"channel":channel,"returnOrigin":return_origin,"currencyScale":order.cart.price.currency_scale});
+    let kinds = method.credential_kinds();
+    if !kinds.is_empty() {
+        merge(&mut context, CredentialKinds { credential_kinds: &kinds })?;
+    }
     let id = uid();
     merge(
         o,

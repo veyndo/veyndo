@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agent_payment_approvals SET state='used' WHERE tenant=$1 AND id=$2 AND state='approved'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d263ae30d4b0ae2081999ca250728abbdd0efcd61573be83707df929b518d79e"
+}

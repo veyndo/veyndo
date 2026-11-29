@@ -24,6 +24,8 @@ use veyndo_inventory::store::reservations::{allocate, consume};
 use veyndo_marketing::store::promotions::record_uses;
 use veyndo_orders::domain::order_fields::order_fields;
 use veyndo_orders::store::placement::{self, NewOrder};
+use veyndo_catalog::store::categories::of_products;
+use veyndo_payments::service::agent_payments::admit as admit_agent;
 use veyndo_payments::service::funding::prepare as prepare_funding;
 use veyndo_payments::service::sessions::origin_conn;
 use veyndo_pricing::domain::money::Money;
@@ -288,6 +290,18 @@ pub(super) async fn run<P: Purchase>(
     grant(&mut tx, &c.tenant, &products, &id).await?;
     if external {
         prepare_external(port, &mut tx, h, &c, (&priced.q, &mut order), minor, review).await?;
+    }
+    if h.agent_purchase.is_some() {
+        let categories = of_products(&mut tx, &c.tenant, &products).await?;
+        admit_agent(
+            &mut tx,
+            h,
+            &c,
+            &order,
+            (minor, priced.money.currency().code()),
+            &categories,
+        )
+        .await?;
     }
     consume(&mut tx, &c.tenant, &inventory).await?;
     c.data.order = Some(order.clone());

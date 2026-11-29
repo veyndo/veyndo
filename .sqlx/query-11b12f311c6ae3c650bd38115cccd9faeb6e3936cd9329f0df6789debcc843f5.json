@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(sum(amount_minor),0)::bigint AS \"spent!\" FROM agent_payments WHERE tenant=$1 AND agent=$2 AND currency=$3 AND state<>'refused' AND created_at>=date_trunc('day', now())",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "spent!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "11b12f311c6ae3c650bd38115cccd9faeb6e3936cd9329f0df6789debcc843f5"
+}

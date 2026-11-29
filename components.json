@@ -45,6 +45,8 @@
         "components/identity"
       ],
       "tables": [
+        "agent_identity_keys",
+        "agent_signature_nonces",
         "auth_attempt_buckets",
         "identity_inference_daily",
         "identity_nonces",
@@ -312,6 +314,9 @@
         "components/payments"
       ],
       "tables": [
+        "agent_payment_approvals",
+        "agent_payment_policies",
+        "agent_payments",
         "payment_attempts",
         "payment_inbox",
         "payment_instruments",

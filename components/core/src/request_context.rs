@@ -55,6 +55,8 @@ pub struct RequestContext {
     pub access: Option<std::sync::Arc<AccessSnapshot>>,
     preview: Option<String>,
     reason: Option<String>,
+    /// Set only by the ACP/UCP/MCP protocol adapters after they verified the agent and its mandates.
+    pub agent_purchase: Option<crate::agent_purchase::AgentPurchase>,
 }
 pub trait HeaderReader {
     fn value(&self, key: &str) -> Option<&str>;
