@@ -19,6 +19,8 @@ COPY .sqlx/ .sqlx/
 COPY src/ src/
 COPY crates/ crates/
 COPY sdks/rust/ sdks/rust/
+COPY frontend/src/kit/catalog/catalog.json frontend/src/kit/catalog/catalog.json
+COPY templates/ templates/
 COPY components/ components/
 COPY extensions/ extensions/
 COPY fixtures/ fixtures/
