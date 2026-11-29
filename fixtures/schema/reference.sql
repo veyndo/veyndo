@@ -1097,6 +1097,25 @@ ALTER TABLE ONLY public.payment_attempts
 
 ALTER TABLE ONLY public.payment_attempts FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.payment_consents
+    ADD CONSTRAINT payment_consents_customer_fkey FOREIGN KEY (tenant, customer_id) REFERENCES public.customers(tenant, id);
+
+ALTER TABLE ONLY public.payment_consents
+    ADD CONSTRAINT payment_consents_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.payment_consents FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.payment_disputes
+    ADD CONSTRAINT payment_disputes_attempt_fkey FOREIGN KEY (tenant, attempt_id) REFERENCES public.payment_attempts(tenant, id);
+
+ALTER TABLE ONLY public.payment_disputes
+    ADD CONSTRAINT payment_disputes_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.payment_disputes
+    ADD CONSTRAINT payment_disputes_provider_key UNIQUE (provider, environment, account_ref, provider_dispute_id);
+
+ALTER TABLE ONLY public.payment_disputes FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.payment_inbox
     ADD CONSTRAINT payment_inbox_pkey PRIMARY KEY (tenant, provider, event_id);
 
@@ -1162,6 +1181,47 @@ ALTER TABLE ONLY public.payment_refunds
     ADD CONSTRAINT refunds_job_attempt_scope FOREIGN KEY (tenant, job_id, attempt_id) REFERENCES public.payment_jobs(tenant, id, attempt_id);
 
 ALTER TABLE ONLY public.payment_refunds FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.payment_subscription_cycles
+    ADD CONSTRAINT payment_subscription_cycles_pkey PRIMARY KEY (tenant, subscription_id, sequence);
+
+ALTER TABLE ONLY public.payment_subscription_cycles
+    ADD CONSTRAINT payment_subscription_cycles_subscription_fkey FOREIGN KEY (tenant, subscription_id) REFERENCES public.payment_subscriptions(tenant, id);
+
+ALTER TABLE ONLY public.payment_subscription_cycles FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.payment_subscription_plans
+    ADD CONSTRAINT payment_subscription_plans_pkey PRIMARY KEY (tenant, product_id);
+
+ALTER TABLE ONLY public.payment_subscription_plans FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.payment_subscriptions
+    ADD CONSTRAINT payment_subscriptions_consent_fkey FOREIGN KEY (tenant, consent_id) REFERENCES public.payment_consents(tenant, id);
+
+ALTER TABLE ONLY public.payment_subscriptions
+    ADD CONSTRAINT payment_subscriptions_customer_fkey FOREIGN KEY (tenant, customer_id) REFERENCES public.customers(tenant, id);
+
+ALTER TABLE ONLY public.payment_subscriptions
+    ADD CONSTRAINT payment_subscriptions_initial_key UNIQUE (tenant, initial_attempt_id);
+
+ALTER TABLE ONLY public.payment_subscriptions
+    ADD CONSTRAINT payment_subscriptions_instrument_fkey FOREIGN KEY (tenant, instrument_id) REFERENCES public.payment_instruments(tenant, id);
+
+ALTER TABLE ONLY public.payment_subscriptions
+    ADD CONSTRAINT payment_subscriptions_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.payment_subscriptions FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.payment_terminal_readers
+    ADD CONSTRAINT payment_terminal_readers_channel_fkey FOREIGN KEY (tenant, channel) REFERENCES public.sales_channels(tenant, id);
+
+ALTER TABLE ONLY public.payment_terminal_readers
+    ADD CONSTRAINT payment_terminal_readers_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.payment_terminal_readers
+    ADD CONSTRAINT payment_terminal_readers_reader_key UNIQUE (provider, environment, account_ref, reader_ref);
+
+ALTER TABLE ONLY public.payment_terminal_readers FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.platform_ai
     ADD CONSTRAINT platform_ai_pkey PRIMARY KEY (id);
@@ -1718,6 +1778,10 @@ ALTER TABLE public.pair_evidence ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.payment_attempts ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.payment_consents ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.payment_disputes ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.payment_inbox ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.payment_instruments ENABLE ROW LEVEL SECURITY;
@@ -1729,6 +1793,14 @@ ALTER TABLE public.payment_provider_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payment_receipt_claims ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.payment_refunds ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.payment_subscription_cycles ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.payment_subscription_plans ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.payment_subscriptions ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.payment_terminal_readers ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.platform_audit ENABLE ROW LEVEL SECURITY;
 
@@ -2840,9 +2912,25 @@ CREATE INDEX page_media_recent ON public.page_media USING btree (tenant, created
 
 CREATE INDEX pair_evidence_event_retention ON public.pair_evidence USING btree (event_id);
 
+CREATE INDEX payment_consents_instrument ON public.payment_consents USING btree (tenant, instrument_id);
+
+CREATE INDEX payment_disputes_attempt ON public.payment_disputes USING btree (tenant, attempt_id);
+
+CREATE INDEX payment_disputes_open ON public.payment_disputes USING btree (tenant, evidence_due_by) WHERE (closed_at IS NULL);
+
 CREATE INDEX payment_instruments_customer ON public.payment_instruments USING btree (tenant, customer_id, state, created_at);
 
 CREATE INDEX payment_jobs_pending ON public.payment_jobs USING btree (available_at) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
+
+CREATE INDEX payment_subscription_cycles_attempt ON public.payment_subscription_cycles USING btree (tenant, attempt_id);
+
+CREATE INDEX payment_subscription_cycles_retry ON public.payment_subscription_cycles USING btree (next_retry_at) WHERE (status = 'retrying'::text);
+
+CREATE INDEX payment_subscriptions_customer ON public.payment_subscriptions USING btree (tenant, customer_id, created_at);
+
+CREATE INDEX payment_subscriptions_due ON public.payment_subscriptions USING btree (current_period_end) WHERE (status = ANY (ARRAY['trialing'::text, 'active'::text, 'paused'::text]));
+
+CREATE INDEX payment_terminal_readers_channel ON public.payment_terminal_readers USING btree (tenant, channel) WHERE (removed_at IS NULL);
 
 CREATE INDEX platform_audit_time ON public.platform_audit USING btree (created_at DESC, id DESC);
 
@@ -3092,6 +3180,10 @@ CREATE POLICY authenticated_scope ON public.pair_evidence AS RESTRICTIVE USING (
 
 CREATE POLICY authenticated_scope ON public.payment_attempts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.payment_consents AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.payment_disputes AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.payment_inbox AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.payment_instruments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -3103,6 +3195,14 @@ CREATE POLICY authenticated_scope ON public.payment_provider_accounts AS RESTRIC
 CREATE POLICY authenticated_scope ON public.payment_receipt_claims AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.payment_refunds AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.payment_subscription_cycles AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.payment_subscription_plans AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.payment_subscriptions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.payment_terminal_readers AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.platform_audit AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -3348,6 +3448,10 @@ CREATE POLICY core_tenant_scope ON public.pair_evidence USING (((current_setting
 
 CREATE POLICY core_tenant_scope ON public.payment_attempts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.payment_consents USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.payment_disputes USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.payment_inbox USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.payment_instruments USING (((tenant = current_setting('rac.tenant'::text, true)) OR (current_setting('rac.system'::text, true) = 'on'::text))) WITH CHECK (((tenant = current_setting('rac.tenant'::text, true)) OR (current_setting('rac.system'::text, true) = 'on'::text)));
@@ -3359,6 +3463,14 @@ CREATE POLICY core_tenant_scope ON public.payment_provider_accounts USING (((cur
 CREATE POLICY core_tenant_scope ON public.payment_receipt_claims USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.payment_refunds USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.payment_subscription_cycles USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.payment_subscription_plans USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.payment_subscriptions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.payment_terminal_readers USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.platform_audit USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -4704,6 +4816,53 @@ CASE
 END))
 );
 
+CREATE TABLE public.payment_consents (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    customer_id text NOT NULL,
+    instrument_id text,
+    scope text NOT NULL,
+    text_version text NOT NULL,
+    channel text NOT NULL,
+    subscription_id text,
+    granted_at timestamp with time zone DEFAULT now() NOT NULL,
+    revoked_at timestamp with time zone,
+    CONSTRAINT payment_consents_scope_check CHECK ((scope = ANY (ARRAY['on_session'::text, 'off_session'::text]))),
+    CONSTRAINT payment_consents_version_check CHECK (((char_length(text_version) >= 1) AND (char_length(text_version) <= 50)))
+);
+
+CREATE TABLE public.payment_disputes (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    attempt_id text NOT NULL,
+    provider text NOT NULL,
+    environment text NOT NULL,
+    account_ref text NOT NULL,
+    provider_dispute_id text NOT NULL,
+    status text NOT NULL,
+    reason text NOT NULL,
+    amount_minor bigint NOT NULL,
+    currency text NOT NULL,
+    currency_scale smallint NOT NULL,
+    capture_id text,
+    withdrawn_minor bigint DEFAULT 0 NOT NULL,
+    reinstated_minor bigint DEFAULT 0 NOT NULL,
+    fees jsonb DEFAULT '[]'::jsonb NOT NULL,
+    evidence_due_by timestamp with time zone,
+    network_reason_code text,
+    evidence jsonb DEFAULT '{}'::jsonb NOT NULL,
+    evidence_revision bigint DEFAULT 0 NOT NULL,
+    evidence_submitted_at timestamp with time zone,
+    opened_at timestamp with time zone NOT NULL,
+    closed_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT payment_disputes_currency_check CHECK ((currency ~ '^[A-Z]{3}$'::text)),
+    CONSTRAINT payment_disputes_money_check CHECK (((amount_minor > 0) AND (withdrawn_minor >= 0) AND (reinstated_minor >= 0) AND (reinstated_minor <= withdrawn_minor) AND (withdrawn_minor <= amount_minor))),
+    CONSTRAINT payment_disputes_reason_check CHECK ((reason = ANY (ARRAY['fraudulent'::text, 'duplicate'::text, 'product_not_received'::text, 'product_unacceptable'::text, 'subscription_canceled'::text, 'credit_not_processed'::text, 'unrecognized'::text, 'general'::text]))),
+    CONSTRAINT payment_disputes_status_check CHECK ((status = ANY (ARRAY['warning_needs_response'::text, 'warning_under_review'::text, 'warning_closed'::text, 'needs_response'::text, 'under_review'::text, 'won'::text, 'lost'::text])))
+);
+
 CREATE TABLE public.payment_inbox (
     tenant text NOT NULL,
     provider text NOT NULL,
@@ -4779,6 +4938,96 @@ CREATE TABLE public.payment_refunds (
     provider_id text NOT NULL,
     status text NOT NULL,
     amount_minor bigint NOT NULL
+);
+
+CREATE TABLE public.payment_subscription_cycles (
+    tenant text NOT NULL,
+    subscription_id text NOT NULL,
+    sequence integer NOT NULL,
+    period_start timestamp with time zone NOT NULL,
+    period_end timestamp with time zone NOT NULL,
+    amount_minor bigint NOT NULL,
+    status text DEFAULT 'pending'::text NOT NULL,
+    order_id text,
+    attempt_id text,
+    attempts integer DEFAULT 0 NOT NULL,
+    next_retry_at timestamp with time zone,
+    decline_code text,
+    action_url text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT payment_subscription_cycles_money_check CHECK ((amount_minor >= 0)),
+    CONSTRAINT payment_subscription_cycles_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'charging'::text, 'paid'::text, 'retrying'::text, 'action_required'::text, 'failed'::text, 'void'::text])))
+);
+
+CREATE TABLE public.payment_subscription_plans (
+    tenant text NOT NULL,
+    product_id text NOT NULL,
+    interval_unit text NOT NULL,
+    interval_count integer DEFAULT 1 NOT NULL,
+    trial_days integer DEFAULT 0 NOT NULL,
+    retry_days integer[] DEFAULT ARRAY[1, 3, 5, 7] NOT NULL,
+    final_status text DEFAULT 'cancelled'::text NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT payment_subscription_plans_final_check CHECK ((final_status = ANY (ARRAY['cancelled'::text, 'unpaid'::text]))),
+    CONSTRAINT payment_subscription_plans_interval_check CHECK (((interval_unit = ANY (ARRAY['day'::text, 'week'::text, 'month'::text, 'year'::text])) AND (interval_count >= 1) AND (interval_count <= 36))),
+    CONSTRAINT payment_subscription_plans_retry_check CHECK (((cardinality(retry_days) <= 8) AND (0 < ALL (retry_days)) AND (31 >= ALL (retry_days)))),
+    CONSTRAINT payment_subscription_plans_trial_check CHECK (((trial_days >= 0) AND (trial_days <= 365)))
+);
+
+CREATE TABLE public.payment_subscriptions (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    customer_id text NOT NULL,
+    instrument_id text NOT NULL,
+    consent_id text NOT NULL,
+    initial_order_id text NOT NULL,
+    initial_attempt_id text NOT NULL,
+    product_id text NOT NULL,
+    plan jsonb NOT NULL,
+    status text DEFAULT 'active'::text NOT NULL,
+    amount_minor bigint NOT NULL,
+    currency text NOT NULL,
+    currency_scale smallint NOT NULL,
+    interval_unit text NOT NULL,
+    interval_count integer NOT NULL,
+    current_period_start timestamp with time zone NOT NULL,
+    current_period_end timestamp with time zone NOT NULL,
+    trial_end timestamp with time zone,
+    cancel_at_period_end boolean DEFAULT false NOT NULL,
+    paused_at timestamp with time zone,
+    resume_at timestamp with time zone,
+    cancelled_at timestamp with time zone,
+    sequence integer DEFAULT 1 NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT payment_subscriptions_interval_check CHECK (((interval_unit = ANY (ARRAY['day'::text, 'week'::text, 'month'::text, 'year'::text])) AND (interval_count >= 1) AND (interval_count <= 36))),
+    CONSTRAINT payment_subscriptions_money_check CHECK (((amount_minor > 0) AND (currency ~ '^[A-Z]{3}$'::text))),
+    CONSTRAINT payment_subscriptions_period_check CHECK ((current_period_end > current_period_start)),
+    CONSTRAINT payment_subscriptions_status_check CHECK ((status = ANY (ARRAY['trialing'::text, 'active'::text, 'past_due'::text, 'action_required'::text, 'paused'::text, 'cancelled'::text, 'unpaid'::text])))
+);
+
+CREATE TABLE public.payment_terminal_readers (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    provider text NOT NULL,
+    adapter_version text NOT NULL,
+    environment text NOT NULL,
+    account_ref text NOT NULL,
+    channel text NOT NULL,
+    reader_ref text NOT NULL,
+    label text NOT NULL,
+    device_type text NOT NULL,
+    status text DEFAULT 'offline'::text NOT NULL,
+    serial_number text,
+    removed_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT payment_terminal_readers_label_check CHECK (((char_length(label) >= 1) AND (char_length(label) <= 100))),
+    CONSTRAINT payment_terminal_readers_status_check CHECK ((status = ANY (ARRAY['online'::text, 'offline'::text])))
 );
 
 CREATE TABLE public.platform_ai (
@@ -5737,6 +5986,12 @@ COPY public.pair_evidence (tenant, left_id, right_id, order_id, event_id, simula
 COPY public.payment_attempts (id, tenant, order_id, provider, adapter_version, amount_minor, currency, state, provider_order, approval_url, capture_id, refunded_minor, revision, expires_at, created_at, environment, bn_code, provider_context, currency_scale, capture_confirmed_at) FROM stdin;
 
 
+COPY public.payment_consents (tenant, id, customer_id, instrument_id, scope, text_version, channel, subscription_id, granted_at, revoked_at) FROM stdin;
+
+
+COPY public.payment_disputes (tenant, id, attempt_id, provider, environment, account_ref, provider_dispute_id, status, reason, amount_minor, currency, currency_scale, capture_id, withdrawn_minor, reinstated_minor, fees, evidence_due_by, network_reason_code, evidence, evidence_revision, evidence_submitted_at, opened_at, closed_at, created_at, updated_at) FROM stdin;
+
+
 COPY public.payment_inbox (tenant, provider, event_id, data, received_at) FROM stdin;
 
 
@@ -5753,6 +6008,18 @@ COPY public.payment_receipt_claims (provider, environment, account_ref, kind, re
 
 
 COPY public.payment_refunds (tenant, job_id, attempt_id, provider_id, status, amount_minor) FROM stdin;
+
+
+COPY public.payment_subscription_cycles (tenant, subscription_id, sequence, period_start, period_end, amount_minor, status, order_id, attempt_id, attempts, next_retry_at, decline_code, action_url, created_at, updated_at) FROM stdin;
+
+
+COPY public.payment_subscription_plans (tenant, product_id, interval_unit, interval_count, trial_days, retry_days, final_status, active, revision, updated_at) FROM stdin;
+
+
+COPY public.payment_subscriptions (tenant, id, customer_id, instrument_id, consent_id, initial_order_id, initial_attempt_id, product_id, plan, status, amount_minor, currency, currency_scale, interval_unit, interval_count, current_period_start, current_period_end, trial_end, cancel_at_period_end, paused_at, resume_at, cancelled_at, sequence, revision, created_at, updated_at) FROM stdin;
+
+
+COPY public.payment_terminal_readers (tenant, id, provider, adapter_version, environment, account_ref, channel, reader_ref, label, device_type, status, serial_number, removed_at, created_at, updated_at) FROM stdin;
 
 
 COPY public.platform_ai (id, revision, data, secrets, updated_by, updated_at) FROM stdin;
