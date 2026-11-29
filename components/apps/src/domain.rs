@@ -57,5 +57,6 @@ pub mod service_ui;
 pub mod surface_grant;
 pub mod surfaces;
 pub mod tool_output;
+pub mod view_documents;
 pub mod webhook_scope;
 pub mod webhook_signature;

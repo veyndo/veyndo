@@ -27,7 +27,7 @@ export type ConversationAppView = ConversationAppReference & {
   result: AppResult;
 };
 
-type Definition = {
+export type Definition = {
   label: Record<string, string>;
   view: object;
   toolName: string;
@@ -40,7 +40,56 @@ type Definition = {
    * arguments and result of the read the host ran; no frame is needed.
    */
   document?: unknown;
+  /** The entity's translatable fields; `rows` carries them resolved in the language chain. */
+  translatable?: string[];
 };
+
+/**
+ * The data a view document binds to: the read's arguments and result, and its rows with
+ * translatable values (`{ "de": …, "en": … }`) resolved along the view's language chain.
+ */
+export function appDocumentData(
+  definition: Pick<Definition, "localeChain" | "translatable">,
+  args: unknown,
+  result: unknown,
+) {
+  const elements = (result as { elements?: unknown } | undefined)?.elements;
+  const rows = Array.isArray(elements)
+    ? elements.map((row) => {
+        if (!row || typeof row !== "object" || Array.isArray(row)) return row;
+        const out: Record<string, unknown> = { ...row };
+        for (const field of definition.translatable ?? []) {
+          const value = out[field];
+          if (!value || typeof value !== "object" || Array.isArray(value))
+            continue;
+          const text = definition.localeChain
+            .map((key) => (value as Record<string, unknown>)[key])
+            .find((entry) => typeof entry === "string");
+          if (text === undefined) delete out[field];
+          else out[field] = text;
+        }
+        return out;
+      })
+    : [];
+  return { arguments: args, result, rows };
+}
+
+/**
+ * The admission of the view's document for this result, or `undefined` when the view has
+ * none or the read returned no rows: the framed view then shows its own empty state.
+ * Nodes that do not fit the result are refused in place by the renderer.
+ */
+export function fittingDocument(
+  definition: Definition,
+  args: unknown,
+  result: unknown,
+  locale: string,
+) {
+  if (definition.document === undefined) return undefined;
+  const data = appDocumentData(definition, args, result);
+  if (!data.rows.length) return undefined;
+  return { surface: "app" as const, locale, data };
+}
 type UseFilter = (
   filter: AppFilterContext,
   previous?: AppFilterContext,
@@ -145,7 +194,16 @@ function Frame({
     };
   }, [request, uri, argumentsKey, readCurrent, suppliedResult]);
   useLayoutEffect(() => {
-    if (!loaded || loaded.definition.document !== undefined) return;
+    if (
+      !loaded ||
+      fittingDocument(
+        loaded.definition,
+        JSON.parse(argumentsKey),
+        loaded.result.structuredContent,
+        locale,
+      )
+    )
+      return;
     const { definition, result } = loaded;
     const argsForView = JSON.parse(argumentsKey) as Record<string, unknown>;
     let ready = false;
@@ -363,7 +421,15 @@ function Frame({
   const label = definition.localeChain
     ?.map((key) => definition.label[key])
     .find((value) => value != null);
-  if (definition.document !== undefined && loaded)
+  const documentAdmission = loaded
+    ? fittingDocument(
+        loaded.definition,
+        JSON.parse(argumentsKey),
+        loaded.result.structuredContent,
+        locale,
+      )
+    : undefined;
+  if (documentAdmission && definition.document !== undefined)
     return (
       <>
         <section
@@ -372,14 +438,7 @@ function Frame({
         >
           <CatalogView
             document={definition.document}
-            admission={{
-              surface: "app",
-              locale,
-              data: {
-                arguments: JSON.parse(argumentsKey),
-                result: loaded.result.structuredContent,
-              },
-            }}
+            admission={documentAdmission}
           />
         </section>
         {renderProducts?.(

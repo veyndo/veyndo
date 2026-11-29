@@ -13,7 +13,11 @@ import CopilotNavigation from "../../../components/intelligence/ui/admin/assista
 import { StudioContext } from "../../src/admin/shell/StudioContext";
 import { LocaleScope } from "../../src/shared/i18n/i18n";
 import GeneratedWorkspace from "../../../components/studio/ui/admin/workspace/GeneratedWorkspace";
-import { composeNativeWorkspace } from "../../../components/studio/ui/admin/workspace/workspace-presentation";
+import {
+  composeNativeWorkspace,
+  workspaceDocument,
+} from "../../../components/studio/ui/admin/workspace/workspace-presentation";
+import workingView from "../../../components/studio/src/domain/working-view.fixture.json";
 it("retains open state across views, hides immediately across tenant/account boundaries and revocation", () => {
   const { result, rerender } = renderHook(
     ({ scope, allowed }) => useCopilotDock(scope, allowed),
@@ -128,6 +132,30 @@ it("renders real host bindings through A2UI and refuses forged data, script and 
   expect(
     screen.queryByRole("button", { name: "Native product editor" }),
   ).toBeNull();
+});
+
+it("renders the server's working view document, which matches the client projection", () => {
+  // The same fixture is checked against the Rust document (components/studio/src/domain/workspace_document.rs).
+  expect(
+    workspaceDocument(workingView.view, workingView.rights)?.document,
+  ).toEqual(workingView.document);
+  render(
+    <GeneratedWorkspace
+      candidate={workingView.view}
+      document={workingView.document}
+      rights={workingView.rights}
+      directory={<button>Native product editor</button>}
+      intake={<button>Native CSV review</button>}
+    />,
+  );
+  const editor = screen.getByRole("button", { name: "Native product editor" });
+  expect(editor.closest("[data-layout-source]")).toHaveAttribute(
+    "data-layout-source",
+    "server",
+  );
+  expect(
+    screen.getByRole("button", { name: "Native CSV review" }),
+  ).toBeInTheDocument();
 });
 
 it("updates selected context with native navigation and keeps the originating app only within its account scope", async () => {

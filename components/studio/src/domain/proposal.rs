@@ -83,6 +83,9 @@ pub struct Proposal {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     /// A list view to show.
     pub view: Option<View>,
+    /// The admitted view as a validated A2UI document of the native workspace controls; set by admission only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view_document: Option<Value>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     /// Reviewed native work.
     pub operations: Vec<Step>,

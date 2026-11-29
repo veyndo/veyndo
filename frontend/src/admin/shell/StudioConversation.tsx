@@ -77,6 +77,7 @@ export default function StudioConversation({
   const openCustomerTests = useScenarioNavigation();
   const [workingView, setWorkingView] = useState<{
     view: WorkspaceView;
+    document?: unknown;
     request: RequestFn;
   }>();
   const [elapsed, setElapsed] = useState(0);
@@ -265,8 +266,8 @@ export default function StudioConversation({
                               )
                           : undefined
                       }
-                      onOpenWorkspace={(view) =>
-                        setWorkingView({ view, request })
+                      onOpenWorkspace={(view, document) =>
+                        setWorkingView({ view, document, request })
                       }
                       onOpenView={(view) => {
                         const tab =
@@ -374,6 +375,7 @@ export default function StudioConversation({
         <Suspense fallback={null}>
           <AgentWorkSurface
             candidate={workingView.view}
+            document={workingView.document}
             onClose={() => setWorkingView(undefined)}
           />
         </Suspense>

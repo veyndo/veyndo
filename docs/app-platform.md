@@ -608,6 +608,30 @@ the action and bind the app's native view to `storefront.assistant` for the shop
 or `admin.assistant` for Studio. The agent's actual tool call determines when its
 view appears in the conversation. See the [package example and host contract](agentic-component-ui.md#app-owned-views-in-the-conversation).
 
+### Catalog documents for app views
+
+The Manifest does not inline UI documents. The package contract (below)
+declares them under `views`, keyed by the native view's `id` and a content
+language: `{"views":{"shopper":{"en":<document>,"de":<document>}}}`. A document
+is a `veyndo-ui/1` tree or A2UI v1.0 surface of the component catalog
+`veyndo:components/1`. Veyndo's chats render it in place of the framed view,
+in the reader's language chain (requested language, its base, the shop's main
+language). A language the contract does not declare leaves the framed view.
+
+Review and installation check every document against the catalog on the `app`
+surface and against the view's declared read. A view needs an
+`admin.assistant` or `storefront.assistant` surface bound to a list action. A
+document may bind only `/arguments/<declared input>`,
+`/result/elements/<n>/<id | revision | untranslated field>`,
+`/result/{limit,hasMore,nextCursor}` and `/rows/<n>/<field>`, where `rows` are the
+result's records with translatable fields resolved in the reader's language.
+Unknown components, commerce patterns, markup, URLs, actions and other bindings
+are refused with a pointer such as `/views/shopper/de`. The installed version's
+contract stores the documents; the frontend validates them again before
+rendering. The [Product Guide contract](../extensions/apps/assistant-examples/mcp-app.contract.json)
+and the [shopper-guide template](../templates/shopper-guide/README.md) are
+examples.
+
 ## Apps as agent tools
 
 Every action of an installed, active app is an MCP tool named `app.<app>.<action>`
@@ -677,6 +701,7 @@ refused if the contract changed in between.
 {"app":"acme_ledger","version":"1.1.0",
  "tools":{"save_entry":{"reversibility":{"kind":"reversible"},"risk":"medium","data":{"entities":["app"]}}},
  "provides":[],"consumes":[],
+ "views":{"shopper":{"en":{"format":"veyndo-ui/1","catalog":"veyndo:components/1","root":{"component":"Card","props":{"title":{"path":"/rows/0/title"}}}}}},
  "rollbacks":[{"toVersion":"1.0.0","steps":[{"op":"rename","entity":"ledger","field":"amount_minor","to":"amount"}]}],
  "signature":"<Ed25519>"}
 ```

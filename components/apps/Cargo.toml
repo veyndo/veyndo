@@ -6,6 +6,7 @@ license-file.workspace = true
 description = "Apps: package approval and distribution, schema adapters, event projection and service transport policy"
 
 [dependencies]
+veyndo-ui-catalog = { path = "../../crates/ui-catalog" }
 axum.workspace = true
 hmac.workspace = true
 sha2.workspace = true

@@ -15,7 +15,11 @@
       "props": {
         "type": "object",
         "properties": {
-          "text": { "type": "string", "maxLength": 4000 },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "format": "plain-text"
+          },
           "tone": {
             "default": "default",
             "type": "string",
@@ -61,7 +65,11 @@
       "props": {
         "type": "object",
         "properties": {
-          "text": { "type": "string", "maxLength": 200 },
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text-name"
+          },
           "level": {
             "default": 3,
             "anyOf": [
@@ -103,10 +111,10 @@
           "src": {
             "type": "string",
             "maxLength": 2000,
-            "pattern": "^(\\/(?![/\\\\])|https:\\/\\/)[^\\s<>\"'`\\\\]*$",
+            "pattern": "^(\\/([^/\\s<>\"'`\\\\][^\\s<>\"'`\\\\]*)?|https:\\/\\/[^\\s<>\"'`\\\\]*)$",
             "format": "safe-url"
           },
-          "alt": { "type": "string", "maxLength": 300 },
+          "alt": { "type": "string", "maxLength": 300, "format": "plain-text" },
           "decorative": { "default": false, "type": "boolean" },
           "width": { "type": "integer", "minimum": 1, "maximum": 4000 },
           "height": { "type": "integer", "minimum": 1, "maximum": 4000 }
@@ -198,7 +206,11 @@
       "props": {
         "type": "object",
         "properties": {
-          "title": { "type": "string", "maxLength": 200 },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text"
+          },
           "level": {
             "default": 3,
             "anyOf": [
@@ -265,7 +277,11 @@
       "props": {
         "type": "object",
         "properties": {
-          "label": { "type": "string", "maxLength": 120 },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "format": "plain-text-name"
+          },
           "tone": {
             "default": "secondary",
             "type": "string",
@@ -354,7 +370,11 @@
       "props": {
         "type": "object",
         "properties": {
-          "label": { "type": "string", "maxLength": 120 },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "format": "plain-text-name"
+          },
           "tone": {
             "default": "secondary",
             "type": "string",
@@ -385,11 +405,15 @@
       "props": {
         "type": "object",
         "properties": {
-          "label": { "type": "string", "maxLength": 120 },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "format": "plain-text-name"
+          },
           "href": {
             "type": "string",
             "maxLength": 2000,
-            "pattern": "^(\\/(?![/\\\\])|https:\\/\\/)[^\\s<>\"'`\\\\]*$",
+            "pattern": "^(\\/([^/\\s<>\"'`\\\\][^\\s<>\"'`\\\\]*)?|https:\\/\\/[^\\s<>\"'`\\\\]*)$",
             "format": "safe-url"
           },
           "tone": {
@@ -432,7 +456,11 @@
       "props": {
         "type": "object",
         "properties": {
-          "text": { "type": "string", "maxLength": 60 },
+          "text": {
+            "type": "string",
+            "maxLength": 60,
+            "format": "plain-text-name"
+          },
           "tone": {
             "default": "neutral",
             "type": "string",
@@ -488,7 +516,13 @@
       "surfaces": ["studio", "storefront", "app", "mcp-app"],
       "props": {
         "type": "object",
-        "properties": { "label": { "type": "string", "maxLength": 120 } },
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "format": "plain-text-name"
+          }
+        },
         "additionalProperties": false
       },
       "slots": {},
@@ -516,7 +550,13 @@
       "surfaces": ["studio", "storefront", "app", "mcp-app"],
       "props": {
         "type": "object",
-        "properties": { "text": { "type": "string", "maxLength": 300 } },
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "format": "plain-text-name"
+          }
+        },
         "required": ["text"],
         "additionalProperties": false
       },
@@ -540,9 +580,21 @@
       "props": {
         "type": "object",
         "properties": {
-          "label": { "type": "string", "maxLength": 200 },
-          "hint": { "type": "string", "maxLength": 300 },
-          "error": { "type": "string", "maxLength": 300 },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text-name"
+          },
+          "hint": {
+            "type": "string",
+            "maxLength": 300,
+            "format": "plain-text"
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 300,
+            "format": "plain-text"
+          },
           "required": { "default": false, "type": "boolean" }
         },
         "required": ["label"],
@@ -570,12 +622,32 @@
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
           },
-          "label": { "type": "string", "maxLength": 200 },
-          "hint": { "type": "string", "maxLength": 300 },
-          "error": { "type": "string", "maxLength": 300 },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text-name"
+          },
+          "hint": {
+            "type": "string",
+            "maxLength": 300,
+            "format": "plain-text"
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 300,
+            "format": "plain-text"
+          },
           "required": { "default": false, "type": "boolean" },
-          "value": { "type": "string", "maxLength": 5000 },
-          "placeholder": { "type": "string", "maxLength": 200 },
+          "value": {
+            "type": "string",
+            "maxLength": 5000,
+            "format": "plain-text"
+          },
+          "placeholder": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text"
+          },
           "type": {
             "default": "text",
             "type": "string",
@@ -663,12 +735,32 @@
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
           },
-          "label": { "type": "string", "maxLength": 200 },
-          "hint": { "type": "string", "maxLength": 300 },
-          "error": { "type": "string", "maxLength": 300 },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text-name"
+          },
+          "hint": {
+            "type": "string",
+            "maxLength": 300,
+            "format": "plain-text"
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 300,
+            "format": "plain-text"
+          },
           "required": { "default": false, "type": "boolean" },
-          "value": { "type": "string", "maxLength": 5000 },
-          "placeholder": { "type": "string", "maxLength": 200 },
+          "value": {
+            "type": "string",
+            "maxLength": 5000,
+            "format": "plain-text"
+          },
+          "placeholder": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text"
+          },
           "rows": {
             "default": 3,
             "type": "integer",
@@ -739,8 +831,16 @@
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
           },
-          "label": { "type": "string", "maxLength": 200 },
-          "hint": { "type": "string", "maxLength": 300 },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text-name"
+          },
+          "hint": {
+            "type": "string",
+            "maxLength": 300,
+            "format": "plain-text"
+          },
           "options": {
             "minItems": 1,
             "maxItems": 100,
@@ -748,14 +848,26 @@
             "items": {
               "type": "object",
               "properties": {
-                "value": { "type": "string", "maxLength": 200 },
-                "label": { "type": "string", "maxLength": 200 }
+                "value": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "format": "plain-text"
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "format": "plain-text-name"
+                }
               },
               "required": ["value", "label"],
               "additionalProperties": false
             }
           },
-          "value": { "type": "string", "maxLength": 200 }
+          "value": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text"
+          }
         },
         "required": ["name", "label", "options"],
         "additionalProperties": false
@@ -819,7 +931,11 @@
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
           },
-          "label": { "type": "string", "maxLength": 200 },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text-name"
+          },
           "checked": { "default": false, "type": "boolean" }
         },
         "required": ["name", "label"],
@@ -878,7 +994,11 @@
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
           },
-          "label": { "type": "string", "maxLength": 200 },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text-name"
+          },
           "checked": { "default": false, "type": "boolean" },
           "disabled": { "default": false, "type": "boolean" }
         },
@@ -946,8 +1066,16 @@
             "type": "string",
             "enum": ["neutral", "accent", "positive", "warning", "danger"]
           },
-          "title": { "type": "string", "maxLength": 200 },
-          "text": { "type": "string", "maxLength": 2000 }
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "format": "plain-text"
+          }
         },
         "additionalProperties": false
       },
@@ -1007,8 +1135,16 @@
       "props": {
         "type": "object",
         "properties": {
-          "title": { "type": "string", "maxLength": 200 },
-          "text": { "type": "string", "maxLength": 1000 }
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text-name"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "format": "plain-text"
+          }
         },
         "required": ["title"],
         "additionalProperties": false
@@ -1050,7 +1186,11 @@
       "props": {
         "type": "object",
         "properties": {
-          "label": { "type": "string", "maxLength": 200 },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text-name"
+          },
           "orientation": {
             "default": "horizontal",
             "type": "string",
@@ -1153,7 +1293,11 @@
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
           },
-          "label": { "type": "string", "maxLength": 120 },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "format": "plain-text-name"
+          },
           "disabled": { "default": false, "type": "boolean" }
         },
         "required": ["id", "label"],
@@ -1185,7 +1329,11 @@
       "props": {
         "type": "object",
         "properties": {
-          "label": { "type": "string", "maxLength": 120 },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "format": "plain-text-name"
+          },
           "items": {
             "minItems": 1,
             "maxItems": 20,
@@ -1197,7 +1345,11 @@
                   "type": "string",
                   "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
                 },
-                "label": { "type": "string", "maxLength": 120 },
+                "label": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "format": "plain-text-name"
+                },
                 "disabled": { "default": false, "type": "boolean" },
                 "tone": { "type": "string", "enum": ["danger"] }
               },
@@ -1263,8 +1415,16 @@
       "props": {
         "type": "object",
         "properties": {
-          "title": { "type": "string", "maxLength": 200 },
-          "description": { "type": "string", "maxLength": 1000 },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "plain-text-name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "format": "plain-text"
+          },
           "dismissible": { "default": true, "type": "boolean" }
         },
         "required": ["title"],
@@ -1303,12 +1463,12 @@
               "url": {
                 "type": "string",
                 "maxLength": 2000,
-                "pattern": "^(\\/(?!\\/)|https:\\/\\/)"
+                "pattern": "^(\\/([^/]|$)|https:\\/\\/)"
               },
               "image": {
                 "type": "string",
                 "maxLength": 2000,
-                "pattern": "^(\\/(?!\\/)|https:\\/\\/)"
+                "pattern": "^(\\/([^/]|$)|https:\\/\\/)"
               },
               "description": { "type": "string", "maxLength": 2000 },
               "category": { "type": "string", "maxLength": 200 },
@@ -1370,7 +1530,7 @@
               "image": {
                 "type": "string",
                 "maxLength": 2000,
-                "pattern": "^(\\/(?!\\/)|https:\\/\\/)"
+                "pattern": "^(\\/([^/]|$)|https:\\/\\/)"
               },
               "price": { "type": "number" },
               "listPrice": { "type": "number" },
@@ -1610,12 +1770,12 @@
                 "url": {
                   "type": "string",
                   "maxLength": 2000,
-                  "pattern": "^(\\/(?!\\/)|https:\\/\\/)"
+                  "pattern": "^(\\/([^/]|$)|https:\\/\\/)"
                 },
                 "image": {
                   "type": "string",
                   "maxLength": 2000,
-                  "pattern": "^(\\/(?!\\/)|https:\\/\\/)"
+                  "pattern": "^(\\/([^/]|$)|https:\\/\\/)"
                 },
                 "minPurchase": {
                   "default": 1,
@@ -1851,7 +2011,7 @@
                       "image": {
                         "type": "string",
                         "maxLength": 2000,
-                        "pattern": "^(\\/(?!\\/)|https:\\/\\/)"
+                        "pattern": "^(\\/([^/]|$)|https:\\/\\/)"
                       }
                     },
                     "required": ["label", "quantity"]
@@ -1934,7 +2094,7 @@
                       "image": {
                         "type": "string",
                         "maxLength": 2000,
-                        "pattern": "^(\\/(?!\\/)|https:\\/\\/)"
+                        "pattern": "^(\\/([^/]|$)|https:\\/\\/)"
                       }
                     },
                     "required": ["label", "quantity"]

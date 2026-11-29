@@ -29,6 +29,9 @@ pub struct Contract {
     /// How to bring this version's app data back to an earlier version.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rollbacks: Vec<Rollback>,
+    /// Catalog documents of native assistant views, by view id and content language; see `view_documents`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub views: BTreeMap<String, BTreeMap<String, Value>>,
     /// Ed25519 signature of the publisher named in the Manifest distribution, over [`message`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signature: Option<String>,
@@ -182,6 +185,7 @@ pub fn validate(m: &Manifest, c: &Contract, publishers: &Value) -> Result<()> {
             return Err(bad("A rollback must lead to an earlier version"));
         }
     }
+    crate::domain::view_documents::validate(m, c)?;
     signature(m, c, publishers)
 }
 /// A signed Manifest needs a contract signed by the same publisher key; an unsigned one carries none.

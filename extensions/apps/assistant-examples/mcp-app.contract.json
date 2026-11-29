@@ -1,0 +1,128 @@
+{
+  "app": "example_agent_results",
+  "version": "0.1.2",
+  "views": {
+    "shopper": {
+      "en": {
+        "format": "veyndo-ui/1",
+        "catalog": "veyndo:components/1",
+        "root": {
+          "component": "Card",
+          "props": {
+            "title": {
+              "path": "/rows/0/title"
+            },
+            "level": 3
+          },
+          "children": [
+            {
+              "component": "Text",
+              "props": {
+                "text": {
+                  "path": "/rows/0/body"
+                }
+              }
+            },
+            {
+              "component": "Text",
+              "props": {
+                "text": "Ask in the chat for more care advice.",
+                "tone": "muted"
+              }
+            }
+          ]
+        }
+      },
+      "de": {
+        "format": "veyndo-ui/1",
+        "catalog": "veyndo:components/1",
+        "root": {
+          "component": "Card",
+          "props": {
+            "title": {
+              "path": "/rows/0/title"
+            },
+            "level": 3
+          },
+          "children": [
+            {
+              "component": "Text",
+              "props": {
+                "text": {
+                  "path": "/rows/0/body"
+                }
+              }
+            },
+            {
+              "component": "Text",
+              "props": {
+                "text": "Fragen Sie im Chat nach weiteren Pflegetipps.",
+                "tone": "muted"
+              }
+            }
+          ]
+        }
+      },
+      "fr": {
+        "format": "veyndo-ui/1",
+        "catalog": "veyndo:components/1",
+        "root": {
+          "component": "Card",
+          "props": {
+            "title": {
+              "path": "/rows/0/title"
+            },
+            "level": 3
+          },
+          "children": [
+            {
+              "component": "Text",
+              "props": {
+                "text": {
+                  "path": "/rows/0/body"
+                }
+              }
+            },
+            {
+              "component": "Text",
+              "props": {
+                "text": "Demandez d’autres conseils d’entretien dans le chat.",
+                "tone": "muted"
+              }
+            }
+          ]
+        }
+      },
+      "es": {
+        "format": "veyndo-ui/1",
+        "catalog": "veyndo:components/1",
+        "root": {
+          "component": "Card",
+          "props": {
+            "title": {
+              "path": "/rows/0/title"
+            },
+            "level": 3
+          },
+          "children": [
+            {
+              "component": "Text",
+              "props": {
+                "text": {
+                  "path": "/rows/0/body"
+                }
+              }
+            },
+            {
+              "component": "Text",
+              "props": {
+                "text": "Pide más consejos de cuidado en el chat.",
+                "tone": "muted"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

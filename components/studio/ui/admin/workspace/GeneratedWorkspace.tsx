@@ -17,12 +17,15 @@ const slot = (description: string): HostComponent => ({
 
 export default function GeneratedWorkspace({
   candidate,
+  document,
   rights,
   directory,
   intake,
   shippingPolicy,
 }: {
   candidate: unknown;
+  /** The server's A2UI document of the admitted view; validated here again like any other document. */
+  document?: unknown;
   rights: string[];
   directory: ReactNode;
   intake: ReactNode;
@@ -78,9 +81,16 @@ export default function GeneratedWorkspace({
     [locale, host],
   );
   if (!presentation) return null;
+  // The server's document wins when it states the same admitted view; edits re-project locally.
+  const shown = document ?? presentation.document;
   return (
-    <div data-layout-protocol={presentation.protocol}>
-      <CatalogView document={presentation.document} admission={admission} />
+    <div
+      data-layout-protocol={
+        document === undefined ? presentation.protocol : "a2ui-1.0"
+      }
+      data-layout-source={document === undefined ? "client" : "server"}
+    >
+      <CatalogView document={shown} admission={admission} />
     </div>
   );
 }

@@ -16,6 +16,7 @@ use veyndo_core::Error;
 use veyndo_core::document::{Raw, lenient, view};
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::header;
+mod catalog_documents;
 pub(crate) mod poppy;
 mod protocol;
 mod storefront_views;
@@ -135,6 +136,10 @@ pub(crate) async fn mcp(State(a): State<App>, h: RequestContext, Json(v): Json<V
         "tools/call" => protocol::call(&a, &h, &params.raw).await.map(|mut result| {
             if let Some(name) = params.name.as_str() {
                 storefront_views::attach(&h, name, &mut result, public.as_deref());
+                // Additive, and only for a client that announced MCP App support on this call.
+                if catalog_documents::announced(&params.raw) {
+                    catalog_documents::attach(&h, name, &mut result, public.as_deref());
+                }
             }
             result
         }),

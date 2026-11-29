@@ -32,9 +32,12 @@ const CatalogIntake = lazy(
 
 export default function AgentWorkSurface({
   candidate,
+  document: viewDocument,
   onClose,
 }: {
   candidate: WorkspaceView;
+  /** The server's validated A2UI document of the admitted view, while its controls are unchanged. */
+  document?: unknown;
   onClose: () => void;
 }) {
   const studio = useStudio(),
@@ -187,6 +190,11 @@ export default function AgentWorkSurface({
           <p className="agent-work-surface-privacy">{t("privacy")}</p>
           <GeneratedWorkspace
             candidate={{ ...view, criteria, components }}
+            document={
+              components.join() === (candidate.components ?? ["records"]).join()
+                ? viewDocument
+                : undefined
+            }
             rights={rights}
             intake={
               components.includes("intake") &&

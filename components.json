@@ -6,6 +6,7 @@
       "sources": [
         "crates/kernel",
         "crates/runtime",
+        "crates/ui-catalog",
         "components/core"
       ],
       "tables": [
