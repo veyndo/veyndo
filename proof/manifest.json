@@ -6567,8 +6567,8 @@
     },
     "extensions/apps/site-builder/block_validation.rs": {
       "status": "unproved",
-      "sha256": "ea3cb178fd931c41db6f20752753bd273c7b4662223ac30bb97b96d01dd9de7f",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "1b7abbbad1bc5b34af8c1ed397895a95c937d560bbbadb73a7c346a7d41fcd40",
+      "review": "Split long site-builder functions (validate_list, apply, propose, invoke) into named helpers; behaviour unchanged"
     },
     "extensions/apps/site-builder/brand_theme.rs": {
       "status": "unproved",
@@ -6577,8 +6577,8 @@
     },
     "extensions/apps/site-builder/commands.rs": {
       "status": "unproved",
-      "sha256": "0487bf1f99ad8520e670dae89d1711bb43465bc1f256dcfd6dd9b30f65b1ec4a",
-      "review": "Cinematic designer polish and templates reviewed in this branch"
+      "sha256": "f25fd68a2e7714683ec339861d5f48e61a6d2a455f943937ff5f5ae5bd510b31",
+      "review": "Split long site-builder functions (validate_list, apply, propose, invoke) into named helpers; behaviour unchanged"
     },
     "extensions/apps/site-builder/context.rs": {
       "status": "unproved",
@@ -6592,8 +6592,8 @@
     },
     "extensions/apps/site-builder/design_agent/edits.rs": {
       "status": "unproved",
-      "sha256": "a029e2eff13a867df2770c3c49b8306e93cdb46aff9a0730c7cb98c72b120b97",
-      "review": "Cinematic designer polish and templates reviewed in this branch"
+      "sha256": "d87b8d55191241355a4257ad547c31caf5961d6b0f617a44460d9a2f3d8d500d",
+      "review": "Split long site-builder functions (validate_list, apply, propose, invoke) into named helpers; behaviour unchanged"
     },
     "extensions/apps/site-builder/design_agent/proposals.rs": {
       "status": "unproved",
@@ -6602,8 +6602,8 @@
     },
     "extensions/apps/site-builder/design_agent.rs": {
       "status": "unproved",
-      "sha256": "c0e399592dd3ab856cdaff73e62384184ed0fbb1d30bc6f13e8f88d2772d2992",
-      "review": "Designer second wave: review tasks, variants, page creation, structured agent output, reusable sections and crop/motion style tokens in the site-builder command model; covered by the command fixture and site_commands suite, not formally proved"
+      "sha256": "bc162373681a07a3d15d8c9d8a8a542261cd820c6ea89c23c5ea2fabc4ee4f2a",
+      "review": "Split long site-builder functions (validate_list, apply, propose, invoke) into named helpers; behaviour unchanged"
     },
     "extensions/apps/site-builder/elements.rs": {
       "status": "unproved",

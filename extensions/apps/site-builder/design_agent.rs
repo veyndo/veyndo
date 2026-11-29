@@ -9,6 +9,8 @@ use axum::routing::post;
 use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
+use veyndo_app_model::Entity;
+use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::store::managed_data::list_page;
 use veyndo_app_platform::store::packages::package;
 use veyndo_core::Error;
@@ -175,23 +177,7 @@ pub async fn invoke(
         return edits::decide(a, h, &input).await;
     }
     if name == "merchant.site.apply" {
-        if input.approve != Some(true) {
-            return Err(bad("Explicit approval required"));
-        }
-        let id = input.task_id.as_deref().ok_or(bad("Proposal required"))?;
-        let proposal =
-            sqlx::query_scalar::<_, Value>("SELECT proposal FROM tasks WHERE tenant=$1 AND id=$2")
-                .bind(&t)
-                .bind(id)
-                .fetch_optional(&a.db)
-                .await?
-                .ok_or(Error(StatusCode::NOT_FOUND, "Proposal unavailable".into()))?;
-        if proposal["source"] != "site.designer"
-            || proposal["proposal"]["app_action"]["app"] != "site_builder"
-        {
-            return Err(bad("Not a shop design proposal"));
-        }
-        return site.apply(&t, id, h).await;
+        return approve(site, h, &t, &input).await;
     }
     if ![
         "merchant.site.plan",
@@ -252,6 +238,57 @@ pub async fn invoke(
     if name == "merchant.site.propose" {
         return agent_handoff::propose(site, h, (&m, entity), &fields, &input, instruction).await;
     }
+    plan(
+        site,
+        h,
+        v,
+        (&m, entity),
+        &fields,
+        &input,
+        (instruction, selected),
+    )
+    .await
+}
+
+/// Approves a stored shop-design proposal as a whole after explicit approval.
+async fn approve(
+    site: &dyn SiteHost,
+    h: &RequestContext,
+    t: &str,
+    input: &DesignRequest,
+) -> Result<Value> {
+    let a = site.core();
+    if input.approve != Some(true) {
+        return Err(bad("Explicit approval required"));
+    }
+    let id = input.task_id.as_deref().ok_or(bad("Proposal required"))?;
+    let proposal =
+        sqlx::query_scalar::<_, Value>("SELECT proposal FROM tasks WHERE tenant=$1 AND id=$2")
+            .bind(t)
+            .bind(id)
+            .fetch_optional(&a.db)
+            .await?
+            .ok_or(Error(StatusCode::NOT_FOUND, "Proposal unavailable".into()))?;
+    if proposal["source"] != "site.designer"
+        || proposal["proposal"]["app_action"]["app"] != "site_builder"
+    {
+        return Err(bad("Not a shop design proposal"));
+    }
+    site.apply(t, id, h).await
+}
+
+/// Prepares two or three revision-bound design alternatives (theme, content, structure) from the instruction and references.
+async fn plan(
+    site: &dyn SiteHost,
+    h: &RequestContext,
+    v: &Value,
+    (m, entity): (&Manifest, &Entity),
+    fields: &Value,
+    input: &DesignRequest,
+    (instruction, selected): (&str, Option<&str>),
+) -> Result<Value> {
+    let a = site.core();
+    let t = merchant(h)?;
     if selected.is_some() && !input.structure() && !input.content() {
         return Err(bad(
             "Choose the whole page for theme changes, or enable content or structure for the selected section",
@@ -308,10 +345,10 @@ pub async fn invoke(
     proposals::prepare(
         a,
         h,
-        &m,
+        m,
         entity,
-        &fields,
-        &input,
+        fields,
+        input,
         proposals::ResultContext {
             instruction,
             output: &output.value,
