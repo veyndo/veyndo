@@ -10,7 +10,7 @@ provider execution and receipt checks retain their existing owners.
 
 ## Package and account lifecycle
 
-Use `runtime: service`, `category: payment`, `permissions: [payments.provider]` and `paymentProvider: {apiVersion: "1", methods: [...]}`. Each method defines `id`, localized `name`, `currencies`, `countries`, `capabilities`, `intent` and `checkout`. Capabilities include capture, authorize, void, refund, multi_capture, vault and recurring. `vault` admits the shared customer-owned saved-method contract described below; `recurring` remains a declaration without a general subscription executor. A declaration never replaces the provider implementation or actual acceptance. Reserved core identities cannot register as external providers.
+Use `runtime: service`, `category: payment`, `permissions: [payments.provider]` and `paymentProvider: {apiVersion: "1", methods: [...]}`. Each method defines `id`, localized `name`, `currencies`, `countries`, `capabilities`, `intent` and `checkout`. Capabilities include capture, authorize, void, refund, multi_capture, details, instructions, vault, recurring, disputes, payouts and terminal (at most 12 per method). `vault` admits the shared customer-owned saved-method contract described below; `recurring` admits off-session merchant-initiated charges of a saved method by the core [subscription executor](subscriptions.md); `disputes`, `payouts` and `terminal` admit the operations below. `checkout` is `redirect`, `embedded` or `terminal`; a `terminal` method must declare `terminal` (and only it may), and is offered only at POS registers. A declaration never replaces the provider implementation or actual acceptance. Reserved core identities cannot register as external providers.
 
 [The neutral example](../extensions/apps/payment-provider/manifest.json) runs against the local synthetic service in `scripts/payment_providers.py`. It does not implement Stripe or another PSP. A Stripe service can use the same boundary with its own real SDK and webhook verification; no core switch statement or Stripe secrets in the public frontend are required.
 
@@ -51,7 +51,7 @@ Retain old versions/environments until all attempts settle, expire, refund and f
 
 ## Provider RPC and receipt boundary
 
-The core sends `POST /v1/onboarding` or `POST /v1/payments/execute` to the configured service with its bearer credential and derived `x-tenant`. Execute contains API/provider/adapter version, tenant, attemptId, orderId, immutable environment/accountRef/method/intent/capabilities/channel, amountMinor, currency, **currencyScale**, provider reference/capture ID, operation, stable requestKey, input, authoritative order snapshot and return/cancel URLs. Currency scale is stored on the attempt and repeated in its immutable provider context; `7123` with `KWD` and scale `3` means `7.123 KWD`, while `7123 JPY` with scale `0` means `7123 JPY`. Do not assume cents. Cart bearer tokens are removed. Operations are create, reconcile, capture, authorize, void, cancel, refund and checkout_session. Provider recovery must reuse request keys and inspect remote state after lost responses.
+The core sends `POST /v1/onboarding` or `POST /v1/payments/execute` to the configured service with its bearer credential and derived `x-tenant`. Execute contains API/provider/adapter version, tenant, attemptId, orderId, immutable environment/accountRef/method/intent/capabilities/channel, amountMinor, currency, **currencyScale**, provider reference/capture ID, operation, stable requestKey, input, authoritative order snapshot and return/cancel URLs. Currency scale is stored on the attempt and repeated in its immutable provider context; `7123` with `KWD` and scale `3` means `7.123 KWD`, while `7123 JPY` with scale `0` means `7123 JPY`. Do not assume cents. Cart bearer tokens are removed. Operations are create, reconcile, capture, authorize, void, cancel, refund, checkout_session, inspect, instructions, vault_revoke, dispute_sync, dispute_evidence, dispute_accept, terminal_collect and terminal_cancel. Account-level calls use `POST /v1/payments/account` and `POST /v1/terminal` (below). Provider recovery must reuse request keys and inspect remote state after lost responses.
 
 All financial replies echo the immutable identity and invoice plus a bounded provider reference. Provider-neutral states:
 
@@ -289,3 +289,88 @@ A first-party Nano (XNO) method was proposed and deferred: account-level node
 state does not identify an invoice payment, so an adapter would first have to bind
 confirmed per-block evidence to one immutable invoice as required above. No such
 adapter, wallet custody, node or exchange-rate service exists.
+
+## Disputes
+
+A method declaring `disputes` reports disputes for its attempts. Any `reconcile` or
+`dispute_sync` reply may carry `disputes`, at most 20 records:
+
+```json
+{"id":"dp_123","status":"needs_response","reason":"fraudulent","amountMinor":1999,"currency":"EUR",
+ "captureId":"CAP-1","fundsWithdrawnMinor":1999,"fundsReinstatedMinor":0,
+ "evidenceDueBy":"2026-12-12T23:59:59Z","createdAt":"2026-11-29T10:00:00Z","networkReasonCode":"10.4",
+ "fees":[{"category":"provider","amountMinor":1500,"currency":"EUR"}],"evidenceSubmittedAt":null}
+```
+
+States: `warning_needs_response`, `warning_under_review`, `warning_closed`,
+`needs_response`, `under_review`, `won`, `lost`. Reasons: `fraudulent`, `duplicate`,
+`product_not_received`, `product_unacceptable`, `subscription_canceled`,
+`credit_not_processed`, `unrecognized`, `general` (anything else is stored as
+`general`). Amounts are cumulative and exact; an inquiry withdraws nothing, `won`
+reinstates every withdrawn unit, `amountMinor` cannot exceed the captured amount and
+the currency is the payment's. Unknown fields are refused; customer data never appears.
+
+A signed webhook notice with `"topic":"dispute"` queues `dispute_sync` instead of
+`reconcile`. `dispute_evidence` receives `input: {disputeId, submit: true, evidence}`
+(text fields and text documents, see [disputes](disputes.md#api)) and answers with
+`dispute` (status `under_review`, `evidenceSubmittedAt` set). `dispute_accept` receives
+`{disputeId}` and answers with `dispute` in `lost`. Both carry the usual receipt identity.
+
+## Payouts, balances and fees
+
+A method declaring `payouts` makes its account answer `POST /v1/payments/account` with
+`{apiVersion, provider, adapterVersion, tenant, channel, environment, accountRef,
+operation, requestKey, input}`. Every reply echoes `apiVersion, provider,
+adapterVersion, tenant, environment, accountRef`.
+
+| Operation | Input | Reply |
+| --- | --- | --- |
+| `balances` | `{}` | `balances: [{currency, currencyScale, availableMinor, pendingMinor, reservedMinor}]`, at most 32 |
+| `payouts` | `{limit 1–100, cursor, createdFrom, createdTo}` | `payouts: [Payout]`, `nextCursor` |
+| `payout` | `{payoutId, limit, cursor}` | `payout`, `transactions: [Transaction]`, `nextCursor` |
+
+`Payout = {id, amountMinor, currency, currencyScale, status (pending|in_transit|paid|failed|cancelled), createdAt, arrivalDate (YYYY-MM-DD), method (standard|instant), failureCode (exactly when failed), automatic}`.
+`Transaction = {id, type (charge|refund|dispute|dispute_reversal|fee|adjustment|payout|other), amountMinor (signed gross), feeMinor ≥ 0, netMinor = amountMinor − feeMinor, currency (the payout's), createdAt, attemptId?, sourceRef?, fees: [{category (provider|platform|tax), amountMinor, currency}]}` with `Σ fees = feeMinor`.
+Reads never change the ledger; see [payouts](payouts.md).
+
+## Off-session merchant-initiated charges
+
+A method declaring `vault` and `recurring` receives renewal `create` operations whose
+`funding` names the saved method:
+
+```json
+"funding":{"id":"instrument","instrumentId":"instrument","reference":"opaque vault reference","customerId":"…",
+  "consentId":"…","consentVersion":"save-payment-off-session@1","consentScope":"off_session","offSession":true,
+  "mit":{"reason":"recurring","initialAttemptId":"signup attempt","subscriptionId":"…","sequence":3}}
+```
+
+The provider sets its PSP's MIT flags itself (for example the network transaction
+reference of the signup) and answers: `captured`/`authorized` as usual;
+`ready` with `authenticationRequired: true` and an approved `approvalUrl` when the
+issuer requires the customer (SCA); or `failed` with `confirmed: true` and
+`declineCode` (`insufficient_funds`, `card_declined`, `expired_card`,
+`authentication_required`, `processing_error`, `do_not_honor`, `other`) when declined
+without funds. `failed` is admitted only for off-session `create`. Customer-present
+signup with future use sends `funding.consentScope: "off_session"` and
+`setupFutureUsage: "off_session"`; a `vault` result may add `usage`.
+
+## Card terminals
+
+A method with `checkout: "terminal"` and the `terminal` capability serves POS
+registers. Reader management uses `POST /v1/terminal` (same identity envelope as
+`/v1/payments/account`):
+
+| Operation | Input | Reply |
+| --- | --- | --- |
+| `register_reader` | `{registrationCode ≤ 64, label ≤ 100, location?}` | `reader` |
+| `list_readers` | `{}` | `readers` (≤ 100) |
+| `remove_reader` | `{readerId}` | `removed: true, readerId` |
+
+`Reader = {id, label, deviceType, status (online|offline), serialNumber?, location?}`.
+The sale's attempt is created as usual (`create` answers `pending` without an approval
+URL); `terminal_collect` with `{readerId}` presents it on the reader and answers
+`pending`; the card read completes asynchronously and a webhook or `reconcile` reports
+`approved`/`authorized`/`captured`, after which the core captures as for every method.
+`terminal_cancel` with `{readerId}` withdraws the reader action. A receipt may add
+`cardPresent: {brand?, last4?, entryMode}`; never a card number. See
+[point of sale](pos.md#card-terminals).

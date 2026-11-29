@@ -115,8 +115,15 @@ credentials into the storefront.
    queues cleanup in the provider service. Completed orders, captures and refunds
    are unchanged. Revocation does not claim that the token was deleted at the PSP.
 
-This consent covers customer-present reuse. It does not authorize subscription
-charges or merchant-initiated recurring debits; those are not implemented.
+This consent covers customer-present reuse. Subscriptions need a second, separate
+consent: with a method that declares `recurring`, the customer can also tick **Also
+allow the shop to charge this method for my subscription renewals**. The core then
+records a `payment_consents` row with scope `off_session` and sends the provider
+`funding.consentScope: "off_session"` and `setupFutureUsage: "off_session"`. The
+account lists such methods as **Also used for subscription renewals**; revoking the
+method revokes the consent. Merchant-initiated charges are made only by the
+[subscription executor](subscriptions.md), with the MIT flags described in
+[the provider API](payment-provider-api.md#off-session-merchant-initiated-charges).
 
 | Entry | Authority and behaviour |
 | --- | --- |
@@ -137,6 +144,19 @@ reuse. At most 32 active handles are admitted per customer account. The Store AP
 payment status reports `savedPaymentMethodStatus` (pending, saved, failed, reused)
 separately from the financial state, so a failed save does not look like a failed
 purchase.
+
+## Disputes, payouts and subscriptions
+
+* [Disputes and chargebacks](disputes.md): dispute records with deadlines, held funds
+  that refunds cannot use, evidence prefilled from the order and submitted through the
+  provider, `payment.dispute.*` events.
+* [Payouts, balances and fees](payouts.md): provider payouts, balances per currency,
+  exact fee breakdowns and the reconciliation CSV in **Payments → Payouts**.
+* [Subscriptions and recurring billing](subscriptions.md): core-driven plans, renewals
+  charged off-session, SCA hand-off, dunning and customer self-service.
+
+The three share **Payments** in the Studio sidebar (`payments.read`). Card terminals at
+the register are in [point of sale](pos.md#card-terminals).
 
 ## Invoice payment and recipient details
 
@@ -186,7 +206,9 @@ The `payments` and `payment_providers` suites run the core and provider fixtures
 against isolated PostgreSQL: dropped capture/refund responses, multiple captures,
 per-capture refunds, pending-capture recovery, voiding the remainder, historical
 contract versions, malformed or duplicate provider receipts, transaction details,
-saved-method save/reuse/revoke and invoice instructions. They use local provider
+saved-method save/reuse/revoke and invoice instructions; `payment_merchant` runs
+disputes, payouts, off-session renewals with SCA and dunning, and a card-terminal
+sale against the merchant contract fixture. They use local provider
 fixtures; external PSP accounts are covered only by the dated journeys in the
 [provider acceptance matrix](shopware-payments-acceptance.md) and
 [the saved-method evidence](evidence/payment-saved-methods-2026-11-03.md).
