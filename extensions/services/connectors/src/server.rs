@@ -200,7 +200,10 @@ pub async fn run() -> Result<()> {
     }
     let state = Service { store, token };
     let health = state.store.clone();
-    let router=Router::new().route("/health",get(move || {let store=health.clone();async move {let valid=sqlx::query("SELECT 1").execute(&store.pool).await.is_ok();(if valid{StatusCode::OK}else{StatusCode::SERVICE_UNAVAILABLE},Json(json!({"status":if valid{"healthy"}else{"unavailable"},"runtime":"rust","storage":"postgresql"})))}})).route("/oauth/callback",get(callback)).route("/{app}/{*path}",post(dispatch)).layer(DefaultBodyLimit::max(65536)).with_state(state);
+    let payments = state.store.clone();
+    let router=Router::new().route("/health",get(move || {let store=health.clone();async move {let valid=sqlx::query("SELECT 1").execute(&store.pool).await.is_ok();(if valid{StatusCode::OK}else{StatusCode::SERVICE_UNAVAILABLE},Json(json!({"status":if valid{"healthy"}else{"unavailable"},"runtime":"rust","storage":"postgresql"})))}})).route("/oauth/callback",get(callback)).route("/{app}/{*path}",post(dispatch)).layer(DefaultBodyLimit::max(65536)).with_state(state)
+        // The Stripe payment provider keeps its own bearer RPC, webhook and page routes under /payments/stripe.
+        .merge(veyndo_provider_stripe::router(payments));
     let bind = format!(
         "{}:{}",
         env::var("CONNECTOR_BIND").unwrap_or("127.0.0.1".into()),

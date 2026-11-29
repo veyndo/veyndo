@@ -12,7 +12,7 @@ provider execution and receipt checks retain their existing owners.
 
 Use `runtime: service`, `category: payment`, `permissions: [payments.provider]` and `paymentProvider: {apiVersion: "1", methods: [...]}`. Each method defines `id`, localized `name`, `currencies`, `countries`, `capabilities`, `intent` and `checkout`. Capabilities include capture, authorize, void, refund, multi_capture, details, instructions, vault, recurring, disputes, payouts and terminal (at most 12 per method). `vault` admits the shared customer-owned saved-method contract described below; `recurring` admits off-session merchant-initiated charges of a saved method by the core [subscription executor](subscriptions.md); `disputes`, `payouts` and `terminal` admit the operations below. `checkout` is `redirect`, `embedded` or `terminal`; a `terminal` method must declare `terminal` (and only it may), and is offered only at POS registers. A declaration never replaces the provider implementation or actual acceptance. Reserved core identities cannot register as external providers.
 
-[The neutral example](../extensions/apps/payment-provider/manifest.json) runs against the local synthetic service in `scripts/payment_providers.py`. It does not implement Stripe or another PSP. A Stripe service can use the same boundary with its own real SDK and webhook verification; no core switch statement or Stripe secrets in the public frontend are required.
+[The neutral example](../extensions/apps/payment-provider/manifest.json) runs against the local synthetic service in `scripts/payment_providers.py`. It does not implement a PSP. The bundled [Stripe provider](stripe.md) (`extensions/apps/stripe`, hosted by the connector service) uses exactly this boundary: Connect onboarding, PaymentIntents, the Payment Element frame, signed webhook forwarding and the merchant operations below, with no core switch statement and no Stripe secret in the frontend.
 
 1. Install the immutable package through `POST /api/apps`. Its methods enter Settings inactive; installing a package cannot start collecting money.
 2. Configure a private versioned service on the operator's server. Tenant and model input cannot choose its URL or credential.
@@ -250,6 +250,16 @@ actions retain their separate rights. Studio translates the code into the cause
 and recovery step in English, German, French and Spanish. The operational hint
 never changes captured money, order state, ownership or idempotency identity.
 A provider timeout remains uncertain until the original request is reconciled.
+
+## Provider routes beyond execute
+
+The Stripe provider also implements the account and terminal paths defined by the merchant
+operations contract: `POST /v1/payments/account` (`balances`, `payouts`, `payout`) and
+`POST /v1/terminal` (`register_reader`, `list_readers`, `remove_reader`, `connection_token`), plus
+the execute operations `dispute_sync`, `dispute_evidence`, `dispute_accept`, `terminal_collect`,
+`terminal_cancel` and `increment_authorization`. Every reply echoes the identity block. A provider
+that lacks an operation answers `400`. Forwarded notifications may carry `"topic":"dispute"`.
+See [Stripe payments](stripe.md#sibling-contracts-agent-payments-and-merchant-operations).
 
 ## Proposing another payment provider
 

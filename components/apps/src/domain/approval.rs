@@ -32,6 +32,9 @@ pub fn built_in(id: &str) -> Option<&'static str> {
         "shopware_payments" => Some(include_str!(
             "../../../../extensions/apps/shopware-payments/manifest.json"
         )),
+        "stripe" => Some(include_str!(
+            "../../../../extensions/apps/stripe/manifest.json"
+        )),
         "google_analytics" => Some(include_str!(
             "../../../../extensions/apps/google-analytics/manifest.json"
         )),

@@ -36,7 +36,7 @@ of a table, look in `tables`. `python3 scripts/components.py` checks both.
 | studio | `components/studio` (`veyndo-studio`) | Overview, reports, staging shops, history, manual orders, flow work templates, catalogue translation worker | staging, report and history suites |
 | protocols | `src/mcp`, `src/ucp`, `src/capabilities` | MCP, UCP and capability dispatch; no tables, no business rule | `schema_contracts`, MCP and UCP suites |
 | host | `src/` (everything else), `crates/port-contracts` | Process entry, route registry, worker roles, schema setup, port implementations, provisioning | the HTTP suites, `schema_baseline`, `schema_upgrade` |
-| connectors | `extensions/services/connectors`, `extensions/services/connector-runtime`, `extensions/apps/<app>` | Six `connector_*` tables, the provider delivery queue | `rust_connectors`, `email_tests` |
+| connectors | `extensions/services/connectors`, `extensions/services/connector-runtime`, `extensions/apps/<app>` | Six `connector_*` tables, the provider delivery queue, five `connector_stripe_*` payment provider tables | `rust_connectors`, `email_tests`, `stripe_payments` |
 
 ## Commerce domain owners
 
@@ -149,6 +149,8 @@ Rules: [frontend/AGENTS.md](../frontend/AGENTS.md); localization:
 | `extensions/services/connector-runtime/src/` | Encrypted store, queue, leases, pinned egress, OAuth state, exports |
 | `extensions/apps/<app>/src/` | One `veyndo-provider-<app>` crate per bundled provider (email, Gmail, Google Analytics, Slack, Algolia, Contentful, HubSpot, Klaviyo, Vercel) |
 | `extensions/services/connectors/migrations/0001-baseline.sql` | The six connector tables with forced row security |
+| `extensions/services/connectors/migrations/0004-stripe-payments.sql` | Stripe account bindings, attempt intents, captures/refunds, saved-method handles and webhook events |
+| `extensions/apps/stripe/` | Stripe payment provider mounted under `/payments/stripe` on the connector ([Stripe payments](stripe.md)) |
 | `reference/connectors-python/` | Archived comparison implementation for the differential fixtures only |
 
 Details: [Rust services](rust-services.md), [connectors](connector-component.md),

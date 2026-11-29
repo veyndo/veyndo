@@ -93,7 +93,8 @@ An accepted external mail cannot be recalled. The service drains active work on 
 
 For production, provision a dedicated connector login (no superuser/bypass/owner
 membership). Grant schema usage; SELECT on `commerce_migrations`;
-SELECT/INSERT/UPDATE/DELETE on the six `connector_*` tables; and USAGE/SELECT/UPDATE
+SELECT/INSERT/UPDATE/DELETE on the six `connector_*` tables and the five `connector_stripe_*`
+tables ([Stripe payments](stripe.md#4-database-role)); and USAGE/SELECT/UPDATE
 on `connector_changes_seq_seq`. Set its URL as `CONNECTOR_DATABASE_URL` and enable
 `DB_RLS_REQUIRED=true`. Trusted workers still use transaction-local system scope;
 ordinary tenant actions use tenant scope. The gateway key is therefore server-only authority.

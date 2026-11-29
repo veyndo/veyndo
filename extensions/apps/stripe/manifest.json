@@ -1,0 +1,708 @@
+{
+  "id": "stripe",
+  "version": "1.0.0",
+  "coreApi": "1",
+  "runtime": "service",
+  "category": "payment",
+  "name": {
+    "en": "Stripe",
+    "de": "Stripe",
+    "fr": "Stripe",
+    "es": "Stripe"
+  },
+  "permissions": [
+    "payments.provider"
+  ],
+  "entities": [],
+  "slots": [],
+  "actions": [
+    {
+      "name": "onboarding",
+      "description": "Manage payment provider account",
+      "handler": "payment_onboarding",
+      "public": false,
+      "mcp": true,
+      "permission": "payments.manage",
+      "flowAllowed": false,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "start",
+              "status",
+              "disconnect"
+            ]
+          },
+          "channel": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "requestKey": {
+            "type": "string"
+          },
+          "approve": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation",
+          "requestKey"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "payment_command",
+      "description": "Queue provider payment operation",
+      "handler": "payment_command",
+      "public": false,
+      "permission": "payments.manage",
+      "mcp": true,
+      "flowAllowed": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "capture",
+              "authorize",
+              "void",
+              "cancel",
+              "refund",
+              "reconcile"
+            ]
+          },
+          "attemptId": {
+            "type": "string"
+          },
+          "event": {
+            "type": "object"
+          },
+          "requestKey": {
+            "type": "string"
+          },
+          "approve": {
+            "type": "boolean"
+          },
+          "amountMinor": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operation",
+          "requestKey",
+          "approve"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "paymentProvider": {
+    "apiVersion": "1",
+    "methods": [
+      {
+        "id": "checkout",
+        "name": {
+          "en": "Card, wallet or local payment",
+          "de": "Karte, Wallet oder lokale Zahlart",
+          "fr": "Carte, portefeuille ou paiement local",
+          "es": "Tarjeta, monedero o pago local"
+        },
+        "currencies": [
+          "EUR",
+          "USD",
+          "GBP",
+          "CHF",
+          "SEK",
+          "NOK",
+          "DKK",
+          "PLN",
+          "CZK",
+          "HUF",
+          "RON",
+          "BGN",
+          "ISK",
+          "JPY",
+          "AUD",
+          "NZD",
+          "CAD",
+          "SGD",
+          "HKD",
+          "MXN",
+          "BRL",
+          "AED",
+          "MYR",
+          "THB",
+          "KWD",
+          "BHD",
+          "JOD",
+          "OMR"
+        ],
+        "countries": [
+          "AT",
+          "BE",
+          "BG",
+          "CY",
+          "CZ",
+          "DE",
+          "DK",
+          "EE",
+          "ES",
+          "FI",
+          "FR",
+          "GR",
+          "HR",
+          "HU",
+          "IE",
+          "IS",
+          "IT",
+          "LI",
+          "LT",
+          "LU",
+          "LV",
+          "MT",
+          "NL",
+          "NO",
+          "PL",
+          "PT",
+          "RO",
+          "SE",
+          "SI",
+          "SK",
+          "CH",
+          "GB",
+          "US",
+          "CA",
+          "AU",
+          "NZ",
+          "JP",
+          "SG",
+          "HK",
+          "MX",
+          "BR",
+          "AE",
+          "MY",
+          "TH"
+        ],
+        "capabilities": [
+          "capture",
+          "refund",
+          "details",
+          "vault"
+        ],
+        "checkout": "embedded",
+        "intent": "capture"
+      },
+      {
+        "id": "card",
+        "name": {
+          "en": "Credit or debit card, Apple Pay, Google Pay",
+          "de": "Kredit- oder Debitkarte, Apple Pay, Google Pay",
+          "fr": "Carte de crédit ou de débit, Apple Pay, Google Pay",
+          "es": "Tarjeta de crédito o débito, Apple Pay, Google Pay"
+        },
+        "currencies": [
+          "EUR",
+          "USD",
+          "GBP",
+          "CHF",
+          "SEK",
+          "NOK",
+          "DKK",
+          "PLN",
+          "CZK",
+          "HUF",
+          "RON",
+          "BGN",
+          "ISK",
+          "JPY",
+          "AUD",
+          "NZD",
+          "CAD",
+          "SGD",
+          "HKD",
+          "MXN",
+          "BRL",
+          "AED",
+          "MYR",
+          "THB",
+          "KWD",
+          "BHD",
+          "JOD",
+          "OMR"
+        ],
+        "countries": [
+          "AT",
+          "BE",
+          "BG",
+          "CY",
+          "CZ",
+          "DE",
+          "DK",
+          "EE",
+          "ES",
+          "FI",
+          "FR",
+          "GR",
+          "HR",
+          "HU",
+          "IE",
+          "IS",
+          "IT",
+          "LI",
+          "LT",
+          "LU",
+          "LV",
+          "MT",
+          "NL",
+          "NO",
+          "PL",
+          "PT",
+          "RO",
+          "SE",
+          "SI",
+          "SK",
+          "CH",
+          "GB",
+          "US",
+          "CA",
+          "AU",
+          "NZ",
+          "JP",
+          "SG",
+          "HK",
+          "MX",
+          "BR",
+          "AE",
+          "MY",
+          "TH"
+        ],
+        "capabilities": [
+          "capture",
+          "authorize",
+          "void",
+          "refund",
+          "multi_capture",
+          "details",
+          "vault",
+          "recurring"
+        ],
+        "checkout": "embedded",
+        "intent": "capture"
+      },
+      {
+        "id": "link",
+        "name": {
+          "en": "Link",
+          "de": "Link",
+          "fr": "Link",
+          "es": "Link"
+        },
+        "currencies": [
+          "EUR",
+          "USD",
+          "GBP",
+          "CHF",
+          "SEK",
+          "NOK",
+          "DKK",
+          "PLN",
+          "CZK",
+          "HUF",
+          "RON",
+          "BGN",
+          "AUD",
+          "CAD",
+          "SGD",
+          "HKD",
+          "JPY",
+          "NZD",
+          "MXN"
+        ],
+        "countries": [
+          "AT",
+          "BE",
+          "BG",
+          "CY",
+          "CZ",
+          "DE",
+          "DK",
+          "EE",
+          "ES",
+          "FI",
+          "FR",
+          "GR",
+          "HR",
+          "HU",
+          "IE",
+          "IS",
+          "IT",
+          "LI",
+          "LT",
+          "LU",
+          "LV",
+          "MT",
+          "NL",
+          "NO",
+          "PL",
+          "PT",
+          "RO",
+          "SE",
+          "SI",
+          "SK",
+          "CH",
+          "GB",
+          "US",
+          "CA",
+          "AU",
+          "NZ",
+          "JP",
+          "SG",
+          "HK",
+          "MX",
+          "BR",
+          "AE",
+          "MY",
+          "TH"
+        ],
+        "capabilities": [
+          "capture",
+          "authorize",
+          "void",
+          "refund",
+          "details",
+          "vault"
+        ],
+        "checkout": "embedded",
+        "intent": "capture"
+      },
+      {
+        "id": "sepa_debit",
+        "name": {
+          "en": "SEPA Direct Debit",
+          "de": "SEPA-Lastschrift",
+          "fr": "Prélèvement SEPA",
+          "es": "Adeudo directo SEPA"
+        },
+        "currencies": [
+          "EUR"
+        ],
+        "countries": [
+          "AT",
+          "BE",
+          "BG",
+          "CY",
+          "CZ",
+          "DE",
+          "DK",
+          "EE",
+          "ES",
+          "FI",
+          "FR",
+          "GR",
+          "HR",
+          "HU",
+          "IE",
+          "IS",
+          "IT",
+          "LI",
+          "LT",
+          "LU",
+          "LV",
+          "MT",
+          "NL",
+          "NO",
+          "PL",
+          "PT",
+          "RO",
+          "SE",
+          "SI",
+          "SK",
+          "CH",
+          "GB",
+          "MC",
+          "SM",
+          "AD",
+          "VA"
+        ],
+        "capabilities": [
+          "capture",
+          "refund",
+          "details",
+          "vault",
+          "recurring"
+        ],
+        "checkout": "embedded",
+        "intent": "capture"
+      },
+      {
+        "id": "ideal",
+        "name": {
+          "en": "iDEAL",
+          "de": "iDEAL",
+          "fr": "iDEAL",
+          "es": "iDEAL"
+        },
+        "currencies": [
+          "EUR"
+        ],
+        "countries": [
+          "NL"
+        ],
+        "capabilities": [
+          "capture",
+          "refund",
+          "details"
+        ],
+        "checkout": "embedded",
+        "intent": "capture"
+      },
+      {
+        "id": "bancontact",
+        "name": {
+          "en": "Bancontact",
+          "de": "Bancontact",
+          "fr": "Bancontact",
+          "es": "Bancontact"
+        },
+        "currencies": [
+          "EUR"
+        ],
+        "countries": [
+          "BE"
+        ],
+        "capabilities": [
+          "capture",
+          "refund",
+          "details"
+        ],
+        "checkout": "embedded",
+        "intent": "capture"
+      },
+      {
+        "id": "eps",
+        "name": {
+          "en": "EPS",
+          "de": "EPS",
+          "fr": "EPS",
+          "es": "EPS"
+        },
+        "currencies": [
+          "EUR"
+        ],
+        "countries": [
+          "AT"
+        ],
+        "capabilities": [
+          "capture",
+          "refund",
+          "details"
+        ],
+        "checkout": "embedded",
+        "intent": "capture"
+      },
+      {
+        "id": "p24",
+        "name": {
+          "en": "Przelewy24",
+          "de": "Przelewy24",
+          "fr": "Przelewy24",
+          "es": "Przelewy24"
+        },
+        "currencies": [
+          "EUR",
+          "PLN"
+        ],
+        "countries": [
+          "PL"
+        ],
+        "capabilities": [
+          "capture",
+          "refund",
+          "details"
+        ],
+        "checkout": "embedded",
+        "intent": "capture"
+      },
+      {
+        "id": "blik",
+        "name": {
+          "en": "BLIK",
+          "de": "BLIK",
+          "fr": "BLIK",
+          "es": "BLIK"
+        },
+        "currencies": [
+          "PLN"
+        ],
+        "countries": [
+          "PL"
+        ],
+        "capabilities": [
+          "capture",
+          "refund",
+          "details"
+        ],
+        "checkout": "embedded",
+        "intent": "capture"
+      },
+      {
+        "id": "klarna",
+        "name": {
+          "en": "Klarna",
+          "de": "Klarna",
+          "fr": "Klarna",
+          "es": "Klarna"
+        },
+        "currencies": [
+          "EUR",
+          "USD",
+          "GBP",
+          "CHF",
+          "SEK",
+          "NOK",
+          "DKK",
+          "PLN",
+          "CZK",
+          "RON",
+          "AUD",
+          "NZD",
+          "CAD"
+        ],
+        "countries": [
+          "AT",
+          "BE",
+          "CH",
+          "CZ",
+          "DE",
+          "DK",
+          "ES",
+          "FI",
+          "FR",
+          "GB",
+          "GR",
+          "IE",
+          "IT",
+          "NL",
+          "NO",
+          "PL",
+          "PT",
+          "RO",
+          "SE",
+          "US",
+          "CA",
+          "AU",
+          "NZ"
+        ],
+        "capabilities": [
+          "capture",
+          "authorize",
+          "void",
+          "refund",
+          "details"
+        ],
+        "checkout": "embedded",
+        "intent": "authorize"
+      },
+      {
+        "id": "affirm",
+        "name": {
+          "en": "Affirm",
+          "de": "Affirm",
+          "fr": "Affirm",
+          "es": "Affirm"
+        },
+        "currencies": [
+          "USD",
+          "CAD"
+        ],
+        "countries": [
+          "US",
+          "CA"
+        ],
+        "capabilities": [
+          "capture",
+          "authorize",
+          "void",
+          "refund",
+          "details"
+        ],
+        "checkout": "embedded",
+        "intent": "authorize"
+      },
+      {
+        "id": "afterpay_clearpay",
+        "name": {
+          "en": "Afterpay / Clearpay",
+          "de": "Afterpay / Clearpay",
+          "fr": "Afterpay / Clearpay",
+          "es": "Afterpay / Clearpay"
+        },
+        "currencies": [
+          "USD",
+          "CAD",
+          "GBP",
+          "AUD",
+          "NZD"
+        ],
+        "countries": [
+          "US",
+          "CA",
+          "GB",
+          "AU",
+          "NZ"
+        ],
+        "capabilities": [
+          "capture",
+          "authorize",
+          "void",
+          "refund",
+          "details"
+        ],
+        "checkout": "embedded",
+        "intent": "authorize"
+      },
+      {
+        "id": "bank_transfer",
+        "name": {
+          "en": "Bank transfer",
+          "de": "Banküberweisung",
+          "fr": "Virement bancaire",
+          "es": "Transferencia bancaria"
+        },
+        "currencies": [
+          "EUR",
+          "GBP",
+          "USD",
+          "JPY",
+          "MXN"
+        ],
+        "countries": [
+          "BE",
+          "DE",
+          "ES",
+          "FR",
+          "IE",
+          "NL",
+          "GB",
+          "US",
+          "JP",
+          "MX"
+        ],
+        "capabilities": [
+          "capture",
+          "refund",
+          "details",
+          "instructions"
+        ],
+        "checkout": "embedded",
+        "intent": "capture"
+      }
+    ]
+  }
+}
