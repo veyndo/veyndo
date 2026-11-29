@@ -86,7 +86,10 @@ const formerGroups: [string, Tab[]][] = [
     "intelligence",
     ["workspace", "setup", "assistant", "overview", "knowledge", "agents"],
   ],
-  ["commerce", ["productData", "orders", "agentPayments", "customers", "pos", "payments"]],
+  [
+    "commerce",
+    ["productData", "orders", "agentPayments", "customers", "pos", "payments"],
+  ],
   ["experiences", ["design", "storyfronts", "channels", "automation", "apps"]],
   ["workspace", ["developers", "environments", "users", "commerce"]],
 ];
