@@ -24,6 +24,13 @@ function api(path: string) {
       catalogue: { elements: [], hasMore: false, nextCursor: null },
     },
     "/api/pos/channels": { channels: [], mainLocale: "en-GB" },
+    "/api/agent-payments": {
+      policies: [],
+      agents: [],
+      payments: [],
+      approvals: [],
+      credentialMethods: [],
+    },
     "/api/b2b/companies": { companies: [] },
     "/api/b2b/quotes": { quotes: [] },
     "/api/b2b/configuration": {

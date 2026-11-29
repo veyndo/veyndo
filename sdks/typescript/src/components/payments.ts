@@ -8,6 +8,14 @@ export class PaymentsApi {
   constructor(transport: Transport) {
     this.#transport = transport;
   }
+  /** `DELETE /api/agent-payments/policies/{agent}` · permission `payments.manage` */
+  deleteAgentPaymentsPoliciesByAgent(params: { "agent": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("DELETE", "/api/agent-payments/policies/{agent}", params, options);
+  }
+  /** `GET /api/agent-payments` · permission `payments.read` */
+  getAgentPayments(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/agent-payments", {}, options);
+  }
   /** `GET /api/payment-providers` · permission `payments.read` */
   getPaymentProviders(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/payment-providers", {}, options);
@@ -80,6 +88,10 @@ export class PaymentsApi {
   getStorePaymentsByIdSession(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/payments/{id}/session", params, options);
   }
+  /** `POST /api/agent-payments/approvals/{id}` · permission `payments.manage` */
+  postAgentPaymentsApprovalsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent-payments/approvals/{id}", params, options);
+  }
   /** `POST /api/payment-providers/{id}/onboarding` · permission `payments.manage` */
   postPaymentProvidersByIdOnboarding(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/payment-providers/{id}/onboarding", params, options);
@@ -115,6 +127,14 @@ export class PaymentsApi {
   /** `POST /store-api/payments/paypal/webhooks` */
   postStorePaymentsPaypalWebhooks(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/payments/paypal/webhooks", {}, options);
+  }
+  /** `PUT /api/agent-payments/agents` · permission `payments.manage` */
+  putAgentPaymentsAgents(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/agent-payments/agents", {}, options);
+  }
+  /** `PUT /api/agent-payments/policies/{agent}` · permission `payments.manage` */
+  putAgentPaymentsPoliciesByAgent(params: { "agent": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/agent-payments/policies/{agent}", params, options);
   }
   /** `PUT /api/payments/disputes/{id}/evidence` · permission `payments.manage` */
   putPaymentsDisputesByIdEvidence(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {

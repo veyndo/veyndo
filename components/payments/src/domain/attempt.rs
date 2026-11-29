@@ -41,6 +41,10 @@ pub struct AttemptContext {
     pub vault_status: Value,
     #[serde(deserialize_with = "lenient")]
     pub funding: Funding,
+    /// Agent credential kinds of the method (`delegatedCredentials`), when it declares the capability.
+    pub credential_kinds: Value,
+    /// The delegated credential an agent presented for this attempt.
+    pub delegated_credential: Value,
 }
 
 /// The funding choice bound to an attempt.
@@ -56,6 +60,15 @@ pub struct Funding {
 }
 
 impl AttemptContext {
+    /// The method charges agent-supplied credentials of this kind.
+    pub fn accepts_credential(&self, kind: &str) -> bool {
+        self.can("delegated_credential")
+            && self
+                .credential_kinds
+                .as_array()
+                .is_some_and(|ks| ks.iter().any(|k| k == kind))
+    }
+
     /// The provider method declares the capability.
     pub fn can(&self, capability: &str) -> bool {
         self.capabilities

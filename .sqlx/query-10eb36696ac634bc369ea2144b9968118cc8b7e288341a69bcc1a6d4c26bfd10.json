@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM agent_signature_nonces WHERE tenant=$1 AND expires_at<now() - interval '1 minute'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "10eb36696ac634bc369ea2144b9968118cc8b7e288341a69bcc1a6d4c26bfd10"
+}

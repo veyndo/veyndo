@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO agent_payment_policies(tenant,agent,allowed,max_order_minor,max_day_minor,mandate_required,approval_threshold_minor,blocked_categories,updated_by) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9 WHERE $10::bigint=0 OR EXISTS(SELECT 1 FROM agent_payment_policies WHERE tenant=$1 AND agent=$2) ON CONFLICT (tenant,agent) DO UPDATE SET allowed=EXCLUDED.allowed,max_order_minor=EXCLUDED.max_order_minor,max_day_minor=EXCLUDED.max_day_minor,mandate_required=EXCLUDED.mandate_required,approval_threshold_minor=EXCLUDED.approval_threshold_minor,blocked_categories=EXCLUDED.blocked_categories,updated_by=EXCLUDED.updated_by,revision=agent_payment_policies.revision+1,updated_at=now() WHERE agent_payment_policies.revision=$10::bigint RETURNING revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_policies",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Bool",
+        "Int8",
+        "Int8",
+        "Bool",
+        "Int8",
+        "Jsonb",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "fa53fa553ee42ff988502340078f5f5798f55cbb20e4c928b5e9936ce863a964"
+}

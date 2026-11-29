@@ -125,6 +125,27 @@ pub(crate) fn payment_router() -> Router<App> {
         )
         .secure_route("/api/payments", &[("GET", "payments.read")], get(status))
         .secure_route(
+            "/api/agent-payments",
+            &[("GET", "payments.read")],
+            get(veyndo_payments::http::agent_payments::overview),
+        )
+        .secure_route(
+            "/api/agent-payments/policies/{agent}",
+            &[("PUT", "payments.manage"), ("DELETE", "payments.manage")],
+            axum::routing::put(veyndo_payments::http::agent_payments::save_policy)
+                .delete(veyndo_payments::http::agent_payments::delete_policy),
+        )
+        .secure_route(
+            "/api/agent-payments/agents",
+            &[("PUT", "payments.manage")],
+            axum::routing::put(veyndo_payments::http::agent_payments::save_agent),
+        )
+        .secure_route(
+            "/api/agent-payments/approvals/{id}",
+            &[("POST", "payments.manage")],
+            post(veyndo_payments::http::agent_payments::decide),
+        )
+        .secure_route(
             "/api/payments/jobs/{id}",
             &[("GET", "payments.read")],
             get(veyndo_payments::http::status::job_status),

@@ -41,6 +41,11 @@ mod surfaces;
 pub(crate) use registry::{OPERATIONS, tool_schema};
 pub(crate) use registry::{agent_reads, export};
 pub(crate) use surfaces::{UCP as UCP_SURFACES, ucp as ucp_surface};
+
+/// The operation's typed facts mark it as needing a person's approval (high risk or irreversible).
+pub(crate) fn requires_approval(name: &str) -> bool {
+    registry::find(name).is_some_and(|operation| operation.facts.requires_approval())
+}
 pub(crate) async fn capabilities() -> Json<Value> {
     Json(
         json!({"capabilities":OPERATIONS.iter().map(|operation|operation.description()).collect::<Vec<_>>()}),

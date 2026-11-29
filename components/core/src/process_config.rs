@@ -25,6 +25,8 @@ pub struct Config {
     pub outbox_metadata_days: u32,
     pub behavior_geo_secret: Option<String>,
     pub trusted_proxies: Vec<std::net::IpAddr>,
+    /// Operator-wide agent identity keys per scheme (`AGENT_IDENTITY_KEYS`), for example a TAP key directory export.
+    pub agent_identity_keys: Value,
 }
 /// Validates and installs the configuration on first use and returns it afterwards.
 pub fn init(build: impl FnOnce() -> Config) -> &'static Config {

@@ -1,9 +1,11 @@
 //! Provider-neutral receipt admission and atomic allocation; verified evidence owns ledger transitions.
 use crate::domain::attempt::{Attempt, context_of};
+use crate::domain::delegated::Outcome;
 use crate::domain::receipt_ref::{ProviderReceipt, identity, is, reference};
 use crate::domain::service_config::approval_url;
 use crate::domain::{instructions, refunds, settlements, state};
 use crate::ports::Host;
+use crate::service::agent_payments;
 use crate::store::attempts::{Receipt, record_receipt};
 use crate::store::jobs::enqueue_tx;
 use crate::store::order_ledger::{release_stock, update_order};
@@ -71,6 +73,7 @@ pub async fn persist(
     let mut capture = p.capture.clone();
     let mut refunded = p.refunded;
     let mut context = p.context.clone();
+    let credential = agent_payments::observe(tx, &p.tenant, &p.id, &mut context, v, status).await?;
     let instructions_changed = instructions::admit(p, &mut context, v)?;
     let url = approval_url(host, p, &r.approval_url)?;
     if op == "refund" {
@@ -127,7 +130,8 @@ pub async fn persist(
             state = "authorized".into();
         }
     } else if ["cancelled", "voided"].contains(&status) {
-        if !r.confirmed() || !["cancel", "void", "reconcile"].contains(&op) {
+        let refused = matches!(credential, Outcome::Refused { .. });
+        if !r.confirmed() || !(["cancel", "void", "reconcile"].contains(&op) || refused) {
             return Err(bad("Cancellation requires verified provider confirmation"));
         }
         if p.state == "authorized" && status != "voided" {

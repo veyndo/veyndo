@@ -60,6 +60,7 @@ mod tests {
             outbox_metadata_days: 30,
             behavior_geo_secret: Some("ingress-secret".into()),
             trusted_proxies: vec![],
+            agent_identity_keys: serde_json::Value::Null,
         });
         assert!(configured());
         assert_eq!(

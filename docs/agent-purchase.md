@@ -16,7 +16,9 @@ same calls after you [connect it](connectors.md).
 4. It chooses delivery and payment, accepts the terms and places the order.
 5. The core refuses anything that breaks a rule, and says why.
 
-Payments in the demo are simulated. No money moves.
+Payments in the demo are simulated. No money moves. To let an agent pay with
+its own credential (a Shared Payment Token over ACP, or an AP2 mandate over
+UCP), see [agent payments](agent-payments.md).
 
 ## Set up the call
 
@@ -142,6 +144,9 @@ built for agents.
 ## Next steps
 
 - **Connect a real agent.** [OpenAI, Claude and local MCP clients](connectors.md).
+- **Let the agent pay itself.** [Agent payments](agent-payments.md): ACP checkout
+  sessions, UCP payment handlers with AP2 mandates, Visa TAP agent identity and
+  your limits for agents.
 - **Hand a cart to a browser checkout.** [UCP Cart Transfer](agentic-commerce.md#ucp-cart-transfer)
   returns a `continue_url` where the buyer finishes in the normal checkout.
 - **Show a product guide inside the conversation.** [Build an MCP App](product-guide-mcp-app.md).

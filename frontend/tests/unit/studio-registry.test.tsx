@@ -41,6 +41,7 @@ const formerRights: Record<Tab, string[]> = {
   productData: ["catalog.read"],
   orders: ["orders.read"],
   payments: ["payments.read"],
+  agentPayments: ["payments.read"],
   customers: ["customers.read"],
   b2b: ["b2b.read"],
   b2bQuotes: ["b2b.read"],
@@ -85,7 +86,7 @@ const formerGroups: [string, Tab[]][] = [
     "intelligence",
     ["workspace", "setup", "assistant", "overview", "knowledge", "agents"],
   ],
-  ["commerce", ["productData", "orders", "customers", "pos", "payments"]],
+  ["commerce", ["productData", "orders", "agentPayments", "customers", "pos", "payments"]],
   ["experiences", ["design", "storyfronts", "channels", "automation", "apps"]],
   ["workspace", ["developers", "environments", "users", "commerce"]],
 ];

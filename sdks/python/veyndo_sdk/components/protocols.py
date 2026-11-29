@@ -23,6 +23,11 @@ class ProtocolsApi:
         """`GET /mcp`."""
         return self._transport.request("GET", "/mcp", {}, body=body, query=query, headers=headers)
 
+    def get_store_acp_checkout_sessions_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/acp/checkout_sessions/{id}`."""
+        return self._transport.request("GET", "/store-api/acp/checkout_sessions/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def get_ucp20261013_b2b_negotiation_json(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /ucp/2026-10-13/b2b-negotiation.json`."""
@@ -47,6 +52,26 @@ class ProtocolsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /mcp`."""
         return self._transport.request("POST", "/mcp", {}, body=body, query=query, headers=headers)
+
+    def post_store_acp_checkout_sessions(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/acp/checkout_sessions`."""
+        return self._transport.request("POST", "/store-api/acp/checkout_sessions", {}, body=body, query=query, headers=headers)
+
+    def post_store_acp_checkout_sessions_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/acp/checkout_sessions/{id}`."""
+        return self._transport.request("POST", "/store-api/acp/checkout_sessions/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_store_acp_checkout_sessions_by_id_cancel(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/acp/checkout_sessions/{id}/cancel`."""
+        return self._transport.request("POST", "/store-api/acp/checkout_sessions/{id}/cancel", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_store_acp_checkout_sessions_by_id_complete(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/acp/checkout_sessions/{id}/complete`."""
+        return self._transport.request("POST", "/store-api/acp/checkout_sessions/{id}/complete", {"id": id}, body=body, query=query, headers=headers)
 
     def post_ucp_v1_carts(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

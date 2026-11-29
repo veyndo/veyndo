@@ -24,6 +24,7 @@
     "payments",
     "payment_providers",
     "payment_merchant",
+    "agent_payments",
     "startup_recovery",
     "extensions",
     "staging",

@@ -24,3 +24,11 @@ observations and durable payment-only history remain separate; no command is
 issued by loading or refreshing this section. It is available with `payments.read`,
 including members who cannot manage payments or read customer PII. Historical
 orders without a capture summary retain their exact native refund form.
+
+`AgentPaymentsRoute` is the Studio area **Agent payments** (`studio-extension.ts`
+registers it with `payments.read`). It reads `/api/agent-payments` once: the
+shop's agent policy rows, registered agent keys (Visa TAP, Web Bot Auth, AP2
+issuers), purchases waiting for approval, recent agent payments with their token
+digest, limits and verified mandates, and the methods that accept agent
+credentials. Changes need `payments.manage` and send the row's revision; the
+server decides every purchase. Text comes from `agent-payments-i18n` (EN/DE/FR/ES).

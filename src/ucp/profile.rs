@@ -4,7 +4,9 @@ use super::views::ShopLinks;
 use super::{UCP_VERSION, cart, consent};
 use crate::apps;
 use crate::capabilities;
+use crate::foundation::App;
 use axum::Json;
+use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::Value;
@@ -62,30 +64,45 @@ fn discovery_meta(endpoint: &str) -> UcpMeta {
     meta.payment_handlers = Some(BTreeMap::new());
     meta
 }
-pub(crate) async fn ucp_profile(h: RequestContext) -> Result<Json<Value>> {
+pub(crate) async fn ucp_profile(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let mut url = reqwest::Url::parse(ShopLinks::of(&tenant(&h)?).studio())
         .map_err(|_| bad("Invalid Studio origin"))?;
     url.set_path("/ucp/v1");
     url.set_fragment(None);
     // Retain tenant query in discovery; callers also send x-tenant and channel headers.
-    Ok(Json(json!({"ucp":discovery_meta(url.as_str())})))
+    let mut meta = discovery_meta(url.as_str());
+    meta.payment_handlers = Some(super::ap2::handlers(&a, &h).await?);
+    // The shop's signing key verifies AP2 merchant authorizations and signed offers alike.
+    let keys = veyndo_intelligence::service::fact_signing::public_jwk()
+        .ok()
+        .map(|key| vec![key]);
+    Ok(Json(json!({"ucp":meta,"keys":keys})))
 }
 /// An advertised profile grants protocol compatibility only, never customer or merchant authority.
 #[derive(Clone, Copy)]
 pub(super) struct Selection {
     pub b2b: bool,
     pub consent: bool,
+    /// The AP2 mandate extension is negotiated: responses carry a merchant authorization and completion requires a checkout mandate.
+    pub ap2: bool,
 }
 pub(super) async fn select(h: &RequestContext, cart_only: bool) -> Result<Selection> {
     let inline = header(h, "x-veyndo-ucp-b2b-version");
     let agent = header(h, "ucp-agent");
     let consent = header(h, "x-veyndo-ucp-consent-version");
+    let ap2 = header(h, "x-veyndo-ucp-ap2-version");
+    if ap2.is_some_and(|v| v != UCP_VERSION) {
+        return Err(conflict(
+            "capabilities_incompatible: unsupported AP2 mandate extension version",
+        ));
+    }
+    let ap2 = ap2.is_some() && !cart_only;
     if consent.is_some_and(|v| v != UCP_VERSION) {
         return Err(conflict(
             "capabilities_incompatible: unsupported buyer consent version",
         ));
     }
-    if (inline.is_some() || consent.is_some()) && agent.is_some() {
+    if (inline.is_some() || consent.is_some() || ap2) && agent.is_some() {
         return Err(bad(
             "Choose UCP-Agent profile or pre-negotiated Veyndo extension version",
         ));
@@ -95,6 +112,7 @@ pub(super) async fn select(h: &RequestContext, cart_only: bool) -> Result<Select
             Ok(Selection {
                 b2b: true,
                 consent: consent.is_some(),
+                ap2,
             })
         } else {
             Err(conflict(
@@ -106,6 +124,7 @@ pub(super) async fn select(h: &RequestContext, cart_only: bool) -> Result<Select
         return Ok(Selection {
             b2b: false,
             consent: consent.is_some(),
+            ap2,
         });
     };
     let url = profile_url(agent)?;
@@ -216,6 +235,7 @@ fn intersect(p: &Value, cart_only: bool) -> Result<Selection> {
     Ok(Selection {
         b2b: selected && !cart_only,
         consent: ucp.supports(consent::CAPABILITY, UCP_VERSION),
+        ap2: !cart_only && ucp.supports(super::ap2::CAPABILITY, UCP_VERSION),
     })
 }
 #[cfg(test)]
@@ -235,6 +255,7 @@ mod tests {
         meta["capabilities"][B2B] = json!([{"version":VERSION,"extends":[CHECKOUT],"schema":SCHEMA,"spec":"https://www.veyndo.ai/docs/b2b-ucp-negotiation.html"}]);
         meta["capabilities"][cart::CAPABILITY] = json!([{"version":UCP_VERSION,"spec":"https://ucp.dev/2026-08-25/specification/shopping/cart/","schema":"https://ucp.dev/2026-08-25/schemas/shopping/cart.json"}]);
         meta["capabilities"][consent::CAPABILITY] = json!([{"version":UCP_VERSION,"extends":[CHECKOUT,cart::CAPABILITY],"schema":"https://ucp.dev/2026-08-25/schemas/shopping/buyer_consent.json","spec":"https://ucp.dev/2026-08-25/specification/buyer-consent/"}]);
+        meta["capabilities"][super::super::ap2::CAPABILITY] = json!([{"version":UCP_VERSION,"extends":[CHECKOUT],"schema":"https://ucp.dev/2026-08-25/schemas/payment/extensions/ap2_mandate.json","spec":"https://ucp.dev/2026-08-25/specification/payment/extensions/ap2-mandates/"}]);
         meta["payment_handlers"] = json!({});
         assert_eq!(json!({"ucp":discovery_meta(endpoint)}), json!({"ucp":meta}));
     }
@@ -281,6 +302,8 @@ mod tests {
         assert!(intersect(&p, false).is_err());
         p["ucp"]["capabilities"][consent::CAPABILITY] = json!([{"version":UCP_VERSION}]);
         assert!(intersect(&p, true).unwrap().consent);
+        p["ucp"]["capabilities"][super::super::ap2::CAPABILITY] = json!([{"version":UCP_VERSION}]);
+        assert!(!intersect(&p, true).unwrap().ap2);
     }
     #[test]
     fn profiles_cannot_smuggle_credentials_or_alternate_schemes() {

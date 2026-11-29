@@ -3,6 +3,11 @@
 export const routeSources = {
   "GET /.well-known/commerce-facts.json": "src/cognition/signed.rs",
   "GET /.well-known/ucp": "src/ucp/mod.rs",
+  "GET /api/agent-payments": "src/payments/routes.rs",
+  "PUT /api/agent-payments/agents": "src/payments/routes.rs",
+  "POST /api/agent-payments/approvals/{id}": "src/payments/routes.rs",
+  "DELETE /api/agent-payments/policies/{agent}": "src/payments/routes.rs",
+  "PUT /api/agent-payments/policies/{agent}": "src/payments/routes.rs",
   "POST /api/agent/apps/read": "src/apps/routes.rs",
   "POST /api/agent/apps/search": "src/apps/routes.rs",
   "POST /api/agent/chat": "src/routes.rs",
@@ -329,6 +334,11 @@ export const routeSources = {
   "GET /store-api/account/subscriptions": "src/payments/routes.rs",
   "POST /store-api/account/subscriptions/{id}/{operation}":
     "src/payments/routes.rs",
+  "POST /store-api/acp/checkout_sessions": "src/acp/mod.rs",
+  "GET /store-api/acp/checkout_sessions/{id}": "src/acp/mod.rs",
+  "POST /store-api/acp/checkout_sessions/{id}": "src/acp/mod.rs",
+  "POST /store-api/acp/checkout_sessions/{id}/cancel": "src/acp/mod.rs",
+  "POST /store-api/acp/checkout_sessions/{id}/complete": "src/acp/mod.rs",
   "GET /store-api/apps/analytics.js": "src/apps/routes.rs",
   "GET /store-api/apps/slots": "src/apps/routes.rs",
   "GET /store-api/apps/surfaces": "src/apps/surfaces.rs",

@@ -56,6 +56,19 @@ pub fn verify(bytes: &[u8], signature: &[u8]) -> Result<bool> {
     .verify(bytes, signature)
     .is_ok())
 }
+/// Signs raw bytes with the installation's key: the key identifier and the Ed25519 signature (AP2 merchant authorization).
+pub fn sign_bytes(bytes: &[u8]) -> Result<(String, Vec<u8>)> {
+    let key = key()?;
+    let kid = hash(&URL_SAFE_NO_PAD.encode(key.public_key().as_ref()));
+    Ok((kid, key.sign(bytes).as_ref().to_vec()))
+}
+/// The public JWK of this installation's signing key.
+pub fn public_jwk() -> Result<Value> {
+    let public = URL_SAFE_NO_PAD.encode(key()?.public_key().as_ref());
+    Ok(
+        json!({"kty":"OKP","crv":"Ed25519","x":public,"kid":hash(&public),"use":"sig","alg":"EdDSA"}),
+    )
+}
 /// The public verification keys of this installation.
 pub async fn keys() -> Result<Json<Value>> {
     let public = URL_SAFE_NO_PAD.encode(key()?.public_key().as_ref());

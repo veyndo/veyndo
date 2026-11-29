@@ -218,6 +218,34 @@ returns the immutable receipt identity plus `vaultRevoked: true` and the matchin
 HTTP/MCP/account controls, rollout and token ownership are described in
 [saved payment methods](payments.md#saved-payment-methods).
 
+## Delegated agent credentials
+
+A method that charges an agent-supplied credential declares `delegated_credential`
+and optionally `delegatedCredentials: ["shared_payment_token", "network_token",
+"ap2_payment_mandate"]` (default: Shared Payment Tokens only). Core sends the
+credential once, on the attempt's `create` (or `authorize`), as
+`input.delegatedCredential` with `credentialId`, `kind`, `scheme`, `token`,
+`tokenDigest` (`sha256:<hex>` of the token), `constraints` (`seller`,
+`sellerAccountRef`, `maxAmountMinor`, `currency`, `expiresAt`, `singleUse`,
+`checkoutSessionId`, `declared`), the verified `agent` and the AP2 `mandates`.
+Before that Core has checked the merchant's agent rules, the limits against the
+exact invoice, single use across all tenants and the method declaration. The
+credential never appears in the `context` echo or on later operations.
+
+A financial receipt for such an attempt must echo
+`delegatedCredential: {credentialId, tokenDigest, consumed: true, providerRef?}`.
+A missing or different echo, or `consumed: false` with a settled state, is
+rejected like any mismatched receipt. A refusal answers the `create` with
+`status: "cancelled"`, `confirmed: true` and
+`delegatedCredential: {credentialId, tokenDigest, consumed: false, refusal}`,
+where `refusal` is `credential_expired`, `credential_amount_exceeded`,
+`credential_seller_mismatch`, `credential_already_used`,
+`credential_currency_mismatch`, `credential_declined` or
+`credential_unsupported`; Core cancels the attempt and releases stock. After a
+confirmed outcome Core erases the token and keeps its digest as evidence.
+The neutral fixture (`scripts/testing/delegated_provider.py`) implements this
+contract. See [agent payments](agent-payments.md).
+
 ## Embedded payment loading
 
 The provider frame stays visible with localized loading feedback. Until ready,

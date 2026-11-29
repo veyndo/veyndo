@@ -132,3 +132,14 @@ pub async fn active_tree(a: &State, tenant: &str, root: &str) -> Result<Vec<Cate
         .fetch_all(&a.db)
         .await?)
 }
+
+/// The distinct categories of a set of products, inside the caller's transaction (checkout's blocked-category policy).
+pub async fn of_products(
+    tx: &mut sqlx::PgConnection,
+    tenant: &str,
+    products: &[String],
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(r#"SELECT DISTINCT category_id AS "category_id!" FROM product_categories WHERE tenant=$1 AND product_id=ANY($2) ORDER BY 1"#, tenant, products)
+        .fetch_all(tx)
+        .await?)
+}

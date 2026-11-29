@@ -15,9 +15,9 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | pricing | 106 | 9 | 97 |
 | inventory | 6 | 1 | 5 |
 | checkout | 24 | 3 | 21 |
-| payments | 81 | 3 | 78 |
+| payments | 101 | 3 | 98 |
 | orders | 39 | 4 | 35 |
-| **all** | **256** | **20** | **236** |
+| **all** | **276** | **20** | **256** |
 
 ## Functions that bind proved rules
 
@@ -61,7 +61,7 @@ Money representation and exact arithmetic outside the bool/u64 subset: minor-uni
 - `components/pricing/src/domain/pricing.rs`: `Rounding::new`, `Rounding::plain`, `calculate`, `merged_rules`, `percent`, `proportional_tax_rules`
 - `components/pricing/src/domain/quote.rs`: `LinePriceUpdate::new`, `QuoteTax::at_scale`, `QuoteTotals::of_lines`
 
-### document-shape (29)
+### document-shape (35)
 
 Reads, writes or projects JSON/serde documents; data mapping, not a decision rule.
 
@@ -77,6 +77,7 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/payments/src/domain/dispute_evidence.rs`: `suggest`
 - `components/payments/src/domain/disputes.rs`: `answered`, `reported`
 - `components/payments/src/domain/instructions.rs`: `snapshot`
+- `components/payments/src/domain/mandate.rs`: `compact`, `detached`, `jcs`, `merchant_signing_input`, `terms`, `unsigned`
 - `components/payments/src/domain/receipt_ref.rs`: `reference`
 - `components/payments/src/domain/renewals.rs`: `attempt_context`, `order`, `ordered_products`
 - `components/payments/src/domain/settlements.rs`: `summary`
@@ -124,7 +125,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/customer/address.rs`: `Address::validate`
 - `components/pricing/src/domain/customer/contact.rs`: `Contact::validate`, `valid_birthday`
 
-### decision-outside-subset (40)
+### decision-outside-subset (51)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -135,22 +136,27 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
 - `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`
 - `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::external`, `external`, `terminal`
-- `components/payments/src/domain/attempt.rs`: `AttemptContext::can`
+- `components/payments/src/domain/agent_policy.rs`: `decide`, `effective`
+- `components/payments/src/domain/attempt.rs`: `AttemptContext::accepts_credential`, `AttemptContext::can`
 - `components/payments/src/domain/capture_intent.rs`: `intent`
+- `components/payments/src/domain/delegated.rs`: `admit`, `check_echo`
 - `components/payments/src/domain/disputes.rs`: `event_kind`, `needs_response`, `rank`, `terminal`, `transition`
 - `components/payments/src/domain/instructions.rs`: `admit`
+- `components/payments/src/domain/mandate.rs`: `check_payment_mandate`, `disclose`, `first_use`, `verified`, `verify_checkout_mandate`, `verify_merchant_authorization`
 - `components/payments/src/domain/receipt_ref.rs`: `ProviderReceipt::confirmed`, `identity`, `is`
 - `components/payments/src/domain/refunds.rs`: `capture`
 - `components/payments/src/domain/settlements.rs`: `closed`, `multi`
 - `components/payments/src/domain/subscriptions.rs`: `advance`, `command`, `exhausted`, `last_day`, `outcome`, `retry_at`
 - `components/pricing/src/domain/context.rs`: `language_chain`, `select_tier`
 
-### constructor-or-accessor (40)
+### constructor-or-accessor (43)
 
 Builds or reads a value without a decision of its own.
 
 - `components/checkout/src/domain/session_review.rs`: `Review::session`
 - `components/inventory/src/domain/lines.rs`: `InventoryLines::ids`, `InventoryLines::quantities`
+- `components/payments/src/domain/agent_policy.rs`: `Policy::default`
+- `components/payments/src/domain/delegated.rs`: `Presented::of`, `digest`
 - `components/payments/src/domain/disputes.rs`: `Evidence::is_empty`
 - `components/payments/src/domain/payouts.rs`: `standard`
 - `components/payments/src/domain/subscriptions.rs`: `cancelled`, `one`, `retries`, `yes`

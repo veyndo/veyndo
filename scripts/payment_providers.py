@@ -2,6 +2,7 @@
 """Provider-neutral financial ledger through real HTTP/PostgreSQL and a local private-service fixture."""
 from testing.app_approval import consent
 from testing.database import psql
+from testing import delegated_provider
 import copy,hashlib,hmac,json,os,pathlib,subprocess,threading,time,urllib.request,urllib.error,uuid
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 ROOT=pathlib.Path(__file__).resolve().parents[1];reference={};results={};behavior={};calls=[]
@@ -27,6 +28,7 @@ class Handler(BaseHTTPRequestHandler):
     v.update(status='captured',captureId='CAP-'+b['attemptId'],settledAmountMinor=b['amountMinor'],refunds=behavior['refunds'])
    if b['operation'] in ('reconcile','capture') and behavior.get('capturesFor')==b['attemptId']:v.update(behavior['captureSnapshot'])
    if behavior.get('badMoney') and b['operation']=='capture':v['settledAmountMinor']=1
+   delegated_provider.respond(b,v,behavior)
    if behavior.get('wrongAccount'):v['accountRef']='foreign-account'
   self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(json.dumps(v).encode())
 secret='synthetic-private-provider-credential-123';fixture=ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=fixture.serve_forever,daemon=True).start()

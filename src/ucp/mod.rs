@@ -1,4 +1,5 @@
 //! UCP transport adapters reuse native cart, B2B, pricing, approval and checkout owners.
+use crate::agent_checkout;
 use crate::cart_mutation;
 use crate::cart_price::cart_json;
 use crate::cart_storage::load_cart;
@@ -6,6 +7,7 @@ use crate::foundation::App;
 use crate::order_checkout::checkout;
 use axum::Json;
 use axum::Router;
+use axum::extract::OriginalUri;
 use axum::extract::Path;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -23,6 +25,7 @@ use veyndo_core::shop_scope::header;
 use veyndo_shop::domain::cart_lines::validate as validate_items;
 use veyndo_shop::types::cart::Item;
 use veyndo_shop::types::cart::StoredCart;
+mod ap2;
 mod cart;
 mod consent;
 mod document;
@@ -31,6 +34,7 @@ mod negotiation;
 mod profile;
 mod readiness;
 mod views;
+pub(crate) use ap2::CAPABILITY as UCP_AP2;
 pub(crate) use cart::CAPABILITY as UCP_CART;
 pub(crate) use consent::CAPABILITY as UCP_CONSENT;
 use document::{UcpDocument, ucp_document};
@@ -144,6 +148,7 @@ pub(crate) async fn ucp_update(
 }
 pub(crate) async fn ucp_complete(
     State(a): State<App>,
+    uri: OriginalUri,
     h: RequestContext,
     Path(id): Path<String>,
     Json(v): Json<Value>,
@@ -177,12 +182,34 @@ pub(crate) async fn ucp_complete(
     if current.status == "open" && !BuyerContact::has_email(current.data.buyer.as_ref()) {
         return Err(conflict("Buyer email is required before demo completion"));
     }
-    checkout(
-        &a,
-        &h,
-        header(&h, "idempotency-key").ok_or(bad("Idempotency-Key required"))?,
-    )
-    .await?;
+    let key = header(&h, "idempotency-key").ok_or(bad("Idempotency-Key required"))?;
+    let instrument = ap2::instrument(&v);
+    // A presented agent signature is verified on every completion, also replays on a completed session.
+    let identity = agent_checkout::identify(&a, &h, uri.path(), "POST").await?;
+    if current.status == "open" && (selected.ap2 || instrument.is_some()) {
+        // An agent pays with its own credential: verify what it was authorized to pay.
+        let mut purchase = agent_checkout::purchase("ucp", identity);
+        let checkout_now = projected.json();
+        let instrument = instrument.ok_or(Error(
+            StatusCode::CONFLICT,
+            "mandate_required: a payment instrument is required".into(),
+        ))?;
+        if selected.ap2 {
+            purchase = ap2::present(&a, &h, &v, &checkout_now, purchase).await?;
+        } else {
+            purchase.credential =
+                Some(ap2::delegated(&current.tenant, &instrument, &checkout_now)?);
+        }
+        let kind = purchase
+            .credential
+            .as_ref()
+            .map(|c| c.kind.clone())
+            .unwrap_or_default();
+        ap2::select_handler(&a, &h, &instrument, &kind).await?;
+        agent_checkout::place(&a, &h, purchase, key).await?;
+    } else {
+        checkout(&a, &h, key).await?;
+    }
     let c = load_cart(&a, &h).await?;
     Ok(Json(
         negotiation::response(&a, &h, &c, selected).await?.json(),

@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT agent,allowed,max_order_minor,max_day_minor,mandate_required,approval_threshold_minor,blocked_categories,revision FROM agent_payment_policies WHERE tenant=$1 ORDER BY agent LIMIT 500",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "agent",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_policies",
+            "name": "agent"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "allowed",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_policies",
+            "name": "allowed"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "max_order_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_policies",
+            "name": "max_order_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "max_day_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_policies",
+            "name": "max_day_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "mandate_required",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_policies",
+            "name": "mandate_required"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "approval_threshold_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_policies",
+            "name": "approval_threshold_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "blocked_categories",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_policies",
+            "name": "blocked_categories"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_policies",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "b3456ba2fed3b976c643696b3c29fdb3d95faa3517a8f3a26311d32e2759bdfe"
+}

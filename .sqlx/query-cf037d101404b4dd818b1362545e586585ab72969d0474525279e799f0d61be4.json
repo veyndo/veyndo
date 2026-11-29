@@ -1,0 +1,138 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id,cart_id,cart_revision,agent,amount_minor,currency,reason,state,extract(epoch FROM requested_at)::bigint AS \"requested_at!\",decided_by,extract(epoch FROM decided_at)::bigint AS decided_at FROM agent_payment_approvals WHERE tenant=$1 ORDER BY requested_at DESC LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_approvals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "cart_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_approvals",
+            "name": "cart_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "cart_revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_approvals",
+            "name": "cart_revision"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "agent",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_approvals",
+            "name": "agent"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "amount_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_approvals",
+            "name": "amount_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_approvals",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_approvals",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_approvals",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "requested_at!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "decided_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_payment_approvals",
+            "name": "decided_by"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "decided_at",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      true,
+      null
+    ]
+  },
+  "hash": "cf037d101404b4dd818b1362545e586585ab72969d0474525279e799f0d61be4"
+}

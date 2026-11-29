@@ -147,6 +147,9 @@ pub(crate) struct UcpDocument {
     pub expires_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub b2b_negotiation: Option<UcpNegotiation>,
+    /// The AP2 mandate extension block: the shop's merchant authorization of this checkout.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ap2: Option<Value>,
 }
 
 impl UcpDocument {
@@ -231,6 +234,7 @@ pub(crate) fn ucp_document(c: &StoredCart, q: &Value) -> UcpDocument {
         context_token: None,
         expires_at: None,
         b2b_negotiation: None,
+        ap2: None,
     };
     if let Some(o) = &order
         && o.payment.provider.as_deref() == Some("paypal")

@@ -7,6 +7,7 @@ description = "Merchant identity: who a request acts for and which permissions i
 
 [dependencies]
 argon2.workspace = true
+chrono.workspace = true
 hmac.workspace = true
 ring.workspace = true
 sha2.workspace = true

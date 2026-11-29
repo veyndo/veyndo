@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM agent_payment_policies WHERE tenant=$1 AND agent=$2 AND revision=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fcf46f254834fc0bb9f079d3d677a18c40c64d16b3eafb8b04cf7f138e036465"
+}

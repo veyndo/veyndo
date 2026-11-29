@@ -11,6 +11,27 @@ pub struct PaymentsApi<'a> {
 }
 
 impl PaymentsApi<'_> {
+    /// `DELETE /api/agent-payments/policies/{agent}` · permission `payments.manage`
+    pub async fn delete_agent_payments_policies_by_agent(
+        &self,
+        agent: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::DELETE,
+                "/api/agent-payments/policies/{agent}",
+                &[("agent", agent)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/agent-payments` · permission `payments.read`
+    pub async fn get_agent_payments(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/agent-payments", &[], options)
+            .await
+    }
     /// `GET /api/payment-providers` · permission `payments.read`
     pub async fn get_payment_providers(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -227,6 +248,21 @@ impl PaymentsApi<'_> {
             )
             .await
     }
+    /// `POST /api/agent-payments/approvals/{id}` · permission `payments.manage`
+    pub async fn post_agent_payments_approvals_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/agent-payments/approvals/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/payment-providers/{id}/onboarding` · permission `payments.manage`
     pub async fn post_payment_providers_by_id_onboarding(
         &self,
@@ -362,6 +398,27 @@ impl PaymentsApi<'_> {
                 Method::POST,
                 "/store-api/payments/paypal/webhooks",
                 &[],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/agent-payments/agents` · permission `payments.manage`
+    pub async fn put_agent_payments_agents(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::PUT, "/api/agent-payments/agents", &[], options)
+            .await
+    }
+    /// `PUT /api/agent-payments/policies/{agent}` · permission `payments.manage`
+    pub async fn put_agent_payments_policies_by_agent(
+        &self,
+        agent: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/agent-payments/policies/{agent}",
+                &[("agent", agent)],
                 options,
             )
             .await

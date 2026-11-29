@@ -124,10 +124,15 @@
           "capture",
           "authorize",
           "void",
-          "refund"
+          "refund",
+          "delegated_credential"
         ],
         "checkout": "embedded",
-        "intent": "capture"
+        "intent": "capture",
+        "delegatedCredentials": [
+          "shared_payment_token",
+          "ap2_payment_mandate"
+        ]
       }
     ]
   }

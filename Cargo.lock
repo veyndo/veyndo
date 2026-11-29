@@ -3858,6 +3858,7 @@ dependencies = [
  "argon2",
  "axum",
  "base64 0.22.1",
+ "chrono",
  "hmac 0.12.1",
  "reqwest",
  "ring",
@@ -4023,10 +4024,12 @@ name = "veyndo-payments"
 version = "0.5.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "chrono",
  "hmac 0.12.1",
  "proptest",
  "reqwest",
+ "ring",
  "serde",
  "serde_json",
  "sha2 0.10.9",
