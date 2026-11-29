@@ -52,14 +52,15 @@ pub fn validate_contract(m: &Manifest) -> Result<()> {
                 .countries
                 .iter()
                 .any(|c| c.len() != 2 || !c.bytes().all(|b| b.is_ascii_uppercase()))
-            || !["redirect", "embedded"].contains(&method.checkout.as_str())
+            || !["redirect", "embedded", "terminal"].contains(&method.checkout.as_str())
+            || ((method.checkout == "terminal") != method.capabilities.iter().any(|c| c == "terminal"))
             || !["capture", "authorize"].contains(&method.intent.as_str())
             || !method.capabilities.iter().any(|c| c == &method.intent)
             || (method.capabilities.iter().any(|c| c == "multi_capture")
                 && ["capture", "authorize", "void"]
                     .iter()
                     .any(|required| !method.capabilities.iter().any(|c| c == required)))
-            || method.capabilities.len() > 8
+            || method.capabilities.len() > 12
             || method.capabilities.iter().any(|c| {
                 ![
                     "capture",
@@ -71,6 +72,9 @@ pub fn validate_contract(m: &Manifest) -> Result<()> {
                     "multi_capture",
                     "details",
                     "instructions",
+                    "disputes",
+                    "payouts",
+                    "terminal",
                 ]
                 .contains(&c.as_str())
             })

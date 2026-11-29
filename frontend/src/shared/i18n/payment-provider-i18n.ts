@@ -146,6 +146,24 @@ export const paymentProviderWords = {
     "Paiements récurrents",
     "Pagos recurrentes",
   ],
+  disputes: [
+    "Disputes and chargebacks",
+    "Zahlungsstreitigkeiten und Rückbuchungen",
+    "Litiges et rétrofacturations",
+    "Disputas y contracargos",
+  ],
+  payouts: [
+    "Payouts and balances",
+    "Auszahlungen und Guthaben",
+    "Virements et soldes",
+    "Pagos y saldos",
+  ],
+  terminal: [
+    "Card terminal (POS)",
+    "Kartenterminal (Kasse)",
+    "Terminal de paiement (PDV)",
+    "Terminal de tarjetas (TPV)",
+  ],
   vault: [
     "Saved payment methods",
     "Gespeicherte Zahlungsarten",

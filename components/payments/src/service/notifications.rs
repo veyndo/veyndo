@@ -18,6 +18,13 @@ struct ServiceToken {
     token: Value,
 }
 
+/// The topic of a provider notification; absent means a payment change.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct NoticeTopic {
+    topic: Value,
+}
+
 /// Verifies a signed provider notification of one tenant and queues a reconciliation once per event.
 pub async fn accept(
     host: &dyn Host,
@@ -86,12 +93,18 @@ pub async fn accept(
         &json!({"attemptId":id,"reference":p.provider_order}),
     )
     .await?;
+    // A dispute notice synchronizes the payment's disputes; every other notice reconciles the payment.
+    let operation = if view::<NoticeTopic>(&v).topic == "dispute" && p.ctx().can("disputes") {
+        "dispute_sync"
+    } else {
+        "reconcile"
+    };
     if count == 1 {
         enqueue_tx(
             &mut tx,
             t,
             id,
-            "reconcile",
+            operation,
             &format!("notify:{}", &hash(&format!("{}:{event}", p.provider))[..40]),
             &json!({}),
         )

@@ -192,8 +192,10 @@ Production went live on 27 November 2026 from the baselines and holds real data.
 schema change since is a forward migration that upgrades the live database:
 
 - **File and number.** `components/<name>/migrations/NNNN-lowercase-words.sql` in the
-  component that owns the changed tables (`0002` after the baseline, no gaps or
-  duplicates within a component). `src/migrations/schema.rs` lists every file ordered by
+  component that owns the changed tables (`0002` or later after the baseline, no
+  duplicates within a component). The number is a release slot shared by every
+  component: a component's first forward migration takes the next number above
+  every applied migration, so it may skip numbers other components already used. `src/migrations/schema.rs` lists every file ordered by
   number, then by the global component order; `scripts/components.py` refuses another
   order, a numbering gap, a badly named file and a forward migration that creates,
   alters, drops, indexes, triggers, writes or adds a policy to another component's table.

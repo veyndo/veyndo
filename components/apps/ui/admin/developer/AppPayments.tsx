@@ -131,14 +131,14 @@ export default function AppPayments({
                       n === index
                         ? {
                             ...v,
-                            checkout: e.target.value as "redirect" | "embedded",
+                            checkout: e.target.value as "redirect" | "embedded" | "terminal",
                           }
                         : v,
                     ),
                   )
                 }
               >
-                {(["redirect", "embedded"] as const).map((k) => (
+                {(["redirect", "embedded", "terminal"] as const).map((k) => (
                   <option key={k} value={k}>
                     {t(k)}
                   </option>
@@ -178,6 +178,9 @@ export default function AppPayments({
                   "multi_capture",
                   "recurring",
                   "vault",
+                  "disputes",
+                  "payouts",
+                  "terminal",
                 ] as const
               ).map((k) => (
                 <label className="app-check" key={k}>

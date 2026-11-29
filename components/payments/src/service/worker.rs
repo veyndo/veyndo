@@ -2,6 +2,7 @@
 use crate::domain::amounts::parse_amount;
 use crate::domain::receipt_ref::identity;
 use crate::ports::{Gateway, Host};
+use crate::service::disputes;
 use crate::store::attempts;
 use crate::store::jobs::{self, enqueue_tx};
 use crate::store::order_ledger::release_stock;
@@ -164,8 +165,17 @@ pub async fn payment_once(host: &dyn Host, gateway: &dyn Gateway, a: &State) -> 
                             Err(bad("Provider did not confirm instrument revocation"))
                         }
                     })
+                } else if disputes::OPERATIONS.contains(&op.as_str()) {
+                    disputes::admit(&mut tx, &current, &op, &v).await
                 } else {
-                    gateway.persist(&mut tx, &current, &op, &input, &v).await
+                    let persisted = gateway.persist(&mut tx, &current, &op, &input, &v).await;
+                    // A reconciliation may also report disputes; they are admitted against the updated ledger.
+                    if persisted.is_ok() && op == "reconcile" && current.ctx().can("disputes") {
+                        let updated = attempts::lock_claimed(&mut *tx, &p.id).await?;
+                        disputes::admit(&mut tx, &updated, &op, &v).await
+                    } else {
+                        persisted
+                    }
                 };
             if let Err(e) = result {
                 if e.0 == StatusCode::ACCEPTED && generation < 8 {

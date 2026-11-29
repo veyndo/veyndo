@@ -318,7 +318,12 @@
         "payment_jobs",
         "payment_provider_accounts",
         "payment_receipt_claims",
-        "payment_refunds"
+        "payment_refunds",
+        "payment_consents",
+        "payment_disputes",
+        "payment_subscription_cycles",
+        "payment_subscriptions",
+        "payment_terminal_readers"
       ],
       "uses": [
         "core",

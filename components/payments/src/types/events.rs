@@ -37,6 +37,42 @@ event! {
     }
 }
 
+event! {
+    /// A provider dispute of a payment was recorded or changed; `heldMinor` is what all disputes of the payment hold back.
+    /// No customer or evidence content is published.
+    #[event(kinds = ["payment.dispute.created", "payment.dispute.updated", "payment.dispute.evidence_submitted", "payment.dispute.won", "payment.dispute.lost"], version = 1)]
+    pub struct DisputeRecorded<'a> {
+        dispute_id: &'a str => "disputeId",
+        attempt_id: &'a str => "attemptId",
+        order_id: &'a str => "orderId",
+        status: &'a str => "status",
+        reason: &'a str => "reason",
+        amount_minor: i64 => "amountMinor",
+        currency: &'a str => "currency",
+        currency_scale: i16 => "currencyScale",
+        evidence_due_by: Option<&'a str> => "evidenceDueBy",
+        held_minor: i64 => "heldMinor",
+        provider: &'a str => "provider",
+        environment: &'a str => "environment",
+    }
+}
+
+event! {
+    /// A subscription changed its state: created, renewed, a renewal failed or needs the customer, paused, resumed or cancelled.
+    #[event(kinds = ["subscription.created", "subscription.renewed", "subscription.payment_failed", "subscription.action_required", "subscription.paused", "subscription.resumed", "subscription.cancelled"], version = 1)]
+    pub struct SubscriptionChanged<'a> {
+        subscription_id: &'a str => "subscriptionId",
+        customer_id: &'a str => "customerId",
+        status: &'a str => "status",
+        sequence: i32 => "sequence",
+        order_id: Option<&'a str> => "orderId",
+        amount_minor: i64 => "amountMinor",
+        currency: &'a str => "currency",
+        current_period_end: &'a str => "currentPeriodEnd",
+        decline_code: Option<&'a str> => "declineCode",
+    }
+}
+
 /// The registry entries of this component.
 pub const EVENTS: &[veyndo_core::events::Spec] = {
     use veyndo_core::events::Event;
@@ -44,6 +80,8 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         AttemptRecorded::SPEC,
         InstructionsAvailable::SPEC,
         InstrumentRevoked::SPEC,
+        DisputeRecorded::SPEC,
+        SubscriptionChanged::SPEC,
     ]
 };
 

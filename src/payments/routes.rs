@@ -10,6 +10,7 @@ use axum::extract::Path;
 use axum::extract::State;
 use axum::routing::get;
 use axum::routing::post;
+use axum::routing::put;
 use serde::Deserialize;
 use serde_json::Value;
 use veyndo_core::Result;
@@ -48,6 +49,46 @@ pub(crate) fn payment_router() -> Router<App> {
             "/api/payment-providers/{id}/onboarding",
             &[("POST", "payments.manage")],
             post(onboarding_route),
+        )
+        .secure_route(
+            "/api/payments/balances",
+            &[("GET", "payments.read")],
+            get(super::payouts::balances),
+        )
+        .secure_route(
+            "/api/payments/payouts",
+            &[("GET", "payments.read")],
+            get(super::payouts::list),
+        )
+        .secure_route(
+            "/api/payments/payouts/{id}",
+            &[("GET", "payments.read")],
+            get(super::payouts::detail),
+        )
+        .secure_route(
+            "/api/payments/payouts/{id}/export",
+            &[("GET", "payments.read")],
+            get(super::payouts::export),
+        )
+        .secure_route(
+            "/api/payments/disputes",
+            &[("GET", "payments.read")],
+            get(super::disputes::list),
+        )
+        .secure_route(
+            "/api/payments/disputes/{id}",
+            &[("GET", "payments.read")],
+            get(super::disputes::read),
+        )
+        .secure_route(
+            "/api/payments/disputes/{id}/evidence",
+            &[("PUT", "payments.manage")],
+            put(super::disputes::save),
+        )
+        .secure_route(
+            "/api/payments/disputes/{id}/{operation}",
+            &[("POST", "payments.manage")],
+            post(super::disputes::command),
         )
         .secure_route(
             "/api/payments/{id}/details",

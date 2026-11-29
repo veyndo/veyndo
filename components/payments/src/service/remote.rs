@@ -24,7 +24,16 @@ pub async fn execute(
     input: &Value,
 ) -> Result<Value> {
     crate::service::funding::dispatch_check(a, p, op).await?;
-    let mut order: Value = if ["inspect", "instructions", "vault_revoke"].contains(&op) {
+    let mut order: Value = if [
+        "inspect",
+        "instructions",
+        "vault_revoke",
+        "dispute_sync",
+        "dispute_evidence",
+        "dispute_accept",
+        "terminal_cancel",
+    ]
+    .contains(&op) {
         Value::Null
     } else {
         order_document(&a.db, &p.tenant, &p.order).await?

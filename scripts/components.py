@@ -222,8 +222,9 @@ class Tree:
         return names - {'public'}
 
     def migrations(self, catalogue=None, files=None):
-        """Problems with the migration layout. Each component numbers its files without gaps: core starts with
-        `0000-foundation`, every component has `0001-baseline`, forward migrations continue at 0002. The runner
+        """Problems with the migration layout. Core starts with `0000-foundation`, every component has
+        `0001-baseline`, forward migrations are numbered 0002 on by release slot, without duplicates (a component's
+        first forward migration takes the next free release number, so it may skip numbers). The runner
         list must name every file ordered by number and, within one number, by the global component order (core
         first, then `uses`), so a release's forward migrations come after every earlier one. A file touches only
         its own component's tables (create, alter, drop, index, trigger, policy, row writes); a
@@ -244,9 +245,12 @@ class Tree:
                     problems.append(f'{migration_folder(name)}/{path.name}: 0000 is only core/0000-foundation and 0001 is only NNNN-baseline')
                 numbers.append(number)
                 numbered.append((number, order.index(name) if name in order else len(order), f'{name}/{path.stem}'))
+            # The baselines are 0000/0001 without gaps; a forward migration number is a release slot shared by
+            # all components, so a component's first forward migration may skip numbers other components used.
             first = 0 if name == 'core' else 1
-            if numbers and sorted(numbers) != list(range(first, first + len(numbers))):
-                problems.append(f'{migration_folder(name)} must number its migrations {first:04d}, {first + 1:04d}, ... without gaps or duplicates: '
+            base = [n for n in sorted(numbers) if n <= 1]
+            if numbers and (base != list(range(first, 2)) or len(set(numbers)) != len(numbers)):
+                problems.append(f'{migration_folder(name)} must number its baselines {first:04d}..0001 without gaps and its forward migrations without duplicates: '
                                 + ', '.join(f'{n:04d}' for n in sorted(numbers)))
         expected = [version for _, _, version in sorted(numbered)]
         catalogue = catalogue or (self.root / MIGRATION_LIST).read_text()
@@ -450,11 +454,11 @@ def main(argv=None):
     assert any('global order' in line for line in tree.migrations(swapped)), 'a migration list out of the global order must fail'
     scratch = ROOT / 'target/components-check'
     scratch.mkdir(parents=True, exist_ok=True)
-    skipped = scratch / '0009-skipped.sql'
+    skipped = scratch / '0002-duplicate-number.sql'
     skipped.write_text('SELECT 1;\n')
     gapped = {name: list(paths) for name, paths in tree.migration_files().items()}
     gapped['catalog'] = gapped['catalog'] + [skipped]
-    assert any('without gaps' in line for line in tree.migrations(files=gapped)), 'a gap in a component\'s numbering must fail'
+    assert any('without duplicates' in line for line in tree.migrations(files=gapped)), 'a duplicate number in a component\'s numbering must fail'
     foreign = scratch / '0002-foreign.sql'
     foreign.write_text('ALTER TABLE public.orders ADD COLUMN note text;\n')
     touched = {name: list(paths) for name, paths in tree.migration_files().items()}
