@@ -115,6 +115,95 @@ pub(super) async fn propose(
 ) -> Result<Value> {
     let a = site.core();
     let tenant = merchant(h)?;
+    let (selection, breakpoint) = scope(fields, v)?;
+    let enabled = languages(site, &tenant).await?;
+    let editing = v
+        .language
+        .clone()
+        .filter(|l| enabled.contains(l))
+        .or_else(|| enabled.first().cloned())
+        .unwrap_or_default();
+    let elements = app_elements(site, h).await?;
+    let create = v.mode.as_deref() == Some("create");
+    let variants = v.variants.unwrap_or(1);
+    if !(1..=3).contains(&variants) {
+        return Err(bad("Ask for one to three variants"));
+    }
+    let limit = if create { MAX_CREATE } else { MAX_CHANGES };
+    let (products, media) = shop_material(site, h, &tenant, fields).await?;
+    let main = enabled.first().cloned().unwrap_or_default();
+    let prompt = format!(
+        "Mode: {}. Variants: {variants}. Instruction: {instruction}\nSelected sections (in order): {selection:?}. Viewport breakpoint: {breakpoint}. Editing language: {editing}. Shop main language: {main}. Enabled content languages: {enabled:?}. Current page fields: {fields}. Shop products (use only these IDs and only these images; never invent image paths): {}. Registered app elements: {elements:?}. Page block contract: {}. Command schema (each change's command is one of these): {}. Reply in {}.",
+        if create {
+            "create a complete page"
+        } else {
+            "edit"
+        },
+        json!(products),
+        crate::planning_contract(),
+        commands::schema(),
+        language_context(a, h).await?.0
+    );
+    let (output, model) = ask_model(site, &tenant, &prompt, &plan_schema(limit, variants)).await?;
+    let plans = if variants > 1 {
+        output["alternatives"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+    } else {
+        vec![output.clone()]
+    };
+    if plans.is_empty() || plans.len() > 3 {
+        return Err(bad("Design provider returned no valid changes"));
+    }
+    let context = Evaluation {
+        media: &media,
+        fields,
+        entity,
+        enabled: &enabled,
+        editing: &editing,
+        selection: &selection,
+        limit,
+    };
+    let mut alternatives = vec![];
+    for plan in &plans {
+        let result = match context
+            .evaluate(a, &tenant, v.id.as_str().unwrap_or_default(), plan)
+            .await
+        {
+            Ok(result) => result,
+            // One alternative that does not form a valid page is refused as a whole; others stay.
+            Err(e) if variants > 1 => {
+                alternatives.push(json!({"summary":"","changes":[],"refused":[{"index":0,"code":"invalidPage","field":e.1}]}));
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        alternatives.push(review(site, h, v, instruction, &model, plan, result).await?);
+    }
+    if alternatives
+        .iter()
+        .all(|a| a["changes"].as_array().is_none_or(Vec::is_empty))
+        && variants > 1
+    {
+        return Err(bad(
+            "No alternative forms a valid page; your page is unchanged",
+        ));
+    }
+    let mut reply = if variants > 1 {
+        json!({"alternatives": alternatives})
+    } else {
+        alternatives.remove(0)
+    };
+    veyndo_core::document::merge(
+        &mut reply,
+        json!({"revision": v.revision, "model": model, "untrusted": true, "approvalRequired": true}),
+    )?;
+    Ok(reply)
+}
+
+/// The selected sections (all on this page) and the viewport the edit is for.
+fn scope<'v>(fields: &Value, v: &'v DesignRequest) -> Result<(Vec<String>, &'v str)> {
     let blocks = fields["content"]["blocks"]
         .as_array()
         .cloned()
@@ -131,40 +220,45 @@ pub(super) async fn propose(
     if !["base", "tablet", "mobile"].contains(&breakpoint) {
         return Err(bad("Use the base, tablet or mobile breakpoint"));
     }
-    let enabled = languages(site, &tenant).await?;
-    let editing = v
-        .language
-        .clone()
-        .filter(|l| enabled.contains(l))
-        .or_else(|| enabled.first().cloned())
-        .unwrap_or_default();
+    Ok((selection, breakpoint))
+}
+
+/// Storefront elements of installed apps the agent may place.
+async fn app_elements(site: &dyn SiteHost, h: &RequestContext) -> Result<Vec<Value>> {
     let registry = site.surfaces(h, true).await?;
-    let elements = registry["surfaces"]
+    Ok(registry["surfaces"]
         .as_array()
         .into_iter()
         .flatten()
         .filter(|s| s["surface"]["location"] == "storefront.block")
         .take(64)
         .map(|s| json!({"app":s["app"],"surface":s["surface"]["id"],"label":s["surface"]["label"]}))
-        .collect::<Vec<_>>();
-    let create = v.mode.as_deref() == Some("create");
-    let variants = v.variants.unwrap_or(1);
-    if !(1..=3).contains(&variants) {
-        return Err(bad("Ask for one to three variants"));
-    }
-    let limit = if create { MAX_CREATE } else { MAX_CHANGES };
+        .collect())
+}
+
+/// The reply format: one plan of typed commands with reasons, or `variants` alternative plans.
+fn plan_schema(limit: usize, variants: usize) -> Value {
     let plan = json!({"type":"object","additionalProperties":false,"required":["summary","changes"],"properties":{
         "summary":{"type":"string","maxLength":500},
         "changes":{"type":"array","maxItems":limit,"items":{"type":"object","additionalProperties":false,"required":["command","reason"],"properties":{
             "command":commands::model_schema(),
             "reason":{"type":"string","maxLength":300}}}}}});
-    let schema = if variants > 1 {
+    if variants > 1 {
         json!({"type":"object","additionalProperties":false,"required":["alternatives"],"properties":{
             "alternatives":{"type":"array","minItems":variants,"maxItems":variants,"items":plan}}})
     } else {
         plan
-    };
-    // Real products the agent may use; it never invents IDs.
+    }
+}
+
+/// Real products (with their own descriptions and images) and the only images the agent may use:
+/// product media, the shop's page images and images already on the page.
+async fn shop_material(
+    site: &dyn SiteHost,
+    h: &RequestContext,
+    tenant: &str,
+    fields: &Value,
+) -> Result<(Vec<Value>, Vec<String>)> {
     let catalogue = site
         .catalog(
             h,
@@ -190,33 +284,30 @@ pub(super) async fn propose(
             json!({"id":p["id"],"name":p["name"],"description":about,"images":product_images(p)})
         })
         .collect::<Vec<_>>();
-    // The only images the agent may use: product media, the shop's page images and images already on the page.
     let mut media = products
         .iter()
         .flat_map(|p| p["images"].as_array().cloned().unwrap_or_default())
         .filter_map(|v| v.as_str().map(str::to_string))
         .collect::<Vec<_>>();
     media.extend(
-        veyndo_catalog::store::page_media::list(a, &tenant, 200)
+        veyndo_catalog::store::page_media::list(site.core(), tenant, 200)
             .await?
             .into_iter()
             .map(|m| veyndo_catalog::service::page_media::url(&m.id)),
     );
     collect_images(fields, None, &mut media);
-    let main = enabled.first().cloned().unwrap_or_default();
-    let prompt = format!(
-        "Mode: {}. Variants: {variants}. Instruction: {instruction}\nSelected sections (in order): {selection:?}. Viewport breakpoint: {breakpoint}. Editing language: {editing}. Shop main language: {main}. Enabled content languages: {enabled:?}. Current page fields: {fields}. Shop products (use only these IDs and only these images; never invent image paths): {}. Registered app elements: {elements:?}. Page block contract: {}. Command schema (each change's command is one of these): {}. Reply in {}.",
-        if create {
-            "create a complete page"
-        } else {
-            "edit"
-        },
-        json!(products),
-        crate::planning_contract(),
-        commands::schema(),
-        language_context(a, h).await?.0
-    );
-    reserve_ai_attempt(a, &tenant).await?;
+    Ok((products, media))
+}
+
+/// One bounded model call under the shop's AI budget, model slot and lease; returns the reply and the model name.
+async fn ask_model(
+    site: &dyn SiteHost,
+    tenant: &str,
+    prompt: &str,
+    schema: &Value,
+) -> Result<(Value, String)> {
+    let a = site.core();
+    reserve_ai_attempt(a, tenant).await?;
     let models = site.models();
     let _slot = models.slots.clone().try_acquire_owned().map_err(|_| {
         Error(
@@ -224,10 +315,10 @@ pub(super) async fn propose(
             "Design model busy; retry shortly".into(),
         )
     })?;
-    let _lease = Lease::acquire(a, &tenant, "model", 2).await?;
+    let _lease = Lease::acquire(a, tenant, "model", 2).await?;
     let output = models
         .inference
-        .structured(None, EDIT_PROMPT, &prompt, &schema)
+        .structured(None, EDIT_PROMPT, prompt, schema)
         .await
         .map_err(|_| {
             Error(
@@ -235,106 +326,65 @@ pub(super) async fn propose(
                 "Design provider unavailable; your page is unchanged".into(),
             )
         })?;
-    let plans = if variants > 1 {
-        output.value["alternatives"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
-    } else {
-        vec![output.value.clone()]
-    };
-    if plans.is_empty() || plans.len() > 3 {
-        return Err(bad("Design provider returned no valid changes"));
-    }
-    let context = Evaluation {
-        media: &media,
-        fields,
-        entity,
-        enabled: &enabled,
-        editing: &editing,
-        selection: &selection,
-        limit,
-    };
-    let mut alternatives = vec![];
-    for plan in &plans {
-        let mut result = match context
-            .evaluate(a, &tenant, v.id.as_str().unwrap_or_default(), plan)
-            .await
-        {
-            Ok(result) => result,
-            // One alternative that does not form a valid page is refused as a whole; others stay.
-            Err(e) if variants > 1 => {
-                alternatives.push(json!({"summary":"","changes":[],"refused":[{"index":0,"code":"invalidPage","field":e.1}]}));
-                continue;
-            }
-            Err(e) => return Err(e),
-        };
-        let reasons_ref = result
-            .reasons
-            .iter()
-            .map(|(target, reason)| EditReason { target, reason })
-            .collect::<Vec<_>>();
-        let explanation = explanation::edits(
-            &json!(instruction),
-            v.id.as_str().unwrap_or_default(),
-            v.revision.as_i64().unwrap_or_default(),
-            &output.model,
-            plan,
-            &reasons_ref,
-        );
-        let summary = plan["summary"]
-            .as_str()
-            .unwrap_or("")
-            .chars()
-            .take(500)
-            .collect::<String>();
-        let task = if result.changes.is_empty() {
-            None
-        } else {
-            Some(
-                persist(
-                    a,
-                    h,
-                    v,
-                    Review {
-                        instruction,
-                        summary: &summary,
-                        changes: &result.changes,
-                        page: &result.page,
-                        explanation: &explanation,
-                        model: &output.model,
-                    },
-                )
-                .await?,
-            )
-        };
-        alternatives.push(json!({
-            "taskId": task,
-            "summary": summary,
-            "changes": std::mem::take(&mut result.changes),
-            "refused": result.refused,
-            "explanation": explanation,
-        }));
-    }
-    if alternatives
+    Ok((output.value, output.model))
+}
+
+/// One checked plan for review: its explanation, and a stored review task when it changes anything.
+async fn review(
+    site: &dyn SiteHost,
+    h: &RequestContext,
+    v: &DesignRequest,
+    instruction: &str,
+    model: &str,
+    plan: &Value,
+    mut result: Evaluated,
+) -> Result<Value> {
+    let reasons_ref = result
+        .reasons
         .iter()
-        .all(|a| a["changes"].as_array().is_none_or(Vec::is_empty))
-        && variants > 1
-    {
-        return Err(bad(
-            "No alternative forms a valid page; your page is unchanged",
-        ));
-    }
-    let mut reply = if variants > 1 {
-        json!({"alternatives": alternatives})
+        .map(|(target, reason)| EditReason { target, reason })
+        .collect::<Vec<_>>();
+    let explanation = explanation::edits(
+        &json!(instruction),
+        v.id.as_str().unwrap_or_default(),
+        v.revision.as_i64().unwrap_or_default(),
+        model,
+        plan,
+        &reasons_ref,
+    );
+    let summary = plan["summary"]
+        .as_str()
+        .unwrap_or("")
+        .chars()
+        .take(500)
+        .collect::<String>();
+    let task = if result.changes.is_empty() {
+        None
     } else {
-        alternatives.remove(0)
+        Some(
+            persist(
+                site.core(),
+                h,
+                v,
+                Review {
+                    instruction,
+                    summary: &summary,
+                    changes: &result.changes,
+                    page: &result.page,
+                    explanation: &explanation,
+                    model,
+                },
+            )
+            .await?,
+        )
     };
-    veyndo_core::document::merge(
-        &mut reply,
-        json!({"revision": v.revision, "model": output.model, "untrusted": true, "approvalRequired": true}),
-    )?;
-    Ok(reply)
+    Ok(json!({
+        "taskId": task,
+        "summary": summary,
+        "changes": std::mem::take(&mut result.changes),
+        "refused": result.refused,
+        "explanation": explanation,
+    }))
 }
 
 /// What one model plan is checked against.
