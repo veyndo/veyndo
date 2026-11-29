@@ -17,3 +17,4 @@ pub mod refund_allocation;
 pub mod refund_receipts;
 pub mod saved_instruments;
 pub mod settlements;
+pub mod subscriptions;

@@ -27,6 +27,20 @@ struct PersistInput {
     expiry: Option<bool>,
 }
 
+/// The decline code of a declined off-session charge.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Declined<'a> {
+    decline_code: &'a str,
+}
+
+/// An off-session charge waits for the customer's authentication.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Authentication {
+    authentication_required: bool,
+}
+
 /// The authorization a provider confirmed for the attempt.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -131,9 +145,34 @@ pub async fn persist(
             status == "voided" && r.confirmed(),
         )
         .await;
+    } else if status == "failed" {
+        // An off-session (merchant-initiated) charge the provider declined: no funds, the renewal's stock is released.
+        if op != "create" || p.ctx().funding.off_session != true || !r.confirmed() {
+            return Err(bad("Only a confirmed off-session charge can be declined"));
+        }
+        merge(
+            &mut context,
+            Declined {
+                decline_code: crate::domain::subscriptions::decline(r.decline_code.as_deref()),
+            },
+        )?;
+        crate::store::attempts::set_context(tx, p, &context).await?;
+        return release_stock(host, tx, p, "cancelled", false).await;
     } else if ["pending", "ready", "approved"].contains(&status) {
         if status == "approved" && !r.confirmed() {
             return Err(bad("Approval must be server verified"));
+        }
+        if status == "ready"
+            && r.authentication_required == Some(true)
+            && p.ctx().funding.off_session == true
+        {
+            // The customer must authenticate this merchant-initiated charge at the provider (SCA).
+            merge(
+                &mut context,
+                Authentication {
+                    authentication_required: true,
+                },
+            )?;
         }
         if ["pending", "ready", "approved"].contains(&p.state.as_str()) {
             let ranks = ["pending", "ready", "approved"];

@@ -72,6 +72,28 @@ ALTER TABLE ONLY public.payment_consents FORCE ROW LEVEL SECURITY;
 
 CREATE INDEX payment_consents_instrument ON public.payment_consents USING btree (tenant, instrument_id);
 
+-- The subscription terms of a product (the product is the plan; price and tax stay with the catalog):
+-- interval, trial days, the dunning retry schedule in days and what happens after the last retry.
+CREATE TABLE public.payment_subscription_plans (
+    tenant text NOT NULL,
+    product_id text NOT NULL,
+    interval_unit text NOT NULL,
+    interval_count integer DEFAULT 1 NOT NULL,
+    trial_days integer DEFAULT 0 NOT NULL,
+    retry_days integer[] DEFAULT ARRAY[1, 3, 5, 7] NOT NULL,
+    final_status text DEFAULT 'cancelled'::text NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT payment_subscription_plans_pkey PRIMARY KEY (tenant, product_id),
+    CONSTRAINT payment_subscription_plans_interval_check CHECK (((interval_unit = ANY (ARRAY['day'::text, 'week'::text, 'month'::text, 'year'::text])) AND (interval_count >= 1) AND (interval_count <= 36))),
+    CONSTRAINT payment_subscription_plans_trial_check CHECK (((trial_days >= 0) AND (trial_days <= 365))),
+    CONSTRAINT payment_subscription_plans_retry_check CHECK (((cardinality(retry_days) <= 8) AND (0 < ALL (retry_days)) AND (31 >= ALL (retry_days)))),
+    CONSTRAINT payment_subscription_plans_final_check CHECK ((final_status = ANY (ARRAY['cancelled'::text, 'unpaid'::text])))
+);
+
+ALTER TABLE ONLY public.payment_subscription_plans FORCE ROW LEVEL SECURITY;
+
 -- A customer's subscription. The core owns the schedule: the plan (interval, trial, price and the
 -- renewal line snapshot) is frozen at signup; each cycle is charged off-session through the
 -- provider of the saved instrument.
@@ -106,7 +128,7 @@ CREATE TABLE public.payment_subscriptions (
     CONSTRAINT payment_subscriptions_customer_fkey FOREIGN KEY (tenant, customer_id) REFERENCES public.customers(tenant, id),
     CONSTRAINT payment_subscriptions_instrument_fkey FOREIGN KEY (tenant, instrument_id) REFERENCES public.payment_instruments(tenant, id),
     CONSTRAINT payment_subscriptions_consent_fkey FOREIGN KEY (tenant, consent_id) REFERENCES public.payment_consents(tenant, id),
-    CONSTRAINT payment_subscriptions_initial_key UNIQUE (tenant, initial_attempt_id, product_id),
+    CONSTRAINT payment_subscriptions_initial_key UNIQUE (tenant, initial_attempt_id),
     CONSTRAINT payment_subscriptions_status_check CHECK ((status = ANY (ARRAY['trialing'::text, 'active'::text, 'past_due'::text, 'action_required'::text, 'paused'::text, 'cancelled'::text, 'unpaid'::text]))),
     CONSTRAINT payment_subscriptions_interval_check CHECK (((interval_unit = ANY (ARRAY['day'::text, 'week'::text, 'month'::text, 'year'::text])) AND (interval_count >= 1) AND (interval_count <= 36))),
     CONSTRAINT payment_subscriptions_money_check CHECK (((amount_minor > 0) AND (currency ~ '^[A-Z]{3}$'::text))),
@@ -182,6 +204,8 @@ CREATE POLICY authenticated_scope ON public.payment_disputes AS RESTRICTIVE USIN
 
 CREATE POLICY authenticated_scope ON public.payment_consents AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.payment_subscription_plans AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.payment_subscriptions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.payment_subscription_cycles AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -192,6 +216,8 @@ CREATE POLICY core_tenant_scope ON public.payment_disputes USING (((current_sett
 
 CREATE POLICY core_tenant_scope ON public.payment_consents USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.payment_subscription_plans USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.payment_subscriptions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.payment_subscription_cycles USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -201,6 +227,8 @@ CREATE POLICY core_tenant_scope ON public.payment_terminal_readers USING (((curr
 ALTER TABLE public.payment_disputes ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.payment_consents ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.payment_subscription_plans ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.payment_subscriptions ENABLE ROW LEVEL SECURITY;
 

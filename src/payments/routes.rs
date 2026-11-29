@@ -50,6 +50,34 @@ pub(crate) fn payment_router() -> Router<App> {
             &[("POST", "payments.manage")],
             post(onboarding_route),
         )
+        .route(
+            "/store-api/account/subscriptions",
+            get(super::subscriptions::customer_list),
+        )
+        .route(
+            "/store-api/account/subscriptions/{id}/{operation}",
+            post(super::subscriptions::customer_command),
+        )
+        .secure_route(
+            "/api/payments/subscriptions",
+            &[("GET", "payments.read")],
+            get(super::subscriptions::merchant_list),
+        )
+        .secure_route(
+            "/api/payments/subscriptions/{id}/{operation}",
+            &[("POST", "payments.manage")],
+            post(super::subscriptions::merchant_command),
+        )
+        .secure_route(
+            "/api/payments/subscription-plans",
+            &[("GET", "payments.read")],
+            get(super::subscriptions::plans),
+        )
+        .secure_route(
+            "/api/payments/subscription-plans/{id}",
+            &[("PUT", "payments.manage")],
+            put(super::subscriptions::save_plan),
+        )
         .secure_route(
             "/api/payments/balances",
             &[("GET", "payments.read")],

@@ -13,4 +13,5 @@ pub mod providers;
 pub mod receipts;
 pub mod remote;
 pub mod sessions;
+pub mod subscriptions;
 pub mod worker;

@@ -15,6 +15,10 @@ pub struct FundingChoice {
     pub save: bool,
     #[serde(default)]
     pub id: Option<String>,
+    /// Consent to merchant-initiated (off-session) charges, required for subscriptions. Written only when
+    /// given, so a release that does not know the field still reads the stored cart.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub off_session: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

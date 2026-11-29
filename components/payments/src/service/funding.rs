@@ -39,12 +39,30 @@ pub async fn prepare(
     c: &StoredCart,
     o: &Value,
 ) -> Result<()> {
-    let Some(choice) = c
+    let choice = c
         .data
         .checkout
         .as_ref()
-        .and_then(|s| s.payment_funding.as_ref())
-    else {
+        .and_then(|s| s.payment_funding.as_ref());
+    // Plan products are only sold with a saved method and consent to future merchant-initiated charges.
+    let products: Vec<String> = c.data.items.iter().map(|i| i.id.clone()).collect();
+    let off_session = choice.is_some_and(|f| f.save && f.off_session);
+    if choice.is_some_and(|f| f.off_session && !f.save) {
+        return Err(bad("Consent to future charges requires saving the payment method"));
+    }
+    {
+        let order: FundedOrder = view(o);
+        let recurring = match order.payment.attempt_id.as_str() {
+            Some(id) => {
+                let ctx = attempts::get(&mut **tx, &c.tenant, id).await?.ctx();
+                ctx.can("recurring") && ctx.can("vault")
+            }
+            None => false,
+        };
+        crate::service::subscriptions::admit_checkout(tx, &c.tenant, &products, off_session, recurring)
+            .await?;
+    }
+    let Some(choice) = choice else {
         return Ok(());
     };
     if !choice.save && choice.id.is_none() {
@@ -79,7 +97,11 @@ pub async fn prepare(
             "This payment method does not support saved instruments",
         ));
     }
-    let mut funding = json!({"customerId":customer,"save":choice.save,"consentId":uid(),"consentVersion":"save-payment@1"});
+    let mut funding = if off_session {
+        json!({"customerId":customer,"save":true,"consentId":uid(),"consentVersion":"save-payment-off-session@1","consentScope":"off_session","setupFutureUsage":"off_session"})
+    } else {
+        json!({"customerId":customer,"save":choice.save,"consentId":uid(),"consentVersion":"save-payment@1"})
+    };
     if let Some(saved) = &choice.id {
         let r = funding::share_instrument(tx, &c.tenant, &customer, saved)
             .await?

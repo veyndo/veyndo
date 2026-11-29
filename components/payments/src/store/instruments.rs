@@ -73,7 +73,12 @@ pub async fn accept(
         ));
     }
     let reference = reference(&held.reference)?;
-    let metadata = projection(vault)?;
+    let mut metadata = projection(vault)?;
+    // Customers see which consent a saved method carries: checkout reuse only, or future merchant charges too.
+    veyndo_core::document::merge(
+        &mut metadata,
+        json!({"usage": crate::service::subscriptions::scope(&p.context)}),
+    )?;
     let id = f
         .consent_id
         .as_str()
@@ -99,7 +104,7 @@ pub async fn accept(
     if original != reference {
         return Err(conflict("Saved payment handle changed"));
     }
-    Ok(())
+    crate::service::subscriptions::on_saved(tx, p, id).await
 }
 fn projection(v: &Value) -> Result<Value> {
     let mut result = json!({});

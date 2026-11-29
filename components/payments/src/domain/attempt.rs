@@ -52,6 +52,7 @@ pub struct Funding {
     pub instrument_id: Value,
     pub customer_id: Value,
     pub consent_version: Value,
+    pub off_session: Value,
 }
 
 impl AttemptContext {

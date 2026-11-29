@@ -322,6 +322,7 @@
         "payment_consents",
         "payment_disputes",
         "payment_subscription_cycles",
+        "payment_subscription_plans",
         "payment_subscriptions",
         "payment_terminal_readers"
       ],

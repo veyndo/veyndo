@@ -87,6 +87,7 @@ pub async fn revoke(a: &State, t: &str, customer: &str, id: &str, key: &str) -> 
 
     let row=sqlx::query!("SELECT attempt_id,reference,state FROM payment_instruments WHERE tenant=$1 AND customer_id=$2 AND id=$3 FOR UPDATE", t, customer, id).fetch_optional(&mut *tx).await?.ok_or(Error(StatusCode::NOT_FOUND,"Saved payment method unavailable".into()))?;
     sqlx::query!("UPDATE payment_instruments SET state='revoked',revoked_at=coalesce(revoked_at,now()) WHERE tenant=$1 AND id=$2", t, id).execute(&mut *tx).await?;
+    crate::store::subscriptions::revoke_consents(&mut tx, t, id).await?;
     let job = enqueue_tx(
         &mut tx,
         t,

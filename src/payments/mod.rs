@@ -33,6 +33,7 @@ pub(crate) mod remote;
 mod routes;
 pub(crate) mod sessions;
 mod storage;
+mod subscriptions;
 mod worker;
 pub(crate) use operations::*;
 pub(crate) use provider::*;

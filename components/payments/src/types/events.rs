@@ -59,6 +59,7 @@ event! {
 
 event! {
     /// A subscription changed its state: created, renewed, a renewal failed or needs the customer, paused, resumed or cancelled.
+    /// `actionUrl` is the provider page where the customer authenticates a renewal that needs it.
     #[event(kinds = ["subscription.created", "subscription.renewed", "subscription.payment_failed", "subscription.action_required", "subscription.paused", "subscription.resumed", "subscription.cancelled"], version = 1)]
     pub struct SubscriptionChanged<'a> {
         subscription_id: &'a str => "subscriptionId",
@@ -70,6 +71,7 @@ event! {
         currency: &'a str => "currency",
         current_period_end: &'a str => "currentPeriodEnd",
         decline_code: Option<&'a str> => "declineCode",
+        action_url: Option<&'a str> => "actionUrl",
     }
 }
 
