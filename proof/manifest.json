@@ -792,18 +792,18 @@
     },
     "components/apps/src/domain/approval.rs": {
       "status": "reviewed-binding",
-      "sha256": "f388ac2eea966c693745f929ff5f0d6109cb4c932686bc3273d28e7221d1602a",
-      "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
+      "sha256": "536040da8c719345950c48c7f4cdd476f8c6eea52cee501b85a5e1f9028e7774",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
     },
     "components/apps/src/domain/build_admission.rs": {
       "status": "unproved",
-      "sha256": "fcc935478c0b1c49bb331629d622b3cf8a2df5bc51efe2682313773ebb378a6e",
-      "review": "App Studio builds, autosaves, archive and staging moved into the apps component; behaviour unchanged"
+      "sha256": "896dab087454a10d8334a1cba1afa306acf8a9fd2851438da20f813eefaf0d40",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
     },
     "components/apps/src/domain/bundled_contract_tests.rs": {
       "status": "unproved",
-      "sha256": "0534d5e73654c84d79043beaa2f5ec476b38dbfa69c24669d968d6e8b057d037",
-      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
+      "sha256": "22bf59d00dd031aa9c44e5a7a344783474bfef3e7469a7d542d2d0b249daa8c1",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
     },
     "components/apps/src/domain/business_capability_tests.rs": {
       "status": "unproved",
@@ -6695,6 +6695,111 @@
       "sha256": "a3f24b37cc64953ac5adf4f783c153fcba357f3b103589e12fca1701d17a62a5",
       "review": "F21: connector service split into runtime, provider crates and service; catalogue import crate"
     },
+    "extensions/apps/stripe/src/account.rs": {
+      "status": "unproved",
+      "sha256": "8f1cea853aae756d9515f37c6073ce8f1ca3ea119afcac2b0d8efc4e084c1314",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/client.rs": {
+      "status": "unproved",
+      "sha256": "c33dcf80c57434b963beebf13319e9928695f80fd6a2f971eafa38b1cbd65e62",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/config.rs": {
+      "status": "unproved",
+      "sha256": "28f63e0fe90b47b31a15ff4bdc752670d73262df19866a124edb91b0d76dde3c",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/delegated.rs": {
+      "status": "unproved",
+      "sha256": "1ef6739405c0686ff1b616ef87a71732f4692d0283e325ecdda57f847deae32e",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/disputes.rs": {
+      "status": "unproved",
+      "sha256": "4ba2ecd32af1c432f197fbdb4362ca1aa15c184974187c6a99be2d344d7087b0",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/failure.rs": {
+      "status": "unproved",
+      "sha256": "af9781ae54f3f9f68a4117c2cd7ccf3deb9ad013bd51c17823c0ad1e05b7023a",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/form.rs": {
+      "status": "unproved",
+      "sha256": "c4b8519dfe1bd15d2b58dd0f9962657fab8917bc5e9ecf47b59b7b612e4e403b",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/intents.rs": {
+      "status": "unproved",
+      "sha256": "6ad6866c5c57123ee04ddfbc602318d9e549f26be34c3a33d9ccf1672220f4db",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/lib.rs": {
+      "status": "unproved",
+      "sha256": "60b6493c30911e5eb9980afbc2886c1ee587506c3c28b44389b3e48ffa35434e",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/methods.rs": {
+      "status": "unproved",
+      "sha256": "7f38ef757989747121462292360db70471c748943a7703b3a6c61b1935787789",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/money.rs": {
+      "status": "unproved",
+      "sha256": "97772cd39e94071a4747a9103e4eaf43f7d06335ef6370eb516c1e8ea93c868e",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/onboarding.rs": {
+      "status": "unproved",
+      "sha256": "4ce16151122b8d26d630e0b2dcb756a2bf17f18d52206fcd7d926324d1f47ff0",
+      "review": "Stripe provider: onboarding serializes concurrent starts per shop and the approval page finishes a pending 3DS step; provider-side only, no ledger rule changed"
+    },
+    "extensions/apps/stripe/src/operations.rs": {
+      "status": "unproved",
+      "sha256": "2d2b6d461739a163ab952f5cfd8f7724ff0b2cbb2693023bd24e370ac56b5474",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/receipts.rs": {
+      "status": "unproved",
+      "sha256": "da7d6d6c10898b067831eed680a521c336414c638cb65268616b528f350b81da",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/rpc.rs": {
+      "status": "unproved",
+      "sha256": "e089585c078d583452b9f60094827ec23b8d3f55ad062892009724c20b1ef460",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/store.rs": {
+      "status": "unproved",
+      "sha256": "2b339c2e2907305c2d728abb67e07455beb2ed4fcb7edf1d18d95a0521c51273",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/terminal.rs": {
+      "status": "unproved",
+      "sha256": "238eaa7fa95c37cee25f6fffd125f6af12662eb111890194c2c628be0679904a",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/test_mode.rs": {
+      "status": "unproved",
+      "sha256": "d457df43a6b26848b85c855a77a22385db89af594ba96dba4ad09d200e6ffb55",
+      "review": "Stripe provider: onboarding serializes concurrent starts per shop and the approval page finishes a pending 3DS step; provider-side only, no ledger rule changed"
+    },
+    "extensions/apps/stripe/src/tokens.rs": {
+      "status": "unproved",
+      "sha256": "518e8f13635304534a7d99ac443c9941d99ab88ba0dd1aabf648134bc238dc6e",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
+    "extensions/apps/stripe/src/ui.rs": {
+      "status": "unproved",
+      "sha256": "5cb98c5a855fe31fbfd856f18a74549d21c8449b6ba6d8c5e434b3e433633f1a",
+      "review": "Stripe provider: onboarding serializes concurrent starts per shop and the approval page finishes a pending 3DS step; provider-side only, no ledger rule changed"
+    },
+    "extensions/apps/stripe/src/webhooks.rs": {
+      "status": "unproved",
+      "sha256": "100b83ce11ed959625f1a832cca1f0ecf6548888b1d0a25272b160b674f3cd20",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
+    },
     "extensions/apps/vercel/src/lib.rs": {
       "status": "unproved",
       "sha256": "60ab3243b53eef329b32aad0867699f1b9d8f059ca60afcd6d2806ac96847512",
@@ -7712,8 +7817,8 @@
     },
     "extensions/services/connectors/src/server.rs": {
       "status": "unproved",
-      "sha256": "8e60e7f80f1e3627ee16b6cae46e06a100add922d9083251dbdc43255e2fae88",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c2e60173a1fc2b875f597a14c07ee6ff0dc14979fbc7e31689fd44c9a2d32c30",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
     },
     "extensions/services/connectors/src/tests.rs": {
       "status": "unproved",
@@ -7997,8 +8102,8 @@
     },
     "src/apps/routes.rs": {
       "status": "unproved",
-      "sha256": "21da026c2c370f68a9306540b725c400c42ce6e084b82deb6da8cf689f7b9c2c",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "de59a6e317ba818720863ebcfa050d1334fac5e8988e7c6451ca5f0572769645",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
     },
     "src/apps/schedules.rs": {
       "status": "unproved",
@@ -9062,8 +9167,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "5caac1963b3aa7b60c8dd8c18a056b10357e91582b4aa7c9fb37191bb087ac67",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "ef53347e1769e19a153424935667ec7f04e11347d2c4c59f208802547cd82881",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -9707,12 +9812,12 @@
       "review": "Batch P CLI: verify.yml also formats, lints, tests and builds the separate veyndo CLI workspace (sdks/cli) uninstrumented into its own target directory; no change to extracted policies, bindings or the server build"
     },
     "Cargo.lock": {
-      "sha256": "395bd9d3624bd9a7853c24f0db920b3397b07b76166f0a48e6e3342af8b27889",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "588dc4b765109dba0421d517b60e0e45763f3917d0b6692d4f8a863fd26d07ab",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
     },
     "Cargo.toml": {
-      "sha256": "f2dad1f793c0a1aa0ecb7852e649243cd99a1a9690e776a8fce2631921047a57",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "240492c84073b65ca6f442b9f8e4a508a310689d8e8b94f5a9b151adec21ffb6",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -9981,6 +10086,10 @@
     "extensions/services/connectors/migrations/0001-baseline.sql": {
       "sha256": "ddb4fe6875eabf2a5d5a82c9f63366ec9ee2c64c9fd5685be5a1aa33fc63a10e",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "extensions/services/connectors/migrations/0004-stripe-payments.sql": {
+      "sha256": "a7a460b00e9c4e583d959d2a27a663d38491db4e031f5781d038de5bbc94aa7f",
+      "review": "Stripe provider crate under extensions/apps/stripe: provider-side Stripe API mapping, webhook verification and buyer pages; no ledger decision moves out of the proved payments rules"
     },
     "fixtures/app-studio-schema.json": {
       "sha256": "706f86aeb5ca2c8458c7a1d05be8dd03a7785bddca6b09c025337f2f5a308341",

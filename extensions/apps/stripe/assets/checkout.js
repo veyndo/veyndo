@@ -96,6 +96,16 @@
     call("session", { sessionToken: token })
       .then(function (c) {
         config = c;
+        if (c.action === "sdk") {
+          stripe = window.Stripe(c.publishableKey, { stripeAccount: c.stripeAccount, locale: c.locale });
+          post({ type: "veyndo.payment.ready" });
+          show(root.dataset.textProcessing, false);
+          stripe.handleNextAction({ clientSecret: c.clientSecret }).then(function (result) {
+            if (result.error) show(root.dataset.textDeclined, true);
+            else finished();
+          });
+          return;
+        }
         if (c.complete) {
           post({ type: "veyndo.payment.ready" });
           finished();

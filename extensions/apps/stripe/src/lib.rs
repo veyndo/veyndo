@@ -15,6 +15,8 @@ pub mod receipts;
 pub mod rpc;
 mod store;
 pub mod terminal;
+#[cfg(test)]
+mod test_mode;
 pub mod tokens;
 pub mod ui;
 pub mod webhooks;

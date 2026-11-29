@@ -226,6 +226,12 @@ pub async fn session(store: &Store, cfg: &Config, token: &str) -> Outcome<Value>
         .await?;
     let data = &b.intent.data;
     let mut v = json!({"publishableKey":b.env.publishable_key,"stripeAccount":b.intent.account_id,"locale":data["locale"].as_str().unwrap_or("auto"),"returnUrl":data["returnUrl"],"approvalUrl":approval_link(b.env, &b.intent.tenant, &b.intent.attempt)});
+    if pi["status"] == "requires_action" && pi["next_action"]["type"] == "use_stripe_sdk" {
+        // A pending 3DS step (also of an off-session renewal) finishes in this page with Stripe.js.
+        v["action"] = json!("sdk");
+        v["clientSecret"] = pi["client_secret"].clone();
+        return Ok(v);
+    }
     if !open(&pi) {
         v["complete"] = json!(true);
         return Ok(v);

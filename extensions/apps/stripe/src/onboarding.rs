@@ -145,6 +145,8 @@ pub async fn handle(store: &Store, env: &Environment, body: &Value) -> Outcome<V
         .as_str()
         .filter(|c| c.len() == 2 && c.bytes().all(|b| b.is_ascii_uppercase()));
     let mut tx = store.tx(t).await?;
+    // One onboarding change per shop at a time; a concurrent start answers 409 instead of a second account.
+    store.lock(&mut tx, t, "stripe-onboarding").await?;
     let current = store::binding(&mut tx, t, &env.name, channel).await?;
     match body["operation"].as_str().unwrap_or("status") {
         "start" => {

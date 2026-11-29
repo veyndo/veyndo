@@ -216,6 +216,18 @@ def authorization(ids):
     state_of(attempt, h, 'ready')
     pi = stripe_intent(attempt)
     assert pi['capture_method'] == 'manual' and pi['_multicapture']
+    # A pending 3DS step finishes on the standalone approval page; the redirect step goes straight to Stripe.
+    approval = payment(attempt, h)['approvalUrl']
+    assert approval.startswith(conn + '/payments/stripe/go/')
+    pi['status'], pi['next_action'] = 'requires_action', {'type': 'use_stripe_sdk'}
+    page, head = http(approval, raw=True)
+    assert "frame-ancestors 'none'" in head['Content-Security-Policy'] and "data-standalone='true'" in page
+    session = page.split("data-session='", 1)[1].split("'", 1)[0]
+    pending = http(conn + '/payments/stripe/session', {'sessionToken': session}, {'Origin': conn})
+    assert pending['action'] == 'sdk' and pending['clientSecret'] == pi['client_secret']
+    pi['next_action'] = {'type': 'redirect_to_url', 'redirect_to_url': {'url': 'https://hooks.stripe.com/fixture/redirect/' + pi['id']}}
+    _, head = http(approval, expected=303, raw=True)
+    assert head['Location'] == 'https://hooks.stripe.com/fixture/redirect/' + pi['id']
     stripe_fixture.settle(pi)
     deliver('payment_intent.amount_capturable_updated', public(pi), ids['account'])
     state_of(attempt, h, 'authorized')
