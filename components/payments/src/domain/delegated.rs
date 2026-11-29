@@ -24,6 +24,8 @@ pub fn digest(token: &str) -> String {
 /// The purchase a credential is checked against.
 pub struct Charge<'a> {
     pub tenant: &'a str,
+    /// The provider merchant account of the attempt; an allowance may name it as the seller.
+    pub account_ref: Option<&'a str>,
     pub cart_id: &'a str,
     pub amount_minor: i64,
     pub currency: &'a str,
@@ -44,7 +46,7 @@ pub fn admit(c: &DelegatedCredential, charge: &Charge<'_>) -> Result<(), &'stati
     if k.expires_at <= charge.now {
         return Err("credential_expired");
     }
-    if k.seller != charge.tenant {
+    if k.seller != charge.tenant && Some(k.seller.as_str()) != charge.account_ref {
         return Err("credential_seller_mismatch");
     }
     if !k.currency.eq_ignore_ascii_case(charge.currency) {
@@ -203,6 +205,7 @@ mod tests {
     fn charge(amount: i64) -> Charge<'static> {
         Charge {
             tenant: "shop",
+            account_ref: Some("acct_1"),
             cart_id: "cart-1",
             amount_minor: amount,
             currency: "EUR",
@@ -220,6 +223,8 @@ mod tests {
         let mut c = credential();
         c.constraints.seller = "other".into();
         assert_eq!(admit(&c, &charge(10)), Err("credential_seller_mismatch"));
+        c.constraints.seller = "acct_1".into();
+        assert_eq!(admit(&c, &charge(10)), Ok(()));
         let mut c = credential();
         c.constraints.expires_at = 1000;
         assert_eq!(admit(&c, &charge(10)), Err("credential_expired"));

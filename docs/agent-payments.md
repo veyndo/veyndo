@@ -80,7 +80,7 @@ curl -fsS https://SHOP/store-api/acp/checkout_sessions/$ID/complete \
 Both the schema form (`payment_data.instrument.credential.token`) and the
 example form (`payment_data.token`) are accepted. `allowance` is the
 `delegate_payment` allowance the token was issued under; when the agent passes
-it, Core checks it. Without it, Core binds the token to this checkout and its
+it, Core checks it (`merchant_id` may be the shop or the provider merchant account). Without it, Core binds the token to this checkout and its
 total, and the provider enforces the token's real usage limits (Stripe does).
 
 **Things to know:**

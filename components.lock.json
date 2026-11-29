@@ -179,7 +179,7 @@
         "model/src/ontology.rs": "ebd724caaf8719e58ffa3186ebb630d48d9835d00559678f188576a572aaa01c",
         "model/src/package.rs": "03fb309f8649efa7329713b98ee52e49fd0361e92accca9af0c186f08e0f15a5",
         "model/src/package_actions.rs": "bae6237d3460d8a203d24cd6f94266418337ba37764933056609b2bf1292d525",
-        "model/src/payment_provider.rs": "e5f8a5de1fe9acb7ac5d4e476c43788a03b3e52b429aba70dcee43841bbf2d35",
+        "model/src/payment_provider.rs": "85c79f75529926bde7865e03efca1e4c5a0c783f5f29fb08c41d2671a15676dd",
         "model/src/presentation.rs": "2a0f6f66285725972e3daa1d754c71555395be4a7b41d2fb219d45e3bbdf0d00",
         "model/src/publication.rs": "120469ad62f878a4a728b510a72daca9b5185d917f0e5a7d8fd0dce702df7209",
         "model/src/query_contract.rs": "628f704ce02e5a32ab247a2530420db35503135790e006a29c2b7a15c4401928",

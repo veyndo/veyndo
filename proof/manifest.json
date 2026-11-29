@@ -4507,8 +4507,8 @@
     },
     "components/payments/src/domain/delegated.rs": {
       "status": "unproved",
-      "sha256": "34a56542b1c2fb756d61048d7ebf44271e0ecc6f62a152a7d4e9cb7edb3a57e8",
-      "review": "Agent payments: delegated credential admission and receipt echo, AP2 mandate and TAP signature verification, merchant agent policy, ACP adapter, UCP payment handlers/AP2, agent identity/payment migrations; all unproved Rust with unit and agent_payments suite evidence, no kernel policy changed"
+      "sha256": "1e367e050f43deb8d09089498d7bb590eac1d3e0b5851709eb4a5899ebb91d45",
+      "review": "Agent payments: a delegated credential seller may be the shop or the attempt provider account (ACP allowance merchant_id); vendored model formatting"
     },
     "components/payments/src/domain/details_model/model_tests.rs": {
       "status": "unproved",
@@ -4602,8 +4602,8 @@
     },
     "components/payments/src/service/agent_payments.rs": {
       "status": "unproved",
-      "sha256": "1509682a0d07d65ef26eb7f74127a882ab9853a1eec638b1e5413cd07af38c42",
-      "review": "Agent payments: delegated credential admission and receipt echo, AP2 mandate and TAP signature verification, merchant agent policy, ACP adapter, UCP payment handlers/AP2, agent identity/payment migrations; all unproved Rust with unit and agent_payments suite evidence, no kernel policy changed"
+      "sha256": "4430b69fe2a149d8d9959ff3c93f02527bd0d77957dced490311806e363266a8",
+      "review": "Agent payments: a delegated credential seller may be the shop or the attempt provider account (ACP allowance merchant_id); vendored model formatting"
     },
     "components/payments/src/service/commands.rs": {
       "status": "unproved",
@@ -9888,8 +9888,8 @@
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
     "components.lock.json": {
-      "sha256": "3cb1e43ce31ae36b3a445a6b18c5c394648e266d7b3b003b3a99080cb23b699d",
-      "review": "Agent payments: delegated credential admission and receipt echo, AP2 mandate and TAP signature verification, merchant agent policy, ACP adapter, UCP payment handlers/AP2, agent identity/payment migrations; all unproved Rust with unit and agent_payments suite evidence, no kernel policy changed"
+      "sha256": "46c579c6f6e5d555319eb030ca30614916c255fb82499a7c977a990f83b190e9",
+      "review": "Agent payments: a delegated credential seller may be the shop or the attempt provider account (ACP allowance merchant_id); vendored model formatting"
     },
     "crates/apps/Cargo.toml": {
       "sha256": "2ae7f58d24c0cdbc04851b9108d3e945762e6b423be77131454fd119d60b06f4",

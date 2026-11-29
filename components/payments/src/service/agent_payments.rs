@@ -160,10 +160,20 @@ pub async fn admit(
     let mut presented = None;
     let id = uid();
     if let Some(cred) = &p.credential {
+        let attempt = attempt.ok_or(refuse(
+            StatusCode::PAYMENT_REQUIRED,
+            "credential_unsupported",
+            "the selected payment method cannot charge an agent credential",
+        ))?;
+        let context = crate::store::attempts::get(&mut *tx, &c.tenant, attempt)
+            .await?
+            .context;
+        let account = context_of(&context).account_ref;
         delegated::admit(
             cred,
             &Charge {
                 tenant: &c.tenant,
+                account_ref: account.as_str(),
                 cart_id: &c.id,
                 amount_minor: minor,
                 currency,
@@ -177,14 +187,6 @@ pub async fn admit(
                 "the delegated payment credential does not cover this purchase",
             )
         })?;
-        let attempt = attempt.ok_or(refuse(
-            StatusCode::PAYMENT_REQUIRED,
-            "credential_unsupported",
-            "the selected payment method cannot charge an agent credential",
-        ))?;
-        let context = crate::store::attempts::get(&mut *tx, &c.tenant, attempt)
-            .await?
-            .context;
         if !context_of(&context).accepts_credential(&cred.kind) {
             return Err(refuse(
                 StatusCode::PAYMENT_REQUIRED,
