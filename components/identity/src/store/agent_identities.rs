@@ -48,7 +48,7 @@ pub async fn save(
     let (scheme, key_id) = key;
     let (name, jwk, active) = fields;
     Ok(sqlx::query_scalar!(
-        "INSERT INTO agent_identity_keys(tenant,scheme,key_id,name,jwk,active,created_by) SELECT $1,$2,$3,$4,$5,$6,$7 WHERE $8::bigint=0 ON CONFLICT (tenant,scheme,key_id) DO UPDATE SET name=EXCLUDED.name,jwk=EXCLUDED.jwk,active=EXCLUDED.active,revision=agent_identity_keys.revision+1,updated_at=now() WHERE agent_identity_keys.revision=$8::bigint RETURNING revision",
+        "INSERT INTO agent_identity_keys(tenant,scheme,key_id,name,jwk,active,created_by) SELECT $1,$2,$3,$4,$5,$6,$7 WHERE $8::bigint=0 OR EXISTS(SELECT 1 FROM agent_identity_keys WHERE tenant=$1 AND scheme=$2 AND key_id=$3) ON CONFLICT (tenant,scheme,key_id) DO UPDATE SET name=EXCLUDED.name,jwk=EXCLUDED.jwk,active=EXCLUDED.active,revision=agent_identity_keys.revision+1,updated_at=now() WHERE agent_identity_keys.revision=$8::bigint RETURNING revision",
         tenant,
         scheme,
         key_id,

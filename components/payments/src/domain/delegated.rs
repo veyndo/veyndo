@@ -183,6 +183,7 @@ mod tests {
                 expires_at: 2000,
                 single_use: true,
                 checkout_session_id: Some("cart-1".into()),
+                declared: true,
             },
         }
     }

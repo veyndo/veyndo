@@ -271,10 +271,23 @@ pub(super) async fn select_handler(
     }
     let c = crate::cart_storage::load_cart(a, h).await?;
     let billing = instrument.billing_address.clone();
+    let email = c
+        .data
+        .buyer
+        .as_ref()
+        .and_then(|b| b.get("email"))
+        .and_then(Value::as_str)
+        .map(str::to_string);
     agent_checkout::select(a, h, &c, |s| {
         s["paymentMethodId"] = json!(id);
         if let Some(b) = billing {
             s["billingAddress"] = b;
+        }
+        // The UCP buyer's contact is the native checkout contact the provider invoice needs.
+        if s.get("customerEmail").is_none_or(Value::is_null)
+            && let Some(email) = email
+        {
+            s["customerEmail"] = json!(email);
         }
     })
     .await?;

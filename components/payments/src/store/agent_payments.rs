@@ -26,7 +26,7 @@ pub async fn save_policy(
     actor: &str,
 ) -> Result<Option<i64>> {
     Ok(sqlx::query_scalar!(
-        "INSERT INTO agent_payment_policies(tenant,agent,allowed,max_order_minor,max_day_minor,mandate_required,approval_threshold_minor,blocked_categories,updated_by) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9 WHERE $10::bigint=0 ON CONFLICT (tenant,agent) DO UPDATE SET allowed=EXCLUDED.allowed,max_order_minor=EXCLUDED.max_order_minor,max_day_minor=EXCLUDED.max_day_minor,mandate_required=EXCLUDED.mandate_required,approval_threshold_minor=EXCLUDED.approval_threshold_minor,blocked_categories=EXCLUDED.blocked_categories,updated_by=EXCLUDED.updated_by,revision=agent_payment_policies.revision+1,updated_at=now() WHERE agent_payment_policies.revision=$10::bigint RETURNING revision",
+        "INSERT INTO agent_payment_policies(tenant,agent,allowed,max_order_minor,max_day_minor,mandate_required,approval_threshold_minor,blocked_categories,updated_by) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9 WHERE $10::bigint=0 OR EXISTS(SELECT 1 FROM agent_payment_policies WHERE tenant=$1 AND agent=$2) ON CONFLICT (tenant,agent) DO UPDATE SET allowed=EXCLUDED.allowed,max_order_minor=EXCLUDED.max_order_minor,max_day_minor=EXCLUDED.max_day_minor,mandate_required=EXCLUDED.mandate_required,approval_threshold_minor=EXCLUDED.approval_threshold_minor,blocked_categories=EXCLUDED.blocked_categories,updated_by=EXCLUDED.updated_by,revision=agent_payment_policies.revision+1,updated_at=now() WHERE agent_payment_policies.revision=$10::bigint RETURNING revision",
         tenant,
         p.agent,
         p.allowed,
