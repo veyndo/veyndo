@@ -1,5 +1,21 @@
 # Changelog
 
+## Merchant payments: disputes, payouts, subscriptions, card terminals
+
+- Record provider disputes with deadlines, reasons and fees; hold withdrawn money out of
+  the refundable balance; prefill evidence from the order, its shipments and frozen legal
+  texts; submit or accept through provider jobs; emit `payment.dispute.*`
+  ([disputes](docs/disputes.md)).
+- Read payouts, balances per currency and exact fee breakdowns from any provider with the
+  `payouts` capability; export a payout as an accounting CSV ([payouts](docs/payouts.md)).
+- Record off-session consent for saved methods; run subscriptions in the core (plans per
+  product, renewal orders, off-session MIT charges, SCA hand-off, dunning, pause and
+  cancel, customer self-service); emit `subscription.*` ([subscriptions](docs/subscriptions.md)).
+- Add a provider-neutral card-terminal contract to POS: pair readers, collect and cancel
+  on a reader, capture and refund through the ledger ([point of sale](docs/pos.md#card-terminals)).
+- Studio **Payments** area (payouts, disputes, subscriptions and plans); forward migration
+  `payments/0004-merchant-payments`; the `payment_merchant` suite against a contract fixture.
+
 ## Component architecture (release candidate)
 
 - Split the commerce server into 22 components declared in `components.json`, each
