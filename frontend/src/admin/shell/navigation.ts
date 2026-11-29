@@ -3,6 +3,7 @@ import { useSetupText } from "../../../../components/studio/ui/admin/setup/setup
 import { useB2BExperienceText } from "../../../../components/b2b/ui/admin/b2b/experience-i18n";
 import { useB2BText } from "../../shared/i18n/b2b-i18n";
 import { usePosText } from "../../../../components/pos/ui/admin/pos/pos-i18n";
+import { useMerchantPaymentText } from "../../../../components/payments/ui/admin/payments/merchant-payments-i18n";
 import { useLocale } from "../../shared/i18n/i18n";
 import { useOperationsText } from "../../shared/i18n/operations-i18n";
 import { useWorkbenchText } from "../../shared/i18n/workbench-i18n";
@@ -26,6 +27,7 @@ export type Tab =
   | "automation"
   | "productData"
   | "orders"
+  | "payments"
   | "customers"
   | "channels"
   | "pos"
@@ -37,6 +39,7 @@ export function useStudioNavigation() {
   const setup = useSetupText();
   const personal = useWorkspaceText();
   const p = usePosText();
+  const pay = useMerchantPaymentText();
   const b = useB2BText(),
     bx = useB2BExperienceText();
   const { w } = useWorkbenchText();
@@ -48,6 +51,7 @@ export function useStudioNavigation() {
     if (id === "b2b") return b("title");
     if (id === "b2bQuotes") return bx("quotes");
     if (id === "pos") return p("title");
+    if (id === "payments") return pay("title");
     if (id === "channels") return w("channels");
     if (id === "commerce") return t("settings");
     if (id === "orders" || id === "customers") return o(id);

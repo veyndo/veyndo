@@ -1,7 +1,7 @@
 //! Stable built-in Flow identifiers shared by discovery and native admission.
 
-/// Version of the built-in names exposed by the Core discovery response.
-pub const VERSION: u32 = 1;
+/// Version of the built-in names exposed by the Core discovery response; version 2 adds the dispute and subscription triggers.
+pub const VERSION: u32 = 2;
 
 /// Built-in trigger names. Installed app events are resolved by the host.
 pub const EVENTS: &[&str] = &[
@@ -55,6 +55,18 @@ pub const EVENTS: &[&str] = &[
     "intelligence.experiment.changed",
     "intelligence.experiment.result",
     "merchant.change.applied",
+    "payment.dispute.created",
+    "payment.dispute.updated",
+    "payment.dispute.evidence_submitted",
+    "payment.dispute.won",
+    "payment.dispute.lost",
+    "subscription.created",
+    "subscription.renewed",
+    "subscription.payment_failed",
+    "subscription.action_required",
+    "subscription.paused",
+    "subscription.resumed",
+    "subscription.cancelled",
 ];
 
 /// Built-in action names usable in a pipeline node.

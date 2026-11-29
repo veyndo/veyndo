@@ -131,7 +131,8 @@ export default function AppPayments({
                       n === index
                         ? {
                             ...v,
-                            checkout: e.target.value as "redirect" | "embedded" | "terminal",
+                            checkout: e.target.value as
+                              "redirect" | "embedded" | "terminal",
                           }
                         : v,
                     ),
