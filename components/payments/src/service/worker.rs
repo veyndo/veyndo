@@ -165,17 +165,8 @@ pub async fn payment_once(host: &dyn Host, gateway: &dyn Gateway, a: &State) -> 
                             Err(bad("Provider did not confirm instrument revocation"))
                         }
                     })
-                } else if disputes::OPERATIONS.contains(&op.as_str()) {
-                    disputes::admit(&mut tx, &current, &op, &v).await
                 } else {
-                    let persisted = gateway.persist(&mut tx, &current, &op, &input, &v).await;
-                    // A reconciliation may also report disputes; they are admitted against the updated ledger.
-                    if persisted.is_ok() && op == "reconcile" && current.ctx().can("disputes") {
-                        let updated = attempts::lock_claimed(&mut *tx, &p.id).await?;
-                        disputes::admit(&mut tx, &updated, &op, &v).await
-                    } else {
-                        persisted
-                    }
+                    admit(gateway, &mut tx, &current, (&op, &input), &v).await
                 };
             if let Err(e) = result {
                 if e.0 == StatusCode::ACCEPTED && generation < 8 {
@@ -207,6 +198,26 @@ pub async fn payment_once(host: &dyn Host, gateway: &dyn Gateway, a: &State) -> 
     tx.commit().await?;
     Ok(true)
 }
+/// Admits a provider answer: dispute operations into the dispute records, everything else through the ledger receipt, then any disputes a reconciliation also reported.
+async fn admit(
+    gateway: &dyn Gateway,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    current: &crate::domain::attempt::Attempt,
+    (op, input): (&str, &Value),
+    v: &Value,
+) -> Result<()> {
+    if disputes::OPERATIONS.contains(&op) {
+        return disputes::admit(tx, current, op, v).await;
+    }
+    gateway.persist(tx, current, op, input, v).await?;
+    // A reconciliation may also report disputes; they are admitted against the updated ledger.
+    if op == "reconcile" && current.ctx().can("disputes") {
+        let updated = attempts::lock_claimed(&mut **tx, &current.id).await?;
+        disputes::admit(tx, &updated, op, v).await?;
+    }
+    Ok(())
+}
+
 async fn expire_one(a: &State, tenants: &[String], providers: &[String]) -> Result<bool> {
     // An uncertain provider operation requires reconciliation, never automatic inventory release.
     let mut tx = a.db.begin().await?;

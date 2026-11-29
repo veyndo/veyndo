@@ -54,9 +54,10 @@ fn vault_methods(manifests: &[Value], required: &[&str]) -> Vec<String> {
                 .flatten()
                 .map(view::<VaultMethod>)
                 .filter(|method| {
-                    method.capabilities.as_array().is_some_and(|v| {
-                        required.iter().all(|r| v.iter().any(|c| c == *r))
-                    })
+                    method
+                        .capabilities
+                        .as_array()
+                        .is_some_and(|v| required.iter().all(|r| v.iter().any(|c| c == *r)))
                 })
                 .filter_map(|method| {
                     Some(format!(

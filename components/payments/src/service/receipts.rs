@@ -146,34 +146,12 @@ pub async fn persist(
         )
         .await;
     } else if status == "failed" {
-        // An off-session (merchant-initiated) charge the provider declined: no funds, the renewal's stock is released.
-        if op != "create" || p.ctx().funding.off_session != true || !r.confirmed() {
-            return Err(bad("Only a confirmed off-session charge can be declined"));
-        }
-        merge(
-            &mut context,
-            Declined {
-                decline_code: crate::domain::subscriptions::decline(r.decline_code.as_deref()),
-            },
-        )?;
-        crate::store::attempts::set_context(tx, p, &context).await?;
-        return release_stock(host, tx, p, "cancelled", false).await;
+        return declined(host, tx, p, op, &r, context).await;
     } else if ["pending", "ready", "approved"].contains(&status) {
         if status == "approved" && !r.confirmed() {
             return Err(bad("Approval must be server verified"));
         }
-        if status == "ready"
-            && r.authentication_required == Some(true)
-            && p.ctx().funding.off_session == true
-        {
-            // The customer must authenticate this merchant-initiated charge at the provider (SCA).
-            merge(
-                &mut context,
-                Authentication {
-                    authentication_required: true,
-                },
-            )?;
-        }
+        authentication(p, status, &r, &mut context)?;
         if ["pending", "ready", "approved"].contains(&p.state.as_str()) {
             let ranks = ["pending", "ready", "approved"];
             if ranks.iter().position(|v| *v == status) >= ranks.iter().position(|v| *v == p.state) {
@@ -222,6 +200,49 @@ pub async fn persist(
     instruments::observe(tx, p, v).await?;
     if instructions_changed {
         store_instructions::publish(tx, p, &context).await?;
+    }
+    Ok(())
+}
+
+/// An off-session (merchant-initiated) charge the provider declined: no funds, the renewal's stock is released.
+async fn declined(
+    host: &dyn Host,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    p: &Attempt,
+    op: &str,
+    r: &ProviderReceipt,
+    mut context: Value,
+) -> Result<()> {
+    if op != "create" || p.ctx().funding.off_session != true || !r.confirmed() {
+        return Err(bad("Only a confirmed off-session charge can be declined"));
+    }
+    merge(
+        &mut context,
+        Declined {
+            decline_code: crate::domain::subscriptions::decline(r.decline_code.as_deref()),
+        },
+    )?;
+    crate::store::attempts::set_context(tx, p, &context).await?;
+    release_stock(host, tx, p, "cancelled", false).await
+}
+
+/// Marks a merchant-initiated charge the customer must authenticate at the provider (SCA).
+fn authentication(
+    p: &Attempt,
+    status: &str,
+    r: &ProviderReceipt,
+    context: &mut Value,
+) -> Result<()> {
+    if status == "ready"
+        && r.authentication_required == Some(true)
+        && p.ctx().funding.off_session == true
+    {
+        merge(
+            context,
+            Authentication {
+                authentication_required: true,
+            },
+        )?;
     }
     Ok(())
 }

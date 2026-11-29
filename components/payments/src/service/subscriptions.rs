@@ -277,31 +277,116 @@ struct ChargeResult {
 pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
     let mut tx = a.db.begin().await?;
     if let Some(c) = store::lock_open(&mut tx).await? {
-        let s = store::lock(&mut tx, &c.tenant, &c.subscription_id, None)
-            .await?
-            .ok_or(bad("Subscription missing"))?;
-        let snapshot: Snapshot = view(&s.plan);
-        let result: ChargeResult = view(c.attempt_context.as_ref().unwrap_or(&Value::Null));
-        let outcome = if c.due {
-            Outcome::Declined
-        } else {
-            rules::outcome(
-                c.attempt_state.as_deref().unwrap_or(""),
-                result.authentication_required == Some(true),
-            )
-        };
-        if s.status == "cancelled" {
+        settle(renewals, &mut tx, c).await?;
+        tx.commit().await?;
+        return Ok(true);
+    }
+    let Some(s) = store::lock_due(&mut tx).await? else {
+        tx.commit().await?;
+        return Ok(false);
+    };
+    renew(renewals, &mut tx, &s).await?;
+    tx.commit().await?;
+    Ok(true)
+}
+
+/// Settles a cycle whose charge has a ledger outcome, or charges a due retry again.
+async fn settle(
+    renewals: &dyn Renewals,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    c: store::Open,
+) -> Result<()> {
+    let s = store::lock(tx, &c.tenant, &c.subscription_id, None)
+        .await?
+        .ok_or(bad("Subscription missing"))?;
+    let snapshot: Snapshot = view(&s.plan);
+    let result: ChargeResult = view(c.attempt_context.as_ref().unwrap_or(&Value::Null));
+    let outcome = if c.due {
+        Outcome::Declined
+    } else {
+        rules::outcome(
+            c.attempt_state.as_deref().unwrap_or(""),
+            result.authentication_required == Some(true),
+        )
+    };
+    if s.status == "cancelled" {
+        store::update_cycle(
+            tx,
+            &c.tenant,
+            &c.subscription_id,
+            c.sequence,
+            &CycleChange {
+                status: if outcome == Outcome::Paid {
+                    "paid"
+                } else {
+                    "void"
+                },
+                order: None,
+                attempt: None,
+                attempts: c.attempts,
+                next_retry_at: None,
+                decline_code: None,
+                action_url: None,
+            },
+        )
+        .await?;
+    } else if c.due {
+        // A due retry charges the same cycle again with a new renewal order.
+        match charge(renewals, tx, &s, c.sequence, c.attempts + 1).await? {
+            Some((order, attempt)) => {
+                store::update_cycle(
+                    tx,
+                    &c.tenant,
+                    &c.subscription_id,
+                    c.sequence,
+                    &CycleChange {
+                        status: "charging",
+                        order: Some(&order),
+                        attempt: Some(&attempt),
+                        attempts: c.attempts + 1,
+                        next_retry_at: None,
+                        decline_code: None,
+                        action_url: None,
+                    },
+                )
+                .await?;
+            }
+            None => {
+                fail(
+                    tx,
+                    &s,
+                    &c.period_end,
+                    c.sequence,
+                    c.attempts,
+                    Some("other"),
+                    &snapshot,
+                )
+                .await?
+            }
+        }
+    } else {
+        settled(tx, &s, &c, outcome, (&result, &snapshot)).await?;
+    }
+    Ok(())
+}
+
+/// Applies a charge outcome to the cycle and the subscription.
+async fn settled(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    s: &Locked,
+    c: &store::Open,
+    outcome: Outcome,
+    (result, snapshot): (&ChargeResult, &Snapshot),
+) -> Result<()> {
+    match outcome {
+        Outcome::Paid => {
             store::update_cycle(
-                &mut tx,
+                tx,
                 &c.tenant,
                 &c.subscription_id,
                 c.sequence,
                 &CycleChange {
-                    status: if outcome == Outcome::Paid {
-                        "paid"
-                    } else {
-                        "void"
-                    },
+                    status: "paid",
                     order: None,
                     attempt: None,
                     attempts: c.attempts,
@@ -311,152 +396,100 @@ pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
                 },
             )
             .await?;
-        } else if c.due {
-            // A due retry charges the same cycle again with a new renewal order.
-            match charge(renewals, &mut tx, &s, c.sequence, c.attempts + 1).await? {
-                Some((order, attempt)) => {
-                    store::update_cycle(
-                        &mut tx,
-                        &c.tenant,
-                        &c.subscription_id,
-                        c.sequence,
-                        &CycleChange {
-                            status: "charging",
-                            order: Some(&order),
-                            attempt: Some(&attempt),
-                            attempts: c.attempts + 1,
-                            next_retry_at: None,
-                            decline_code: None,
-                            action_url: None,
-                        },
-                    )
-                    .await?;
-                }
-                None => {
-                    fail(
-                        &mut tx,
-                        &s,
-                        &c.period_end,
-                        c.sequence,
-                        c.attempts,
-                        Some("other"),
-                        &snapshot,
-                    )
-                    .await?
-                }
-            }
-        } else {
-            match outcome {
-                Outcome::Paid => {
-                    store::update_cycle(
-                        &mut tx,
-                        &c.tenant,
-                        &c.subscription_id,
-                        c.sequence,
-                        &CycleChange {
-                            status: "paid",
-                            order: None,
-                            attempt: None,
-                            attempts: c.attempts,
-                            next_retry_at: None,
-                            decline_code: None,
-                            action_url: None,
-                        },
-                    )
-                    .await?;
-                    store::update(
-                        &mut tx,
-                        &s.tenant,
-                        &s.id,
-                        &Change {
-                            status: "active",
-                            period_start: Some(&c.period_start),
-                            period_end: Some(&c.period_end),
-                            sequence: c.sequence,
-                            cancel_at_period_end: s.cancel_at_period_end,
-                        },
-                    )
-                    .await?;
-                    publish(
-                        &mut tx,
-                        &s.tenant,
-                        "subscription.renewed",
-                        &s,
-                        "active",
-                        (c.sequence, c.order_id.as_deref()),
-                        &c.period_end,
-                        (None, None),
-                    )
-                    .await?;
-                }
-                Outcome::ActionRequired => {
-                    store::update_cycle(
-                        &mut tx,
-                        &c.tenant,
-                        &c.subscription_id,
-                        c.sequence,
-                        &CycleChange {
-                            status: "action_required",
-                            order: None,
-                            attempt: None,
-                            attempts: c.attempts,
-                            next_retry_at: None,
-                            decline_code: Some("authentication_required"),
-                            action_url: c.approval_url.as_deref(),
-                        },
-                    )
-                    .await?;
-                    store::update(
-                        &mut tx,
-                        &s.tenant,
-                        &s.id,
-                        &Change {
-                            status: "action_required",
-                            period_start: None,
-                            period_end: None,
-                            sequence: s.sequence,
-                            cancel_at_period_end: s.cancel_at_period_end,
-                        },
-                    )
-                    .await?;
-                    publish(
-                        &mut tx,
-                        &s.tenant,
-                        "subscription.action_required",
-                        &s,
-                        "action_required",
-                        (c.sequence, c.order_id.as_deref()),
-                        &s.current_period_end,
-                        (Some("authentication_required"), c.approval_url.as_deref()),
-                    )
-                    .await?;
-                }
-                Outcome::Declined => {
-                    let code = rules::decline(result.decline_code.as_deref());
-                    fail(
-                        &mut tx,
-                        &s,
-                        &c.period_end,
-                        c.sequence,
-                        c.attempts,
-                        Some(code),
-                        &snapshot,
-                    )
-                    .await?;
-                }
-                Outcome::Pending => {}
-            }
+            store::update(
+                tx,
+                &s.tenant,
+                &s.id,
+                &Change {
+                    status: "active",
+                    period_start: Some(&c.period_start),
+                    period_end: Some(&c.period_end),
+                    sequence: c.sequence,
+                    cancel_at_period_end: s.cancel_at_period_end,
+                },
+            )
+            .await?;
+            publish(
+                tx,
+                &s.tenant,
+                "subscription.renewed",
+                s,
+                "active",
+                (c.sequence, c.order_id.as_deref()),
+                &c.period_end,
+                (None, None),
+            )
+            .await?;
         }
-        tx.commit().await?;
-        return Ok(true);
+        Outcome::ActionRequired => {
+            store::update_cycle(
+                tx,
+                &c.tenant,
+                &c.subscription_id,
+                c.sequence,
+                &CycleChange {
+                    status: "action_required",
+                    order: None,
+                    attempt: None,
+                    attempts: c.attempts,
+                    next_retry_at: None,
+                    decline_code: Some("authentication_required"),
+                    action_url: c.approval_url.as_deref(),
+                },
+            )
+            .await?;
+            store::update(
+                tx,
+                &s.tenant,
+                &s.id,
+                &Change {
+                    status: "action_required",
+                    period_start: None,
+                    period_end: None,
+                    sequence: s.sequence,
+                    cancel_at_period_end: s.cancel_at_period_end,
+                },
+            )
+            .await?;
+            publish(
+                tx,
+                &s.tenant,
+                "subscription.action_required",
+                s,
+                "action_required",
+                (c.sequence, c.order_id.as_deref()),
+                &s.current_period_end,
+                (Some("authentication_required"), c.approval_url.as_deref()),
+            )
+            .await?;
+        }
+        Outcome::Declined => {
+            let code = rules::decline(result.decline_code.as_deref());
+            fail(
+                tx,
+                s,
+                &c.period_end,
+                c.sequence,
+                c.attempts,
+                Some(code),
+                snapshot,
+            )
+            .await?;
+        }
+        Outcome::Pending => {}
     }
-    let Some(s) = store::lock_due(&mut tx).await? else {
-        tx.commit().await?;
-        return Ok(false);
-    };
+    Ok(())
+}
+
+/// Opens the next period of a due subscription (or resumes or ends it).
+async fn renew(
+    renewals: &dyn Renewals,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    s: &Locked,
+) -> Result<()> {
     if s.status == "paused" {
         store::update(
-            &mut tx,
+            tx,
             &s.tenant,
             &s.id,
             &Change {
@@ -469,10 +502,10 @@ pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
         )
         .await?;
         publish(
-            &mut tx,
+            tx,
             &s.tenant,
             "subscription.resumed",
-            &s,
+            s,
             "active",
             (s.sequence, None),
             &s.current_period_end,
@@ -481,7 +514,7 @@ pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
         .await?;
     } else if s.cancel_at_period_end {
         store::update(
-            &mut tx,
+            tx,
             &s.tenant,
             &s.id,
             &Change {
@@ -494,10 +527,10 @@ pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
         )
         .await?;
         publish(
-            &mut tx,
+            tx,
             &s.tenant,
             "subscription.cancelled",
-            &s,
+            s,
             "cancelled",
             (s.sequence, None),
             &s.current_period_end,
@@ -514,10 +547,10 @@ pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
             snapshot.anchor_day.unwrap_or(start.day()),
         )?;
         let sequence = s.sequence + 1;
-        match charge(renewals, &mut tx, &s, sequence, 1).await? {
+        match charge(renewals, tx, s, sequence, 1).await? {
             Some((order, attempt)) => {
                 store::open_cycle(
-                    &mut tx,
+                    tx,
                     &s.tenant,
                     &s.id,
                     sequence,
@@ -529,7 +562,7 @@ pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
             }
             None => {
                 store::open_cycle_failed(
-                    &mut tx,
+                    tx,
                     &s.tenant,
                     &s.id,
                     sequence,
@@ -540,7 +573,7 @@ pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
                 let status =
                     rules::exhausted(snapshot.final_status.as_deref().unwrap_or("cancelled"));
                 store::update(
-                    &mut tx,
+                    tx,
                     &s.tenant,
                     &s.id,
                     &Change {
@@ -553,10 +586,10 @@ pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
                 )
                 .await?;
                 publish(
-                    &mut tx,
+                    tx,
                     &s.tenant,
                     "subscription.payment_failed",
-                    &s,
+                    s,
                     status,
                     (sequence, None),
                     &s.current_period_end,
@@ -566,8 +599,7 @@ pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
             }
         }
     }
-    tx.commit().await?;
-    Ok(true)
+    Ok(())
 }
 
 /// A declined charge schedules the next retry, or ends the subscription once the plan's schedule is spent.

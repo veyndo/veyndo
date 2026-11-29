@@ -41,6 +41,8 @@ export default function CustomerSubscriptions({
   useEffect(() => {
     let current = true;
     setFailed(false);
+    setItems(undefined);
+    if (!customerId) return;
     shopApi<{ subscriptions: Subscription[] }>(
       "/store-api/account/subscriptions",
     )

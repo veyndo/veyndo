@@ -2212,13 +2212,13 @@
     },
     "components/checkout/src/domain/session_payment.rs": {
       "status": "unproved",
-      "sha256": "9fa007fa1d38251025c2f31b63dd3e44ec86a8fae7e033c2aa06eb05761176d9",
-      "review": "F35 typed inputs and views: proof bindings unchanged"
+      "sha256": "b9d97182fa3dbf15437b16850850e4f01025e2ba5787aa42a985cc0058013007",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/checkout/src/domain/session_review.rs": {
       "status": "unproved",
-      "sha256": "6affb4f9cf9b38cc2fb5ea40bc1e62ed4d609e2678c66cd91f60a1e31e0a94e5",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "df81cf2e73985db4a6971fdefb7acafeaeb03bad3afe40e76e4e1bb9a0d6ac5e",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/checkout/src/domain/tax_lines.rs": {
       "status": "unproved",
@@ -2362,8 +2362,8 @@
     },
     "components/checkout/src/store/carts.rs": {
       "status": "unproved",
-      "sha256": "3948ef3953e0756d048906e82cc2b92d869f2d9605f51cae8c66af76b6ddc39d",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "f7fcf9f9697b25e58347dc7fc449e809d46f2f154b3c08efd1f05655d040cc35",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/checkout/src/store/customer_carts.rs": {
       "status": "unproved",
@@ -4457,8 +4457,8 @@
     },
     "components/payments/src/domain/attempt.rs": {
       "status": "unproved",
-      "sha256": "47ec5873767d88facbcce02bfed15089145e79eeb4fad82f5a873dd7e0682999",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "bb3d905dce7f32c3e8a2292575090203748bd8fdd4a03fb83c7ea9f927221220",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/domain/capture_intent.rs": {
       "status": "unproved",
@@ -4485,10 +4485,25 @@
       "sha256": "da19c32d247d671325cbbea8d09319df8e0d134b41c51dd25af72d2dab5f7992",
       "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
     },
+    "components/payments/src/domain/dispute_evidence.rs": {
+      "status": "unproved",
+      "sha256": "3c3ce5d76044c40f9ad6550dee5b6b802cb7582659a80368be6b60253e6b0227",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/domain/disputes.rs": {
+      "status": "unproved",
+      "sha256": "7397ea4a37122fcff1d008a9714ead0bf843ea4184f8938f9a4d2103bdfba0cc",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/domain/instructions.rs": {
       "status": "unproved",
       "sha256": "4d0849a2ccb0d0a6fae89dd87db2f55c2703a9484a897876d512973c758ec198",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/payments/src/domain/payouts.rs": {
+      "status": "unproved",
+      "sha256": "c79ca5811459aef0ffd2b462e7d0a9807a3bb06f322f64e3db82da998fa87ca4",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/domain/receipt_guard.rs": {
       "status": "reviewed-binding",
@@ -4497,13 +4512,18 @@
     },
     "components/payments/src/domain/receipt_ref.rs": {
       "status": "unproved",
-      "sha256": "ee5cc9b89fdd5fddc124bb7527304d6f4b6b7d20b35a4982d46fc38c4a9b8b71",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "60d5d1c1797330fd6fd92f47b742a7930c55e6c6b690c5b984f227e2a682c103",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/domain/refunds.rs": {
       "status": "reviewed-binding",
       "sha256": "d9138b9369903fc43c32811c53c3beac5bf5032c9c32e9a4371d84602a3f0c6c",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "components/payments/src/domain/renewals.rs": {
+      "status": "unproved",
+      "sha256": "7750e2dd49f0bcc860b96d997157ae591257c3e0c4106d61d31ad8c6ca428733",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/domain/return_urls.rs": {
       "status": "unproved",
@@ -4525,10 +4545,15 @@
       "sha256": "4e229a510931845cd21dfb4cbb1bb986e3ed925292fb8be7b5bdeae770ec4b52",
       "review": "Payment ledger rules moved into components/payments; kernel call sites unchanged"
     },
+    "components/payments/src/domain/subscriptions.rs": {
+      "status": "unproved",
+      "sha256": "2b75cb125a87ddaa4486f97853780065bd44f42e1d8183a549e705eda142ea54",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/domain.rs": {
       "status": "unproved",
-      "sha256": "e8c13cc5c8c4e59103b0c8453630f3e000029e3ceee3499682871bef9091593b",
-      "review": "AI price guardrails moved into the intelligence component and capture configuration into payments; behaviour unchanged"
+      "sha256": "ed0c3f49aeba37cf586d1ed9add08d946c6e763126dffd362fc2e006142dedc5",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/http/status.rs": {
       "status": "unproved",
@@ -4547,8 +4572,13 @@
     },
     "components/payments/src/ports.rs": {
       "status": "unproved",
-      "sha256": "3549647cc8b3f9d4c18daaefb3fc074c5d3bc4373976988a23a54db8e718943a",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b933aea72ba70109f3a6be2ee8daaf9edb5ecb7d56552e50c9f324569acc42dc",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/service/account_rpc.rs": {
+      "status": "unproved",
+      "sha256": "9ab33db02a4d8e16a0a25c20af6eb9fcdac544f47828d56c5bf249e553035b22",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/service/commands.rs": {
       "status": "unproved",
@@ -4560,10 +4590,15 @@
       "sha256": "ad9894ec62244b381d9a1280a3c76596a76d19abf35788515ebc167637fea96b",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/payments/src/service/disputes.rs": {
+      "status": "unproved",
+      "sha256": "496a8139cc1def316dcd2481678645cf64b27a34521e9e30ffa3bc06522265b0",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/service/funding.rs": {
       "status": "unproved",
-      "sha256": "30843c52d276bf3ae212dd0e53d52dc68a009fb333a8f4bb28e1caf4d5957118",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "e6592b867a3e51d23957722623202ba303f9068de8679a5006a5786aa3cf1962",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/service/instructions.rs": {
       "status": "unproved",
@@ -4572,13 +4607,18 @@
     },
     "components/payments/src/service/merchant_operations.rs": {
       "status": "unproved",
-      "sha256": "61eee10440d79d6798551df3c5379df4b623e8fbe779c5b0fc9ffeb5467c408d",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b28e9f3e27651594b7895f59acaa8981adfc2cbbef96986314fbe00123c9f563",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/service/notifications.rs": {
       "status": "unproved",
-      "sha256": "8b46e27fe82e312ac9e242c0ada3c7ab5f6303bc52a48f048a7074cc98908cea",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "eb0c7b9995b43a150d9ae0a2faa7548cbbf17ef5c07717879418c7eb6819f917",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/service/payouts.rs": {
+      "status": "unproved",
+      "sha256": "e57bd58d28f6c941b9af2046f2a61110a6c8485aa6ecaeb065190548f76d8273",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/service/provider_configuration.rs": {
       "status": "unproved",
@@ -4592,33 +4632,43 @@
     },
     "components/payments/src/service/receipts.rs": {
       "status": "unproved",
-      "sha256": "477c70d925096f318afb9b9ff6e752be918b6c8f3612448348bf35a047a98dd2",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "5060792e7f06724005623138e28a61e341ed3bc25baf817e664176cbb36869df",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/service/remote.rs": {
       "status": "unproved",
-      "sha256": "c0290ebe1980e9c914c00ee151524f09cafe80deaaec48aacd0d1dd966935ce6",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "caca70aa6e05e3a07f377e8c6642aa59d44a873b28f6d04f56e8720af4ec3995",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/service/sessions.rs": {
       "status": "unproved",
       "sha256": "7619f583cda89a17e089ce9c46db2ff8e83219378e9982c51fdc86a77963ac49",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/payments/src/service/subscriptions.rs": {
+      "status": "unproved",
+      "sha256": "796d3c805f108836380e7e15c4d5863c3ac093d399819a97dbcfb8aa0901d0d6",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/service/terminal.rs": {
+      "status": "unproved",
+      "sha256": "a33783b8182d3726da7f3558a6c24947f6666ec12ee4e72e3edf2923431830be",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/service/worker.rs": {
       "status": "unproved",
-      "sha256": "501cd470928e59fc24809b7dd9b9d4dc81f4ce480f4adae8b705b14cfc5e22fa",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "3f5b56455e8193e426fa1562a30b9658190d70a0df11bc55331925bc02efb819",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/service.rs": {
       "status": "unproved",
-      "sha256": "0ee1a935bd29b36addb3782d8d72444a09d6910de33f0a3b57770c1dec85034e",
-      "review": "F8: payment providers, POS register and B2B commands moved into their components"
+      "sha256": "4616ad460dc623fd4485d47d0cfdea29925a320cdbc57a0c5cd5d2012209048f",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/store/attempts.rs": {
       "status": "unproved",
-      "sha256": "c87e5e17a01c42d6f49ef9e1cae53a1390de02a8975818b37949d1feee2d58e0",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "d2f4c54e17cd86780d9fc04eb7d50ef46baa46ff05d399a39c8a04e74b05bce2",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/store/capture_admission.rs": {
       "status": "reviewed-binding",
@@ -4632,8 +4682,13 @@
     },
     "components/payments/src/store/commands.rs": {
       "status": "reviewed-binding",
-      "sha256": "a54d6167912d85c9321b1b51109f246355ba5b65a115fc25a7d9fd1b012e3250",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "0f54890062ecdd3f6ad21b1d4268934c622131d7a56e14a7dea65740f95a9642",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/store/disputes.rs": {
+      "status": "unproved",
+      "sha256": "95fd70fb29cddc3b6fe1c371f931cad7f1e1f83162765b39c3d5c85ce926cee6",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/store/funding.rs": {
       "status": "unproved",
@@ -4647,8 +4702,8 @@
     },
     "components/payments/src/store/instruments.rs": {
       "status": "unproved",
-      "sha256": "15a2ea0baaacf5841ab399773ac42e22da44dad91a99f0be2907ee045d6b731d",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "42a93f508a0f43fdb64b47f8f3b552d85894f4e28da648155c0e201e64cd76a0",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/store/jobs.rs": {
       "status": "unproved",
@@ -4660,6 +4715,11 @@
       "sha256": "0fc3d3c36d18158c199634201ec47d7c75c63d88a5ff06f62b64d5c7ac3140d5",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/payments/src/store/payout_orders.rs": {
+      "status": "unproved",
+      "sha256": "214626b9df3e8a1f0c98466793107ec2fc0a65ecea7721d58e1357bd9562118e",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/store/provider_accounts.rs": {
       "status": "unproved",
       "sha256": "28231167419d5a0dd0b8bb55cbcda86272158dfbbdf3f1aaaabca4dd54a9ed63",
@@ -4667,8 +4727,8 @@
     },
     "components/payments/src/store/provider_registry.rs": {
       "status": "unproved",
-      "sha256": "4c9a93104f74b4b80eeaca2a91735aa6bc9a9596f10ae8349a8d3eead60312f7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "87cc666d60fade114d14ea1de7a35913aec90273d85bda5e3c17bac818aca30a",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/store/receipt_claims.rs": {
       "status": "unproved",
@@ -4687,23 +4747,33 @@
     },
     "components/payments/src/store/saved_instruments.rs": {
       "status": "unproved",
-      "sha256": "b5b7ce06403150cace65655663e0838d4f45eed0e2b63c3634bdf75f1fca48e4",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "763a993835f86db9b2d6a45dcb2e22dc8dda31f4d2f6b8c7924a2c172722fa8c",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/store/settlements.rs": {
       "status": "unproved",
       "sha256": "23e16095aad2495a90c683b93607d682bcacbf3fcad967276dc0b10f43430d2f",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/payments/src/store/subscriptions.rs": {
+      "status": "unproved",
+      "sha256": "951a4b08774146c8e9a3a924dcc370417a50dc555c603a2f5da6ae7b5328c5b6",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/store/terminal_readers.rs": {
+      "status": "unproved",
+      "sha256": "75b0b7f0d5a1cb92137d0336e6138c9fea865c37d46f8654b3b6d4f31d20727a",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/store.rs": {
       "status": "unproved",
-      "sha256": "a081c7f14024d47aa1beb32692e38e8fa868342dc8f51f8b17d83cc43aca4943",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "cf2a46f206b4250574a95c52fb34d70f8457031a344b8bd9d6f8c783aca3624d",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "03818df9dd441630df9899f0ccb16287c5bdcb1f8b0eefabc7857449df013c62",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "e372b4036a5ebfa3085454ab5b448c79c9a4d6bc066904801ba5e1d8833d8081",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/types.rs": {
       "status": "unproved",
@@ -4714,6 +4784,11 @@
       "status": "unproved",
       "sha256": "87feee3487a5ddb3d2dbdead67bc71b0d2130ca45c8596a9c4eb1efe8d477500",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/payments/tests/merchant_properties.rs": {
+      "status": "unproved",
+      "sha256": "b54e6243884833362d1f22dc7f589acb11e8fb2ada6e85c355724fa7663855fe",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/tests/port_adapters.rs": {
       "status": "unproved",
@@ -4727,8 +4802,8 @@
     },
     "components/pos/src/domain/input.rs": {
       "status": "unproved",
-      "sha256": "4620eeb6f84fbdb4878168cf98c62df642a0eab0d540bff08718a89a972a9618",
-      "review": "Identity credentials, B2B and POS contracts and checkout tax lines moved into components; kernel call sites unchanged"
+      "sha256": "7121a5878c70684f7834cd946aa1dc521d1b7a7d1f74aff66d3efd8a49342194",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/pos/src/domain/schema.rs": {
       "status": "unproved",
@@ -4747,8 +4822,8 @@
     },
     "components/pos/src/ports.rs": {
       "status": "unproved",
-      "sha256": "ce05cd24a244f6d0100022d52ae6756576c6c45f71871a5f3e9b41a932cad6ab",
-      "review": "F10: manual orders, the merchant operation catalogue and catalogue intake moved into components"
+      "sha256": "2382318ea981413803b5a6ef727d06b5bff2e71cac5d8da4e7ebdc973e5ebeb8",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/pos/src/service/customer.rs": {
       "status": "unproved",
@@ -4767,18 +4842,23 @@
     },
     "components/pos/src/service/register.rs": {
       "status": "unproved",
-      "sha256": "48c90ef894672178e788922f6216694cdd335dc3c30e6706a795ac32e1a95e14",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "bf90dbaeb370b62778bfd836ae7bf9da87f1a49d949a63fae508501ccfff8efd",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/pos/src/service/settlement.rs": {
       "status": "reviewed-binding",
       "sha256": "a65feffb3a1950fd615ab4b0f5a8cabae2e91f124624b65fa6778ab3c611df8b",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/pos/src/service/terminal.rs": {
+      "status": "unproved",
+      "sha256": "7877e7471eb6b04302ab5bd51eaf529a622f503e4c264120ab99c761384df8e2",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/pos/src/service.rs": {
       "status": "unproved",
-      "sha256": "319fd6d0d2093d6f231c396f157c5279a648fcb4d4d997bc735ba85126b4dd09",
-      "review": "F8: payment providers, POS register and B2B commands moved into their components"
+      "sha256": "23114e0e6e887133993a62b5b493d9d9306cc8e0c17cc229ac13acb2e2e5e451",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/pos/src/store/channel_setup.rs": {
       "status": "unproved",
@@ -5377,8 +5457,8 @@
     },
     "components/shop/src/types/settings.rs": {
       "status": "unproved",
-      "sha256": "9f8443a74c287d73d6e2125e046d00eb43abf913a29a55f4674146bd70d34a58",
-      "review": "shop component crate created; settings types moved; no kernel binding changed"
+      "sha256": "b2cc6704954699f54fc303601b57d18483af06bcfa500a1f9cb6f57c356845c2",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/shop/src/types.rs": {
       "status": "unproved",
@@ -5967,8 +6047,8 @@
     },
     "crates/flow-graph/src/catalog.rs": {
       "status": "unproved",
-      "sha256": "4033755910e992d22f276d2cca074edeb33dc1ea943e4bd61f7db4d26a65be04",
-      "review": "Moved the exact built-in Flow identifier arrays to the shared catalog, kept tenant app resolution and native grants in Core, and exposed additive discovery metadata. Unknown stored action now fails rather than falling into inference. Graph and kernel decisions are unchanged."
+      "sha256": "403012cacb9b53314ed33119f6602951e37b73f4c63d14fbeeebb14482032d71",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "crates/flow-graph/src/execution.rs": {
       "status": "unproved",
@@ -7072,8 +7152,8 @@
     },
     "extensions/services/app-storage/model/src/payment_provider.rs": {
       "status": "unproved",
-      "sha256": "c68456dc2b1e94394c6e85038c6d37fb95e5805a0070ad69025a57e32ab274ea",
-      "review": "Reviewed Apps 0.15/model 0.11 complete strict Manifest and remaining domain contract extraction. Core aliases the same wire, common projection, canonical fingerprints and signature message; recursive key ordering preserves original 34 package digests under default and preserve_order JSON builds. Native Ed25519 current operator keys, original metadata/signature/dependency order and native 400/403 kinds, unsigned namespace/service pins, tenant-scoped locks and financial effects stay attached. Shared dependency version/cycle/active-dependant checks retain behavior, malformed ranges fail closed. Independent 116 model plus eight ordered-JSON cases, actual synthetic Ed25519 example, 19 runtime and PostgreSQL contract pass; 74 native app and two provider contract units, current native fingerprints and actual install/schema/preview/release/tenant/signed-dependency fixtures pass. Kernel unchanged; shared model, crypto adapters and SQL/host effects remain unproved."
+      "sha256": "dc8fe12597661a1fbe1824ed3d3b7161e7e2eab5f2dd603dbebd1d331b5a8387",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "extensions/services/app-storage/model/src/presentation.rs": {
       "status": "unproved",
@@ -7237,8 +7317,8 @@
     },
     "extensions/services/app-storage/model/tests/package_domains.rs": {
       "status": "unproved",
-      "sha256": "715609bdc67525d0ac86229e9b0398427455fab3bc40ddb20560374d506dcbe6",
-      "review": "Reviewed Apps 0.15/model 0.11 complete strict Manifest and remaining domain contract extraction. Core aliases the same wire, common projection, canonical fingerprints and signature message; recursive key ordering preserves original 34 package digests under default and preserve_order JSON builds. Native Ed25519 current operator keys, original metadata/signature/dependency order and native 400/403 kinds, unsigned namespace/service pins, tenant-scoped locks and financial effects stay attached. Shared dependency version/cycle/active-dependant checks retain behavior, malformed ranges fail closed. Independent 116 model plus eight ordered-JSON cases, actual synthetic Ed25519 example, 19 runtime and PostgreSQL contract pass; 74 native app and two provider contract units, current native fingerprints and actual install/schema/preview/release/tenant/signed-dependency fixtures pass. Kernel unchanged; shared model, crypto adapters and SQL/host effects remain unproved."
+      "sha256": "2defb13be45b7a8effb5353d124c039c977b1154cf054beea1431b9906b2bc1d",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "extensions/services/app-storage/model/tests/query_contract.rs": {
       "status": "unproved",
@@ -9062,8 +9142,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "5caac1963b3aa7b60c8dd8c18a056b10357e91582b4aa7c9fb37191bb087ac67",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "2f267dcd0aa94211b28d99286b82b0587d875023a08a25f9167e628eb347ca57",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -9220,6 +9300,11 @@
       "sha256": "cdd986caec62d2e5421f469c8e8fcf58a66fd3266a29ce441a4b491a586e0c0f",
       "review": "Payment ledger rules moved into components/payments; kernel call sites unchanged"
     },
+    "src/payments/disputes.rs": {
+      "status": "unproved",
+      "sha256": "c45fa19bc735941c9f4a0e0c8bbf7989aa96df5de5f9a2db9ffa001e8f9aca00",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "src/payments/generic_receipts.rs": {
       "status": "unproved",
       "sha256": "be8a3a69d50b96d29c5410a42eafe689d859c38ed1ecfd3264ef192693ab24d0",
@@ -9252,13 +9337,18 @@
     },
     "src/payments/mod.rs": {
       "status": "unproved",
-      "sha256": "0bca4a7d90934c7a98c3f7acf3bd0bf1f8ac589c6068b6b6ae9ea2da7344a7d5",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "1926831c58f944948551476a444dc21d971517fd8061768918480f96fdebf61e",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "src/payments/operations.rs": {
       "status": "unproved",
       "sha256": "275795542969f12de2869fe355778fc3bf64c71530319030a711bf61e47314e0",
       "review": "F19: PayPal adapter as its own crate over the payments ledger"
+    },
+    "src/payments/payouts.rs": {
+      "status": "unproved",
+      "sha256": "e724d63ec06893feee6754142bde5b02648c0ee53a344a3e6cf672c79b030a62",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "src/payments/provider.rs": {
       "status": "unproved",
@@ -9282,8 +9372,8 @@
     },
     "src/payments/routes.rs": {
       "status": "unproved",
-      "sha256": "0974d4cb5e64bf5959ed223894e166dd8a7615601a18eac0fd72d1e841958f22",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "3a0751cd20a27e16c1bf5a7923d8d6920258a53ee7cde73ccad695c1a122803a",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "src/payments/sessions.rs": {
       "status": "unproved",
@@ -9295,10 +9385,15 @@
       "sha256": "2208a19a7e7bf19e506e99065b80d64e25bbf257ef366a41256d3555be61cf8a",
       "review": "F19: PayPal adapter as its own crate over the payments ledger"
     },
+    "src/payments/subscriptions.rs": {
+      "status": "unproved",
+      "sha256": "7be87e3a6b3a6ab03b395d58bd9f3ccc30ceeda4ef8191981636fb78b9ca3e84",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "src/payments/worker.rs": {
       "status": "unproved",
-      "sha256": "9bc08114e091de7ca0f4d906022e7867957c555c35685bb7e2ed83a39c73d1cf",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "7b19fc5568e7bfb1a47e425141ad2f2c03206b580ca355d77c79b7dd091217cd",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "src/performance/access_snapshot.rs": {
       "status": "unproved",
@@ -9462,8 +9557,8 @@
     },
     "src/pos/register_host.rs": {
       "status": "unproved",
-      "sha256": "3587d042f9e952ecab5db2d0d110c576c38ac85b5b359be4c430cab4f4895f8e",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "9484d44b3ae4a480833409f61bb664e9bec0a89965621567a83b21dbe692c9d9",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "src/pos/schema.rs": {
       "status": "unproved",
@@ -9782,6 +9877,10 @@
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/payments/migrations/0004-merchant-payments.sql": {
+      "sha256": "bfd687d622d5ba19ebe545ce187502028998ccfc5918c3870ab9acb10dde2ecc",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/pricing/migrations/0001-baseline.sql": {
       "sha256": "a8f0efd0d6ce7d769c3859fcaca39b8aaac8897cf37095950599441321a928db",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -9795,8 +9894,8 @@
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
     "components.lock.json": {
-      "sha256": "7b4a931ad81c6665d5d95e6b42b8ef4d09ebe8971ac24998d8f94bb6a737ff53",
-      "review": "Reviewed App model 0.14.0 exact source import from veyndo/apps and native tool metadata adapter: generic list schemas expose only existing indexed nontranslated scalar fields, labels and choices; explicit app schemas and runtime identity/query admission remain unchanged. Independent model, SQL storage, image/service tests and native HTTP/MCP plus JavaScript SDK audience/filter regressions passed. No new schema, indexes, permission grants or commerce writes."
+      "sha256": "f70c4d58204596da24e58bc4ae794565ab12bb973795c0219a4aa422a5a9d488",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "crates/apps/Cargo.toml": {
       "sha256": "2ae7f58d24c0cdbc04851b9108d3e945762e6b423be77131454fd119d60b06f4",
@@ -10055,8 +10154,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "961aeaebfd0dd6770262a2195414ad01f19575d834a9d8fd45e2af6914c41f39",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "5f45d232957421bb8c0d27ee92416056fd2296aff27d80a0be23dfc3ef96e929",
+      "review": "Merchant payments (q-merchant): classify the new dispute, payout, renewal and subscription domain functions as unproved with reason codes; refund admission with dispute holds keeps the extracted Lean refund_admissible, the rest is unit and property tested"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
