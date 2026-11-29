@@ -11,6 +11,7 @@ pub fn validate(m: &Manifest, publishers: &Value) -> Result<()> {
         "engraving",
         "paypal",
         "shopware_payments",
+        "stripe",
         "storyfront",
         "google_analytics",
         "gmail",

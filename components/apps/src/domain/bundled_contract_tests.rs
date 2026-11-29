@@ -398,6 +398,7 @@ mod packages {
             include_str!("../../../../extensions/apps/slack/manifest.json"),
             include_str!("../../../../extensions/apps/snapshot-pricing/manifest.json"),
             include_str!("../../../../extensions/apps/storyfront/manifest.json"),
+            include_str!("../../../../extensions/apps/stripe/manifest.json"),
             include_str!("../../../../extensions/apps/vercel/manifest.json"),
         ] {
             validate(&serde_json::from_str(s).unwrap()).unwrap();

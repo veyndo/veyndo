@@ -82,6 +82,7 @@
     "agent_evaluation",
     "email_tests",
     "rust_connectors",
+    "stripe_payments",
     "connector_store_tests",
     "connected_apps",
     "image_jobs",

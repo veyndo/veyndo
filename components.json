@@ -800,7 +800,12 @@
         "connector_jobs",
         "connector_limits",
         "connector_oauth",
-        "connector_sources"
+        "connector_sources",
+        "connector_stripe_accounts",
+        "connector_stripe_events",
+        "connector_stripe_instruments",
+        "connector_stripe_intents",
+        "connector_stripe_operations"
       ],
       "uses": [],
       "foreign_tables": {},

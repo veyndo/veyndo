@@ -45,6 +45,7 @@ OWNERS.update({'veyndo': ROOT, 'veyndo-port-contracts': ROOT / 'crates/port-cont
                'veyndo-provider-hubspot': ROOT / 'extensions/apps/hubspot',
                'veyndo-provider-klaviyo': ROOT / 'extensions/apps/klaviyo',
                'veyndo-provider-vercel': ROOT / 'extensions/apps/vercel',
+               'veyndo-provider-stripe': ROOT / 'extensions/apps/stripe',
                # Generated external client: speaks HTTP only, never links a workspace crate.
                'veyndo-sdk': ROOT / 'sdks/rust'})
 ALLOWED = {
@@ -62,7 +63,7 @@ ALLOWED = {
     'veyndo-runtime': {'veyndo-app-authority'},
     'veyndo-app-authority': set(),
     # Standard app services: provider code never runs inside commerce request workers.
-    'veyndo-connectors': {'veyndo-kernel', 'veyndo-pricing', 'veyndo-runtime', 'veyndo-connector-runtime', 'veyndo-provider-email', 'veyndo-provider-gmail', 'veyndo-provider-google-analytics', 'veyndo-provider-slack', 'veyndo-provider-algolia', 'veyndo-provider-contentful', 'veyndo-provider-hubspot', 'veyndo-provider-klaviyo', 'veyndo-provider-vercel'},
+    'veyndo-connectors': {'veyndo-kernel', 'veyndo-pricing', 'veyndo-runtime', 'veyndo-connector-runtime', 'veyndo-provider-email', 'veyndo-provider-gmail', 'veyndo-provider-google-analytics', 'veyndo-provider-slack', 'veyndo-provider-algolia', 'veyndo-provider-contentful', 'veyndo-provider-hubspot', 'veyndo-provider-klaviyo', 'veyndo-provider-vercel', 'veyndo-provider-stripe'},
     # Standard app services: runtime, provider crates per app, service on top.
     'veyndo-connector-runtime': {'veyndo-runtime'},
     'veyndo-catalog-import': {'veyndo-core', 'veyndo-catalog', 'veyndo-pricing', 'veyndo-shop'},
@@ -75,6 +76,8 @@ ALLOWED = {
     'veyndo-provider-hubspot': {'veyndo-connector-runtime', 'veyndo-provider-email'},
     'veyndo-provider-klaviyo': {'veyndo-connector-runtime', 'veyndo-provider-email'},
     'veyndo-provider-vercel': {'veyndo-connector-runtime'},
+    # The Stripe payment provider: the connector runtime only, never the payments ledger or checkout.
+    'veyndo-provider-stripe': {'veyndo-connector-runtime'},
     # The bundled PayPal adapter works over the payments ledger and its ports only.
     'veyndo-paypal': {'veyndo-core', 'veyndo-payments', 'veyndo-shop'},
     # Bundled site apps: component reads plus the SiteHost port for the server-owned steps.
@@ -126,6 +129,8 @@ EXTERNAL = {
     'veyndo-provider-hubspot': {'serde_json'},
     'veyndo-provider-klaviyo': {'serde_json'},
     'veyndo-provider-vercel': {'regex', 'reqwest', 'serde_json'},
+    # Stripe API client, webhook HMAC, signed buyer tokens and its PostgreSQL evidence tables.
+    'veyndo-provider-stripe': {'axum', 'base64', 'chrono', 'hmac', 'reqwest', 'serde_json', 'sha2', 'sqlx', 'tokio'},
     'veyndo-app-authority': {'zeroize', 'hmac', 'sha2', 'uuid', 'sqlx', 'reqwest', 'serde', 'serde_json', 'aes-gcm', 'base64'},
     'veyndo-marketplaces': {'axum', 'tokio', 'serde', 'serde_json', 'sha2', 'hmac', 'ring', 'chrono', 'reqwest'},
     'veyndo-kernel': set(),
