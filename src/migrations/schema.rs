@@ -116,4 +116,24 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "orders/0006-order-search",
         include_str!("../../components/orders/migrations/0006-order-search.sql"),
     ),
+    (
+        "checkout/0007-completed-cart-compaction",
+        include_str!("../../components/checkout/migrations/0007-completed-cart-compaction.sql"),
+    ),
+    (
+        "intelligence/0007-index-status-deltas",
+        include_str!("../../components/intelligence/migrations/0007-index-status-deltas.sql"),
+    ),
+    (
+        "studio/0007-compact-history",
+        include_str!("../../components/studio/migrations/0007-compact-history.sql"),
+    ),
+    (
+        "catalog/0008-product-embedding-intake",
+        include_str!("../../components/catalog/migrations/0008-product-embedding-intake.sql"),
+    ),
+    (
+        "studio/0008-catalog-imports",
+        include_str!("../../components/studio/migrations/0008-catalog-imports.sql"),
+    ),
 ];

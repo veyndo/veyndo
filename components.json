@@ -236,6 +236,7 @@
       "foreign_tables": {
         "customer_sessions": "read: reads the customer session to bind a buyer request to its account inside the same statement (buyer_identity.rs)",
         "customers": "read: reads customer identity, group and company in the same statement as its own records to admit or project them (admin_order.rs, buyer_identity.rs, cart_create.rs, customer_snapshot.rs)",
+        "orders": "read: completed-cart compaction keeps the order copy only where the order row exists, and every cart read restores that copy from it through cart_document() (carts.rs)",
         "shop_environments": "read: reads the environment row (live shop, preview owner) to scope sandbox and preview requests to their live shop (buyer_identity.rs)",
         "tenants": "read: reads shop existence, status or the agent stop switch inside a larger claim or join; simple reads go through veyndo_core::tenants (buyer_identity.rs)"
       },
@@ -537,6 +538,7 @@
         "conversations",
         "embedding_generations",
         "embedding_jobs",
+        "embedding_turns",
         "experiences",
         "intelligence_assignments",
         "intelligence_experiments",
@@ -544,6 +546,7 @@
         "knowledge_chunks",
         "knowledge_documents",
         "knowledge_hypotheses",
+        "knowledge_index_deltas",
         "knowledge_index_status",
         "knowledge_nodes",
         "knowledge_product_lexemes",
@@ -600,6 +603,8 @@
         "components/studio"
       ],
       "tables": [
+        "catalog_import_rows",
+        "catalog_imports",
         "entity_history",
         "shop_releases",
         "studio_workspace_versions",
