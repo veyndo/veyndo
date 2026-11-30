@@ -58,14 +58,24 @@ impl Lease {
         let id = lease.id.clone().expect("new connection lease");
         lease.heartbeat = Some(veyndo_runtime::tenant_scope::spawn(async move {
             let mut timer = tokio::time::interval(std::time::Duration::from_secs(60));
+            // The last successful renewal; the lease is valid for 310 s after it.
+            let mut renewed = std::time::Instant::now();
             loop {
                 timer.tick().await;
                 let result = sqlx::query!("UPDATE resource_leases SET expires_at=now()+interval '310 seconds' WHERE id=$1 AND expires_at>now()", &id).execute(&pool).await;
-                if result.is_err() || result.is_ok_and(|r| r.rows_affected() != 1) {
-                    eprintln!(
-                        "Database connection budget lease lost; stopping instead of exceeding cluster capacity"
-                    );
-                    std::process::exit(1);
+                match result {
+                    Ok(r) if r.rows_affected() == 1 => renewed = std::time::Instant::now(),
+                    // A busy pool (local admission or a slow database under bulk load) is not a
+                    // lost lease: retry while the lease is still valid, with a minute to spare.
+                    Err(e) if renewed.elapsed() < Duration::from_secs(240) => {
+                        eprintln!("Database connection budget lease renewal retried: {e}");
+                    }
+                    _ => {
+                        eprintln!(
+                            "Database connection budget lease lost; stopping instead of exceeding cluster capacity"
+                        );
+                        std::process::exit(1);
+                    }
                 }
             }
         }));

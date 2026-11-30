@@ -48,3 +48,5 @@ import never blocks another shop.
 
 Imports only create products. Changing existing products stays with the product editor, which
 checks revisions and never writes an untouched stock quantity.
+
+Measured on dataset L locally (release build, constrained database): 1,000,000 rows in 28 minutes, see [benchmark datasets](benchmark-datasets.md#history-and-storage-after-r3).

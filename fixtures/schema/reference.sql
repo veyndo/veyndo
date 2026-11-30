@@ -3119,9 +3119,9 @@ CREATE INDEX carts_completed_with_order ON public.carts USING btree (created_at)
 
 CREATE INDEX carts_sales_channel_lookup ON public.carts USING btree (tenant, sales_channel_id);
 
-CREATE INDEX catalog_import_rows_number ON public.catalog_import_rows USING btree (tenant, import_id, product_number);
+CREATE INDEX catalog_import_rows_number ON public.catalog_import_rows USING btree (tenant, import_id, product_number, row_no);
 
-CREATE INDEX catalog_import_rows_product ON public.catalog_import_rows USING btree (tenant, import_id, product_id);
+CREATE INDEX catalog_import_rows_product ON public.catalog_import_rows USING btree (tenant, import_id, product_id, row_no);
 
 CREATE INDEX catalog_import_rows_work ON public.catalog_import_rows USING btree (tenant, import_id, state, ((parent_id IS NOT NULL)), row_no);
 

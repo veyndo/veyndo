@@ -177,23 +177,39 @@ pub async fn next_rows(
         .await?)
 }
 
-/// Rows of the batch whose product ID or number an earlier row of the import already uses.
-pub async fn duplicates(
+/// The first row of the import that uses each of `ids` as product ID and each of `numbers` as
+/// product number. Array lookups keep the planner on the `(import, value, row)` indexes; a
+/// correlated "earlier row" probe let it walk the import's primary key instead.
+pub async fn first_rows(
     tx: &mut PgConnection,
     tenant: &str,
     id: &str,
-    rows: &Value,
-) -> Result<Vec<i32>> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT r.row_no AS "row_no!" FROM jsonb_to_recordset($3::jsonb) AS r(row_no integer,product_id text,product_number text)
-WHERE EXISTS(SELECT 1 FROM catalog_import_rows o WHERE o.tenant=$1 AND o.import_id=$2 AND o.product_id=r.product_id AND o.row_no<r.row_no)
-   OR EXISTS(SELECT 1 FROM catalog_import_rows o WHERE o.tenant=$1 AND o.import_id=$2 AND o.product_number=r.product_number AND o.row_no<r.row_no)"#,
+    ids: &[String],
+    numbers: &[String],
+) -> Result<(Vec<(String, i32)>, Vec<(String, i32)>)> {
+    let by_id = sqlx::query!(
+        r#"SELECT product_id AS "key!",min(row_no) AS "row_no!" FROM catalog_import_rows WHERE tenant=$1 AND import_id=$2 AND product_id=ANY($3) GROUP BY product_id"#,
         tenant,
         id,
-        rows
+        ids
     )
-    .fetch_all(tx)
-    .await?)
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .map(|r| (r.key, r.row_no))
+    .collect();
+    let by_number = sqlx::query!(
+        r#"SELECT product_number AS "key!",min(row_no) AS "row_no!" FROM catalog_import_rows WHERE tenant=$1 AND import_id=$2 AND product_number=ANY($3) GROUP BY product_number"#,
+        tenant,
+        id,
+        numbers
+    )
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .map(|r| (r.key, r.row_no))
+    .collect();
+    Ok((by_id, by_number))
 }
 
 /// Which of `ids` are main products staged in this import and not rejected.
@@ -213,24 +229,38 @@ pub async fn staged_parents(
     .await?)
 }
 
-/// Records the verdicts of validated rows and their counts.
+/// Records the verdicts of validated rows and their counts. Row numbers go in as arrays so each
+/// update is a primary-key lookup, not a join over every row of a large import.
 pub async fn judge(
     tx: &mut PgConnection,
     tenant: &str,
     id: &str,
     verdicts: &[Verdict],
 ) -> Result<()> {
-    let rows: Vec<Value> = verdicts
+    let valid: Vec<i32> = verdicts
         .iter()
+        .filter(|v| v.errors.is_none())
+        .map(|v| v.row_no)
+        .collect();
+    let invalid: Vec<i32> = verdicts
+        .iter()
+        .filter(|v| v.errors.is_some())
+        .map(|v| v.row_no)
+        .collect();
+    let errors: Vec<Value> = verdicts
+        .iter()
+        .filter(|v| v.errors.is_some())
         .map(|v| serde_json::json!({"row_no":v.row_no,"errors":v.errors}))
         .collect();
     sqlx::query!(
-        r#"WITH v AS (SELECT r.row_no,r.errors FROM jsonb_to_recordset($3::jsonb) AS r(row_no integer,errors jsonb)),
-updated AS (UPDATE catalog_import_rows c SET state=CASE WHEN v.errors IS NULL OR v.errors='null' THEN 'valid' ELSE 'invalid' END,errors=CASE WHEN v.errors='null' THEN NULL ELSE v.errors END FROM v WHERE c.tenant=$1 AND c.import_id=$2 AND c.row_no=v.row_no AND c.state='staged' RETURNING c.state)
-UPDATE catalog_imports SET rows_valid=rows_valid+(SELECT count(*) FILTER (WHERE state='valid') FROM updated)::integer,rows_invalid=rows_invalid+(SELECT count(*) FILTER (WHERE state='invalid') FROM updated)::integer,updated_at=now() WHERE tenant=$1 AND id=$2"#,
+        r#"WITH ok AS (UPDATE catalog_import_rows SET state='valid',errors=NULL WHERE tenant=$1 AND import_id=$2 AND row_no=ANY($3) AND state='staged' RETURNING 1),
+bad AS (UPDATE catalog_import_rows c SET state='invalid',errors=v.errors FROM jsonb_to_recordset($5::jsonb) AS v(row_no integer,errors jsonb) WHERE c.tenant=$1 AND c.import_id=$2 AND c.row_no=ANY($4) AND c.row_no=v.row_no AND c.state='staged' RETURNING 1)
+UPDATE catalog_imports SET rows_valid=rows_valid+(SELECT count(*) FROM ok)::integer,rows_invalid=rows_invalid+(SELECT count(*) FROM bad)::integer,updated_at=now() WHERE tenant=$1 AND id=$2"#,
         tenant,
         id,
-        serde_json::json!(rows)
+        &valid,
+        &invalid,
+        serde_json::json!(errors)
     )
     .execute(tx)
     .await?;
@@ -245,18 +275,20 @@ pub async fn finish_rows(
     published: &[i32],
     rejected: &[Verdict],
 ) -> Result<()> {
+    let rejected_rows: Vec<i32> = rejected.iter().map(|v| v.row_no).collect();
     let rejected: Vec<Value> = rejected
         .iter()
         .map(|v| serde_json::json!({"row_no":v.row_no,"errors":v.errors}))
         .collect();
     sqlx::query!(
         r#"WITH gone AS (DELETE FROM catalog_import_rows WHERE tenant=$1 AND import_id=$2 AND row_no=ANY($3) AND state='valid' RETURNING row_no),
-bad AS (UPDATE catalog_import_rows c SET state='invalid',errors=v.errors FROM jsonb_to_recordset($4::jsonb) AS v(row_no integer,errors jsonb) WHERE c.tenant=$1 AND c.import_id=$2 AND c.row_no=v.row_no AND c.state='valid' RETURNING c.row_no)
+bad AS (UPDATE catalog_import_rows c SET state='invalid',errors=v.errors FROM jsonb_to_recordset($4::jsonb) AS v(row_no integer,errors jsonb) WHERE c.tenant=$1 AND c.import_id=$2 AND c.row_no=ANY($5) AND c.row_no=v.row_no AND c.state='valid' RETURNING c.row_no)
 UPDATE catalog_imports SET rows_published=rows_published+(SELECT count(*) FROM gone)::integer,rows_valid=rows_valid-(SELECT count(*) FROM bad)::integer,rows_invalid=rows_invalid+(SELECT count(*) FROM bad)::integer,updated_at=now() WHERE tenant=$1 AND id=$2"#,
         tenant,
         id,
         published,
-        serde_json::json!(rejected)
+        serde_json::json!(rejected),
+        &rejected_rows
     )
     .execute(tx)
     .await?;

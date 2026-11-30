@@ -275,14 +275,25 @@ async fn validate(a: &State, job: &Job, lease: &str) -> Result<()> {
         return Ok(());
     }
     let settings = settings(&mut tx, t).await?;
-    let keys = json!(
-        rows.iter()
-            .map(|r| json!({"row_no":r.row_no,"product_id":r.product_id,"product_number":r.product_number}))
-            .collect::<Vec<_>>()
-    );
-    let duplicate: HashSet<i32> = db::duplicates(&mut tx, t, &job.id, &keys)
-        .await?
-        .into_iter()
+    let ids: Vec<String> = rows.iter().filter_map(|r| r.product_id.clone()).collect();
+    let numbers: Vec<String> = rows
+        .iter()
+        .filter_map(|r| r.product_number.clone())
+        .collect();
+    let (first_id, first_number) = db::first_rows(&mut tx, t, &job.id, &ids, &numbers).await?;
+    let first_id: HashMap<String, i32> = first_id.into_iter().collect();
+    let first_number: HashMap<String, i32> = first_number.into_iter().collect();
+    let duplicate: HashSet<i32> = rows
+        .iter()
+        .filter(|r| {
+            let earlier = |first: &HashMap<String, i32>, key: &Option<String>| {
+                key.as_ref()
+                    .and_then(|k| first.get(k))
+                    .is_some_and(|row| *row < r.row_no)
+            };
+            earlier(&first_id, &r.product_id) || earlier(&first_number, &r.product_number)
+        })
+        .map(|r| r.row_no)
         .collect();
     let (kept, mut verdicts) = judge(&mut tx, job, &settings, &rows, true).await?;
     for (row_no, _) in kept {
