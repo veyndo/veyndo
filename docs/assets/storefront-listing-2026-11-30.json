@@ -1,0 +1,277 @@
+{
+ "schema": "veyndo-storefront-listing-measurement/1",
+ "date": "2026-11-30",
+ "source": "7939b8438ea742156792d4ba1c0daf727cc2a7d0",
+ "environment": "Apple silicon laptop, Docker Desktop VM 7.65 GB / 24 CPUs shared with four other sessions loading L datasets; PostgreSQL 17 (shared_buffers 384MB, work_mem 16MB after two OOM kills); debug build; PROCESS_ROLE=http (pool 16) plus a separate memory-worker (pool 6)",
+ "dataset": {
+  "id": "L-v1-seed20261130",
+  "shop": "r1-l",
+  "products": 250001,
+  "variants": 1000000,
+  "translations": 873624,
+  "categoryAssignments": 312586,
+  "contentLanguages": 5,
+  "loaded": "catalogue phases only (customers/orders stopped)"
+ },
+ "projection": {
+  "rows": 1250005,
+  "tableBytes": "1005 MB",
+  "indexBytes": "1460 MB plus storefront_listing_name_text",
+  "avgFacetKeys": 6.7,
+  "rebuildRowsPerSecond": 1400
+ },
+ "searchTermHits": {
+  "cotton": 75897,
+  "oak": 35453,
+  "classic": 12345,
+  "chair": 7695
+ },
+ "closedLoop": {
+  "projection": {
+   "list (50)": {
+    "p50": 26.149833924137056,
+    "p95": 29.901708010584116,
+    "p99": 37.77487494517118,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "list sorted newest": {
+    "p50": 18.182125058956444,
+    "p95": 20.976083003915846,
+    "p99": 22.041082964278758,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "category page": {
+    "p50": 22.578541073016822,
+    "p95": 25.096166995353997,
+    "p99": 37.24149998743087,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "category + facets, price-asc": {
+    "p50": 135.4267910355702,
+    "p95": 145.34912502858788,
+    "p99": 168.28074993100017,
+    "n": 40,
+    "source": "projection",
+    "total": 9307
+   },
+   "search cotton (75.9k)": {
+    "p50": 25.07754205726087,
+    "p95": 33.36370806209743,
+    "p99": 57.76783393230289,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "search chair (7.7k)": {
+    "p50": 26.384750031866133,
+    "p95": 30.267500085756183,
+    "p99": 35.736334044486284,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "search rare": {
+    "p50": 11.350458953529596,
+    "p95": 14.89670795854181,
+    "p99": 34.82483304105699,
+    "n": 40,
+    "source": "projection",
+    "total": 0
+   },
+   "search cotton + facets": {
+    "p50": 122.32833309099078,
+    "p95": 131.99300004635006,
+    "p99": 143.19041592534631,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "search chair + facets": {
+    "p50": 89.70999997109175,
+    "p95": 94.1367499763146,
+    "p99": 98.92266592942178,
+    "n": 40,
+    "source": "projection",
+    "total": 7695
+   },
+   "search oak + facets + brand filter": {
+    "p50": 122.26833309978247,
+    "p95": 135.24416601285338,
+    "p99": 140.14070795383304,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "search relevance chairs": {
+    "p50": 58.36366699077189,
+    "p95": 61.94979196880013,
+    "p99": 67.25099997129291,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "search fuzzy chiar": {
+    "p50": 90.05658398382366,
+    "p95": 92.85679098684341,
+    "p99": 98.5411669826135,
+    "n": 40,
+    "source": "projection",
+    "total": 24
+   }
+  },
+  "live": {
+   "list (50)": {
+    "p50": 23.45416694879532,
+    "p95": 27.20954199321568,
+    "p99": 39.838625001721084,
+    "n": 40,
+    "source": "live",
+    "total": null
+   },
+   "list sorted newest": {
+    "p50": 18.069291952997446,
+    "p95": 21.18391706608236,
+    "p99": 22.485957946628332,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "category page": {
+    "p50": 23.19595799781382,
+    "p95": 33.265499980188906,
+    "p99": 50.219250028021634,
+    "n": 40,
+    "source": "live",
+    "total": null
+   },
+   "category + facets, price-asc": {
+    "p50": 131.97970809414983,
+    "p95": 140.18666604533792,
+    "p99": 163.4950420120731,
+    "n": 40,
+    "source": "projection",
+    "total": 9307
+   },
+   "search cotton (75.9k)": {
+    "p50": 673.8785000052303,
+    "p95": 691.9665000168607,
+    "p99": 889.8053750162944,
+    "n": 40,
+    "source": "live",
+    "total": null
+   },
+   "search chair (7.7k)": {
+    "p50": 102.16787492390722,
+    "p95": 106.44812497776002,
+    "p99": 111.27312504686415,
+    "n": 40,
+    "source": "live",
+    "total": null
+   },
+   "search rare": {
+    "p50": 12.772624962963164,
+    "p95": 20.202457904815674,
+    "p99": 24.602332967333496,
+    "n": 40,
+    "source": "live",
+    "total": 0
+   },
+   "search cotton + facets": {
+    "p50": 122.61883402243257,
+    "p95": 129.27770800888538,
+    "p99": 130.5735419737175,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "search chair + facets": {
+    "p50": 90.23966698441654,
+    "p95": 95.50504095386714,
+    "p99": 123.23916598688811,
+    "n": 40,
+    "source": "projection",
+    "total": 7695
+   },
+   "search oak + facets + brand filter": {
+    "p50": 123.09949996415526,
+    "p95": 130.78499992843717,
+    "p99": 156.19320899713784,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "search relevance chairs": {
+    "p50": 57.5871670152992,
+    "p95": 61.003874987363815,
+    "p99": 65.58966694865376,
+    "n": 40,
+    "source": "projection",
+    "total": null
+   },
+   "search fuzzy chiar": {
+    "p50": 89.22975009772927,
+    "p95": 94.07133294735104,
+    "p99": 98.95758400671184,
+    "n": 40,
+    "source": "projection",
+    "total": 24
+   }
+  },
+  "note": "one client, 40 requests per case after one warm-up; live = plain requests while a queued change forces the live read; facet/sort cases always use the projection"
+ },
+ "openLoop": {
+  "profile": "listing",
+  "ratePerSecond": 40,
+  "durationSeconds": 120,
+  "endpoints": {
+   "category-facets": {
+    "p50Ms": 102.09,
+    "p95Ms": 291.59,
+    "p99Ms": 410.43,
+    "samples": 381,
+    "errors": 0
+   },
+   "category-page": {
+    "p50Ms": 41.11,
+    "p95Ms": 100.63,
+    "p99Ms": 228.05,
+    "samples": 639,
+    "errors": 0
+   },
+   "product-detail": {
+    "p50Ms": 35.65,
+    "p95Ms": 67.05,
+    "p99Ms": 95.14,
+    "samples": 962,
+    "errors": 0
+   },
+   "product-list": {
+    "p50Ms": 34.74,
+    "p95Ms": 57.14,
+    "p99Ms": 85.91,
+    "samples": 751,
+    "errors": 0
+   },
+   "search": {
+    "p50Ms": 42.91,
+    "p95Ms": 97.2,
+    "p99Ms": 148.84,
+    "samples": 1186,
+    "errors": 0
+   },
+   "search-facets": {
+    "p50Ms": 120.98,
+    "p95Ms": 151.87,
+    "p99Ms": 194.18,
+    "samples": 787,
+    "errors": 0
+   }
+  }
+ }
+}

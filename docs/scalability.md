@@ -51,6 +51,11 @@ page-scoped stock indicators. Storefront paging and variant loading use the same
 server contract. The response `total` is null when an exact whole-catalog count
 would require extra work; clients use `hasMore` and `nextCursor`.
 
+**Listing projection (R2):** list, category and search reads now select, sort, filter and count
+facets from the [storefront listing projection](storefront-listing.md), one row per root product
+and content-language chain maintained from committed writes; the live queries remain the fallback
+and the read-your-writes path.
+
 **Remaining:** order/review aggregates can still scan history; publish incremental
 read models. Cursor traversal is live, not a snapshot under concurrent imports.
 Very short substring searches or rare unmatched fallback phrases can still scan

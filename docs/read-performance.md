@@ -155,6 +155,8 @@ The search, list and Studio search responses are byte-identical before and after
 5. *Storefront search for a very common term*: the trigram estimate (48 rows for 18,000
    matches) picks a bitmap scan over all hits instead of the ID-ordered scan that would stop
    after one page. A search projection or a two-phase query is needed.
+   **R2:** the [storefront listing projection](storefront-listing.md) answers it: `cotton` with
+   75,897 hits on L went from 692 to 33 ms p95 (one client), with facets, sorts and typo tolerance.
 6. *Navigation without parameters* still returns up to 2,000 entries (53 KB here) for
    storefronts that render the whole tree; `CatalogNavigation.tsx` and the remaining Studio
    pickers (product categories, catalogue filter, channel root, automation, agent views) still
