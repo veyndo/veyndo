@@ -45,7 +45,7 @@ def failures(repo, run_id):
         steps = [step['name'] for step in job.get('steps') or []
                  if step.get('conclusion') in ('failure', 'cancelled', 'timed_out')]
         try:
-            log = gh('api', f'repos/{repo}/actions/jobs/{job["id"]}/logs')
+            log = gh('api', '--allow-escape-sequences', f'repos/{repo}/actions/jobs/{job["id"]}/logs')
         except SystemExit as error:
             print(f'::warning::No log for job {job["name"]}: {error}', flush=True)
             log = ''
