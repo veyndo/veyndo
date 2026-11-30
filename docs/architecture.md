@@ -266,7 +266,7 @@ repositories. See [connectors](connector-component.md) and [app platform](app-pl
 | HTTP and MCP contracts | `schema_contracts`: a valid and an invalid case for 350 routes and 212 MCP tools, generated from the route catalogue and the operation contracts |
 | Mutation testing | `scripts/testing/mutation_domain.py` on `domain/` of five components: 1,137 mutants, survivors listed with reasons |
 | Coverage floors | A line floor per component for Rust and component UI, which only rises |
-| Browser journeys | `browser_journeys`: purchase, refund, product edit while orders arrive, app installation, a Spanish main language with a fifth content language |
+| Browser journeys | `browser_journeys`: 16 merchant flows from purchase, refund and first-run setup to variants, categories, coupons, B2B quotes, POS, App Studio, sandbox release, the AI sample catalogue and operator AI settings ([list](testing.md#browser-journeys)) |
 | Schema | `schema_baseline`: a fresh installation equals the reference schema |
 
 The [testing guide](testing.md#component-test-suite-phase-7) explains each set and how to run it.

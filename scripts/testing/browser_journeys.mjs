@@ -1,47 +1,144 @@
-/** Real-browser journeys through Studio and storefront; started by scripts/browser_journeys.py with disposable shops. */
+/** Real-browser journeys through Studio, storefront and operator console; started by scripts/browser_journeys.py with disposable shops or, read-mostly, against a deployed environment. */
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const { chromium } = await import(process.env.BROWSER_MODULE);
-const { base, shops } = JSON.parse(
+const { base, shops, mode } = JSON.parse(
   readFileSync(process.env.JOURNEY_FIXTURE, "utf8"),
 );
-assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/, "Journeys run on loopback");
+const deployed = mode === "deployed";
+if (deployed)
+  assert.match(base, /^https:\/\/|^http:\/\/(127\.0\.0\.1|localhost)[:/]/);
+else
+  assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/, "Journeys run on loopback");
+const only = new Set(
+  (process.env.JOURNEY_ONLY ?? "").split(",").filter(Boolean),
+);
 const screens = process.env.JOURNEY_ARTIFACTS ?? "artifacts/browser-journeys";
 mkdirSync(screens, { recursive: true });
 const browser = await chromium.launch();
+const failures = [];
 
-/** One journey in its own browser context; a failure keeps a screenshot. */
-async function journey(name, locale, steps) {
+/** Routes a deployed run must never write to: orders, payments, refunds, POS sales, releases, installs and other writes. */
+const DEPLOYED_FORBIDDEN = [
+  /^\/store-api\/checkout\/order/,
+  /^\/store-api\/payments/,
+  /^\/store-api\/b2b\/(quote|approval|list)/,
+  /^\/api\/pos\/register\/complete/,
+  /^\/api\/payment-providers/,
+  /^\/api\/merchant\/orders/,
+  /^\/api\/environments/,
+  /^\/api\/apps/,
+  /^\/api\/merchant\/(products|categories|catalog)/,
+  /^\/api\/b2b\/(company|unit|member|quote|catalog)/,
+  /^\/api\/platform/,
+  /refund/,
+];
+
+/**
+ * In deployed mode the browser may read, keep a guest cart and consent choice and save
+ * the actor's own Studio layout; any other merchant PUT/PATCH/DELETE and every
+ * forbidden route is aborted and fails the journey.
+ */
+async function guardDeployed(context, violations) {
+  await context.route("**/*", (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+    const write =
+      (["PUT", "PATCH", "DELETE"].includes(method) &&
+        url.pathname.startsWith("/api/") &&
+        url.pathname !== "/api/studio/workspace") ||
+      (method !== "GET" &&
+        DEPLOYED_FORBIDDEN.some((pattern) => pattern.test(url.pathname)));
+    if (url.origin === new URL(base).origin && write) {
+      violations.push(`${method} ${url.pathname}`);
+      return route.abort();
+    }
+    return route.continue();
+  });
+}
+
+/**
+ * One independent journey in its own browser context. A failure keeps a screenshot
+ * and the remaining journeys still run. Only journeys marked `deployed` run against
+ * a deployed environment; they always run behind the write guard, locally too.
+ */
+async function journey(name, locale, steps, options = {}) {
+  if (only.size && !only.has(name)) return;
+  if (deployed && !options.deployed) return;
   const context = await browser.newContext({ locale });
+  const violations = [];
+  if (options.deployed) await guardDeployed(context, violations);
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
+  const started = Date.now();
   try {
     await steps(page);
-    console.log("PASS journey:", name);
+    assert.deepEqual(violations, [], "A deployed journey attempted a write");
+    console.log(
+      "PASS journey:",
+      name,
+      `(${((Date.now() - started) / 1000).toFixed(1)}s)`,
+    );
   } catch (error) {
+    failures.push(name);
+    console.error("FAIL journey:", name, "\n", error);
+    if (violations.length)
+      console.error("Blocked deployed writes:", violations.join(", "));
     await page
       .screenshot({ path: path.join(screens, `${name}.png`), fullPage: true })
       .catch(() => {});
-    throw error;
   } finally {
     await context.close();
   }
 }
 
 /** The shop's merchant API, for reading what the browser changed. */
-async function api(page, shop, route, init = {}) {
+async function api(page, shop, route, init = {}, tenant = shop.id) {
   const response = await page.request.fetch(base + route, {
     ...init,
     headers: {
       Authorization: `Bearer ${shop.token}`,
-      "x-tenant": shop.id,
+      "x-tenant": tenant,
       ...init.headers,
     },
   });
   assert.equal(response.status(), 200, `${route}: ${await response.text()}`);
   return response.json();
+}
+
+/** Polls `read` until `accept` holds; returns the accepted value. */
+async function eventually(page, read, accept, message) {
+  let value;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    value = await read();
+    if (accept(value)) return value;
+    await page.waitForTimeout(250);
+  }
+  assert.fail(`${message}: ${JSON.stringify(value)?.slice(0, 800)}`);
+}
+
+/** The id of the shop's private sandbox with this name. */
+async function sandboxId(page, shop, name) {
+  const environments = await api(page, shop, "/api/environments");
+  const list = environments.elements ?? environments.environments ?? environments;
+  const found = list.find((environment) => environment.name === name);
+  assert.ok(found, `Sandbox ${name}: ${JSON.stringify(environments)}`);
+  return found.id;
+}
+
+/** Products whose name or number matches, read through the merchant list API. */
+async function findProducts(page, shop, search, tenant = shop.id) {
+  const list = await api(
+    page,
+    shop,
+    `/api/merchant/products?search=${encodeURIComponent(search)}`,
+    {},
+    tenant,
+  );
+  return list.elements;
 }
 
 /** A guest order through the Store API, as another shopper would place it. */
@@ -91,11 +188,12 @@ async function storeOrder(page, shop, productId) {
   );
 }
 
+/** Declines optional tracking once the consent banner appears (it may render after the page). */
 async function declineOptionalTracking(page) {
   const banner = page.getByRole("dialog", { name: "Datenschutzauswahl" });
-  await banner.waitFor({ timeout: 10000 }).catch(() => {});
-  if (await banner.isVisible())
-    await banner.getByRole("button", { name: "Optionales ablehnen" }).click();
+  const decline = banner.getByRole("button", { name: "Optionales ablehnen" });
+  if (await decline.click({ timeout: 10000 }).then(() => true, () => false))
+    await banner.waitFor({ state: "hidden" });
 }
 
 async function signIn(page, shop, area = "") {
@@ -107,13 +205,90 @@ async function signIn(page, shop, area = "") {
     .last()
     .click();
   await page.getByRole("button", { name: "Abmelden" }).waitFor();
-  if (area) await page.goto(`${base}/?shop=${shop.id}&studio=${area}#merchant`);
+  if (area) await openArea(page, shop, area);
+}
+
+async function openArea(page, shop, area) {
+  await page.goto(`${base}/?shop=${shop.id}&studio=${area}#merchant`);
+}
+
+function studioNavigation(page, label) {
+  return page
+    .getByRole("navigation", { name: "Veyndo Studio" })
+    .getByRole("button", { name: label, exact: true });
+}
+
+/** Selects the first option whose label starts with `prefix` (labels that carry counts). */
+async function selectStartingWith(select, prefix) {
+  const value = await select.evaluate(
+    (element, start) =>
+      [...element.options].find((option) =>
+        option.label.trim().startsWith(start),
+      )?.value,
+    prefix,
+  );
+  assert.ok(value !== undefined, `No option starting with ${prefix}`);
+  await select.selectOption(value);
+}
+
+/** Main-language content: journey shops keep English (United Kingdom) as their main language. */
+async function mainContentLanguage(page) {
+  await page
+    .getByRole("combobox", { name: "Inhaltssprache" })
+    .first()
+    .selectOption({ index: 0 });
+}
+
+/** The guest checkout form of the storefront cart dialog. */
+async function guestDetails(checkout, email) {
+  for (const [label, value] of [
+    ["E-Mail", email],
+    ["Vorname", "Jana"],
+    ["Nachname", "Journey"],
+    ["Straße und Hausnummer", "Teststraße 1"],
+    ["Postleitzahl", "10115"],
+    ["Ort", "Berlin"],
+  ])
+    await checkout.getByRole("textbox", { name: label }).fill(value);
 }
 
 async function openOnlyOrder(page) {
   await page.getByRole("button", { name: "Details öffnen" }).first().click();
   // Order numbers carry the shop's prefix (the first six letters of a journey shop: JOURNE).
   await page.getByRole("heading", { name: /^JOURNE-/ }).waitFor();
+}
+
+/** Waits until the company basis holds the journey's address. */
+async function expectSaved(page, shop) {
+  const saved = await eventually(
+    page,
+    () => api(page, shop, "/api/settings/master-data"),
+    (value) => value.revision > 0,
+    "The company details were never saved",
+  );
+  assert.equal(saved.data.country, "DE");
+  assert.equal(saved.data.city, "Ahaus");
+}
+
+/** Fills the first-run company form; the country is chosen by typing its name. */
+async function companyDetails(page) {
+  const form = page.locator("form.setup-basics");
+  for (const [label, value] of [
+    ["Name", "Journey Owner"],
+    ["E-Mail", "owner@example.test"],
+    ["Straße", "Kronenweg"],
+    ["Hausnummer", "16"],
+    ["Postleitzahl", "48683"],
+    ["Ort", "Ahaus"],
+  ])
+    await form.getByLabel(label, { exact: true }).fill(value);
+  return form;
+}
+
+/** Marks the open setup area as reviewed and waits for the next one. */
+async function reviewed(page, next) {
+  await page.getByRole("button", { name: "Geprüft, weiter" }).click();
+  if (next) await page.getByRole("region", { name: next }).waitFor();
 }
 
 // 1. A guest buys in the storefront; the order arrives in Studio.
@@ -123,15 +298,7 @@ await journey("purchase", "de-DE", async (page) => {
   await declineOptionalTracking(page);
   await page.getByRole("button", { name: "In den Warenkorb" }).click();
   const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
-  for (const [label, value] of [
-    ["E-Mail", "guest-journey@example.test"],
-    ["Vorname", "Jana"],
-    ["Nachname", "Journey"],
-    ["Straße und Hausnummer", "Teststraße 1"],
-    ["Postleitzahl", "10115"],
-    ["Ort", "Berlin"],
-  ])
-    await checkout.getByRole("textbox", { name: label }).fill(value);
+  await guestDetails(checkout, "guest-journey@example.test");
   await checkout.getByRole("button", { name: "Bestellung prüfen" }).click();
   await checkout
     .getByRole("button", { name: /^Zahlungspflichtig bestellen · 249,00 €/ })
@@ -282,16 +449,7 @@ await journey("first-run-company-details", "de-DE", async (page) => {
   const shop = shops.setup;
   await signIn(page, shop);
   await page.getByRole("button", { name: "Los geht’s" }).click();
-  const form = page.locator("form.setup-basics");
-  for (const [label, value] of [
-    ["Name", "Journey Owner"],
-    ["E-Mail", "owner@example.test"],
-    ["Straße", "Kronenweg"],
-    ["Hausnummer", "16"],
-    ["Postleitzahl", "48683"],
-    ["Ort", "Ahaus"],
-  ])
-    await form.getByLabel(label, { exact: true }).fill(value);
+  const form = await companyDetails(page);
   const country = form.getByRole("combobox");
   const save = form.getByRole("button", { name: /speichern/ });
   // Unfinished text that names no country is cleared, and the error names the field.
@@ -311,18 +469,550 @@ await journey("first-run-company-details", "de-DE", async (page) => {
   await expectSaved(page, shop);
 });
 
-/** Waits until the company basis holds the journey's address. */
-async function expectSaved(page, shop) {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const saved = await api(page, shop, "/api/settings/master-data");
-    if (saved.revision > 0) {
-      assert.equal(saved.data.country, "DE");
-      assert.equal(saved.data.city, "Ahaus");
-      return;
-    }
-    await page.waitForTimeout(250);
+// 7. Complete first-run setup: company, a further content language, shipping and
+//    payment activation and the first product, each area marked as reviewed.
+await journey("first-run-setup", "de-DE", async (page) => {
+  const shop = shops.onboarding;
+  await signIn(page, shop);
+  await page.getByRole("button", { name: "Los geht’s" }).click();
+  // Company details.
+  const form = await companyDetails(page);
+  await form.getByRole("combobox").fill("Deutschland");
+  await form.getByLabel("Postleitzahl", { exact: true }).click();
+  await form.getByRole("button", { name: /speichern/ }).click();
+  await expectSaved(page, shop);
+  // Languages and markets: Italian becomes a content language.
+  await page.getByRole("button", { name: "Sprachen und Märkte" }).click();
+  await page.getByRole("heading", { name: "Sprachen", level: 2 }).waitFor();
+  await page
+    .getByRole("textbox", { name: "Sprache ergänzen (z. B. it-IT)" })
+    .fill("it-IT");
+  await page.getByRole("button", { name: "+ Hinzufügen" }).click();
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await eventually(
+    page,
+    () => api(page, shop, "/api/merchant/commerce"),
+    (config) => config.data.locales.includes("it-IT"),
+    "Italian was never saved as a content language",
+  );
+  await studioNavigation(page, "Shop einrichten").click();
+  await reviewed(page, "Deine ersten Produkte");
+  // The first product, in the shop's main language.
+  await page.getByRole("button", { name: "Produkte öffnen" }).click();
+  await page.getByRole("button", { name: "+ Produkt anlegen" }).click();
+  await mainContentLanguage(page);
+  await page
+    .getByRole("textbox", { name: "Name", exact: true })
+    .fill("Linen Shirt");
+  await page.getByRole("textbox", { name: "Produktnummer" }).fill("FIRST-1");
+  await page.getByRole("checkbox", { name: "Aktiv", exact: true }).check();
+  await page.getByRole("tab", { name: "Preise & Bestand" }).click();
+  await page.getByRole("spinbutton", { name: "Preis", exact: true }).fill("39");
+  await page.getByRole("spinbutton", { name: "Bestand" }).fill("5");
+  await page.getByRole("button", { name: "Produkt speichern" }).click();
+  await page.waitForURL(/entity=/);
+  const [first] = await findProducts(page, shop, "FIRST-1");
+  assert.ok(first, "The first product was saved");
+  const product = await api(page, shop, `/api/merchant/products/${first.id}`);
+  assert.equal(product.translations.en.name, "Linen Shirt");
+  assert.equal(product.commerce.price, 39);
+  assert.equal(product.catalog.active, true);
+  await studioNavigation(page, "Shop einrichten").click();
+  await reviewed(page, "So sieht dein Shop aus");
+  await reviewed(page, "Vom Warenkorb zur Bestellung");
+  // Shipping and payment activation.
+  await page.getByRole("button", { name: "Versand einrichten" }).click();
+  await page.getByRole("button", { name: /^Expressversand/ }).click();
+  await page.getByRole("checkbox", { name: "Aktiv", exact: true }).check();
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await eventually(
+    page,
+    () => api(page, shop, "/api/merchant/commerce"),
+    (config) =>
+      config.data.shipping.find((method) => method.id === "express").active,
+    "Express shipping was never activated",
+  );
+  await page
+    .getByRole("navigation", { name: "Einstellungen" })
+    .getByRole("button", { name: /^Zahlungsart/ })
+    .click();
+  await page.getByRole("button", { name: /^Rechnung/ }).click();
+  await page.getByRole("checkbox", { name: "Aktiv", exact: true }).check();
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await eventually(
+    page,
+    () => api(page, shop, "/api/merchant/commerce"),
+    (config) =>
+      config.data.payments.find((method) => method.id === "invoice").active,
+    "Invoice payment was never activated",
+  );
+  await studioNavigation(page, "Shop einrichten").click();
+  await reviewed(page, "Klare Informationen für Kunden");
+  await reviewed(page, "Jetzt selbst Kunde sein");
+  await reviewed(page);
+  const workspace = await eventually(
+    page,
+    () => api(page, shop, "/api/studio/workspace"),
+    (value) => value.data.setup?.reviewed?.length === 6,
+    "Not all six setup areas were recorded as reviewed",
+  );
+  assert.ok(workspace.data.setup.reviewed.length === 6);
+});
+
+// 8. A product with size variants and their own prices.
+await journey("product-variants-and-prices", "de-DE", async (page) => {
+  const shop = shops.variants;
+  await signIn(page, shop, "productData");
+  await page.getByRole("button", { name: "+ Produkt anlegen" }).click();
+  await mainContentLanguage(page);
+  await page
+    .getByRole("textbox", { name: "Name", exact: true })
+    .fill("Journey Shirt");
+  await page
+    .getByRole("textbox", { name: "Produktnummer" })
+    .fill("JOURNEY-SHIRT");
+  await page.getByRole("tab", { name: "Preise & Bestand" }).click();
+  await page.getByRole("spinbutton", { name: "Preis", exact: true }).fill("49");
+  await page.getByRole("spinbutton", { name: "Bestand" }).fill("10");
+  await page.getByRole("button", { name: "Produkt speichern" }).click();
+  await page.waitForURL(/entity=/);
+  const parentId = new URL(page.url()).searchParams.get("entity");
+  await page.getByRole("tab", { name: "Varianten" }).click();
+  const variants = page.getByRole("tabpanel", { name: "Varianten" });
+  await variants.getByText("Varianten hinzufügen").click();
+  await variants
+    .getByRole("textbox", { name: "Optionsgruppe" })
+    .fill("Größe");
+  await variants
+    .getByRole("textbox", { name: "Werte, durch Kommas getrennt" })
+    .fill("S, M");
+  await variants.getByRole("button", { name: "Kombinationen erzeugen" }).click();
+  await variants.getByRole("spinbutton", { name: "Preis 2" }).fill("55");
+  await variants
+    .getByRole("button", { name: /^Ausgewählte Varianten anlegen/ })
+    .click();
+  await variants
+    .getByRole("heading", { name: "Vorhandene Varianten (2)" })
+    .waitFor();
+  const family = (
+    await api(page, shop, `/api/merchant/products?limit=50&parentId=${parentId}`)
+  ).elements;
+  assert.equal(family.length, 2, JSON.stringify(family));
+  const prices = {};
+  for (const element of family) {
+    const variant = await api(page, shop, `/api/merchant/products/${element.id}`);
+    assert.equal(variant.catalog.parentId, parentId);
+    prices[variant.catalog.options["Größe"]] = variant.commerce.price;
   }
-  assert.fail("The company details were never saved");
-}
+  assert.deepEqual(prices, { S: 49, M: 55 });
+});
+
+// 9. Nested categories with an assigned product appear in the storefront navigation.
+await journey("categories-in-storefront", "de-DE", async (page) => {
+  const shop = shops.categories;
+  await signIn(page, shop, "productData");
+  await page.getByRole("tab", { name: "Kategorien" }).click();
+  for (const [name, parent] of [
+    ["Summer Edit", null],
+    ["Linen", "— Summer Edit"],
+  ]) {
+    await page.getByRole("button", { name: "+ Kategorie anlegen" }).click();
+    await mainContentLanguage(page);
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+    if (parent)
+      await page
+        .getByRole("combobox", { name: "Übergeordnete Kategorie" })
+        .selectOption({ label: parent });
+    await page.getByRole("checkbox", { name: "Aktiv", exact: true }).check();
+    await page.getByRole("button", { name: "Kategorie speichern" }).click();
+    await page.getByRole("heading", { name, level: 2 }).waitFor();
+  }
+  await openArea(page, shop, "productData&entity=bag");
+  await page.getByRole("tab", { name: "Kategorien & Kanäle" }).click();
+  await page
+    .getByRole("checkbox", { name: "Katalog / Summer Edit / Linen" })
+    .check();
+  await page.getByRole("button", { name: "Produkt speichern" }).click();
+  await page
+    .getByRole("button", { name: "Produkt speichern" })
+    .and(page.locator("[disabled]"))
+    .waitFor();
+  const categories = await api(page, shop, "/api/merchant/categories");
+  const list = categories.elements ?? categories.categories ?? categories;
+  const byName = (name) =>
+    list.find((category) => category.data.translations.en?.name === name);
+  const summer = byName("Summer Edit");
+  const linen = byName("Linen");
+  assert.ok(summer && linen, JSON.stringify(list).slice(0, 800));
+  assert.equal(linen.parentId, summer.id);
+  const bag = await api(page, shop, "/api/merchant/products/bag");
+  assert.ok(bag.catalog.categoryIds.includes(linen.id));
+  // The storefront shows the parent, then its child, with the assigned product.
+  await page.goto(`${base}/?shop=${shop.id}`);
+  await declineOptionalTracking(page);
+  const collection = page.getByRole("navigation", { name: "Kollektion" }).first();
+  await collection.getByRole("button", { name: "Summer Edit" }).click();
+  await collection.getByRole("button", { name: "Linen" }).click();
+  await page.getByRole("heading", { name: "Linen", level: 3 }).waitFor();
+  await page
+    .getByRole("article")
+    .getByRole("heading", { name: "Everyday Ledertasche" })
+    .waitFor();
+});
+
+// 10. A coupon created in Studio applies in the storefront cart and in the order.
+await journey("coupon-in-cart", "de-DE", async (page) => {
+  const shop = shops.promotion;
+  await signIn(page, shop, "automation");
+  await page.getByRole("button", { name: "Gutscheine & Aktionen" }).click();
+  await page.getByRole("button", { name: "+ Neu anlegen" }).click();
+  await page.getByRole("textbox", { name: "Referenz" }).fill("journey_ten");
+  await page
+    .getByRole("textbox", { name: "Titel" })
+    .fill("Journey ten percent");
+  await page.getByRole("textbox", { name: "Gutscheincode" }).fill("JOURNEY10");
+  await page.getByRole("button", { name: "Konfiguration speichern" }).click();
+  await eventually(
+    page,
+    () => api(page, shop, "/api/automation"),
+    (value) => JSON.stringify(value).includes("JOURNEY10"),
+    "The coupon was never saved",
+  );
+  await page.goto(`${base}/products/coat?shop=${shop.id}`);
+  await declineOptionalTracking(page);
+  await page.getByRole("button", { name: "In den Warenkorb" }).click();
+  const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
+  await checkout.locator("summary", { hasText: "Gutscheincode" }).click();
+  await checkout.getByRole("textbox", { name: "Gutscheincode" }).fill("JOURNEY10");
+  await checkout.getByRole("button", { name: "Code einlösen" }).click();
+  await checkout.getByText("JOURNEY10 · Rabatt angewendet").waitFor();
+  await checkout.getByText("−24,90 €").waitFor();
+  await guestDetails(checkout, "coupon-journey@example.test");
+  await checkout.getByRole("button", { name: "Bestellung prüfen" }).click();
+  await checkout
+    .getByRole("button", { name: /^Zahlungspflichtig bestellen · 224,10 €/ })
+    .click();
+  await page
+    .getByRole("heading", { name: "Vorfreude steht dir gut." })
+    .waitFor();
+  const orders = await api(page, shop, "/api/merchant/orders");
+  const order = (orders.elements ?? orders.orders)[0];
+  assert.equal(order.amountTotal, 224.1, JSON.stringify(order).slice(0, 800));
+});
+
+// 11. B2B: the merchant answers a company buyer's quote request; the buyer's cart
+//     then carries the negotiated price.
+await journey("b2b-quote", "de-DE", async (page) => {
+  const shop = shops.b2b;
+  const { id, cartRevision, buyer } = shop.quote;
+  await signIn(page, shop, "b2bQuotes");
+  const request = page
+    .locator("article")
+    .filter({ hasText: "Bitte ein Angebot für drei Taschen" });
+  await request
+    .getByRole("spinbutton", { name: /Bruttopreis pro Stück/ })
+    .fill("14000");
+  await request
+    .getByRole("textbox", { name: "Nachricht" })
+    .fill("Gerne zu 140 € pro Stück");
+  await request.getByRole("button", { name: "Angebot senden" }).click();
+  await request.getByText("Angebot gesendet").waitFor();
+  const quotes = await api(page, shop, "/api/b2b/quotes.merchant", {
+    method: "POST",
+    data: {},
+  });
+  const quote = quotes.elements.find((element) => element.id === id);
+  assert.equal(quote.state, "offered", JSON.stringify(quote).slice(0, 400));
+  assert.deepEqual(quote.data.lines, [
+    { grossMinor: 14000, id: "bag", quantity: 3 },
+  ]);
+  // The buyer accepts on the original cart through the Store API.
+  const accepted = await page.request.post(`${base}/store-api/b2b/quote.accept`, {
+    data: { id, revision: quote.revision, cartRevision },
+    headers: buyer,
+  });
+  assert.equal(accepted.status(), 200, await accepted.text());
+  const cart = await accepted.json();
+  assert.equal(cart.b2b.quoteId, id);
+  // Company buyers see net prices: the agreed 140,00 € gross per bag is 117,65 € net.
+  const line = cart.lineItems.find((item) => item.id === "bag");
+  assert.equal(line.quantity, 3);
+  assert.equal(line.price.unitPrice, 117.65, JSON.stringify(line.price));
+});
+
+// 12. A cash sale on the POS register; the order and stock change are recorded.
+await journey("pos-sale", "de-DE", async (page) => {
+  const shop = shops.pos;
+  await signIn(page, shop, "pos");
+  await page
+    .getByRole("button", { name: "Produkt hinzufügen: Everyday Ledertasche" })
+    .click();
+  await page.getByRole("heading", { name: "1 · Positionen" }).waitFor();
+  await page.getByRole("textbox", { name: "Erhaltenes Bargeld" }).fill("200");
+  await page.getByRole("button", { name: "Verkauf abschließen" }).click();
+  await page.getByRole("heading", { name: "Verkauf erfasst" }).waitFor();
+  await page.getByText("Wechselgeld · 31,00 €").waitFor();
+  const number = (
+    await page
+      .getByText(/^JOURNE-[0-9a-f]+$/)
+      .first()
+      .textContent()
+  ).trim();
+  const orders = await api(page, shop, "/api/merchant/orders");
+  const order = (orders.elements ?? orders.orders).find(
+    (element) => element.orderNumber === number,
+  );
+  assert.ok(order, `POS order ${number}`);
+  const detail = await api(page, shop, `/api/merchant/orders/${order.id}`);
+  assert.equal(detail.channel, "pos");
+  assert.equal(detail.amountTotal, 169);
+  const bag = await api(page, shop, "/api/merchant/products/bag");
+  assert.equal(bag.commerce.stock, 29, "The sale took one bag from stock");
+});
+
+// 13. App Studio: a template becomes a saved version installed in a private sandbox.
+await journey("app-studio-template", "de-DE", async (page) => {
+  const shop = shops.appstudio;
+  await signIn(page, shop, "developers");
+  await page.getByRole("button", { name: /^Retouren-Arbeitsbereich/ }).click();
+  await page
+    .getByRole("heading", { name: "Retouren-Arbeitsbereich", level: 1 })
+    .waitFor();
+  await page
+    .getByRole("textbox", { name: "Name der Sandbox" })
+    .fill("Journey Apps");
+  await page.getByRole("button", { name: "Sandbox anlegen" }).click();
+  await page.getByRole("button", { name: "Neue Version speichern" }).click();
+  await page.getByRole("status").filter({ hasText: "Version gespeichert" }).waitFor();
+  await selectStartingWith(
+    page.getByRole("combobox", { name: "App Studio" }),
+    "Versionen & Releases",
+  );
+  await page.getByRole("button", { name: "Vor Installation prüfen" }).click();
+  await page.getByRole("heading", { name: "Bereit zur Installation" }).waitFor();
+  await page
+    .getByRole("button", { name: "Prüfen & in Sandbox installieren" })
+    .click();
+  await page.getByText("In Sandbox installiert").waitFor();
+  const sandbox = await sandboxId(page, shop, "Journey Apps");
+  const staged = await api(page, shop, "/api/apps", {}, sandbox);
+  assert.ok(
+    staged.packages.some((app) => app.id.startsWith("returns_")),
+    JSON.stringify(staged.packages.map((app) => app.id)),
+  );
+  const live = await api(page, shop, "/api/apps");
+  assert.ok(
+    !live.packages.some((app) => app.id.startsWith("returns_")),
+    "The sandbox installation stays out of the live shop",
+  );
+});
+
+// 14. A change in a private sandbox is reviewed as a diff and released to the live shop.
+await journey("sandbox-release", "de-DE", async (page) => {
+  const shop = shops.sandbox;
+  await signIn(page, shop, "environments");
+  await page
+    .getByRole("textbox", { name: "Name der Sandbox" })
+    .fill("Journey Release");
+  await page.getByRole("button", { name: "Sandbox anlegen" }).click();
+  await page.getByRole("button", { name: "Änderungen prüfen" }).waitFor();
+  await page
+    .getByRole("banner")
+    .getByRole("combobox", { name: "Staging & Veröffentlichungen" })
+    .selectOption({ label: "Journey Release" });
+  await studioNavigation(page, "Produkte").click();
+  await page.getByRole("button", { name: /^Everyday Ledertasche/ }).first().click();
+  await mainContentLanguage(page);
+  await page
+    .getByRole("textbox", { name: "Name", exact: true })
+    .fill("Everyday Tote Released");
+  await page.getByRole("button", { name: "Produkt speichern" }).click();
+  await page
+    .getByRole("button", { name: "Produkt speichern" })
+    .and(page.locator("[disabled]"))
+    .waitFor();
+  const before = await api(page, shop, "/api/merchant/products/bag");
+  assert.equal(
+    before.translations.en.name,
+    "Everyday Leather Tote",
+    "The sandbox edit stays private until released",
+  );
+  await studioNavigation(page, "Staging & Veröffentlichungen").click();
+  await page.getByRole("button", { name: "Änderungen prüfen" }).click();
+  const change = page
+    .locator("main article")
+    .filter({ hasText: "Everyday Tote Released" });
+  await change.getByText("Genaue Änderungen ansehen").click();
+  await change.getByText("product:bag").waitFor();
+  await change
+    .getByText('"name": "Everyday Tote Released"')
+    .first()
+    .waitFor();
+  await change.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Auswahl veröffentlichen · 1" }).click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Ausgewählte Änderungen veröffentlicht" })
+    .waitFor();
+  const after = await api(page, shop, "/api/merchant/products/bag");
+  assert.equal(after.translations.en.name, "Everyday Tote Released");
+});
+
+// 15. Onboarding: the AI proposes a fictional sample catalogue (local model fixture),
+//     the merchant reviews it and creates it in a private sandbox, never live.
+await journey("ai-sample-catalogue", "de-DE", async (page) => {
+  const shop = shops.catalogai;
+  await signIn(page, shop);
+  await page.getByRole("button", { name: "Los geht’s" }).click();
+  await page.getByRole("button", { name: /^2 Deine ersten Produkte/ }).click();
+  await page.getByRole("button", { name: "Produkte mit KI vorbereiten" }).click();
+  const assistant = page.getByRole("complementary", { name: "Frag Veyndo" });
+  await assistant.getByText("Quellen hinzufügen").click();
+  await assistant
+    .getByRole("button", { name: "Beispielprodukte beschreiben" })
+    .click();
+  const intake = page.getByRole("dialog", { name: "Sortiment aufbauen" });
+  await intake
+    .getByRole("button", { name: "Sandbox für Produkte anlegen" })
+    .click();
+  await intake
+    .getByRole("textbox", { name: "Welche Produkte möchtest du ausprobieren?" })
+    .fill("Leichte Sommermode: ein Leinenhemd und ein Strohhut");
+  await intake.getByRole("spinbutton", { name: /Anzahl der Produkte/ }).fill("2");
+  await intake
+    .getByRole("button", { name: "Produktvorschau vorbereiten" })
+    .click();
+  await intake
+    .getByRole("heading", { name: "Produkte prüfen und bearbeiten" })
+    .waitFor();
+  const drafts = intake.getByRole("textbox", { name: "Produktname" });
+  assert.deepEqual(await drafts.evaluateAll((all) => all.map((e) => e.value)), [
+    "Leinenhemd Sommer",
+    "Strohhut Riviera",
+  ]);
+  await intake
+    .getByRole("spinbutton", { name: "Geprüfter Steuersatz (%)" })
+    .fill("19");
+  await intake
+    .getByRole("button", { name: "Auswahl in Sandbox anlegen · 2" })
+    .click();
+  await intake
+    .getByRole("heading", { name: "Deine Produkte sind bereit zum Weiterarbeiten" })
+    .waitFor();
+  const sandbox = await sandboxId(page, shop, "Sortiment aufbauen");
+  for (const name of ["Leinenhemd Sommer", "Strohhut Riviera"]) {
+    const [staged] = await findProducts(page, shop, name, sandbox);
+    assert.ok(staged, `${name} in the sandbox`);
+    const product = await api(
+      page,
+      shop,
+      `/api/merchant/products/${staged.id}`,
+      {},
+      sandbox,
+    );
+    assert.equal(product.extra.demo, true, "Marked as sample data");
+    assert.deepEqual(await findProducts(page, shop, name), [], `${name} not live`);
+  }
+});
+
+// 16. Operator: the platform AI settings save with hosted providers disabled; the
+//     default provider stays active and must be usable (needs operator console #524).
+await journey("operator-platform-ai", "de-DE", async (page) => {
+  const operator = shops.operator;
+  await page.goto(`${base}/#platform`);
+  await page.getByRole("textbox", { name: "E-Mail" }).fill(operator.email);
+  await page.getByRole("textbox", { name: "Passwort" }).fill(operator.password);
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page
+    .getByRole("navigation", { name: "Veyndo Plattform" })
+    .getByRole("button", { name: "KI-Anbieter" })
+    .click();
+  const providers = page.getByRole("region", { name: "Anbieter" });
+  const provider = (name) =>
+    providers
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name, level: 3 }) });
+  // The default provider cannot be switched off; the others can.
+  assert.ok(
+    await provider("Ollama").getByRole("switch", { name: "Aktiv" }).isDisabled(),
+    "The default provider stays active",
+  );
+  await provider("OpenAI").getByRole("switch", { name: "Aktiv" }).click();
+  await provider("Claude").getByRole("switch", { name: "Aktiv" }).click();
+  await page.getByRole("button", { name: "Konfiguration speichern" }).click();
+  const saved = await eventually(
+    page,
+    () => api(page, operator, "/api/platform/ai"),
+    (value) => value.settings.providers.openai.enabled === false,
+    "Disabled providers were never saved",
+  );
+  assert.equal(saved.settings.providers.anthropic.enabled, false);
+  assert.equal(saved.settings.defaultProvider, "ollama");
+  // A default provider without a key is refused in the dialog and never saved.
+  await provider("Claude").getByRole("switch", { name: "Aktiv" }).click();
+  await page
+    .getByRole("combobox", { name: "Standardanbieter" })
+    .selectOption({ label: "Claude" });
+  await page.getByRole("button", { name: "Konfiguration speichern" }).click();
+  await provider("Claude")
+    .getByText("Claude ist Standard, hat aber keinen API-Schlüssel.", {
+      exact: false,
+    })
+    .waitFor();
+  const unchanged = await api(page, operator, "/api/platform/ai");
+  assert.equal(unchanged.revision, saved.revision);
+  assert.equal(unchanged.settings.defaultProvider, "ollama");
+});
+
+// Deployed read-mostly: storefront browsing up to the checkout review; nothing is ordered.
+await journey(
+  "deployed-storefront-cart",
+  "de-DE",
+  async (page) => {
+    const shop = shops.deployed;
+    await page.goto(`${base}/?shop=${shop.id}`);
+    await declineOptionalTracking(page);
+    const collection = page
+      .getByRole("navigation", { name: "Kollektion" })
+      .first();
+    await collection.getByRole("button").first().waitFor();
+    await page.getByRole("link", { name: "Produkt ansehen" }).first().click();
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    await page.getByRole("button", { name: "In den Warenkorb" }).click();
+    const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
+    await checkout.getByRole("heading", { name: /^Deine Bestellung 1/ }).waitFor();
+    await checkout.getByText("Gesamt", { exact: true }).waitFor();
+  },
+  { deployed: true },
+);
+
+// Deployed read-mostly: Studio sign-in and the main merchant areas, read through the API.
+await journey(
+  "deployed-studio-areas",
+  "de-DE",
+  async (page) => {
+    const shop = shops.deployed;
+    await signIn(page, shop);
+    for (const [area, heading] of [
+      ["productData", "Produkte"],
+      ["automation", "Regeln & Flows"],
+      ["pos", "Kasse"],
+      ["developers", "App Studio"],
+      ["environments", "Staging & Veröffentlichungen"],
+      ["commerce", "Einstellungen"],
+    ]) {
+      await openArea(page, shop, area);
+      await page.getByRole("heading", { name: heading, level: 1 }).waitFor();
+    }
+    const products = await api(page, shop, "/api/merchant/products");
+    assert.ok(products.elements.length > 0, "The shop lists its products");
+    await api(page, shop, "/api/merchant/orders");
+  },
+  { deployed: true },
+);
 
 await browser.close();
+if (failures.length) {
+  console.error("FAILED journeys:", failures.join(", "));
+  process.exit(1);
+}
