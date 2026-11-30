@@ -16,6 +16,10 @@ pub enum Endpoint {
     CategoryPage,
     ProductDetail,
     Search,
+    /// Search with facet counts and the exact total (`facets: true`), from the listing projection.
+    SearchFacets,
+    /// A category page with facet counts, sorted by price, from the listing projection.
+    CategoryFacets,
     /// One level below a random dataset category (`?parentId=`): the bounded subtree read.
     Navigation,
     /// The channel navigation from the root, without parameters (size-bounded by the server).
@@ -49,6 +53,8 @@ impl Endpoint {
             Endpoint::CategoryPage => "category-page",
             Endpoint::ProductDetail => "product-detail",
             Endpoint::Search => "search",
+            Endpoint::SearchFacets => "search-facets",
+            Endpoint::CategoryFacets => "category-facets",
             Endpoint::Navigation => "navigation",
             Endpoint::NavigationRoot => "navigation-root",
             Endpoint::CartCreate => "cart-create",
@@ -71,6 +77,8 @@ impl Endpoint {
                 | Endpoint::CategoryPage
                 | Endpoint::ProductDetail
                 | Endpoint::Search
+                | Endpoint::SearchFacets
+                | Endpoint::CategoryFacets
                 | Endpoint::Navigation
                 | Endpoint::NavigationRoot
         )
@@ -89,7 +97,8 @@ impl Endpoint {
     pub fn needs(self) -> &'static [Need] {
         match self {
             Endpoint::CategoryPage => &[Need::Categories],
-            Endpoint::Search => &[Need::SearchTerms],
+            Endpoint::Search | Endpoint::SearchFacets => &[Need::SearchTerms],
+            Endpoint::CategoryFacets => &[Need::Categories],
             Endpoint::MerchantProducts | Endpoint::MerchantOrders => &[Need::MerchantToken],
             Endpoint::HotSkuAdd | Endpoint::HotSkuOrder => &[Need::HotSku],
             Endpoint::ImportBatch => &[Need::MerchantToken, Need::ImportRequests],
