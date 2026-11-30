@@ -9,6 +9,8 @@ export type PickerOption = {
   code: string;
   label: string;
   search?: string;
+  /** Exact names that select this option when typed or autofilled in full (for example every language's country name). */
+  aliases?: string[];
   group?: string;
   subtitle?: string;
 };
@@ -37,10 +39,22 @@ export default function EntityPicker({
     [search, setSearch] = useState(""),
     [cursor, setCursor] = useState(0),
     [limit, setLimit] = useState(60);
-  const normalized = search
-    .toLocaleLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "");
+  const fold = (text: string) =>
+    text
+      .trim()
+      .toLocaleLowerCase()
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "");
+  const normalized = fold(search);
+  // Typed or browser-autofilled text names an option in full: commit it instead of showing unsaved text.
+  const exact = (text: string) =>
+    fold(text)
+      ? options.find((o) =>
+          [o.label, o.code, ...(o.aliases ?? [])].some(
+            (name) => fold(name) === fold(text),
+          ),
+        )
+      : undefined;
   const filtered = options.filter((o) =>
     [o.label, o.code, o.search ?? ""]
       .join(" ")
@@ -111,10 +125,25 @@ export default function EntityPicker({
           value={search}
           onFocus={() => setOpen(true)}
           onChange={(e) => {
+            const match = single ? exact(e.target.value) : undefined;
+            // Autofill sets the whole name without a keystroke; only a full match is committed.
+            const kind = (e.nativeEvent as InputEvent).inputType;
+            if (match && (!kind || kind === "insertReplacementText")) {
+              choose(match.code);
+              return;
+            }
             setSearch(e.target.value);
             setCursor(0);
             setLimit(60);
             setOpen(true);
+          }}
+          onBlur={() => {
+            // Multi pickers keep the filter for their group actions; a single choice never keeps unsaved text.
+            if (!single || !search) return;
+            const match = exact(search);
+            if (match && value[0] !== match.code) choose(match.code);
+            // Text that names no option is cleared: an empty field shows what still needs choosing.
+            setSearch("");
           }}
           onKeyDown={(e) => {
             if (e.key === "Escape") {

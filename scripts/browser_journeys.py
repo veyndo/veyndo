@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real-browser journeys through Studio and storefront: purchase, refund, product edit while orders arrive, app installation and a non-English main language.
+"""Real-browser journeys through Studio and storefront: purchase, refund, product edit while orders arrive, app installation, a non-English main language and first-run company details.
 
 The suite owns its server (the built `target/debug/veyndo` and `frontend/dist`), a
 local payment-provider fixture and one disposable shop per journey, registered
@@ -175,7 +175,7 @@ node, module = browser_driver()
 log = artifact_path('browser-journeys/server.log').open('w')
 server = serve(env, base, log)
 try:
-    shops = {label: register(label) for label in ('purchase', 'refund', 'edit', 'apps', 'language')}
+    shops = {label: register(label) for label in ('purchase', 'refund', 'edit', 'apps', 'language', 'setup')}
     shops['refund']['order'] = provider_order(shops['refund'])
     spanish_main_language(shops['language'])
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as handle:
@@ -189,7 +189,7 @@ try:
     finally:
         os.unlink(fixture_file)
     assert 'refund' in provider_calls, 'The Studio refund never reached the provider'
-    print('PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main language with Italian content')
+    print('PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main language with Italian content, first-run company details')
 finally:
     stop(server)
     fixture.shutdown()

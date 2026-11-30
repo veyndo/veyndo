@@ -22,6 +22,37 @@ const messages: Record<string, readonly string[]> = {
       "Renseignez l’e-mail ou le téléphone requis pour votre choix marketing, ou retirez ce consentement dans les choix de confidentialité, puis réessayez. Aucune commande n’a été créée.",
       "Introduce el correo o teléfono requerido para tu elección de marketing, o retira ese consentimiento en Privacidad y reintenta. No se ha creado ningún pedido.",
     ],
+  // Company details: name the field instead of the generic validation hint.
+  "Structured address requires city and country": [
+    "Choose the country from the list. A street address also needs the city and country before it can be saved.",
+    "Wähle das Land aus der Liste. Eine Straßenadresse braucht außerdem Ort und Land, bevor sie gespeichert werden kann.",
+    "Choisissez le pays dans la liste. Une adresse avec rue nécessite aussi la ville et le pays avant l’enregistrement.",
+    "Elige el país de la lista. Una dirección con calle también necesita la ciudad y el país antes de guardarse.",
+  ],
+  "Company name and address required": [
+    "Enter the company name and an address before saving.",
+    "Trage vor dem Speichern den Firmennamen und eine Adresse ein.",
+    "Saisissez le nom de l’entreprise et une adresse avant d’enregistrer.",
+    "Introduce el nombre de la empresa y una dirección antes de guardar.",
+  ],
+  "Unknown company country": [
+    "Choose the company country from the list.",
+    "Wähle das Land des Unternehmens aus der Liste.",
+    "Choisissez le pays de l’entreprise dans la liste.",
+    "Elige el país de la empresa de la lista.",
+  ],
+  "Unknown company subdivision": [
+    "Choose a region that belongs to the selected country.",
+    "Wähle eine Region, die zum ausgewählten Land gehört.",
+    "Choisissez une région du pays sélectionné.",
+    "Elige una región del país seleccionado.",
+  ],
+  "Invalid company URL": [
+    "Enter the website as a full address starting with https://.",
+    "Gib die Website als vollständige Adresse mit https:// ein.",
+    "Saisissez le site web comme adresse complète commençant par https://.",
+    "Introduce el sitio web como dirección completa que empiece por https://.",
+  ],
   ...modelErrors,
   ...paymentErrors,
   ...agentAdmissionErrors,
