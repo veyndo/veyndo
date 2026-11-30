@@ -410,8 +410,9 @@ async fn generate(a: Args) -> Result<(), Failure> {
     }
     println!("{}", serde_json::to_string(&manifest)?);
     eprintln!(
-        "{} loaded in {load_seconds:.0} s; manifest {}",
+        "{} {} in {load_seconds:.0} s; manifest {}",
         shop,
+        if verify_only { "verified" } else { "loaded" },
         dir.join("manifest.json").display()
     );
     if !failed.is_empty() {
