@@ -20,6 +20,7 @@
         "resource_leases",
         "shop_environments",
         "tenant_ai_usage",
+        "tenant_rate_limits",
         "tenant_resource_limits",
         "tenants",
         "veyndo_authority"
