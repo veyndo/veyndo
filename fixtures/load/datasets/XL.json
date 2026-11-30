@@ -1,0 +1,80 @@
+{
+  "categories": [
+    "c-ae1d5299235468cd05c8",
+    "c-6df543d3dca043fe4e86",
+    "c-f528bceff84b0b5619cd",
+    "c-bba55907339fd19438af",
+    "c-83e09f539be6788821ff",
+    "c-5dbcb40deb2dc988fc11",
+    "c-9105b46f09fe14a276d8",
+    "c-9884bd4517bac7501962",
+    "c-48993c6001fa2795075f",
+    "c-660256facefa09e5b623",
+    "c-e084ef02499cca60af10",
+    "c-e3eddad1b807792f4935",
+    "c-e5c89d8620fa0b319ffa",
+    "c-ecd1df3fb7f99232a43e",
+    "c-ad1e21b1883472597ec5",
+    "c-fc647474cb24bb2ec4ff",
+    "c-db4dfe7c5d7ebbcc1292",
+    "c-d36297eb40b2f3864678",
+    "c-0d0c74d545e6f5929ab1",
+    "c-a9bf0ff3285a241a6a6e",
+    "c-f3bdaa09e2f893516e79",
+    "c-315ee725a5b19ead54ca",
+    "c-9e060ef627e63029db9a",
+    "c-559a4faebbd0d190f55c",
+    "c-540cde2a2e25e97913dd",
+    "c-ba28258b54eb4b6a8279",
+    "c-2564f7fad1e119a8fe41",
+    "c-d5e501961e50cd4e8142",
+    "c-4008ca16c3dbf6fdcc16",
+    "c-7b64c8bc780bea71de68",
+    "c-8a7173d3733226be598c",
+    "c-d418dd9981e8edba741d",
+    "c-f882e287c27857356108",
+    "c-8022df3bae439e332f38",
+    "c-5afa6d968d3b4e567205",
+    "c-bc731a03cf993bc9d21d",
+    "c-8c84e4388cea9284f5c0",
+    "c-8276d8eb618ed738c2a7",
+    "c-9066669a12dae537e496",
+    "c-ff9597318059b0e52ef6",
+    "c-00af35127dbf21c818b2",
+    "c-d0c706c1338b55174b6c",
+    "c-6c527162f9a88242501a",
+    "c-5b6fb47067e99eadfe69",
+    "c-250262316bec2b8c02a1",
+    "c-dfdc7b51a7d1263ce66a",
+    "c-a76c42a369dc36506557",
+    "c-cf2355f81fefc4ef6263",
+    "c-a3726ece106cd46f2361",
+    "c-60f62b24c62cec5b9cb4"
+  ],
+  "hotSku": {
+    "id": "r1-hot-sku",
+    "stock": 100
+  },
+  "id": "XL-v1-seed20261130",
+  "locale": "en-GB",
+  "merchant": {
+    "tokenEnv": "VEYNDO_LOAD_MERCHANT_TOKEN"
+  },
+  "products": {
+    "pattern": {
+      "count": 1000000,
+      "prefix": "p",
+      "start": 0,
+      "width": 7
+    }
+  },
+  "schema": "veyndo-load-dataset/1",
+  "searchTerms": [
+    "cotton",
+    "chair",
+    "oak",
+    "classic"
+  ],
+  "size": "XL",
+  "tenant": "r1-xl"
+}

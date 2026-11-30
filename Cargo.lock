@@ -3849,6 +3849,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "veyndo-dataset"
+version = "0.5.0"
+dependencies = [
+ "argon2",
+ "reqwest",
+ "serde_json",
+ "sqlx",
+ "tokio",
+]
+
+[[package]]
 name = "veyndo-flow-graph"
 version = "0.5.0"
 

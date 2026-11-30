@@ -1,0 +1,23 @@
+# R1 dataset seeding (crates/dataset): its own image and staging job, never part of the commerce server image.
+# No credentials in the image or build; the database owner URL and operator login arrive as job secrets at run time.
+FROM rust:1.96-bookworm AS rust
+WORKDIR /build
+# The workspace manifest lists every member, so cargo needs their manifests and sources to resolve it.
+COPY Cargo.toml Cargo.lock LICENSE ./
+COPY .cargo/ .cargo/
+COPY src/ src/
+COPY crates/ crates/
+COPY tools/ tools/
+COPY sdks/rust/ sdks/rust/
+COPY components/ components/
+COPY extensions/ extensions/
+COPY fixtures/ fixtures/
+RUN cargo build --release --locked -p veyndo-dataset
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* && useradd -u 10001 -m dataset
+WORKDIR /app
+COPY --from=rust /build/target/release/veyndo-dataset /app/veyndo-dataset
+COPY LICENSE /app/
+USER dataset
+ENTRYPOINT ["/app/veyndo-dataset"]
+CMD ["plan", "--size", "M"]

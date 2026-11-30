@@ -10017,12 +10017,12 @@
       "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "3884516308e0420a9c3d8b9db1422b817b97c817db1c2db12ff0f4ba4c76ba12",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "b8b6a105f67fd870c90d2d0bd681ef50b98a67944c4eedcc6d5ba2eddea0ba54",
+      "review": "R1 dataset tool: new workspace member tools/dataset; Cargo.lock adds only veyndo-dataset; deploy/Dockerfile copies tools/ in the build stage only (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.toml": {
-      "sha256": "c0cb95d0c7c826b162d31de7362486ce2eb5d6555ea92750d752810f48626133",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "d65231386afaf39647447e54db304a42fb19a3bc40b76163de46fefa23947603",
+      "review": "R1 dataset tool: new workspace member tools/dataset; Cargo.lock adds only veyndo-dataset; deploy/Dockerfile copies tools/ in the build stage only (reviewed and approved by the owner on 2026-11-30)"
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -10273,8 +10273,8 @@
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "deploy/Dockerfile": {
-      "sha256": "1e8158306f97271dbf7569f5981da0d12622ad257686a71688b25a266ff82648",
-      "review": "health handler reports the non-secret build commit; no commerce rule changes"
+      "sha256": "8f6856327dd7fc1b516fa28547fc584b916deced0d58508d9c5e0221089f01b1",
+      "review": "R1 dataset tool: new workspace member tools/dataset; Cargo.lock adds only veyndo-dataset; deploy/Dockerfile copies tools/ in the build stage only (reviewed and approved by the owner on 2026-11-30)"
     },
     "extensions/apps/marketplaces/Cargo.lock": {
       "sha256": "2b38dfedc96b9acb5ff19003964e3fcb1daa33df27ef594eb29bf4cdd1821e81",

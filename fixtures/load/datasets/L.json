@@ -1,0 +1,80 @@
+{
+  "categories": [
+    "c-9d3ff79b04aa6d1c315d",
+    "c-c115ce7fb864a0105832",
+    "c-a184304d34b4ead5bc73",
+    "c-db2ce8c369f0a0bbf05e",
+    "c-8c10999e05d40f31abf9",
+    "c-7d04f26d2cbfb92c9e19",
+    "c-b069a1de5044f18038ed",
+    "c-8e7355e9fb5e9e3f1f8f",
+    "c-c0b5668fb5d26eec9e5a",
+    "c-5b3fc42edd717ac87980",
+    "c-b1cb0d114b4576fa15b0",
+    "c-b35d8576b069ddad485d",
+    "c-1d51bb5b979a08cddece",
+    "c-19908dea2cc79c4f80af",
+    "c-a0b28fb4e93956b4065e",
+    "c-de350e2ae9a943762d77",
+    "c-85e447c31dbd120865ac",
+    "c-212568b4a389132bc557",
+    "c-1f4a48109f34ae679add",
+    "c-51acac8cfe1f83fead7e",
+    "c-6c07a33007c15457fddf",
+    "c-0b0a6294838f21e1f4d3",
+    "c-d27c3e50299b8e6c8576",
+    "c-366cb62f8535ff23e79c",
+    "c-10d21e36d90a0e3330f7",
+    "c-1d0a6b7b35b5c53c5e6a",
+    "c-fb2e1b0513138bcdd5c1",
+    "c-5519b962e4078c6a2551",
+    "c-095df67460c0764bb0a6",
+    "c-69575eaa87b53c9603a5",
+    "c-574e5462346d7f1643de",
+    "c-5f5f11b4e834e756c3a4",
+    "c-cdebcc36ed47e3fbe304",
+    "c-73c93d9d2daa4b9ea5ce",
+    "c-ad4c8c56ae42efd85320",
+    "c-fff7297e6b16be6f0876",
+    "c-1ddf23617fc7f4ca9fab",
+    "c-330c54aa184d80323d77",
+    "c-312ae38c50b0fbf13042",
+    "c-94da4560c27bbffa3011",
+    "c-858b36fcc3f1ac3a2d5b",
+    "c-39e1245a38f522e0b517",
+    "c-053dc7fa133520f1622d",
+    "c-9367fcb290934066a95e",
+    "c-24bbb8c5da9c220d6201",
+    "c-9ce26659df20a44c5137",
+    "c-255ee57d4743117bf1a5",
+    "c-31f1da334e85445e1ff8",
+    "c-dee9e5d4711fa05e5571",
+    "c-27ddb3cda9e17967f14e"
+  ],
+  "hotSku": {
+    "id": "r1-hot-sku",
+    "stock": 100
+  },
+  "id": "L-v1-seed20261130",
+  "locale": "en-GB",
+  "merchant": {
+    "tokenEnv": "VEYNDO_LOAD_MERCHANT_TOKEN"
+  },
+  "products": {
+    "pattern": {
+      "count": 250000,
+      "prefix": "p",
+      "start": 0,
+      "width": 7
+    }
+  },
+  "schema": "veyndo-load-dataset/1",
+  "searchTerms": [
+    "cotton",
+    "chair",
+    "oak",
+    "classic"
+  ],
+  "size": "L",
+  "tenant": "r1-l"
+}
