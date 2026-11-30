@@ -41,8 +41,9 @@ changes even if the new outbox notification listener is unavailable. The SQL sta
 
 Within an admitted read request the first loaded context is reused. A concurrent
 change is observed by the next request; this is not a whole-request transactional
-snapshot of products, carts and every other table. Stock, prices and orders are
-not response-cached. Checkout validates current canonical data under its existing
+snapshot of products, carts and every other table. Anonymous catalogue reads are
+response-cached for at most 5 s with event invalidation
+([public response cache](public-response-cache.md)); carts, accounts and orders are not. Checkout validates current canonical data under its existing
 transaction and locks. Authentication, membership, revocation and app action
 permissions continue to use their current checks.
 
@@ -278,9 +279,10 @@ do not transfer the small-fixture percentage improvement to that dataset.
    include tenant/domain, channel, effective locale, currency and relevant
    content/app/configuration revisions. Never place personalized B2B responses,
    cart tokens or private knowledge in a public cache. Content invalidation comes
-   from committed events; cache failure falls back to the origin. No such public
-   response cache is delivered. The new settings eviction listener is separate
-   from those proposed public content projections.
+   from committed events; cache failure falls back to the origin. **Delivered as
+   an in-process public response cache with edge headers**, see
+   [public response cache](public-response-cache.md); separate content
+   projections and an edge cache remain open.
 3. **One fleet connection budget.** Keep PostgreSQL as the transactional primary;
    avoid multiplying connections indefinitely with Rust replicas. For example,
    four HTTP replicas with 12 connections and three workers with four connections

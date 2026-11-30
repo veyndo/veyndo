@@ -191,6 +191,13 @@ pub async fn settings(a: &State, tenant: &str, channel: &str) -> Result<(Arc<Set
     Ok((entry.value.clone(), entry.revision))
 }
 
+/// The configuration identity public storefront responses depend on: one authoritative SQL probe per
+/// read, so a cached response never outlives a settings, override, channel or language change.
+pub async fn public_version(a: &State, tenant: &str, channel: &str) -> Result<Option<String>> {
+    reads().probes.fetch_add(1, Ordering::Relaxed);
+    store::settings::public_version(a, tenant, channel).await
+}
+
 /// The base settings of a shop.
 pub async fn config(a: &State, tenant: &str) -> Result<(Arc<Settings>, i64)> {
     settings(a, tenant, "default").await

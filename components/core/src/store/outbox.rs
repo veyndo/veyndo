@@ -98,12 +98,27 @@ pub async fn consume(a: &State, subscriber: &str, projector: &dyn Projector) -> 
 
 /// Records an event on any executor: in the caller's transaction, or on the pool when the change already committed.
 /// Components publish through the typed `veyndo_core::events::emit*` functions, which call this.
+/// An event that changes public storefront reads also queues a notice in the same statement; PostgreSQL
+/// delivers it to every replica's listener only when the transaction commits.
 pub async fn publish_on<'e>(
     db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
     tenant: &str,
     kind: &str,
     data: &serde_json::Value,
 ) -> Result<()> {
+    if crate::public_reads::change(kind).is_some() {
+        sqlx::query!(
+            r#"WITH e AS (INSERT INTO outbox(tenant,kind,data) VALUES($1,$2,$3) RETURNING tenant,kind,data->>'productId' AS product)
+               SELECT 1 AS "noticed!" FROM e, pg_notify($4::text, json_strip_nulls(json_build_object('tenant',e.tenant,'kind',e.kind,'productId',e.product))::text)"#,
+            tenant,
+            kind,
+            data,
+            crate::public_reads::NOTICE_CHANNEL
+        )
+        .fetch_one(db)
+        .await?;
+        return Ok(());
+    }
     sqlx::query!(
         "INSERT INTO outbox(tenant,kind,data) VALUES($1,$2,$3)",
         tenant,
@@ -122,6 +137,18 @@ pub async fn publish_id_on<'e>(
     kind: &str,
     data: &serde_json::Value,
 ) -> Result<i64> {
+    if crate::public_reads::change(kind).is_some() {
+        return Ok(sqlx::query_scalar!(
+            r#"WITH e AS (INSERT INTO outbox(tenant,kind,data) VALUES($1,$2,$3) RETURNING id,tenant,kind,data->>'productId' AS product)
+               SELECT e.id AS "id!" FROM e, pg_notify($4::text, json_strip_nulls(json_build_object('tenant',e.tenant,'kind',e.kind,'productId',e.product))::text)"#,
+            tenant,
+            kind,
+            data,
+            crate::public_reads::NOTICE_CHANNEL
+        )
+        .fetch_one(db)
+        .await?);
+    }
     Ok(sqlx::query_scalar!(
         "INSERT INTO outbox(tenant,kind,data) VALUES($1,$2,$3) RETURNING id",
         tenant,
@@ -130,4 +157,22 @@ pub async fn publish_id_on<'e>(
     )
     .fetch_one(db)
     .await?)
+}
+
+/// Tells every replica that a committed change without its own event (for example a merchant
+/// category or import write) may alter the shop's public reads. Sent after the change committed.
+pub async fn notice_public<'e>(
+    db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
+    tenant: &str,
+    kind: &str,
+) -> Result<()> {
+    sqlx::query!(
+        r#"SELECT 1 AS "noticed!" FROM pg_notify($1::text, json_build_object('tenant',$2::text,'kind',$3::text)::text)"#,
+        crate::public_reads::NOTICE_CHANNEL,
+        tenant,
+        kind
+    )
+    .fetch_one(db)
+    .await?;
+    Ok(())
 }

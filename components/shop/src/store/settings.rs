@@ -266,6 +266,18 @@ pub async fn snapshot(
     .await?)
 }
 
+/// The configuration identity of a channel's public reads; none for an unknown shop or channel.
+pub async fn public_version(
+    a: &veyndo_core::State,
+    tenant: &str,
+    channel: &str,
+) -> Result<Option<String>> {
+    let row = sqlx::query_file!("src/store/public_version.sql", tenant, channel)
+        .fetch_optional(&a.db)
+        .await?;
+    Ok(row.filter(|r| r.channel_exists).map(|r| r.version))
+}
+
 /// The language registry version and, when `known` is not the current version, the registry rows as JSON.
 pub struct Registry {
     pub version: String,

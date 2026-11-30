@@ -333,6 +333,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/performance/delivery.rs](../src/performance/delivery.rs) | Native static bypass and bounded HTTP compression; credentials, streams and already encoded bodies stay intact. |
 | [src/performance/invalidation.rs](../src/performance/invalidation.rs) | Commit-only outbox notifications eagerly evict replica caches; authoritative version probes survive missed events. |
 | [src/performance/mod.rs](../src/performance/mod.rs) | Shared read-context caching with authoritative versions; mutations and checkout locks stay outside memoization. |
+| [src/performance/public_cache.rs](../src/performance/public_cache.rs) | Public storefront response cache: anonymous catalogue, detail, navigation and page reads keyed by shop, host, |
 | [src/planner.rs](../src/planner.rs) | Grounded model planning lives in the intelligence component; the server keeps the native proposal admission it calls through the agent port. |
 | [src/platform/ai.rs](../src/platform/ai.rs) | Platform inference routes; the intelligence component owns the configuration, sealing and audit. |
 | [src/platform/auth.rs](../src/platform/auth.rs) | Independent platform authorization: live personal sessions, current grants, no integration/bootstrap escalation. |
@@ -1146,6 +1147,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/src/observability.rs](../components/core/src/observability.rs) | Server-generated request correlation, route metrics and safe structured events, without tokens, query strings or bodies. |
 | [components/core/src/operation_facts.rs](../components/core/src/operation_facts.rs) | Typed planner facts of agent-facing operations: permission, cost, reversibility, risk, data and side effects; facts never grant rights. |
 | [components/core/src/process_config.rs](../components/core/src/process_config.rs) | Immutable process configuration: the server validates it once at startup, every component reads the same value. |
+| [components/core/src/public_reads.rs](../components/core/src/public_reads.rs) | Which committed changes affect public storefront reads: one classification for the outbox notice and the response caches. |
 | [components/core/src/request_context.rs](../components/core/src/request_context.rs) | Trusted request identity lives in extensions; HTTP headers carry transport inputs only. |
 | [components/core/src/shop_scope.rs](../components/core/src/shop_scope.rs) | Which shop a request addresses: the transport header, or the deployment's default shop. No authentication. |
 | [components/core/src/state.rs](../components/core/src/state.rs) | The state every component may use: the tenant-scoped database pool, the outbound HTTP client and request admission. |
@@ -1976,6 +1978,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/shop/src/store/operators.rs](../components/shop/src/store/operators.rs) | Platform operator grants and the control-plane database probe. Columns checked at compile time. |
 | [components/shop/src/store/platform_ai.rs](../components/shop/src/store/platform_ai.rs) | The operator inference configuration in storage: the singleton row, its revision-locked update and the audit entry. Columns checked at compile time. |
 | [components/shop/src/store/provisioning.rs](../components/shop/src/store/provisioning.rs) | Shop rows the server writes during provisioning and operator bootstrap: the settings basis, the hosted-address check, the operator grant and the platform audit. |
+| [components/shop/src/store/public_version.sql](../components/shop/src/store/public_version.sql) | The configuration identity of a channel's public storefront reads in one statement: settings and |
 | [components/shop/src/store/purchase_consent.rs](../components/shop/src/store/purchase_consent.rs) | The legal acknowledgement and privacy consent receipt a purchase freezes into its order, share-locked on the purchase connection. Columns checked at compile time. |
 | [components/shop/src/store/references.rs](../components/shop/src/store/references.rs) | Where channel settings overrides refer to a delivery or payment method. |
 | [components/shop/src/store/settings.rs](../components/shop/src/store/settings.rs) | The shop settings basis and its channel overrides: locked reads, revision-checked writes, the language registration and the dependency probes of a save. Columns checked at compile time. |
@@ -3363,6 +3366,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/proposal_simulation.py](../scripts/proposal_simulation.py) | Simulate-then-apply over actual HTTP/PostgreSQL with Rust HTTP and worker processes and a synthetic model (never live inference). |
 | [scripts/protocols.py](../scripts/protocols.py) | Protocol flows exercise the same commerce core; model smoke test is opt-in. |
 | [scripts/providers.py](../scripts/providers.py) | Cloud wire-contract tests using local HTTP servers, NOT live cloud inference. |
+| [scripts/public_cache.py](../scripts/public_cache.py) | Two real Rust replicas test the public response cache: shop/channel/language/currency isolation, |
 | [scripts/query_plans.py](../scripts/query_plans.py) | Query plan regression guard: the plans of the hot-path queries on dataset M must keep their shape. |
 | [scripts/read_performance.py](../scripts/read_performance.py) | Two real Rust replicas test coherent read caches; optional matched local HTTP baseline probe. |
 | [scripts/regenerate.py](../scripts/regenerate.py) | Regenerate every derived file in dependency order; development and docs-build tool only. |

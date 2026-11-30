@@ -109,6 +109,10 @@ does not invalidate otherwise unchanged descriptions and media. Public stock
 indications may be bounded-stale; checkout always validates current price,
 eligibility and available inventory against the authoritative writer.
 
+Delivered so far: the in-process public response cache with `ETag`, `s-maxage`,
+`stale-while-revalidate` and surrogate keys ([public response cache](public-response-cache.md));
+the edge cache itself is a pending owner decision.
+
 Use an object store and CDN for media rather than pushing large assets through
 the commerce process. Measure hit and miss paths separately, including a cold
 cache and invalidation bursts.

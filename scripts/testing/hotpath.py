@@ -39,7 +39,9 @@ def verify(server, tenant, merchant):
     assert data == raw and headers.get('Content-Encoding') is None
     data, headers, _ = wire(base, '/store-api/product', {'x-tenant': tenant, 'Accept-Encoding': 'gzip'}, {})
     assert headers['Content-Encoding'] == 'gzip' and len(json.loads(gzip.decompress(data))['elements']) == 6
-    assert headers['Cache-Control'] == 'no-store' and 'accept-encoding' in headers['Vary'].lower()
+    # Anonymous catalogue pages are public, short-lived edge representations (see scripts/public_cache.py).
+    assert headers['Cache-Control'] == 'public, max-age=0, s-maxage=2, stale-while-revalidate=3'
+    assert headers['ETag'].startswith('W/') and 'accept-encoding' in headers['Vary'].lower()
     data, headers, _ = wire(base, '/api/auth/session', {'x-tenant': tenant, **merchant, 'Accept-Encoding': 'gzip,br'})
     assert headers.get('Content-Encoding') is None and json.loads(data)['user']
     data, headers, _ = wire(base, '/', {'Host': tenant+'.veyndo.ai', 'Accept-Encoding': 'gzip,br'})

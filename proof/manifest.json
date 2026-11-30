@@ -2497,8 +2497,8 @@
     },
     "components/core/src/cache.rs": {
       "status": "unproved",
-      "sha256": "fb35078b203bcf65b7a161999f0a9b8468649eebf19218c40fef5c6f8aa25406",
-      "review": "Database pools, row security, leases and the read cache moved into the core crate; no rule changed"
+      "sha256": "ccc2325ccbda44af95c0abf4f8d5a29179209293f5865819f8c86503388271e6",
+      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
     },
     "components/core/src/channel_metrics.rs": {
       "status": "unproved",
@@ -2542,8 +2542,8 @@
     },
     "components/core/src/lib.rs": {
       "status": "reviewed-binding",
-      "sha256": "e87c308301661fc0d1b25efee00dd7c51a9acee4906924241f1170dfb7d4cacc",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "3f887f063e5b14997791b9f913347fd33456a3d41fffd3f66c7bf8d9bf6a437c",
+      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
     },
     "components/core/src/localized/languages.rs": {
       "status": "unproved",
@@ -2589,6 +2589,11 @@
       "status": "unproved",
       "sha256": "02c772870b42edf3c070f86118abfdfebf41b8ee491576e953aab3907ad97daa",
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "components/core/src/public_reads.rs": {
+      "status": "unproved",
+      "sha256": "4ca3b566d322e79c03eadd84146816c850f5d876c7580c6e7785ce5f31a2e0a3",
+      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
     },
     "components/core/src/request_context.rs": {
       "status": "unproved",
@@ -2667,8 +2672,8 @@
     },
     "components/core/src/store/outbox.rs": {
       "status": "unproved",
-      "sha256": "51559fb8b3e4690bcadb1a2c55f0ef993ba63085c443d16e282a05723f88e8c9",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "3c479f5063eab651a9d4350dfc1bf18fbd798c72e2b7a392df0875100a7a87a1",
+      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
     },
     "components/core/src/store/outbox_activity.rs": {
       "status": "unproved",
@@ -5387,8 +5392,8 @@
     },
     "components/shop/src/service/read_cache.rs": {
       "status": "unproved",
-      "sha256": "2f5ad49c28d5f8a4f229f21e16bd9b327f24d0d0dfa51362688ab34726b3aae4",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "9b7026f05c968e1f215715e6625a90fc720f45533581cafb27636426ebd2dbe6",
+      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
     },
     "components/shop/src/service/settings_writes.rs": {
       "status": "unproved",
@@ -5482,8 +5487,8 @@
     },
     "components/shop/src/store/settings.rs": {
       "status": "unproved",
-      "sha256": "913439edda435f0e20f71b0d3f5025fa0d54125e492c55318842387335509275",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "6ef09cbce39593a0dd03353e7c200fd13da295f754c55083e8b2aeb51fbb4e6c",
+      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
     },
     "components/shop/src/store/settings_view.rs": {
       "status": "unproved",
@@ -9652,13 +9657,18 @@
     },
     "src/performance/invalidation.rs": {
       "status": "unproved",
-      "sha256": "1c07ec9c6a67619ff36753e7c3e8d93ff327d1f3b0ace17af5f2ce258ef52138",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "a129c3b3513f8e1d308dcee5991f1fff4bdd93287223703ef869e4e023e22371",
+      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
     },
     "src/performance/mod.rs": {
       "status": "unproved",
-      "sha256": "7640c5d179d3bb2fb7405f29eebc1788ce7cc0d5b5f7bcbe205fbc22e89d0ad9",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "c23c103b1a47bb8dc20b9edd1428f47d3a35b1b3374b7d5653f65409ee42ded1",
+      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
+    },
+    "src/performance/public_cache.rs": {
+      "status": "unproved",
+      "sha256": "5f302c5a5c8222418257869ac6f34836bbc50ca02a9e56f03b74aea2cab21f77",
+      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
     },
     "src/planner.rs": {
       "status": "unproved",
@@ -9682,8 +9692,8 @@
     },
     "src/platform/infrastructure.rs": {
       "status": "unproved",
-      "sha256": "59b47e3da00efca35ada6860270a6c3a43d2b0081a1b3894c89f651e172d19d1",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "7921e37c4c90250055588144d98b844fc2d3666b04ea880c7a786fb1c10a17e1",
+      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
     },
     "src/platform/lifecycle.rs": {
       "status": "unproved",
@@ -9842,8 +9852,8 @@
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "f43dc3bd5792b0f0abb2beaf3315bc1d1ca8750cbaf5187454dede7ea60b00bb",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "fa0764a3e586dffc0d38cf17c0e19f9ea4385a839b1075dfdada059eab07b098",
+      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
     },
     "src/runtime_config.rs": {
       "status": "unproved",

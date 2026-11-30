@@ -363,6 +363,10 @@ pub(crate) fn router(a: App) -> Router {
         .merge(assistant_routes())
         .fallback_service(performance::delivery::assets())
         .layer(axum::extract::DefaultBodyLimit::max(64 * 1024))
+        .layer(axum::middleware::from_fn_with_state(
+            a.clone(),
+            performance::public_cache::serve,
+        ))
         .layer(axum::middleware::from_fn(performance::memoize))
         .layer(axum::middleware::from_fn_with_state(
             a.clone(),

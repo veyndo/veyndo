@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT 1 AS \"noticed!\" FROM pg_notify($1::text, json_build_object('tenant',$2::text,'kind',$3::text)::text)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "noticed!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9e8058e4cc851a619bd0825add364199e4f4cc2fcbfe64ad194f83c0817275aa"
+}
