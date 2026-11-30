@@ -40,7 +40,14 @@ export interface Inputs2 {
     sort?: "id" | "name" | "number" | "price" | "stock";
   };
   "merchant.product.create": { product: JsonValue };
-  "merchant.categories": JsonValue;
+  "merchant.categories": {
+    after?: string;
+    ids?: string;
+    limit?: number;
+    parentId?: string;
+    pathOf?: string;
+    search?: string;
+  };
   "merchant.category.create": {
     category: {
       data: {

@@ -274,7 +274,12 @@ class MerchantProductCreateInput:
 class MerchantCategoriesInput:
     """Input of the `merchant.categories` tool contract."""
     TOOL: ClassVar[str] = "merchant.categories"
-    pass
+    after: Optional[str] = field(default=None, metadata={"json": "after"})
+    ids: Optional[str] = field(default=None, metadata={"json": "ids"})
+    limit: Optional[int] = field(default=None, metadata={"json": "limit"})
+    parent_id: Optional[str] = field(default=None, metadata={"json": "parentId"})
+    path_of: Optional[str] = field(default=None, metadata={"json": "pathOf"})
+    search: Optional[str] = field(default=None, metadata={"json": "search"})
 
 
 @dataclass
@@ -2918,7 +2923,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.translations.apply": {"component": "catalog", "read_only": False, "input": MerchantTranslationsApplyInput, "description": "Apply at most 50 revision-checked translation drafts"},
     "merchant.products": {"component": "catalog", "read_only": True, "input": MerchantProductsInput, "description": "Search/filter own products before cursor pagination"},
     "merchant.product.create": {"component": "catalog", "read_only": False, "input": MerchantProductCreateInput, "description": "Create a native product or variant with localized content and category/channel associations"},
-    "merchant.categories": {"component": "catalog", "read_only": False, "input": MerchantCategoriesInput, "description": "Read own category tree and translations"},
+    "merchant.categories": {"component": "catalog", "read_only": False, "input": MerchantCategoriesInput, "description": "Read own categories and translations: one level, a search, chosen IDs or a breadcrumb (the whole tree only for small shops)"},
     "merchant.category.create": {"component": "catalog", "read_only": False, "input": MerchantCategoryCreateInput, "description": "Create a localized inactive or active category"},
     "merchant.category.save": {"component": "catalog", "read_only": False, "input": MerchantCategorySaveInput, "description": "Revision-bound category content and cycle-safe parent edit"},
     "merchant.product.content": {"component": "catalog", "read_only": True, "input": MerchantProductContentInput, "description": "Read enabled-language product content"},

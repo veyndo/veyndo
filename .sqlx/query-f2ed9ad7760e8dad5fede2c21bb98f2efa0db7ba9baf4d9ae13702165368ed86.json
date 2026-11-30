@@ -1,0 +1,99 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id AS \"id!\",c.parent_id,c.position AS \"position!\",c.revision AS \"revision!\",c.data AS \"data!\",coalesce(t.path,ARRAY[c.id]) AS \"path!\",coalesce(t.child_count,0) AS \"child_count!\",coalesce(t.active_child_count,0) AS \"active_child_count!\" FROM categories c LEFT JOIN LATERAL (SELECT t.path,t.depth,t.child_count,t.active_child_count FROM category_tree t WHERE t.tenant=c.tenant AND t.id=c.id OFFSET 0) t ON true WHERE c.tenant=$1 AND lower((jsonb_path_query_array(c.data,'$.\"translations\".*.\"name\"'))::text) LIKE $2 ORDER BY coalesce(t.depth,0),c.position,c.id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "parent_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "parent_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "position!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "position"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "revision!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "data!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "data"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "path!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "child_count!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "active_child_count!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "f2ed9ad7760e8dad5fede2c21bb98f2efa0db7ba9baf4d9ae13702165368ed86"
+}

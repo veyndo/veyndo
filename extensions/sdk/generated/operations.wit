@@ -136,6 +136,14 @@ interface inputs {
   record merchant-product-create-input {
     %product: string,
   }
+  record merchant-categories-input {
+    %after: option<string>,
+    %ids: option<string>,
+    %limit: option<s64>,
+    %parent-id: option<string>,
+    %path-of: option<string>,
+    %search: option<string>,
+  }
   record merchant-category-create-input-category-data {
     %active: bool,
     %translations: string,
@@ -1710,7 +1718,7 @@ interface inputs {
   merchant-translations-apply: func(input: merchant-translations-apply-input) -> result<string, string>;
   merchant-products: func(input: merchant-products-input) -> result<string, string>;
   merchant-product-create: func(input: merchant-product-create-input) -> result<string, string>;
-  merchant-categories: func(input: string) -> result<string, string>;
+  merchant-categories: func(input: merchant-categories-input) -> result<string, string>;
   merchant-category-create: func(input: merchant-category-create-input) -> result<string, string>;
   merchant-category-save: func(input: merchant-category-save-input) -> result<string, string>;
   automation-catalog: func(input: string) -> result<string, string>;

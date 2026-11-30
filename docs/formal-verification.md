@@ -3,9 +3,12 @@
 The current numbers are on the generated page
 [What is proved, what is reviewed and what is neither](proof-coverage.md): every
 proved rule with its properties and callers, the share of unproved source files
-and the state of the money path. That page is rebuilt from the manifest and
-checked in CI, so the figures in this guide that carry a date describe that date
-only. This is **not a certificate that the entire commerce core is correct or
+and the state of the money path. That page is rebuilt from the manifest by the
+handbook build; per-change CI validates its rules and totals without requiring
+the committed copy to match, because its repository-wide shares change with
+every merge. Run `python3 scripts/regenerate.py` before pushing a change to Rust
+sources, routes or contracts so the other generated files are current. The
+figures in this guide that carry a date describe that date only. This is **not a certificate that the entire commerce core is correct or
 bug-free**. Binding review is not proof of the surrounding modules.
 The [manifest](../proof/manifest.json) and per-revision CI artifact are authoritative.
 The operational-record exclusion remains part of the generic app release policy.

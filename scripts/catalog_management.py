@@ -53,6 +53,36 @@ listing=req('/store-api/product',{'categoryId':parent})['elements'];assert pid i
 req('/store-api/product',{'categoryId':foreign},expected=404)
 cat=next(c for c in req('/api/merchant/categories',h=merchant)['elements'] if c['id']==parent)
 req('/api/merchant/categories/'+parent,{'revision':cat['revision'],'parentId':child,'position':0,'data':cat['data']},merchant,'PUT',400);check('inactive category access and category cycles are rejected')
+# Bounded tree reads (R1): one level, a breadcrumb, a search page and chosen IDs, never the whole tree.
+cats=lambda q:req('/api/merchant/categories?'+q,h=merchant)
+top=cats('parentId=');assert top['complete'] is False and [c['id'] for c in top['elements']]==['catalog-root'] and top['elements'][0]['path']==['catalog-root']
+level=cats('parentId='+parent);assert [(c['id'],c['path'],c['childCount']) for c in level['elements']]==[(child,['catalog-root',parent,child],0)]
+assert [c['id'] for c in cats('pathOf='+child)['elements']]==['catalog-root',parent,child]
+assert child in [c['id'] for c in cats('search=child-de')['elements']] and not cats('search=no-such-name-'+suffix)['elements']
+assert sorted(c['id'] for c in cats('ids='+parent+','+child)['elements'])==sorted([parent,child])
+paged=cats('parentId=catalog-root&limit=1');assert len(paged['elements'])==1 and paged['nextCursor']
+rest=cats('parentId=catalog-root&limit=100&after='+paged['nextCursor']);assert paged['elements'][0]['id'] not in [c['id'] for c in rest['elements']]
+for bad in ['parentId=&search=xx','search=a','after=x','limit=500&parentId=','ids=a&pathOf=b']:req('/api/merchant/categories?'+bad,h=merchant,expected=400)
+try:urllib.request.urlopen(urllib.request.Request(BASE+'/api/merchant/categories?unknown=1',headers=merchant),timeout=30);raise AssertionError('unknown category filter accepted')
+except urllib.error.HTTPError as e:assert e.code==400
+grand=category('Grand',child)
+moved=next(c for c in cats('ids='+child)['elements'])
+req('/api/merchant/categories/'+child,{'revision':moved['revision'],'parentId':'catalog-root','position':5,'data':moved['data']},merchant,'PUT')
+assert cats('ids='+grand)['elements'][0]['path']==['catalog-root',child,grand] and cats('ids='+parent)['elements'][0]['childCount']==0
+moved=next(c for c in cats('ids='+child)['elements'])
+req('/api/merchant/categories/'+child,{'revision':moved['revision'],'parentId':parent,'position':0,'data':moved['data']},merchant,'PUT')
+assert cats('ids='+grand)['elements'][0]['path']==['catalog-root',parent,child,grand] and cats('ids='+parent)['elements'][0]['childCount']==1
+check('bounded category levels, breadcrumbs, search and IDs follow the maintained tree projection through moves')
+crumb=req('/store-api/navigation?categoryId='+grand,h={'x-commerce-locale':'de-DE'})['elements'];assert [c['id'] for c in crumb]==['catalog-root',parent,child,grand] and crumb[-1]['name']=='Grand-de'
+below=req('/store-api/navigation?parentId='+parent)['elements'];assert [(c['id'],c['childCount']) for c in below]==[(child,1)]
+req('/store-api/navigation?categoryId='+foreign,expected=404);req('/store-api/navigation?parentId='+foreign,expected=404)
+shallow=req('/store-api/navigation?depth=1');assert shallow['complete'] and grand not in [c['id'] for c in shallow['elements']] and parent in [c['id'] for c in shallow['elements']]
+assert grand in [c['id'] for c in req('/store-api/navigation')['elements']]
+assert pid in [p['id'] for p in req('/store-api/product',{'categoryId':parent})['elements']]
+check('public navigation serves one level, a breadcrumb and depth-bounded levels; admission follows the active path')
+# Leave the channel-root assertions below their two-category tree: the extra leaf goes inactive.
+leaf=cats('ids='+grand)['elements'][0];req('/api/merchant/categories/'+grand,{'revision':leaf['revision'],'parentId':leaf['parentId'],'position':0,'data':{**leaf['data'],'active':False}},merchant,'PUT')
+assert cats('ids='+child)['elements'][0]['childCount']==1 and grand not in [c['id'] for c in req('/store-api/navigation')['elements']]
 edit=copy.deepcopy(saved)
 for k in ['id','channels']:edit.pop(k,None)
 edit['catalog']['active']=False

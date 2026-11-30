@@ -122,6 +122,7 @@
       ],
       "tables": [
         "categories",
+        "category_tree",
         "media_jobs",
         "order_downloads",
         "page_media",
