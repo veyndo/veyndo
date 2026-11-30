@@ -139,6 +139,7 @@ impl Inference {
             runtime.default_provider = serde_json::from_value(json!(provider))
                 .map_err(|_| "Invalid default AI provider")?;
         }
+        let mut stored_ollama = false;
         for id in ["ollama", "openai", "anthropic"] {
             let row: ProviderRow = data.providers.get(id).map(view).unwrap_or_default();
             let (endpoint, model, key) = match id {
@@ -159,6 +160,9 @@ impl Inference {
                 ),
             };
             if let Some(value) = row.endpoint {
+                // A round-tripped built-in placeholder is not a configured Ollama server.
+                stored_ollama |= id == "ollama"
+                    && (value != super::BUILT_IN_OLLAMA || super::probe::loopback_admitted());
                 *endpoint = value;
             }
             if let Some(value) = row.model {
@@ -171,6 +175,7 @@ impl Inference {
                 runtime.disabled.push(id.to_string());
             }
         }
+        runtime.ollama_explicit |= stored_ollama;
         runtime.apply_sovereign(data.sovereign == true);
         Ok(runtime)
     }

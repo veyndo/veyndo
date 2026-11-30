@@ -54,6 +54,34 @@ def sovereign_mode(req,save,written,settings,captured,owner,seed,oh,h,check,base
         sink.shutdown();sink.server_close()
 
 
+def disabled_providers(req,save,oh,h,other,fixture,check):
+    """Disabled providers save beside an enabled, keyed default; placeholders inherit; tests list models without storing."""
+    current=req('/api/platform/ai',headers=oh)
+    form=json.loads(json.dumps(current['settings']))
+    form['providers']['ollama']['enabled']=False
+    form['providers']['anthropic']['enabled']=False
+    refused=req('/api/platform/ai',{'revision':current['revision'],'settings':form},oh,400,method='PUT')
+    assert 'default provider must be enabled' in json.dumps(refused)
+    form['defaultProvider']='anthropic';form['providers']['anthropic']['enabled']=True
+    keyless=req('/api/platform/ai',{'revision':current['revision'],'settings':form,'clearKeys':{'anthropic':True}},oh,422,method='PUT')
+    assert 'no API key' in json.dumps(keyless)
+    form['defaultProvider']='openai';form['providers']['anthropic']['enabled']=False
+    saved=save({'revision':current['revision'],'settings':form,'keys':{'openai':'synthetic-openai-key-not-a-real-credential'}})
+    stored=saved['stored']['providers']
+    assert stored['ollama']['enabled'] is False and stored['anthropic']=={'enabled':False}, stored
+    assert saved['readiness']['ollama']['issues'][0]=='disabled' and saved['readiness']['openai']['ready'] is True, saved['readiness']
+    check('disabled Ollama and Claude are saved beside an enabled OpenAI default; a keyless default and a disabled default are refused; deployment values stay inherited')
+    probe=req('/api/platform/ai/test',{'provider':'ollama','endpoint':f'http://127.0.0.1:{fixture.server_address[1]}','model':'inherited-fixture'},oh)
+    assert probe['reachable'] and probe['reason'] in ('ok','notFound','httpError'), probe
+    elsewhere=req('/api/platform/ai/test',{'provider':'openai','endpoint':'https://models.example.test/v1'},oh)
+    assert elsewhere['reason']=='keyMissing' and 'synthetic' not in json.dumps(elsewhere), elsewhere
+    req('/api/platform/ai/test',{'provider':'openai'},h(other),403)
+    check('connection test reaches a model endpoint, never sends a stored key to another address and is operator-only')
+    latest=req('/api/platform/ai',headers=oh)
+    form['defaultProvider']='ollama';form['providers']['ollama']['enabled']=True;form['providers']['anthropic']['enabled']=True
+    save({'revision':latest['revision'],'settings':form,'clearKeys':{'openai':True}})
+
+
 def verify(req, sql, owner, other, seed, empty, oh, h, check, base):
     for path in ['/api/platform/ai','/api/platform/infrastructure','/api/platform/shops/'+seed]:
         req(path, headers=h(other), expected=403)
@@ -123,6 +151,7 @@ def verify(req, sql, owner, other, seed, empty, oh, h, check, base):
         req('/api/platform/ai',{'revision':written['revision'],'settings':settings,'keys':{'ollama':'denied'}},h(other),403,method='PUT')
         check('encrypted write-only keys and central model reach two independent shops; stale revisions and foreign saves rejected')
         sovereign_mode(req,save,written,settings,captured,owner,seed,oh,h,check,base)
+        disabled_providers(req,save,oh,h,other,fixture,check)
     finally:
         current=req('/api/platform/ai',headers=oh)
         save({'revision':current['revision'],'settings':original['settings'],'clearKeys':{'ollama':True}})

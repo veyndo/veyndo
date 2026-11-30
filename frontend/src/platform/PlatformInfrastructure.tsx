@@ -2,6 +2,8 @@
 import HTTPResponses from "./HTTPResponses";
 import { useEffect, useState } from "react";
 import { useControlText } from "../shared/i18n/control-i18n";
+import { usePlatformAIText } from "../shared/i18n/platform-ai-i18n";
+import { Badge, Button, Card, EmptyState, Notice, Spinner } from "../kit/ui";
 import { usePlatformText } from "../shared/i18n/platform-i18n";
 import {
   platformRequest as request,
@@ -13,7 +15,7 @@ export function TrafficTable({ rows }: { rows: Traffic[] }) {
     t = usePlatformText();
   return (
     <div className="platform-table-scroll">
-      <table>
+      <table className="platform-table">
         <thead>
           <tr>
             <th>{t("channels")}</th>
@@ -42,11 +44,15 @@ export function TrafficTable({ rows }: { rows: Traffic[] }) {
     </div>
   );
 }
+const megabytes = (bytes: number | null) =>
+  bytes === null ? "—" : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 export default function PlatformInfrastructure({ token }: { token: string }) {
   const c = useControlText(),
+    a = usePlatformAIText(),
     t = usePlatformText();
   const [data, setData] = useState<Infrastructure>(),
-    [error, setError] = useState(false);
+    [error, setError] = useState(false),
+    [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     setError(false);
@@ -60,84 +66,120 @@ export default function PlatformInfrastructure({ token }: { token: string }) {
     return () => {
       live = false;
     };
-  }, [token]);
+  }, [token, attempt]);
   return (
     <>
-      <p className="platform-note">{c("metricsHint")}</p>
-      {error && <p role="alert">{t("retry")}</p>}
+      <p className="platform-muted">{c("metricsHint")}</p>
+      {error && (
+        <Notice
+          tone="danger"
+          action={
+            <Button onClick={() => setAttempt((x) => x + 1)}>
+              {a("reload")}
+            </Button>
+          }
+        >
+          {t("retry")}
+        </Notice>
+      )}
       {!data ? (
-        <p>{t("loading")}</p>
+        !error && (
+          <div className="platform-loading">
+            <Spinner label={t("loading")} />
+          </div>
+        )
       ) : (
         <>
           <div className="platform-provider-grid">
-            <section className="platform-panel">
-              <h2>{c("database")}</h2>
-              <p>{c("databaseHint")}</p>
-              <span className="platform-status active">{c("healthy")}</span>
-              <dl>
-                <dt>{c("probe")}</dt>
-                <dd>{`${data.database.probeMs} ms`}</dd>
-                <dt>{c("size")}</dt>
-                <dd>{`${(data.database.bytes / 1024 / 1024).toFixed(1)} MB`}</dd>
-                <dt>{c("connections")}</dt>
-                <dd>
-                  {data.process.poolConnections} / {data.process.poolIdle}
-                </dd>
+            <Card
+              level={2}
+              title={c("database")}
+              actions={
+                <Badge tone={data.database.healthy ? "positive" : "danger"}>
+                  {c(data.database.healthy ? "healthy" : "unavailable")}
+                </Badge>
+              }
+            >
+              <p className="platform-muted">{c("databaseHint")}</p>
+              <dl className="platform-facts">
+                <div>
+                  <dt>{c("probe")}</dt>
+                  <dd>{`${data.database.probeMs} ms`}</dd>
+                </div>
+                <div>
+                  <dt>{c("size")}</dt>
+                  <dd>{megabytes(data.database.bytes)}</dd>
+                </div>
+                <div>
+                  <dt>{c("connections")}</dt>
+                  <dd>
+                    {data.process.poolConnections} / {data.process.poolIdle}
+                  </dd>
+                </div>
               </dl>
-              <small>{data.database.version}</small>
-            </section>
-            <section className="platform-panel">
-              <h2>{c("vectors")}</h2>
-              <p>{c("vectorsHint")}</p>
-              <span className="platform-status">
-                {c(data.qdrant.healthy ? "healthy" : "unavailable")}
-              </span>
-              <dl>
-                <dt>{c("probe")}</dt>
-                <dd>{`${data.qdrant.probeMs} ms`}</dd>
+              <small className="platform-muted">{data.database.version}</small>
+            </Card>
+            <Card
+              level={2}
+              title={c("vectors")}
+              actions={
+                <Badge tone={data.qdrant.healthy ? "positive" : "danger"}>
+                  {c(data.qdrant.healthy ? "healthy" : "unavailable")}
+                </Badge>
+              }
+            >
+              <p className="platform-muted">{c("vectorsHint")}</p>
+              <dl className="platform-facts">
+                <div>
+                  <dt>{c("probe")}</dt>
+                  <dd>{`${data.qdrant.probeMs} ms`}</dd>
+                </div>
               </dl>
-            </section>
-            <section className="platform-panel">
-              <h2>{c("runtime")}</h2>
-              <p>{c("runtimeHint")}</p>
-              <dl>
-                <dt>{c("cpu")}</dt>
-                <dd>
-                  {data.resources.containerCpuPercent === null
-                    ? "—"
-                    : `${data.resources.containerCpuPercent.toFixed(1)} %`}
-                </dd>
-                <dt>{c("memory")}</dt>
-                <dd>
-                  {data.resources.containerMemoryBytes === null
-                    ? "—"
-                    : `${(data.resources.containerMemoryBytes / 1024 / 1024).toFixed(1)} MB`}{" "}
-                  /{" "}
-                  {data.resources.containerMemoryLimitBytes === null
-                    ? "—"
-                    : `${(data.resources.containerMemoryLimitBytes / 1024 / 1024).toFixed(1)} MB`}
-                </dd>
-                <dt>{c("processMemory")}</dt>
-                <dd>
-                  {data.resources.processResidentBytes === null
-                    ? "—"
-                    : `${(data.resources.processResidentBytes / 1024 / 1024).toFixed(1)} MB`}
-                </dd>
-                <dt>{t("events")}</dt>
-                <dd>{data.pendingEvents}</dd>
-                <dt>{c("cache")}</dt>
-                <dd>
-                  {data.process.readCache.decodedHits} /{" "}
-                  {data.process.readCache.payloadLoads}
-                </dd>
+            </Card>
+            <Card level={2} title={c("runtime")}>
+              <p className="platform-muted">{c("runtimeHint")}</p>
+              <dl className="platform-facts">
+                <div>
+                  <dt>{c("cpu")}</dt>
+                  <dd>
+                    {data.resources.containerCpuPercent === null
+                      ? "—"
+                      : `${data.resources.containerCpuPercent.toFixed(1)} %`}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{c("memory")}</dt>
+                  <dd>
+                    {megabytes(data.resources.containerMemoryBytes)} /{" "}
+                    {megabytes(data.resources.containerMemoryLimitBytes)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{c("processMemory")}</dt>
+                  <dd>{megabytes(data.resources.processResidentBytes)}</dd>
+                </div>
+                <div>
+                  <dt>{t("events")}</dt>
+                  <dd>{data.pendingEvents}</dd>
+                </div>
+                <div>
+                  <dt>{c("cache")}</dt>
+                  <dd>
+                    {data.process.readCache.decodedHits} /{" "}
+                    {data.process.readCache.payloadLoads}
+                  </dd>
+                </div>
               </dl>
-            </section>
+            </Card>
           </div>
-          <section className="platform-panel">
-            <h2>{t("traffic")}</h2>
-            <TrafficTable rows={data.channels} />
-            <p className="platform-note">{c("resourceHint")}</p>
-          </section>
+          <Card level={2} title={t("traffic")}>
+            {data.channels.length ? (
+              <TrafficTable rows={data.channels} />
+            ) : (
+              <EmptyState title={a("noTraffic")} />
+            )}
+            <p className="platform-muted">{c("resourceHint")}</p>
+          </Card>
         </>
       )}
     </>

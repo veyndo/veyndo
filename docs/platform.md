@@ -94,7 +94,8 @@ returned by the aggregate endpoints.
 | `POST /api/platform/shops` | `{id,name,ownerEmail?,seedCatalog?}`; returns canonical `urls`, legacy paths and payment/indexing state |
 | `POST /api/platform/shops/ID/status` | `{status,revision,reason,confirmShopId?}`; audited, reversible lifecycle |
 | `GET /api/platform/ai` | Current revision, sanitized settings and key-presence flags; never key values |
-| `PUT /api/platform/ai` | `{revision,settings,keys?,clearKeys?}`; encrypted write-only credentials |
+| `PUT /api/platform/ai` | `{revision,settings,keys?,clearKeys?}`; encrypted write-only credentials; empty or deployment-equal values inherit |
+| `POST /api/platform/ai/test` | `{provider,endpoint?,model?,key?}`; lists the provider's models, stores nothing, never returns a key |
 | `GET /api/platform/infrastructure` | Real database/Qdrant probes, process pool/cache, queues, HTTP timings and optional Linux container resources |
 | `GET /api/platform/audit` | Latest 100 operator events without private audit payloads |
 
@@ -129,6 +130,23 @@ available. Settings are cached per process for at most five seconds. Restarted
 replicas recover them from PostgreSQL. No browser account subscription is linked. **Configured** means the adapter has
 the required settings/credentials, not that a paid request or provider-health
 probe has succeeded.
+
+The dialog names why the default provider would fail before a shop finds out:
+no key for OpenAI/Claude (neither stored nor `OPENAI_API_KEY`/`ANTHROPIC_API_KEY`),
+no Ollama server (neither saved nor `OLLAMA_URL`; the built-in
+`http://127.0.0.1:11434` is a placeholder that only reaches a model server in the
+same container), or a loopback endpoint where `INFERENCE_ALLOW_LOOPBACK` is not
+set. Fields show the deployment value as a placeholder; an empty field, or a value
+equal to the deployment value, is saved as *inherit*, so placeholders never become
+configuration. A save is refused while the default provider is disabled or lacks
+its key/Ollama endpoint. Other providers can be switched off at any time; a
+disabled provider keeps only valid values and never blocks the save.
+
+**Test connection** sends one model-list request (`GET /api/tags` for Ollama,
+`GET /models` for OpenAI and Claude) with the values shown, reports host, HTTP
+status, latency and whether the model is offered, and stores nothing. No prompt
+is sent. A stored key is only sent to the saved endpoint; testing another address
+requires typing its key. Sovereign mode refuses tests of hosted providers.
 
 Keys are write-only and stored as AES-256-GCM ciphertext with a random nonce and
 provider-specific authentication. `PLATFORM_SECRET_KEY` must contain 64 random

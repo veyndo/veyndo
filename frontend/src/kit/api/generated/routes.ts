@@ -262,6 +262,7 @@ export const routeSources = {
   "POST /api/payments/{id}/{operation}": "src/payments/routes.rs",
   "GET /api/platform/ai": "src/platform/mod.rs",
   "PUT /api/platform/ai": "src/platform/mod.rs",
+  "POST /api/platform/ai/test": "src/platform/mod.rs",
   "GET /api/platform/audit": "src/platform/mod.rs",
   "GET /api/platform/infrastructure": "src/platform/mod.rs",
   "GET /api/platform/overview": "src/platform/mod.rs",

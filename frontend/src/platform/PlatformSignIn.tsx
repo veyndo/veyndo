@@ -15,6 +15,7 @@ import AuthenticationChallenge, {
   isMfaChallenge,
   type MfaChallenge,
 } from "../shared/auth/AuthenticationChallenge";
+import { Button, Field, Notice, TextInput } from "../kit/ui";
 export default function PlatformSignIn({
   loading,
   error,
@@ -79,9 +80,11 @@ export default function PlatformSignIn({
         <h1>{t("title")}</h1>
         <p>{t("subtitle")}</p>
       </div>
-      <section className="platform-panel">
-        <PlatformLanguage />
-        <h2>{t("signin")}</h2>
+      <section className="platform-panel platform-signin">
+        <div className="platform-signin-head">
+          <h2>{t("signin")}</h2>
+          <PlatformLanguage />
+        </div>
         {challenge ? (
           <AuthenticationChallenge
             challenge={challenge}
@@ -100,28 +103,26 @@ export default function PlatformSignIn({
               void login();
             }}
           >
-            <label>
-              {t("email")}
-              <input
+            <Field label={t("email")}>
+              <TextInput
                 type="email"
                 required
                 autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
-            </label>
-            <label>
-              {t("password")}
-              <input
+            </Field>
+            <Field label={t("password")}>
+              <TextInput
                 type="password"
                 required
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-            </label>
+            </Field>
             {(failure || error) && (
-              <p role="alert">
+              <Notice tone="danger">
                 {failure || error}
                 {failure && studio && (
                   <>
@@ -131,11 +132,11 @@ export default function PlatformSignIn({
                     </a>
                   </>
                 )}
-              </p>
+              </Notice>
             )}
-            <button className="platform-primary" disabled={busy || loading}>
-              {busy || loading ? t("loading") : t("login")}
-            </button>
+            <Button tone="primary" type="submit" busy={busy || loading}>
+              {t("login")}
+            </Button>
             <RecoveryLink />
           </form>
         )}
