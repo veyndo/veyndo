@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "WITH RECURSIVE tree AS (SELECT * FROM categories WHERE tenant=$1 AND id=$2 AND data->>'active'='true' UNION ALL SELECT c.* FROM categories c JOIN tree p ON c.parent_id=p.id WHERE c.tenant=$1 AND c.data->>'active'='true') SELECT id AS \"id!\",parent_id,position AS \"position!\",revision AS \"revision!\",data AS \"data!\" FROM tree ORDER BY position,id LIMIT 2001",
+  "query": "WITH RECURSIVE tree AS (SELECT c.*,0 AS level FROM categories c WHERE c.tenant=$1 AND c.id=$2 AND c.data->>'active'='true' UNION ALL SELECT c.*,p.level+1 FROM categories c JOIN tree p ON c.parent_id=p.id WHERE c.tenant=$1 AND c.data->>'active'='true' AND p.level<$3) SELECT id AS \"id!\",parent_id,position AS \"position!\",revision AS \"revision!\",data AS \"data!\",level AS \"level!\" FROM tree LIMIT 2001",
   "describe": {
     "columns": [
       {
@@ -32,12 +32,19 @@
         "name": "data!",
         "type_info": "Jsonb",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "level!",
+        "type_info": "Int4",
+        "origin": "Expression"
       }
     ],
     "parameters": {
       "Left": [
         "Text",
-        "Text"
+        "Text",
+        "Int4"
       ]
     },
     "nullable": [
@@ -45,8 +52,9 @@
       null,
       null,
       null,
+      null,
       null
     ]
   },
-  "hash": "b014867fc436099a026879bfe8051cc79eb576920ec85797bc06faaebc295dac"
+  "hash": "a274489886d8c7a29a602a803a180bdac0aa47ae06a40946f7cdead0be863da9"
 }

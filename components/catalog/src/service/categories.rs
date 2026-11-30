@@ -1,7 +1,7 @@
 //! Revision-bound category writes, bounded translations and serialized cycle-safe tree moves.
 use crate::ports::Catalog;
 use crate::store::categories;
-use crate::types::category::{Category, Edit};
+use crate::types::category::{Category, Edit, TreeNode, TreeQuery, TreeRead};
 use serde_json::{Value, json};
 use veyndo_core::{RequestContext, Result, bad, conflict};
 use veyndo_identity::{merchant, permit};
@@ -32,6 +32,58 @@ pub async fn list(c: &Catalog, h: &RequestContext) -> Result<(String, Vec<Catego
         return Err(bad("Category tree exceeds interactive limit"));
     }
     Ok((c.shop.languages(&tenant).await?.main, tree))
+}
+
+/// A bounded part of the merchant tree with the shop's main language: one level (with the cursor
+/// of the next page), a search page, chosen IDs or one breadcrumb. `None` asks for the legacy
+/// whole tree, which `list` serves up to the interactive limit.
+pub async fn read(
+    c: &Catalog,
+    h: &RequestContext,
+    query: TreeQuery,
+) -> Result<Option<(String, Vec<TreeNode>, Option<String>)>> {
+    permit(h, "catalog.read")?;
+    let tenant = merchant(h)?;
+    let (nodes, next) = match query.read()? {
+        TreeRead::Whole => return Ok(None),
+        TreeRead::Level {
+            parent,
+            after,
+            limit,
+        } => {
+            let mut nodes = categories::children(
+                &c.core,
+                &tenant,
+                parent.as_deref(),
+                after.as_deref(),
+                limit + 1,
+            )
+            .await?;
+            let next = (nodes.len() as i64 > limit)
+                .then(|| {
+                    nodes.truncate(limit as usize);
+                    nodes.last().map(|n| n.id.clone())
+                })
+                .flatten();
+            (nodes, next)
+        }
+        TreeRead::Search { pattern, limit } => (
+            categories::search(&c.core, &tenant, &pattern, limit).await?,
+            None,
+        ),
+        TreeRead::Ids(ids) => (categories::by_ids(&c.core, &tenant, &ids).await?, None),
+        TreeRead::PathOf(id) => {
+            let path = categories::by_ids(&c.core, &tenant, &[id])
+                .await?
+                .pop()
+                .map(|n| n.path)
+                .unwrap_or_default();
+            let mut nodes = categories::by_ids(&c.core, &tenant, &path).await?;
+            nodes.sort_by_key(|n| path.iter().position(|p| *p == n.id));
+            (nodes, None)
+        }
+    };
+    Ok(Some((c.shop.languages(&tenant).await?.main, nodes, next)))
 }
 
 /// Creates or updates one category and returns its new revision.

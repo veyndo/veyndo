@@ -44,8 +44,10 @@ jobs:
         run: python3 scripts/testing/nightly_alarm.py self-test
       - name: Check roadmap page, README line and claimed stages against the one source
         run: python3 scripts/roadmap.py --check
-      - name: Check the generated proof coverage page against the manifest and kernel rules
-        run: python3 scripts/formal/coverage_page.py --check
+      # Repository-wide shares change with every merge; validating instead of comparing keeps open
+      # changes from going stale. The handbook build (pages.yml) publishes a freshly generated page.
+      - name: Validate the proof coverage rules and totals against the manifest and kernel rules
+        run: python3 scripts/formal/coverage_page.py --validate
       - name: Check exact source inventory before compiling or integration tests
         run: python3 scripts/testing/source_inventory.py
       - name: Check published outbox event contracts for breaking changes and untyped writers

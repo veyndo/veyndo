@@ -18,6 +18,8 @@ jobs:
         with:
           python-version: '3.x'
       - run: python3 -m pip install -r site/requirements.txt
+      # Derived pages with repository-wide totals are regenerated here, not required current per change.
+      - run: python3 scripts/regenerate.py --pages-only
       - run: python3 scripts/build_site.py && python3 scripts/check_site.py
       - uses: actions/upload-pages-artifact@v3
         with:

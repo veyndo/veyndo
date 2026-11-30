@@ -163,6 +163,8 @@ Details: [Rust services](rust-services.md), [connectors](connector-component.md)
 | `components/core/migrations/0000-foundation.sql` | Extensions, `veyndo_authority`, shared trigger, history and scope functions |
 | `components/<name>/migrations/0001-baseline.sql` | One baseline per component; creates only its own tables |
 | `fixtures/demo/` | Demo data, applied after the schema |
+| `tools/dataset/`, `deploy/Dockerfile.dataset` | `veyndo-dataset`: R1 benchmark shops (M, L, XL) through the operator API and tenant-scoped bulk inserts; separate image, never in the server ([benchmark datasets](benchmark-datasets.md)) |
+| `fixtures/load/datasets/` | Load-harness manifests of the benchmark datasets, written by `veyndo-dataset manifest` |
 | `fixtures/schema/reference.sql` | Reference schema of a fresh installation for `schema_baseline` |
 | `.sqlx/` | Committed checked-query cache; `scripts/sqlx_cache.py` regenerates it |
 | `scripts/components.py` | Ownership, dependency, schema-order and ratchet check; writes the dependency report |

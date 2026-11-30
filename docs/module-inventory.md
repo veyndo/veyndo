@@ -863,6 +863,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/migrations/0001-baseline.sql](../components/catalog/migrations/0001-baseline.sql) | Baseline schema of the catalog component (Products, categories, media, reviews, translations and catalogue reads): its tables, sequences, functions, |
 | [components/catalog/migrations/0002-exact-product-prices.sql](../components/catalog/migrations/0002-exact-product-prices.sql) | veyndo:no-transaction |
 | [components/catalog/migrations/0003-page-media.sql](../components/catalog/migrations/0003-page-media.sql) | Page media (expand): images merchants upload for shop pages in the designer. Owned by the |
+| [components/catalog/migrations/0006-category-tree.sql](../components/catalog/migrations/0006-category-tree.sql) | veyndo:no-transaction |
 | [components/catalog/src/domain/asset_file.rs](../components/catalog/src/domain/asset_file.rs) | File admission by content: a declared type is only accepted when the bytes carry its signature. |
 | [components/catalog/src/domain/content.rs](../components/catalog/src/domain/content.rs) | Field-level content fallback: a missing or `null` translation inherits the main language, an empty one stays empty. |
 | [components/catalog/src/domain/csv_rows.rs](../components/catalog/src/domain/csv_rows.rs) | Bounded UTF-8 CSV reader: quoted delimiters, escaped quotes and multiline fields; no formula evaluation or silent row loss. |
@@ -900,7 +901,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/src/service/categories.rs](../components/catalog/src/service/categories.rs) | Revision-bound category writes, bounded translations and serialized cycle-safe tree moves. |
 | [components/catalog/src/service/image_jobs.rs](../components/catalog/src/service/image_jobs.rs) | Durable image jobs: tenant admission, revision-bound private previews and explicit publication, without automatic paid retries. |
 | [components/catalog/src/service/model_media.rs](../components/catalog/src/service/model_media.rs) | Model media references reuse owned immutable product assets, current product CAS and parent variant links. |
-| [components/catalog/src/service/navigation.rs](../components/catalog/src/service/navigation.rs) | Public navigation is localized and restricted to the selected channel's active category ancestry. |
+| [components/catalog/src/service/navigation.rs](../components/catalog/src/service/navigation.rs) | Public navigation is localized and restricted to the selected channel's active category ancestry; every read is bounded (levels, one level or one breadcrumb). |
 | [components/catalog/src/service/page_media.rs](../components/catalog/src/service/page_media.rs) | Page media uploads: images only (PNG, JPEG, WebP, sniffed), at most 8 MiB each and 500 per shop; immutable once stored. |
 | [components/catalog/src/service/product_fields.rs](../components/catalog/src/service/product_fields.rs) | Saving the commerce fields of a product after its 3D models were checked against the stored assets. |
 | [components/catalog/src/service/product_identity.rs](../components/catalog/src/service/product_identity.rs) | Saving the identity of a product: a unique number, a unique option combination per parent, channels and categories of this shop. |
@@ -913,7 +914,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/src/store/catalog_channel.sql](../components/catalog/src/store/catalog_channel.sql) | Bounded explicit channel IDs, with effective-language search before pagination. |
 | [components/catalog/src/store/catalog_reads.rs](../components/catalog/src/store/catalog_reads.rs) | Storefront catalogue reads: the keyset-paged listing with its specialised queries, and bounded product lookups. |
 | [components/catalog/src/store/catalog_search.sql](../components/catalog/src/store/catalog_search.sql) | Each branch returns its first bounded set of effective-language matches. |
-| [components/catalog/src/store/categories.rs](../components/catalog/src/store/categories.rs) | Which categories a product is assigned to. |
+| [components/catalog/src/store/categories.rs](../components/catalog/src/store/categories.rs) | Category rows, product assignments and bounded tree reads (one level, a path, a search page) over the `category_tree` projection. |
 | [components/catalog/src/store/category_listing.sql](../components/catalog/src/store/category_listing.sql) | Static assignments and saved current-public-fact queries share category/channel pagination. |
 | [components/catalog/src/store/channels.rs](../components/catalog/src/store/channels.rs) | Per-product channel visibility overrides remain indexed even when an open catalog contains millions of products. The channels themselves come through the registries port. |
 | [components/catalog/src/store/demo_template.rs](../components/catalog/src/store/demo_template.rs) | Demo template rows: the products and translations of a bundled catalogue template, and the template's category translations. |
@@ -960,7 +961,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/ui/admin/catalog/CatalogIntakeReview.tsx](../components/catalog/ui/admin/catalog/CatalogIntakeReview.tsx) | Editable catalogue review is distinct from native creation and later publication; AI images reuse the product editor's job workflow. |
 | [components/catalog/ui/admin/catalog/CatalogIntakeSource.tsx](../components/catalog/ui/admin/catalog/CatalogIntakeSource.tsx) | Source-specific input remains a compact part of the existing reviewed catalogue intake. |
 | [components/catalog/ui/admin/catalog/CatalogPreparation.tsx](../components/catalog/ui/admin/catalog/CatalogPreparation.tsx) | One paged native projection connects saved content and durable image jobs to their existing editors. |
-| [components/catalog/ui/admin/catalog/CategoriesWorkspace.tsx](../components/catalog/ui/admin/catalog/CategoriesWorkspace.tsx) | Localized category tree editor; parent moves and revisions are validated in the API. |
+| [components/catalog/ui/admin/catalog/CategoriesWorkspace.tsx](../components/catalog/ui/admin/catalog/CategoriesWorkspace.tsx) | Localized category tree editor over a lazily loaded tree (one level per expanded category, name search); parent moves and revisions are validated in the API. |
 | [components/catalog/ui/admin/catalog/CategoryFactQuery.tsx](../components/catalog/ui/admin/catalog/CategoryFactQuery.tsx) | One saved predicate on current public evidence; reuses category CAS and the editor's selected content language. |
 | [components/catalog/ui/admin/catalog/MediaDropzone.tsx](../components/catalog/ui/admin/catalog/MediaDropzone.tsx) | Accessible multi-file upload with drag/drop, visible progress and the same validated asset API as attachments. |
 | [components/catalog/ui/admin/catalog/OptionValueNames.tsx](../components/catalog/ui/admin/catalog/OptionValueNames.tsx) | Names of a family's option values in the editor's one content language, stored on the family root (`extra.optionValues`); a missing name inherits the main language, never a copied text. |
@@ -1024,6 +1025,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/ui/admin/catalog/related-products-i18n.ts](../components/catalog/ui/admin/catalog/related-products-i18n.ts) | Related-product selection and current-state guidance in all Studio interface languages. |
 | [components/catalog/ui/admin/catalog/related-products.css](../components/catalog/ui/admin/catalog/related-products.css) | Ordered product choices use retained compact rows, visible move/remove controls and bounded native search results. |
 | [components/catalog/ui/admin/catalog/studio-extension.ts](../components/catalog/ui/admin/catalog/studio-extension.ts) | Studio extension of the product catalogue. |
+| [components/catalog/ui/admin/catalog/useCategoryTree.ts](../components/catalog/ui/admin/catalog/useCategoryTree.ts) | Lazily loaded merchant category tree: one level per expanded category, paged, plus name search; never the whole tree. |
 | [components/catalog/ui/admin/catalog/useImageJob.ts](../components/catalog/ui/admin/catalog/useImageJob.ts) | Restore and reconcile native image jobs across request/locale changes; only explicit merchant actions create provider work. |
 | [components/catalog/ui/admin/catalog/variant-family.ts](../components/catalog/ui/admin/catalog/variant-family.ts) | Cursor-based family lookup for duplicate review, bounded independently of the 50-row creation limit. |
 | [components/catalog/ui/admin/catalog/variant-i18n.ts](../components/catalog/ui/admin/catalog/variant-i18n.ts) | Guided variant creation and editing vocabulary; content still follows shop language inheritance. |
@@ -1178,6 +1180,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/src/tool_contract.rs](../components/core/src/tool_contract.rs) | Shared wire description for native operations and installed app actions; hints never grant execution rights. |
 | [components/core/src/work_signal.rs](../components/core/src/work_signal.rs) | One dedicated LISTEN connection per worker process. Commit notifications are hints; polling repairs lost hints. |
 | [components/customers/migrations/0001-baseline.sql](../components/customers/migrations/0001-baseline.sql) | Baseline schema of the customers component (Customer accounts, sessions, addresses and the merchant customer directory): its tables, sequences, functions, |
+| [components/customers/migrations/0006-customer-search.sql](../components/customers/migrations/0006-customer-search.sql) | veyndo:no-transaction |
 | [components/customers/src/domain/profile.rs](../components/customers/src/domain/profile.rs) | Which profile fields are shown as top-level contact fields of a customer. |
 | [components/customers/src/domain/search.rs](../components/customers/src/domain/search.rs) | A merchant's search text as a literal, case-insensitive LIKE fragment. |
 | [components/customers/src/domain.rs](../components/customers/src/domain.rs) | Rules of customer data, free of I/O. |
@@ -1657,6 +1660,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/marketing/ui/admin/channels/supply-i18n.ts](../components/marketing/ui/admin/channels/supply-i18n.ts) | Vocabulary for supplier links and reorder proposals in EN/DE/FR/ES; figures and names are parameters. |
 | [components/marketing/ui/admin/channels/supply.css](../components/marketing/ui/admin/channels/supply.css) | Supplier links and reorder proposals in the sales channel workspace. |
 | [components/orders/migrations/0001-baseline.sql](../components/orders/migrations/0001-baseline.sql) | Baseline schema of the orders component (Order state, fulfilment, receipts, documents and merchant order work): its tables, sequences, functions, |
+| [components/orders/migrations/0006-order-search.sql](../components/orders/migrations/0006-order-search.sql) | veyndo:no-transaction |
 | [components/orders/src/domain/company_model.rs](../components/orders/src/domain/company_model.rs) | Company profile admission, sparse channel inheritance and structured-address print projection. |
 | [components/orders/src/domain/creation_schema.rs](../components/orders/src/domain/creation_schema.rs) | Domain-owned MCP schemas for safe CRM creation choices and explicitly reviewed manual orders. |
 | [components/orders/src/domain/import_product.rs](../components/orders/src/domain/import_product.rs) | Explicit catalogue-only preview: whitelist current mapped/native fields, bound text/media, reuse native money formatting. |
@@ -3304,7 +3308,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/fashion_demo.py](../scripts/fashion_demo.py) | Actual default signup, fashion variants/media/localization, isolated checkout and restart; synthetic data only. |
 | [scripts/formal/axioms.py](../scripts/formal/axioms.py) | Audit owned proof sources and transitive Lean dependencies; no extra axioms are allowed. |
 | [scripts/formal/conformance.py](../scripts/formal/conformance.py) | Compare compiled Rust production policies with Lean's extracted executable, |
-| [scripts/formal/coverage_page.py](../scripts/formal/coverage_page.py) | Render docs/proof-coverage.md from proof/manifest.json and the kernel sources; --check rejects drift and broken totals. |
+| [scripts/formal/coverage_page.py](../scripts/formal/coverage_page.py) | Render docs/proof-coverage.md from proof/manifest.json and the kernel sources; --validate rejects broken rules and totals, --check also rejects a stale committed page. |
 | [scripts/formal/domain_inventory.py](../scripts/formal/domain_inventory.py) | Closed proof classification of every function in the commerce `domain/` modules. |
 | [scripts/formal/extract.py](../scripts/formal/extract.py) | Fail-closed typed Rust-to-Lean extraction. Trusted boundary: this translator, |
 | [scripts/formal/layout.py](../scripts/formal/layout.py) | Keep domain proof imports, theorem inventory and module sizes closed and reviewable. |
@@ -3359,7 +3363,9 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/proposal_simulation.py](../scripts/proposal_simulation.py) | Simulate-then-apply over actual HTTP/PostgreSQL with Rust HTTP and worker processes and a synthetic model (never live inference). |
 | [scripts/protocols.py](../scripts/protocols.py) | Protocol flows exercise the same commerce core; model smoke test is opt-in. |
 | [scripts/providers.py](../scripts/providers.py) | Cloud wire-contract tests using local HTTP servers, NOT live cloud inference. |
+| [scripts/query_plans.py](../scripts/query_plans.py) | Query plan regression guard: the plans of the hot-path queries on dataset M must keep their shape. |
 | [scripts/read_performance.py](../scripts/read_performance.py) | Two real Rust replicas test coherent read caches; optional matched local HTTP baseline probe. |
+| [scripts/regenerate.py](../scripts/regenerate.py) | Regenerate every derived file in dependency order; development and docs-build tool only. |
 | [scripts/restart.py](../scripts/restart.py) | Persist an API snapshot, restart server+DB externally, verify exact state. |
 | [scripts/roadmap.py](../scripts/roadmap.py) | Render the one roadmap source into the handbook page, the README line and the website data module; --check rejects drift. |
 | [scripts/rust_connectors.py](../scripts/rust_connectors.py) | Actual Rust/PostgreSQL multi-process notification, OAuth, export and adversarial fixtures; no external accounts. |

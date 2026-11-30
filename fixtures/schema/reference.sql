@@ -387,6 +387,11 @@ ALTER TABLE ONLY public.categories
 
 ALTER TABLE ONLY public.categories FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.category_tree
+    ADD CONSTRAINT category_tree_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.category_tree FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.channel_metrics
     ADD CONSTRAINT channel_metrics_pkey PRIMARY KEY (tenant, channel);
 
@@ -1705,6 +1710,8 @@ ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.category_tree ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.channel_metrics ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.channel_previews ENABLE ROW LEVEL SECURITY;
@@ -2151,6 +2158,60 @@ BEGIN
   UPDATE entity_history SET after_state=s,finalized=true WHERE tenant=t AND entity=kind AND entity_id=k AND transaction_id=txid_current();
  END IF;
  RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
+END $$;
+
+CREATE FUNCTION public.category_tree_count(p_tenant text, p_id text) RETURNS void
+    LANGUAGE sql
+    AS $$
+UPDATE public.category_tree t SET
+ child_count = (SELECT count(*) FROM public.categories k WHERE k.tenant = p_tenant AND k.parent_id = p_id),
+ active_child_count = (SELECT count(*) FROM public.categories k WHERE k.tenant = p_tenant AND k.parent_id = p_id
+   AND k.data->>'active' = 'true' AND coalesce(k.data->>'visible', 'true') <> 'false')
+WHERE t.tenant = p_tenant AND t.id = p_id;
+$$;
+
+CREATE FUNCTION public.category_tree_place(p_tenant text, p_id text) RETURNS void
+    LANGUAGE sql
+    AS $$
+WITH RECURSIVE sub AS (
+ SELECT c.id, c.parent_id,
+  coalesce((SELECT t.path FROM public.category_tree t WHERE t.tenant = p_tenant AND t.id = c.parent_id AND NOT c.id = ANY(t.path)), '{}'::text[]) || c.id AS path
+ FROM public.categories c WHERE c.tenant = p_tenant AND c.id = p_id
+ UNION ALL
+ SELECT c.id, c.parent_id, s.path || c.id FROM public.categories c JOIN sub s ON c.parent_id = s.id
+ WHERE c.tenant = p_tenant AND cardinality(s.path) < 64 AND NOT c.id = ANY(s.path)
+)
+INSERT INTO public.category_tree(tenant, id, parent_id, path, depth, child_count, active_child_count)
+SELECT p_tenant, s.id, s.parent_id, s.path, cardinality(s.path) - 1,
+ (SELECT count(*) FROM public.categories k WHERE k.tenant = p_tenant AND k.parent_id = s.id),
+ (SELECT count(*) FROM public.categories k WHERE k.tenant = p_tenant AND k.parent_id = s.id
+   AND k.data->>'active' = 'true' AND coalesce(k.data->>'visible', 'true') <> 'false')
+FROM sub s
+ON CONFLICT (tenant, id) DO UPDATE SET parent_id = EXCLUDED.parent_id, path = EXCLUDED.path,
+ depth = EXCLUDED.depth, child_count = EXCLUDED.child_count, active_child_count = EXCLUDED.active_child_count;
+$$;
+
+CREATE FUNCTION public.category_tree_sync() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF TG_OP = 'DELETE' OR (TG_OP = 'UPDATE' AND (NEW.tenant, NEW.id) IS DISTINCT FROM (OLD.tenant, OLD.id)) THEN
+  DELETE FROM public.category_tree WHERE tenant = OLD.tenant AND id = OLD.id;
+  IF OLD.parent_id IS NOT NULL THEN PERFORM public.category_tree_count(OLD.tenant, OLD.parent_id); END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+ END IF;
+ IF TG_OP = 'INSERT' OR (NEW.tenant, NEW.id) IS DISTINCT FROM (OLD.tenant, OLD.id)
+    OR NEW.parent_id IS DISTINCT FROM OLD.parent_id THEN
+  PERFORM public.category_tree_place(NEW.tenant, NEW.id);
+  IF TG_OP = 'UPDATE' AND OLD.parent_id IS NOT NULL AND OLD.parent_id IS DISTINCT FROM NEW.parent_id THEN
+   PERFORM public.category_tree_count(OLD.tenant, OLD.parent_id);
+  END IF;
+ END IF;
+ IF NEW.parent_id IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.parent_id IS DISTINCT FROM OLD.parent_id
+    OR NEW.data->'active' IS DISTINCT FROM OLD.data->'active' OR NEW.data->'visible' IS DISTINCT FROM OLD.data->'visible') THEN
+  PERFORM public.category_tree_count(NEW.tenant, NEW.parent_id);
+ END IF;
+ RETURN NEW;
 END $$;
 
 CREATE FUNCTION public.claim_resource_lease(p_id text, p_tenant text, p_class text, p_limit bigint, p_slots integer) RETURNS boolean
@@ -2874,6 +2935,8 @@ CREATE INDEX carts_sales_channel_lookup ON public.carts USING btree (tenant, sal
 
 CREATE INDEX category_children ON public.categories USING btree (tenant, parent_id, "position", id);
 
+CREATE INDEX category_name_search ON public.categories USING gin (lower((jsonb_path_query_array(data, '$."translations".*."name"'::jsonpath))::text) public.gin_trgm_ops);
+
 CREATE INDEX category_products ON public.product_categories USING btree (tenant, category_id, product_id);
 
 CREATE INDEX channel_previews_expiry ON public.channel_previews USING btree (expires_at);
@@ -2903,6 +2966,8 @@ CREATE INDEX conversations_actor ON public.conversations USING btree (tenant, ow
 CREATE INDEX currency_price_work ON public.currency_price_jobs USING btree (created_at) WHERE (state = 'queued'::text);
 
 CREATE INDEX customer_addresses_owner ON public.customer_addresses USING btree (tenant, email, id);
+
+CREATE INDEX customer_directory_text ON public.customers USING gin (lower(((((email || ' '::text) || COALESCE((profile ->> 'name'::text), ''::text)) || ' '::text) || COALESCE(company, ''::text))) public.gin_trgm_ops);
 
 CREATE INDEX customer_order_lookup ON public.carts USING btree (tenant, ((data ->> 'email'::text)), id);
 
@@ -2982,7 +3047,17 @@ CREATE INDEX order_chronological_page ON public.orders USING btree (tenant, crea
 
 CREATE INDEX order_customer_rule_history ON public.orders USING btree (tenant, (((data -> 'orderCustomer'::text) ->> 'customerId'::text)), created_at);
 
+CREATE INDEX order_guest_contact_text ON public.orders USING gin (lower(((((COALESCE(((data -> 'orderCustomer'::text) ->> 'email'::text), ''::text) || ' '::text) || COALESCE(((
+CASE
+    WHEN (jsonb_typeof((data -> 'billingAddress'::text)) = 'object'::text) THEN (data -> 'billingAddress'::text)
+    ELSE '{}'::jsonb
+END || (data -> 'orderCustomer'::text)) ->> 'name'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'billingAddress'::text) ->> 'company'::text), ''::text))) public.gin_trgm_ops) WHERE (((data -> 'orderCustomer'::text) ->> 'guest'::text) = 'true'::text);
+
 CREATE INDEX order_receipts_scope ON public.order_receipts USING btree (tenant, order_id, created_at);
+
+CREATE INDEX order_search_text ON public.orders USING gin (lower(((((((((((COALESCE((data ->> 'orderNumber'::text), ''::text) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'email'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'name'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'firstName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'lastName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'billingAddress'::text) ->> 'name'::text), ''::text))) public.gin_trgm_ops);
+
+CREATE INDEX order_without_email ON public.orders USING btree (tenant, id) WHERE (((data -> 'orderCustomer'::text) ->> 'email'::text) IS NULL);
 
 CREATE INDEX orders_customer_id ON public.orders USING btree (tenant, (((data -> 'orderCustomer'::text) ->> 'customerId'::text)), created_at DESC);
 
@@ -3052,9 +3127,13 @@ CREATE INDEX product_assets_scope ON public.product_assets USING btree (tenant, 
 
 CREATE INDEX product_category_page ON public.products USING btree (tenant, category, id) WHERE (parent_id IS NULL);
 
+CREATE INDEX product_category_scope ON public.product_categories USING btree (tenant, product_id, category_id);
+
 CREATE INDEX product_channel_hidden ON public.product_channel_visibility USING btree (tenant, channel_id, product_id) WHERE (NOT visible);
 
 CREATE INDEX product_family ON public.products USING btree (tenant, parent_id);
+
+CREATE INDEX product_option_value_roots ON public.products USING btree (tenant, id) WHERE ((parent_id IS NULL) AND (extra ? 'optionValues'::text));
 
 CREATE INDEX product_root_page ON public.products USING btree (tenant, id) WHERE (parent_id IS NULL);
 
@@ -3165,6 +3244,8 @@ CREATE POLICY authenticated_scope ON public.b2b_units AS RESTRICTIVE USING ((COA
 CREATE POLICY authenticated_scope ON public.carts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.categories AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.category_tree AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.channel_metrics AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -3459,6 +3540,8 @@ CREATE POLICY core_tenant_scope ON public.b2b_units USING (((current_setting('ra
 CREATE POLICY core_tenant_scope ON public.carts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.categories USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.category_tree USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.channel_metrics USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -4213,6 +4296,17 @@ CREATE TABLE public.categories (
     data jsonb NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
     CONSTRAINT categories_check CHECK (((parent_id IS NULL) OR (parent_id <> id)))
+);
+
+CREATE TABLE public.category_tree (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    parent_id text,
+    path text[] NOT NULL,
+    depth integer NOT NULL,
+    child_count integer DEFAULT 0 NOT NULL,
+    active_child_count integer DEFAULT 0 NOT NULL,
+    CONSTRAINT category_tree_depth_check CHECK ((depth = (cardinality(path) - 1)))
 );
 
 CREATE TABLE public.channel_metrics (
@@ -5756,6 +5850,8 @@ CREATE TRIGGER app_record_prepare BEFORE INSERT OR UPDATE ON public.app_records 
 
 CREATE TRIGGER app_record_project AFTER INSERT OR DELETE OR UPDATE ON public.app_records FOR EACH ROW EXECUTE FUNCTION public.app_record_project();
 
+CREATE TRIGGER category_tree_sync AFTER INSERT OR DELETE OR UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.category_tree_sync();
+
 CREATE TRIGGER cognitive_document_intake AFTER INSERT OR UPDATE ON public.knowledge_chunks FOR EACH ROW EXECUTE FUNCTION public.cognitive_source_changed('document');
 
 CREATE TRIGGER cognitive_product_intake AFTER INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.cognitive_source_changed('product');
@@ -6058,6 +6154,9 @@ COPY public.carts (id, tenant, token, data, revision, status, created_at) FROM s
 
 
 COPY public.categories (tenant, id, parent_id, "position", data, revision) FROM stdin;
+
+
+COPY public.category_tree (tenant, id, parent_id, path, depth, child_count, active_child_count) FROM stdin;
 
 
 COPY public.channel_metrics (tenant, channel, calls, failures, last_seen, total_ms, max_ms, timed_calls, response_counts) FROM stdin;

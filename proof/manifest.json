@@ -1812,8 +1812,8 @@
     },
     "components/catalog/src/domain/navigation.rs": {
       "status": "unproved",
-      "sha256": "3bf783c1f961cb010a8dc36f74ba61c4599285ea1ca5dc6fb2b6dc4df35b3249",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "079e7f88296449536d17599c6827db115fa007acda91815fe713a565b910bb15",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/domain/option_values.rs": {
       "status": "unproved",
@@ -1862,8 +1862,8 @@
     },
     "components/catalog/src/http/categories.rs": {
       "status": "unproved",
-      "sha256": "a73ca4cafd72ba86992a64184fa9458efac3ba2449c68d5e093dc63f884b455c",
-      "review": "Category navigation and seeding moved into components/catalog; no rule changed"
+      "sha256": "b8c75dd394f7d5bb13d91de1ca2dc1e42f4bfbaf8332e6ede290e4b4bd5fbeca",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/http/downloads.rs": {
       "status": "unproved",
@@ -1932,8 +1932,8 @@
     },
     "components/catalog/src/service/categories.rs": {
       "status": "unproved",
-      "sha256": "919277d5e04c4245a0e2e72ec9303c8ce771f79cb444c48b72a3d71eb0864f4e",
-      "review": "Categories moved into components/catalog; no rule changed"
+      "sha256": "8502de967b8ef42ed8e9a66244b2acc1cb1efa520fed9e035918085177a2b408",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/service/image_jobs.rs": {
       "status": "unproved",
@@ -1947,8 +1947,8 @@
     },
     "components/catalog/src/service/navigation.rs": {
       "status": "unproved",
-      "sha256": "10e60f24118956fb7537f14e9bd01fb0c451e12705f337c4b66d907e6164a18d",
-      "review": "Category navigation and seeding moved into components/catalog; no rule changed"
+      "sha256": "11b9453aa8d09e8a9e738278701d5418f7a2f28c0bd642c23e87ba4eefab59b2",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/service/page_media.rs": {
       "status": "unproved",
@@ -2002,8 +2002,8 @@
     },
     "components/catalog/src/store/categories.rs": {
       "status": "unproved",
-      "sha256": "3c1132f9c0ccf234b60c9caaf207fcd7f60b5bb107fb5053ece7eca79bfc510f",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "d7bd95d8c0ace5b32fe804e39cb1e48267424258c1b5dd5f3b8fff2782b0c8c7",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/store/channels.rs": {
       "status": "unproved",
@@ -2147,8 +2147,8 @@
     },
     "components/catalog/src/types/category.rs": {
       "status": "unproved",
-      "sha256": "c4aba63a30f3a07ed84df638590952c5077e3cd77bc195f63539c517ef8e0f95",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "7b33e6b7de049ee2edd45b83cdee7903b4d237da0d1144313f0e8988aff5478e",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/types/events.rs": {
       "status": "unproved",
@@ -4382,8 +4382,8 @@
     },
     "components/orders/src/store/order_list.rs": {
       "status": "unproved",
-      "sha256": "9283b62975d558c85dbf4ca990fd9bd83c8405a7514a67f1b8f39a46560724a8",
-      "review": "POS, checkout session review, company data, receipts and carrier documents moved into components"
+      "sha256": "78d153a3825464742ee57ef524971ed190a2defe5595bc10215632f3500e046d",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/orders/src/store/order_mutation.rs": {
       "status": "unproved",
@@ -6198,42 +6198,42 @@
     "crates/load/src/compare.rs": {
       "status": "unproved",
       "sha256": "4a6c14d4d3e45c8a2fc7d42f588d3ddf9c429eea23ec4dbbfe057da6809bca6f",
-      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "crates/load/src/config.rs": {
       "status": "unproved",
       "sha256": "3e2cee59ed64e50e6a31cfbe4674a107a088a49a92e771322a5eb685334b4963",
-      "review": "R1 load generator: navigation subtree read via ?parentId= (r1-hotpaths #534); no commerce rules"
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "crates/load/src/main.rs": {
       "status": "unproved",
       "sha256": "3aa1c184fd08e7ec2b21c2666b3ba33d35559e00c0217831d4031306d273d0b1",
-      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "crates/load/src/ops.rs": {
       "status": "unproved",
       "sha256": "08dd4818bd77dc3774e7dc8927255225ac9e30460e6230b5aa8785c0f78f3d3d",
-      "review": "R1 load generator: navigation subtree read via ?parentId= (r1-hotpaths #534); no commerce rules"
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "crates/load/src/report.rs": {
       "status": "unproved",
       "sha256": "25a9c864bb5c74b36431b6b1bf8088d10b3a21cefc60fdc36598a5742cdb2d59",
-      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "crates/load/src/runner.rs": {
       "status": "unproved",
       "sha256": "5771a4df9c2ae05c5900f12dce795dbe8617b62fa6fca9d11c0c584ff5425ac8",
-      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "crates/load/src/safety.rs": {
       "status": "unproved",
       "sha256": "226a34b270acc70eddebc056e7b8387c3d32e82f5755afebfb6f684128329813",
-      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "crates/load/src/schedule.rs": {
       "status": "unproved",
       "sha256": "f6c2e1c82fed478465b21032a2d3b0400630470e0775ed34c25aa7d299578c2a",
-      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "crates/port-contracts/src/lib.rs": {
       "status": "unproved",
@@ -8682,8 +8682,8 @@
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
-      "sha256": "d2ccdc8fdf60d94f8fa476d5cfdfbf2bcdfcf2485127cd15211572024a6a2e34",
-      "review": "F16: path attributes removed from the kernel driver, the capability catalogue, the connector service and component tests"
+      "sha256": "ebb877bf80a6887ccf272e580066cd123a92c8511ccc1b14937f743663301e8e",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
@@ -8712,8 +8712,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "d0dd9a7ffa9d4e00b4dcf3f246c1610dda66e91b95309084c7844eb496df74ca",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "75644a24cd8f547edaff423362ea25f5fdea3da21fba8b74e3948758a3aa4489",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -8762,8 +8762,8 @@
     },
     "src/categories/admin.rs": {
       "status": "unproved",
-      "sha256": "76ef23a95c6f8f35152c5cf4f1c3b5d398e68aa259d99cff103b45f7bf95d9eb",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "1c331db924a20789bef4364cf678e2fb810050d471c1cc0dd5778af132756572",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "src/categories/mod.rs": {
       "status": "unproved",
@@ -9387,8 +9387,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "8e132069566e86f3629cc63d22798ba8b088207e3ecf2470021659295e52b510",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "1fb9a4ed3bb5cdd8ae3ff4ec1a55d47b382dd409ab1967126eb870e60c5eebaa",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -9457,8 +9457,8 @@
     },
     "src/operations/mod.rs": {
       "status": "unproved",
-      "sha256": "785c13d3e6ba837ef9c675eea9d13782c9174a2a23562256a1cb574f2c25857f",
-      "review": "F30 typed provider receipts and operation args: proof bindings unchanged"
+      "sha256": "f649271851836c7865948a1e5f7130150d3ca5168d48de3eb922409925feb297",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "src/operations/order_documents.rs": {
       "status": "unproved",
@@ -10053,16 +10053,16 @@
   },
   "inputs": {
     ".github/workflows/verify.yml": {
-      "sha256": "2b8386a2479512cdb26c94b91882aa8beacd3a7991c11f04f326959c36fb9915",
-      "review": "health handler reports the non-secret build commit; no commerce rule changes"
+      "sha256": "52b14349af223a5a268d5eb652bceb093fbafe8237dba648b45b8822d5a91d92",
+      "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "b55006275f112abee57a18f5d565eb62c488d3bb07589fe1833413558f5d5525",
-      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+      "sha256": "1d173e71568b9ca022228f7e11025a6937b6a8b77e0bf9696eced9b2a2076744",
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "Cargo.toml": {
-      "sha256": "c0cb95d0c7c826b162d31de7362486ce2eb5d6555ea92750d752810f48626133",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "d65231386afaf39647447e54db304a42fb19a3bc40b76163de46fefa23947603",
+      "review": "R1 dataset tool: new workspace member tools/dataset; Cargo.lock adds only veyndo-dataset; deploy/Dockerfile copies tools/ in the build stage only (reviewed and approved by the owner on 2026-11-30)"
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -10092,6 +10092,10 @@
       "sha256": "e83f715c581738f55b165ce8173cf70e71ad8882830977be4ab4ce8f3b816bea",
       "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
+    "components/catalog/migrations/0006-category-tree.sql": {
+      "sha256": "ca06c3983db8934b18681b8e95a52d2a7295bbfb0ec1f13f7925c87e22d4f8c8",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
+    },
     "components/checkout/migrations/0001-baseline.sql": {
       "sha256": "2e379d1de9434ddcf03ec89a43a0b45ce8e0f5e59fc7a14fa1ffb32a4591ff16",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10107,6 +10111,10 @@
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/customers/migrations/0006-customer-search.sql": {
+      "sha256": "393f79b2e97f1a44fede18dbc628382d2b52712f88de487b7d42a2cd4d13977b",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/identity/migrations/0001-baseline.sql": {
       "sha256": "c66ccb54f7f39c1f42dc273a69fe758e58ac535299cebc1ab858fef516048dd7",
@@ -10131,6 +10139,10 @@
     "components/orders/migrations/0001-baseline.sql": {
       "sha256": "f0f013b9af34583ec9af7117bd9b6e60881a736037a9733dea6df9654fa0830a",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/orders/migrations/0006-order-search.sql": {
+      "sha256": "fbe84a68112bcce9b6b43ccacc6e592f3e1e15398637885b5525643c04bcb4f9",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
@@ -10290,7 +10302,7 @@
     },
     "crates/load/Cargo.toml": {
       "sha256": "c376bd116035322cdf079065c344f0d36fc0f281a9024eb2fcb513a478aa4798",
-      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "360c6de852461a8cdcc80389c7ac828588f66c253ba7fae7937d44856b42f822",
@@ -10305,8 +10317,8 @@
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "deploy/Dockerfile": {
-      "sha256": "1e8158306f97271dbf7569f5981da0d12622ad257686a71688b25a266ff82648",
-      "review": "health handler reports the non-secret build commit; no commerce rule changes"
+      "sha256": "8f6856327dd7fc1b516fa28547fc584b916deced0d58508d9c5e0221089f01b1",
+      "review": "R1 dataset tool: new workspace member tools/dataset; Cargo.lock adds only veyndo-dataset; deploy/Dockerfile copies tools/ in the build stage only (reviewed and approved by the owner on 2026-11-30)"
     },
     "extensions/apps/marketplaces/Cargo.lock": {
       "sha256": "2b38dfedc96b9acb5ff19003964e3fcb1daa33df27ef594eb29bf4cdd1821e81",
@@ -10453,8 +10465,8 @@
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
     "scripts/formal/coverage_page.py": {
-      "sha256": "a5b8fa1f0a4163ea13646ebe81a7bfcbf4587e25c67b7e9c957da51101707dc7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "32e0052d3c63c14a2df6de05cf2100f1858e8ceccd32dc75f02d69e61059904e",
+      "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "scripts/formal/domain_inventory.py": {
       "sha256": "83b4e0ff6958bfa3ae9227804dfdb05c489df1bb5922c15a72c19bb05a1afee6",

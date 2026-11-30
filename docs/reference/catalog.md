@@ -2138,7 +2138,7 @@ let result = client.mcp().call_raw("merchant.catalog.save", json!({"id": "<strin
 
 ### `merchant.categories` {: #tool-merchant-categories }
 
-Read own category tree and translations.
+Read own categories and translations: one level, a search, chosen IDs or a breadcrumb (the whole tree only for small shops).
 
 | Fact | Value |
 | --- | --- |
@@ -2154,7 +2154,14 @@ Read own category tree and translations.
 | Data | category |
 | Requires | none |
 
-Input: no arguments.
+| Argument | Type | Required |
+| --- | --- | --- |
+| `after` | string | no |
+| `ids` | string | no |
+| `limit` | integer (≥ 1, ≤ 200) | no |
+| `parentId` | string | no |
+| `pathOf` | string | no |
+| `search` | string (min length 2, max length 200) | no |
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
@@ -2167,25 +2174,25 @@ curl -fsS -X POST "$VEYNDO_URL/mcp" \
   -H "x-tenant: $VEYNDO_SHOP" \
   -H "authorization: Bearer $VEYNDO_TOKEN" \
   -H 'content-type: application/json' \
-  --data '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "merchant.categories", "arguments": {}}}'
+  --data '{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "merchant.categories", "arguments": {"limit": 3}}}'
 ```
 
 <p class="docs-example-label">TypeScript</p>
 
 ```typescript
-const result = await client.mcp.call("merchant.categories", {});
+const result = await client.mcp.call("merchant.categories", {"limit": 3});
 ```
 
 <p class="docs-example-label">Python</p>
 
 ```python
-result = client.mcp.call("merchant.categories", {})
+result = client.mcp.call("merchant.categories", {"limit": 3})
 ```
 
 <p class="docs-example-label">Rust</p>
 
 ```rust
-let result = client.mcp().call_raw("merchant.categories", json!({})).await?;
+let result = client.mcp().call_raw("merchant.categories", json!({"limit": 3})).await?;
 ```
 
 </div>
