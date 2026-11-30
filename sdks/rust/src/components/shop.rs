@@ -186,6 +186,12 @@ impl ShopApi<'_> {
             .request(Method::GET, "/store-api/privacy/consent", &[], options)
             .await
     }
+    /// `POST /api/platform/ai/test` · permission `platform`
+    pub async fn post_platform_ai_test(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/platform/ai/test", &[], options)
+            .await
+    }
     /// `POST /api/platform/shops` · permission `platform`
     pub async fn post_platform_shops(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client

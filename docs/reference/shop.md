@@ -85,6 +85,7 @@ The `shop` API object, method names and argument order are those of the generate
 | [`PUT /api/merchant/legal/requests/{id}`](#putMerchantLegalRequestsById) | customers.write | request |
 | [`GET /api/platform/ai`](#getPlatformAi) | platform | request |
 | [`PUT /api/platform/ai`](#putPlatformAi) | platform | request |
+| [`POST /api/platform/ai/test`](#postPlatformAiTest) | platform | request |
 | [`GET /api/platform/audit`](#getPlatformAudit) | platform | request |
 | [`GET /api/platform/infrastructure`](#getPlatformInfrastructure) | platform | request |
 | [`GET /api/platform/metrics`](#getPlatformMetrics) | platform | request |
@@ -696,6 +697,44 @@ result = client.shop.put_platform_ai(body={})
 
 ```rust
 let result = client.shop().put_platform_ai(RequestOptions::json(json!({}))).await?;
+```
+
+</div>
+
+### `POST /api/platform/ai/test` {: #postPlatformAiTest }
+
+Permission: `platform`, personal session or integration key. Source: `src/platform/mod.rs`. SDK method: `postPlatformAiTest`.
+
+<p class="docs-try-note">Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
+
+<div class="docs-examples" markdown="1">
+
+<p class="docs-example-label">curl</p>
+
+```sh
+curl -fsS -X POST "$VEYNDO_URL/api/platform/ai/test" \
+  -H "x-tenant: $VEYNDO_SHOP" \
+  -H "authorization: Bearer $VEYNDO_TOKEN" \
+  -H 'content-type: application/json' \
+  --data '{}'
+```
+
+<p class="docs-example-label">TypeScript</p>
+
+```typescript
+const result = await client.shop.postPlatformAiTest({ body: {} });
+```
+
+<p class="docs-example-label">Python</p>
+
+```python
+result = client.shop.post_platform_ai_test(body={})
+```
+
+<p class="docs-example-label">Rust</p>
+
+```rust
+let result = client.shop().post_platform_ai_test(RequestOptions::json(json!({}))).await?;
 ```
 
 </div>

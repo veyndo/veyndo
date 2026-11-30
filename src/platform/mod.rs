@@ -57,6 +57,11 @@ pub(crate) fn router() -> Router<App> {
             get(ai::get).put(ai::save),
         )
         .secure_route(
+            "/api/platform/ai/test",
+            &[("POST", "platform")],
+            post(ai::test),
+        )
+        .secure_route(
             "/api/platform/infrastructure",
             &[("GET", "platform")],
             get(infrastructure::snapshot),

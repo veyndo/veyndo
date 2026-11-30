@@ -1,0 +1,281 @@
+/** Operator console shell and AI-provider dialog vocabulary: readiness, inheritance, connection tests and save refusals in every supported locale. */
+import { useLocale } from "./i18n";
+const rows = {
+  menu: ["Menu", "Menü", "Menú", "Menu"],
+  closeMenu: ["Close menu", "Menü schließen", "Cerrar menú", "Fermer le menu"],
+  themeDark: [
+    "Switch to dark theme",
+    "Zum dunklen Design wechseln",
+    "Cambiar al tema oscuro",
+    "Passer au thème sombre",
+  ],
+  themeLight: [
+    "Switch to light theme",
+    "Zum hellen Design wechseln",
+    "Cambiar al tema claro",
+    "Passer au thème clair",
+  ],
+  period: ["Period", "Zeitraum", "Período", "Période"],
+  noShopsTitle: [
+    "No shops found",
+    "Keine Shops gefunden",
+    "No se encontraron tiendas",
+    "Aucune boutique trouvée",
+  ],
+  noShopsHint: [
+    "Change the search or create a new shop.",
+    "Ändere die Suche oder lege einen neuen Shop an.",
+    "Cambia la búsqueda o crea una tienda nueva.",
+    "Modifiez la recherche ou créez une nouvelle boutique.",
+  ],
+  noActivityHint: [
+    "Shop creation and operator access changes appear here.",
+    "Hier erscheinen angelegte Shops und Änderungen am Betreiberzugang.",
+    "Aquí aparecen las tiendas creadas y los cambios de acceso de operador.",
+    "Les créations de boutiques et changements d’accès opérateur apparaissent ici.",
+  ],
+  noTraffic: [
+    "No API activity recorded yet.",
+    "Noch keine API-Aktivität erfasst.",
+    "Aún no hay actividad de API registrada.",
+    "Aucune activité API enregistrée pour l’instant.",
+  ],
+  noMembers: [
+    "No team members.",
+    "Keine Teammitglieder.",
+    "Sin miembros del equipo.",
+    "Aucun membre d’équipe.",
+  ],
+  noChannels: [
+    "No sales channels.",
+    "Keine Verkaufskanäle.",
+    "Sin canales de venta.",
+    "Aucun canal de vente.",
+  ],
+  noBusiness: [
+    "No company details recorded.",
+    "Keine Firmenangaben hinterlegt.",
+    "No hay datos de empresa registrados.",
+    "Aucune information d’entreprise enregistrée.",
+  ],
+  lifecycle: ["Lifecycle", "Lebenszyklus", "Ciclo de vida", "Cycle de vie"],
+  routing: [
+    "Default and operation",
+    "Standard und Betrieb",
+    "Predeterminado y operación",
+    "Par défaut et exploitation",
+  ],
+  providers: ["Providers", "Anbieter", "Proveedores", "Fournisseurs"],
+  ready: ["Ready", "Bereit", "Listo", "Prêt"],
+  disabled: ["Disabled", "Deaktiviert", "Desactivado", "Désactivé"],
+  keyMissing: ["No key", "Kein Schlüssel", "Sin clave", "Aucune clé"],
+  notConfigured: [
+    "Not set up",
+    "Nicht eingerichtet",
+    "Sin configurar",
+    "Non configuré",
+  ],
+  loopback: [
+    "Local address",
+    "Lokale Adresse",
+    "Dirección local",
+    "Adresse locale",
+  ],
+  isDefault: ["Default", "Standard", "Predeterminado", "Par défaut"],
+  aiReady: [
+    "AI is ready: shops use {provider} with {model}.",
+    "KI ist bereit: Shops nutzen {provider} mit {model}.",
+    "La IA está lista: las tiendas usan {provider} con {model}.",
+    "L’IA est prête : les boutiques utilisent {provider} avec {model}.",
+  ],
+  aiBlocked: [
+    "Shops cannot use AI yet",
+    "Shops können noch keine KI nutzen",
+    "Las tiendas aún no pueden usar IA",
+    "Les boutiques ne peuvent pas encore utiliser l’IA",
+  ],
+  issueNotConfigured: [
+    "Ollama has no server address. Without OLLAMA_URL only the built-in placeholder {endpoint} remains, which reaches a model server in the same container only.",
+    "Für Ollama ist keine Serveradresse hinterlegt. Ohne OLLAMA_URL bleibt nur der eingebaute Platzhalter {endpoint}, der nur einen Modellserver im selben Container erreicht.",
+    "Ollama no tiene dirección de servidor. Sin OLLAMA_URL solo queda el marcador {endpoint}, que solo llega a un servidor de modelos en el mismo contenedor.",
+    "Ollama n’a pas d’adresse de serveur. Sans OLLAMA_URL, il ne reste que l’adresse par défaut {endpoint}, qui n’atteint qu’un serveur de modèles dans le même conteneur.",
+  ],
+  issueKeyMissing: [
+    "No API key: enter one here or set {variable} on the server.",
+    "Kein API-Schlüssel: Trage hier einen ein oder setze {variable} auf dem Server.",
+    "Sin clave de API: introdúcela aquí o define {variable} en el servidor.",
+    "Aucune clé API : saisissez-en une ici ou définissez {variable} sur le serveur.",
+  ],
+  issueLoopback: [
+    "{host} is this server itself. In a hosted deployment no model server runs there.",
+    "{host} ist dieser Server selbst. In einer gehosteten Umgebung läuft dort kein Modellserver.",
+    "{host} es este mismo servidor. En un despliegue alojado allí no se ejecuta ningún servidor de modelos.",
+    "{host} désigne ce serveur lui-même. Dans un déploiement hébergé, aucun serveur de modèles n’y tourne.",
+  ],
+  issueDisabled: [
+    "Disabled: the setting is kept, but no shop can use this provider.",
+    "Deaktiviert: Die Einstellung bleibt gespeichert, aber kein Shop kann diesen Anbieter nutzen.",
+    "Desactivado: la configuración se conserva, pero ninguna tienda puede usar este proveedor.",
+    "Désactivé : le réglage est conservé, mais aucune boutique ne peut utiliser ce fournisseur.",
+  ],
+  defaultHint: [
+    "Shops that choose “Platform default” use this provider. Only active providers can be the default.",
+    "Shops mit der Wahl „Plattform-Standard“ nutzen diesen Anbieter. Nur aktive Anbieter können Standard sein.",
+    "Las tiendas que eligen «Predeterminado de la plataforma» usan este proveedor. Solo los proveedores activos pueden ser predeterminados.",
+    "Les boutiques qui choisissent « Valeur par défaut de la plateforme » utilisent ce fournisseur. Seuls les fournisseurs actifs peuvent l’être.",
+  ],
+  defaultStaysActive: [
+    "The default provider stays active. Choose another default first.",
+    "Der Standardanbieter bleibt aktiv. Wähle zuerst einen anderen Standard.",
+    "El proveedor predeterminado permanece activo. Elige primero otro predeterminado.",
+    "Le fournisseur par défaut reste actif. Choisissez d’abord un autre fournisseur par défaut.",
+  ],
+  inheritHint: [
+    "Empty uses the deployment value {value}.",
+    "Leer übernimmt den Wert der Umgebung {value}.",
+    "Vacío usa el valor del despliegue {value}.",
+    "Vide reprend la valeur du déploiement {value}.",
+  ],
+  keyFromEnvironment: [
+    "Key from the server environment",
+    "Schlüssel aus der Serverumgebung",
+    "Clave del entorno del servidor",
+    "Clé issue de l’environnement du serveur",
+  ],
+  keyNone: [
+    "No key stored",
+    "Kein Schlüssel hinterlegt",
+    "Ninguna clave guardada",
+    "Aucune clé enregistrée",
+  ],
+  keyOptional: [
+    "Optional for Ollama; only needed behind an authenticating proxy.",
+    "Für Ollama optional; nur hinter einem Proxy mit Anmeldung nötig.",
+    "Opcional para Ollama; solo hace falta tras un proxy con autenticación.",
+    "Facultatif pour Ollama ; nécessaire seulement derrière un proxy authentifié.",
+  ],
+  test: [
+    "Test connection",
+    "Verbindung testen",
+    "Probar conexión",
+    "Tester la connexion",
+  ],
+  testHint: [
+    "Lists the provider’s models with the values shown. No prompt is sent and nothing is billed.",
+    "Ruft mit den angezeigten Werten die Modellliste ab. Es wird kein Prompt gesendet und nichts abgerechnet.",
+    "Consulta la lista de modelos con los valores mostrados. No se envía ningún prompt ni se factura nada.",
+    "Récupère la liste des modèles avec les valeurs affichées. Aucun prompt n’est envoyé et rien n’est facturé.",
+  ],
+  testOk: [
+    "Reachable, model available ({ms} ms)",
+    "Erreichbar, Modell verfügbar ({ms} ms)",
+    "Accesible, modelo disponible ({ms} ms)",
+    "Joignable, modèle disponible ({ms} ms)",
+  ],
+  testOkUnknown: [
+    "Reachable ({ms} ms); the model list could not be checked",
+    "Erreichbar ({ms} ms); die Modellliste ließ sich nicht prüfen",
+    "Accesible ({ms} ms); no se pudo comprobar la lista de modelos",
+    "Joignable ({ms} ms) ; la liste des modèles n’a pas pu être vérifiée",
+  ],
+  testModelMissing: [
+    "Reachable, but the model {model} is not offered",
+    "Erreichbar, aber das Modell {model} wird nicht angeboten",
+    "Accesible, pero el modelo {model} no está disponible",
+    "Joignable, mais le modèle {model} n’est pas proposé",
+  ],
+  testUnauthorized: [
+    "The provider rejected the key",
+    "Der Anbieter hat den Schlüssel abgelehnt",
+    "El proveedor rechazó la clave",
+    "Le fournisseur a refusé la clé",
+  ],
+  testUnreachable: [
+    "{host} is not reachable",
+    "{host} ist nicht erreichbar",
+    "{host} no es accesible",
+    "{host} n’est pas joignable",
+  ],
+  testTimeout: [
+    "{host} did not answer within 8 seconds",
+    "{host} hat nicht innerhalb von 8 Sekunden geantwortet",
+    "{host} no respondió en 8 segundos",
+    "{host} n’a pas répondu en 8 secondes",
+  ],
+  testNotFound: [
+    "{host} answers, but offers no model API at this address",
+    "{host} antwortet, bietet unter dieser Adresse aber keine Modell-API",
+    "{host} responde, pero no ofrece una API de modelos en esta dirección",
+    "{host} répond, mais n’offre pas d’API de modèles à cette adresse",
+  ],
+  testHttpError: [
+    "The provider answered with HTTP {status}",
+    "Der Anbieter antwortete mit HTTP {status}",
+    "El proveedor respondió con HTTP {status}",
+    "Le fournisseur a répondu HTTP {status}",
+  ],
+  testKeyMissing: [
+    "No key to test with. A stored key is only sent to the saved address.",
+    "Kein Schlüssel zum Testen. Ein gespeicherter Schlüssel wird nur an die gespeicherte Adresse gesendet.",
+    "No hay clave para probar. Una clave guardada solo se envía a la dirección guardada.",
+    "Aucune clé pour le test. Une clé enregistrée n’est envoyée qu’à l’adresse enregistrée.",
+  ],
+  testSovereign: [
+    "Refused: sovereign mode admits only self-hosted models",
+    "Abgelehnt: Der souveräne Modus lässt nur selbst betriebene Modelle zu",
+    "Rechazado: el modo soberano solo admite modelos autoalojados",
+    "Refusé : le mode souverain n’admet que des modèles auto-hébergés",
+  ],
+  testFailed: [
+    "The test could not run. Try again.",
+    "Der Test konnte nicht ausgeführt werden. Bitte erneut versuchen.",
+    "No se pudo ejecutar la prueba. Inténtalo de nuevo.",
+    "Le test n’a pas pu s’exécuter. Réessayez.",
+  ],
+  defaultNeedsKey: [
+    "{provider} is the default but has no API key. Enter a key or choose another default provider.",
+    "{provider} ist Standard, hat aber keinen API-Schlüssel. Trage einen Schlüssel ein oder wähle einen anderen Standardanbieter.",
+    "{provider} es el predeterminado pero no tiene clave de API. Introduce una clave o elige otro proveedor predeterminado.",
+    "{provider} est le fournisseur par défaut mais n’a pas de clé API. Saisissez une clé ou choisissez un autre fournisseur par défaut.",
+  ],
+  defaultNeedsEndpoint: [
+    "Ollama as default needs the address of your Ollama server.",
+    "Ollama als Standard braucht die Adresse deines Ollama-Servers.",
+    "Ollama como predeterminado necesita la dirección de tu servidor Ollama.",
+    "Ollama par défaut nécessite l’adresse de votre serveur Ollama.",
+  ],
+  endpointInvalid: [
+    "Use https:// without user name, query or fragment.",
+    "Verwende https:// ohne Benutzername, Query oder Fragment.",
+    "Usa https:// sin usuario, consulta ni fragmento.",
+    "Utilisez https:// sans nom d’utilisateur, requête ni fragment.",
+  ],
+  conflict: [
+    "The configuration was changed elsewhere. Reload it and apply your changes again.",
+    "Die Konfiguration wurde zwischenzeitlich geändert. Lade sie neu und übernimm deine Änderungen erneut.",
+    "La configuración se cambió en otro lugar. Recárgala y vuelve a aplicar tus cambios.",
+    "La configuration a été modifiée ailleurs. Rechargez-la et appliquez à nouveau vos modifications.",
+  ],
+  reload: ["Reload", "Neu laden", "Recargar", "Recharger"],
+  rejected: [
+    "Not saved. The server reported:",
+    "Nicht gespeichert. Der Server meldet:",
+    "No guardado. El servidor indica:",
+    "Non enregistré. Le serveur indique :",
+  ],
+  unsaved: [
+    "Unsaved changes",
+    "Ungespeicherte Änderungen",
+    "Cambios sin guardar",
+    "Modifications non enregistrées",
+  ],
+} as const;
+export type PlatformAIWord = keyof typeof rows;
+export function usePlatformAIText() {
+  const { locale } = useLocale();
+  const index = { "en-GB": 0, "de-DE": 1, "es-ES": 2, "fr-FR": 3 }[locale];
+  return (key: PlatformAIWord, values: Record<string, string | number> = {}) =>
+    (rows[key][index] as string).replace(/\{(\w+)\}/g, (match, name: string) =>
+      name in values ? String(values[name]) : match,
+    );
+}

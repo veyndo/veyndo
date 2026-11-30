@@ -6,8 +6,8 @@ Each file starts with its responsibility. See [the source inventory](../../../..
 
 ## Modules
 
-- [`01-platform-console.css`](01-platform-console.css): platform: platform-console styles. Source order is preserved by the entry stylesheet.
-- [`02-platform-shop-stats-span.css`](02-platform-shop-stats-span.css): platform: platform-shop-stats-span styles. Source order is preserved by the entry stylesheet.
+- [`01-platform-console.css`](01-platform-console.css): platform: operator shell — theme scope, sidebar/drawer, top bar, page rhythm and sign-in. Source order is preserved by the entry stylesheet.
+- [`02-platform-shop-stats-span.css`](02-platform-shop-stats-span.css): platform: page content — statistic tiles, money, shop directory and dossier, tables, facts and the AI provider editor. Source order is preserved by the entry stylesheet.
 
 ## Verification
 
