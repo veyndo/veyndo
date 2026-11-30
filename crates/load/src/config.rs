@@ -16,7 +16,10 @@ pub enum Endpoint {
     CategoryPage,
     ProductDetail,
     Search,
+    /// One level below a random dataset category (`?parentId=`): the bounded subtree read.
     Navigation,
+    /// The channel navigation from the root, without parameters (size-bounded by the server).
+    NavigationRoot,
     CartCreate,
     CartAdd,
     CartChange,
@@ -47,6 +50,7 @@ impl Endpoint {
             Endpoint::ProductDetail => "product-detail",
             Endpoint::Search => "search",
             Endpoint::Navigation => "navigation",
+            Endpoint::NavigationRoot => "navigation-root",
             Endpoint::CartCreate => "cart-create",
             Endpoint::CartAdd => "cart-add",
             Endpoint::CartChange => "cart-change",
@@ -68,6 +72,7 @@ impl Endpoint {
                 | Endpoint::ProductDetail
                 | Endpoint::Search
                 | Endpoint::Navigation
+                | Endpoint::NavigationRoot
         )
     }
 

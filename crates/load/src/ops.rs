@@ -224,7 +224,8 @@ impl Ctx {
             | Endpoint::CategoryPage
             | Endpoint::ProductDetail
             | Endpoint::Search
-            | Endpoint::Navigation => self.read(endpoint, j).await,
+            | Endpoint::Navigation
+            | Endpoint::NavigationRoot => self.read(endpoint, j).await,
             Endpoint::CartCreate
             | Endpoint::CartAdd
             | Endpoint::CartChange
@@ -259,7 +260,14 @@ impl Ctx {
                 }
                 self.request(Method::POST, "/store-api/product").json(&body)
             }
-            Endpoint::Navigation => self.request(Method::GET, "/store-api/navigation"),
+            Endpoint::Navigation if !self.dataset.categories.is_empty() => {
+                let parent = self.pick(&self.dataset.categories, &mut j.rng);
+                self.request(Method::GET, "/store-api/navigation")
+                    .query(&[("parentId", parent)])
+            }
+            Endpoint::Navigation | Endpoint::NavigationRoot => {
+                self.request(Method::GET, "/store-api/navigation")
+            }
             _ => {
                 let id = self.product(&mut j.rng);
                 let request = self.request(Method::GET, &format!("/store-api/product/{id}"));

@@ -22,7 +22,7 @@
       "p99": 250
     },
     "navigation": {
-      "label": "Navigation subtree",
+      "label": "Navigation subtree (?parentId=)",
       "p95": 40,
       "p99": 80
     },

@@ -1,8 +1,17 @@
 {
   "schema": "veyndo-load-scenario/1",
   "name": "navigation",
-  "description": "Localized category navigation of the sales channel",
+  "description": "Category navigation: one level below a random dataset category (?parentId=, the bounded subtree read) and, less often, the channel navigation from the root",
   "readOnly": true,
   "mode": "pick",
-  "steps": [{"endpoint": "navigation"}]
+  "steps": [
+    {
+      "endpoint": "navigation",
+      "weight": 4
+    },
+    {
+      "endpoint": "navigation-root",
+      "weight": 1
+    }
+  ]
 }

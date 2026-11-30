@@ -6202,8 +6202,8 @@
     },
     "crates/load/src/config.rs": {
       "status": "unproved",
-      "sha256": "bfdfa8e0dcd1f16f2089e453b2a66f6a69a4f3ec3e6c0b31a51df7edcf52c9b5",
-      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+      "sha256": "3e2cee59ed64e50e6a31cfbe4674a107a088a49a92e771322a5eb685334b4963",
+      "review": "R1 load generator: navigation subtree read via ?parentId= (r1-hotpaths #534); no commerce rules"
     },
     "crates/load/src/main.rs": {
       "status": "unproved",
@@ -6212,8 +6212,8 @@
     },
     "crates/load/src/ops.rs": {
       "status": "unproved",
-      "sha256": "063d9f9f6d1aad4246a869718ab935076ebe3c5341ff2fbf0c304c2247745ff2",
-      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+      "sha256": "08dd4818bd77dc3774e7dc8927255225ac9e30460e6230b5aa8785c0f78f3d3d",
+      "review": "R1 load generator: navigation subtree read via ?parentId= (r1-hotpaths #534); no commerce rules"
     },
     "crates/load/src/report.rs": {
       "status": "unproved",
