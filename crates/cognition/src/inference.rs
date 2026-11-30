@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use std::env;
 pub mod budget;
 mod error;
+pub mod probe;
 pub use error::{Admission, InferenceError};
 mod protocol;
 mod request;
@@ -26,6 +27,9 @@ pub struct Choice {
     pub provider: Provider,
     pub model: Option<String>,
 }
+/// The Ollama endpoint used when neither `OLLAMA_URL` nor the operator names one; only a model server
+/// in the same host or container answers there.
+pub const BUILT_IN_OLLAMA: &str = "http://127.0.0.1:11434";
 #[derive(Clone)]
 pub struct Inference {
     db: Option<crate::scoped_pool::ScopedPool>,
@@ -39,6 +43,8 @@ pub struct Inference {
     ollama_key: Option<String>,
     http: reqwest::Client,
     ollama: String,
+    /// The Ollama route was set by `OLLAMA_URL` or the operator, not the built-in loopback placeholder.
+    ollama_explicit: bool,
     local_model: String,
     openai_url: String,
     openai_key: Option<String>,
@@ -66,7 +72,8 @@ impl Inference {
             disabled: vec![],
             ollama_key: None,
             http,
-            ollama: env::var("OLLAMA_URL").unwrap_or("http://127.0.0.1:11434".into()),
+            ollama: env::var("OLLAMA_URL").unwrap_or(BUILT_IN_OLLAMA.into()),
+            ollama_explicit: probe::environment_ollama(),
             local_model: env::var("OLLAMA_MODEL").unwrap_or("qwen3.6:35b".into()),
             openai_url: env::var("OPENAI_BASE_URL").unwrap_or("https://api.openai.com/v1".into()),
             openai_key: key("OPENAI_API_KEY"),
@@ -88,7 +95,7 @@ impl Inference {
         let configured = match self.default_provider {
             Provider::Openai => self.openai_key.is_some(),
             Provider::Anthropic => self.anthropic_key.is_some(),
-            _ => true,
+            _ => self.ollama_explicit,
         } && !self.disabled.iter().any(|v| {
             Some(v.as_str())
                 == serde_json::to_value(&self.default_provider)
@@ -97,7 +104,7 @@ impl Inference {
         });
         json!({"providers":[
             {"id":"platform","name":"Platform default","model":current,"configured":configured},
-            {"id":"ollama","name":"Local / open weights","model":self.local_model,"configured":!self.disabled.iter().any(|v|v=="ollama")},
+            {"id":"ollama","name":"Local / open weights","model":self.local_model,"configured":self.ollama_explicit && !self.disabled.iter().any(|v|v=="ollama")},
             {"id":"openai","name":"OpenAI","model":self.openai_model,"configured":self.openai_key.is_some() && !self.disabled.iter().any(|v|v=="openai")},
             {"id":"anthropic","name":"Claude","model":self.anthropic_model,"configured":self.anthropic_key.is_some() && !self.disabled.iter().any(|v|v=="anthropic")}
         ],"defaultProvider":self.default_provider,"credentials":"platform-inherited-server-only","sovereignty":self.sovereignty()})

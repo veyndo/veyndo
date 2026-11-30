@@ -93,6 +93,12 @@ impl ShopApi<'_> {
             .request(Method::GET, "/api/platform/infrastructure", &[], options)
             .await
     }
+    /// `GET /api/platform/metrics` · permission `platform`
+    pub async fn get_platform_metrics(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/platform/metrics", &[], options)
+            .await
+    }
     /// `GET /api/platform/overview` · permission `platform`
     pub async fn get_platform_overview(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -178,6 +184,12 @@ impl ShopApi<'_> {
     pub async fn get_store_privacy_consent(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/store-api/privacy/consent", &[], options)
+            .await
+    }
+    /// `POST /api/platform/ai/test` · permission `platform`
+    pub async fn post_platform_ai_test(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/platform/ai/test", &[], options)
             .await
     }
     /// `POST /api/platform/shops` · permission `platform`

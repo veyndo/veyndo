@@ -40,6 +40,10 @@ export class ShopApi {
   getPlatformInfrastructure(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/infrastructure", {}, options);
   }
+  /** `GET /api/platform/metrics` · permission `platform` */
+  getPlatformMetrics(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/metrics", {}, options);
+  }
   /** `GET /api/platform/overview` · permission `platform` */
   getPlatformOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/overview", {}, options);
@@ -79,6 +83,10 @@ export class ShopApi {
   /** `GET /store-api/privacy/consent` */
   getStorePrivacyConsent(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/privacy/consent", {}, options);
+  }
+  /** `POST /api/platform/ai/test` · permission `platform` */
+  postPlatformAiTest(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/platform/ai/test", {}, options);
   }
   /** `POST /api/platform/shops` · permission `platform` */
   postPlatformShops(options?: RequestOptions): Promise<JsonValue> {

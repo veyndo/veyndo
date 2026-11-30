@@ -1,4 +1,5 @@
 //! Stable safe error details shared by HTTP, MCP and agent streams; legacy constructors retain their wire message.
+use crate::observability::diagnostics::Rejection;
 use axum::{
     Json,
     http::StatusCode,
@@ -35,6 +36,25 @@ enum Kind {
     InternalError,
     RevisionConflict,
     OutputContractError,
+}
+impl Kind {
+    /// The serialized name, for the redacted rejection log.
+    fn name(&self) -> &'static str {
+        match self {
+            Self::ValidationError => "validation_error",
+            Self::AuthenticationRequired => "authentication_required",
+            Self::PermissionDenied => "permission_denied",
+            Self::NotFound => "not_found",
+            Self::Conflict => "conflict",
+            Self::QuotaExceeded => "quota_exceeded",
+            Self::RateLimited => "rate_limited",
+            Self::TemporarilyUnavailable => "temporarily_unavailable",
+            Self::ProviderUnavailable => "provider_unavailable",
+            Self::InternalError => "internal_error",
+            Self::RevisionConflict => "revision_conflict",
+            Self::OutputContractError => "output_contract_error",
+        }
+    }
 }
 pub type Error = Failure;
 /// Compatibility factory for domain errors; structured details never parse human messages.
@@ -123,7 +143,14 @@ impl Failure {
 impl IntoResponse for Failure {
     fn into_response(self) -> Response {
         let retryable = self.2.retryable;
+        // The access log reads this extension (redacted, rate-limited); it never reaches the client.
+        let rejection = Rejection {
+            kind: self.2.kind.name(),
+            pointer: self.2.pointer.clone(),
+            detail: self.1.clone(),
+        };
         let mut response = (self.0, Json(json!({"errors":[self.problem()]}))).into_response();
+        response.extensions_mut().insert(rejection);
         if retryable {
             response
                 .headers_mut()
@@ -168,5 +195,24 @@ mod tests {
             Error(StatusCode::CONFLICT, "Changed".into()).problem()["retryable"],
             false
         );
+    }
+    #[test]
+    fn rejection_extension_names_the_serialized_kind_and_pointer() {
+        let response = Failure::validation(
+            "/address/city",
+            "Structured address requires city and country".into(),
+        )
+        .into_response();
+        let rejection = response.extensions().get::<Rejection>().unwrap();
+        assert_eq!(rejection.kind, "validation_error");
+        assert_eq!(rejection.pointer.as_deref(), Some("/address/city"));
+        for status in [400, 401, 403, 404, 409, 413, 429, 500, 502, 503] {
+            let failure = Error(StatusCode::from_u16(status).unwrap(), "x".into());
+            assert_eq!(json!(failure.2.kind), json!(failure.2.kind.name()));
+        }
+        let revision = Failure::revision(1, "x");
+        assert_eq!(json!(revision.2.kind), json!(revision.2.kind.name()));
+        let contract = Failure::output_contract();
+        assert_eq!(json!(contract.2.kind), json!(contract.2.kind.name()));
     }
 }

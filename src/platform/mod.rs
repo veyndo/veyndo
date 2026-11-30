@@ -13,6 +13,7 @@ mod lifecycle;
 mod metrics;
 mod quotas;
 mod resources;
+mod route_metrics;
 mod shop_detail;
 pub(crate) use lifecycle::admit;
 mod provision;
@@ -56,9 +57,19 @@ pub(crate) fn router() -> Router<App> {
             get(ai::get).put(ai::save),
         )
         .secure_route(
+            "/api/platform/ai/test",
+            &[("POST", "platform")],
+            post(ai::test),
+        )
+        .secure_route(
             "/api/platform/infrastructure",
             &[("GET", "platform")],
             get(infrastructure::snapshot),
+        )
+        .secure_route(
+            "/api/platform/metrics",
+            &[("GET", "platform")],
+            get(route_metrics::metrics),
         )
         .secure_route("/api/platform/audit", &[("GET", "platform")], get(audit))
 }

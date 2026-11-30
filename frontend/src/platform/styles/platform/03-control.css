@@ -1,4 +1,4 @@
-/* Service hub and operational editors share the same accessible light workspace. */
+/* Service hub: the public directory of merchant, operator and documentation entry points. */
 .platform-hub {
   display: block;
   background:
@@ -7,7 +7,17 @@
 }
 .platform-hub main {
   max-width: 1100px;
-  padding-top: 48px;
+  margin: 0 auto;
+  padding: 48px clamp(24px, 4vw, 42px);
+}
+.platform-hub header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.platform-hub header .vy-select {
+  width: auto;
 }
 .platform-hub-intro {
   margin: 100px 0 48px;
@@ -62,84 +72,6 @@
   color: var(--vy-color-muted);
   line-height: 1.6;
 }
-.platform-provider-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
-  gap: 18px;
-  margin: 24px 0;
-}
-.platform-console fieldset {
-  border: 1px solid var(--vy-color-border);
-  border-radius: 18px;
-  padding: 20px;
-  min-width: 0;
-}
-.platform-console legend {
-  font-weight: 700;
-  padding: 0 8px;
-}
-.platform-console label {
-  display: grid;
-  gap: 8px;
-  margin: 18px 0;
-}
-.platform-console label.platform-checkbox {
-  display: flex;
-  align-items: center;
-}
-.platform-console label.platform-checkbox input {
-  width: 18px;
-  height: 18px;
-}
-.platform-console dl {
-  display: grid;
-  gap: 14px;
-  overflow-wrap: anywhere;
-}
-.platform-console dt {
-  font-size: 12px;
-  color: var(--vy-color-muted);
-}
-.platform-console dd {
-  margin: 4px 0;
-  font-weight: 550;
-}
-.platform-console pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 350px;
-  overflow: auto;
-}
-.platform-status {
-  display: inline-flex;
-  padding: 5px 10px;
-  border-radius: 99px;
-  background: var(--vy-color-panel);
-  color: var(--vy-color-muted);
-  font-size: 12px;
-}
-.platform-status.active {
-  background: var(--vy-color-positive-soft);
-  color: var(--vy-color-positive);
-}
-.platform-status.paused {
-  background: var(--vy-color-warning-soft);
-  color: var(--vy-color-warning);
-}
-.platform-status.archived,
-.platform-console button.platform-danger {
-  background: var(--vy-color-danger-soft);
-  color: var(--vy-color-danger);
-}
-.platform-lifecycle {
-  margin-top: 24px;
-  padding: 24px;
-  background: var(--vy-color-bg);
-  border-radius: 14px;
-}
-.platform-table-scroll {
-  overflow-x: auto;
-}
 @media (max-width: 650px) {
   .platform-hub-links {
     grid-template-columns: 1fr;
@@ -158,17 +90,4 @@
   .platform-hub-links a {
     transition: none;
   }
-}
-
-.platform-channel-card {
-  border: 1px solid var(--platform-border, var(--vy-color-border));
-  border-radius: 16px;
-  padding: 20px;
-  margin: 12px 0;
-}
-.platform-channel-card h3 {
-  margin: 0 0 10px;
-}
-.platform-channel-card details {
-  margin-top: 16px;
 }

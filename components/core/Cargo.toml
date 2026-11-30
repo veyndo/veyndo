@@ -7,6 +7,7 @@ description = "Shared foundation every Veyndo component builds on: the error con
 
 [dependencies]
 axum.workspace = true
+http-body.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

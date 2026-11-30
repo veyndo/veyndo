@@ -2527,8 +2527,8 @@
     },
     "components/core/src/failure.rs": {
       "status": "unproved",
-      "sha256": "3e60befbf6c332f7cbf63e10a1e34ed9581e68e02bdd1ca48b140961b9165e74",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "4b6590050dc2065dab3faad43d54a61151dc2ddf55bb39829dd47a3164b5ce2c",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
     },
     "components/core/src/host_names.rs": {
       "status": "unproved",
@@ -2565,10 +2565,20 @@
       "sha256": "d908b35a25fd083055aa3e84994158c834a188a96157a07b56bb2e06559f141a",
       "review": "F16: path attributes removed from the kernel driver, the capability catalogue, the connector service and component tests"
     },
+    "components/core/src/observability/diagnostics.rs": {
+      "status": "unproved",
+      "sha256": "863917b38d5c7b25c198d52f9ab654ec4c57f754504e7b7c1da44f2f375a3937",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+    },
+    "components/core/src/observability/routes.rs": {
+      "status": "unproved",
+      "sha256": "0a0b574a6892207c52c5f55737d401fa8f1086681cf596e8944ee0ae2aff555d",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+    },
     "components/core/src/observability.rs": {
       "status": "unproved",
-      "sha256": "b1324e25f81c0f43d79b8b6a232d3140c4f6e2aadcf16731526cd84896a7886b",
-      "review": "Shop resolution (default shop, tenant header, customer token), request tracing, bounded HTTP bodies and the worker wake-up signal moved unchanged into components/core; the default shop keeps the same environment rule and validation. Nightly workflow opens an issue when a scheduled run fails. No rule changed."
+      "sha256": "ebfc671a9d497b244a9f9415062ec8e5ee2ada83a5dbd6ff05fb761c649935d8",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
     },
     "components/core/src/operation_facts.rs": {
       "status": "unproved",
@@ -3482,8 +3492,8 @@
     },
     "components/intelligence/src/service/platform_ai.rs": {
       "status": "reviewed-binding",
-      "sha256": "b18182a12bdbc4474af3409e05cbb1f43fc4dd4e41f12c0fe78b7a16cb4400fa",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "20fdd91268af6d68a8ec37c278a9fcd2d5071cbe6546fccfebe053cf0b48f437",
+      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
     },
     "components/intelligence/src/service/product_questions.rs": {
       "status": "unproved",
@@ -6030,6 +6040,11 @@
       "sha256": "7a77bc530ebda8323c0063bd27af25a90be323753aaea075e20a6a72f4e97788",
       "review": "Component architecture phase 0 and first core crate: the error contract moved unchanged from src/failure.rs and src/foundation.rs to components/core (wire messages, status mapping and retry header identical; the permission scope is resolved by the caller, the inference conversion lives beside its error type). Structure check drops the file length limit and adds the component map; clippy limits function length. Core and cognition unit tests pass. SQL, HTTP and provider behaviour is not formally proved."
     },
+    "crates/cognition/src/inference/probe.rs": {
+      "status": "unproved",
+      "sha256": "e3b8ee40be98d018e8c77cf95d539734a34887349c9ee97d3bb3d6a4d66350f7",
+      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
+    },
     "crates/cognition/src/inference/protocol.rs": {
       "status": "unproved",
       "sha256": "860845eb6ef011cd2dc1fd975208eb1283da6d76be66843e5f3d3840509ffe76",
@@ -6052,8 +6067,8 @@
     },
     "crates/cognition/src/inference/settings.rs": {
       "status": "unproved",
-      "sha256": "73e8f54fa2416a0bd046855ec9f390ed21b3ebdd117a546cddbe70d3d7da8526",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "62d9d6df650c70d91962a34894dc7985078b1c48779a0fadf5ad598e1247d22d",
+      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
     },
     "crates/cognition/src/inference/sovereign.rs": {
       "status": "reviewed-binding",
@@ -6082,8 +6097,8 @@
     },
     "crates/cognition/src/inference.rs": {
       "status": "unproved",
-      "sha256": "410149de7b24ce0faa0aa0cff1fc0fb8acc4aa9301b1f54a5a57b7f9ca127bcd",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "695b450a8ac0658e8b664f7d603e6208e2e3f0c6eae36af78973105d8643895f",
+      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
     },
     "crates/cognition/src/lib.rs": {
       "status": "unproved",
@@ -6222,18 +6237,23 @@
     },
     "crates/runtime/src/lib.rs": {
       "status": "unproved",
-      "sha256": "af0c37ea58e28b30002fc39a242854e069f29d424c3a43335a95189c045638e9",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "a2b48db313678f49d64113f31e2592eacbfde38764803e3f424bcd57fd2b3c93",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
     },
     "crates/runtime/src/network_policy.rs": {
       "status": "unproved",
       "sha256": "c7ec2ecc3f64469e648c770e3fa74a5f23253dfa307d2eebd2acb80607869399",
       "review": "Reviewed app authority and current creator rights, isolated schemas/RLS and atomic migration rollback, fenced job/event leases, minimized payloads, signature/digest pins, opaque UI grants, pinned DNS egress and bounded Wasm/WIT quote adapters. Actual isolated PostgreSQL own/foreign callback, schema, jobs, events, assets, export, distribution and production-foundation regressions passed. Added extracted package, surface, resource and exact callback-consent policies with negative Lean claims; async/network/UI and general Rust modules remain explicitly unproved."
     },
+    "crates/runtime/src/request_cost.rs": {
+      "status": "unproved",
+      "sha256": "baaf6a77af5f86a45756f9cd0eada4fdc21d571e68ed2a32f474009827a0821e",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+    },
     "crates/runtime/src/scoped_pool.rs": {
       "status": "unproved",
-      "sha256": "ffb4457ec838344ee3cfa4383707ac5899c828dda66d6741a8edee37cb41e7e2",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "3ee50632218245ba1208fee2a92c32ad370487b93e79dca40c5503bb99fdfe3a",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
     },
     "crates/runtime/src/store.rs": {
       "status": "unproved",
@@ -9607,8 +9627,8 @@
     },
     "src/platform/ai.rs": {
       "status": "unproved",
-      "sha256": "e8a2be8960d333d6321ef24e94c2a450b733556868867f98b6d45d060a600418",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "43a89d66e69e51fd2190d08f438857a5a8cb3179cc5cb004a5a5cd6b4773144a",
+      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
     },
     "src/platform/auth.rs": {
       "status": "reviewed-binding",
@@ -9637,8 +9657,8 @@
     },
     "src/platform/mod.rs": {
       "status": "unproved",
-      "sha256": "10ab8c1ae83bbee4cea417103a813933e2c926814a48360cd0b92a127bb8b071",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "3c781025c733187a5aa0e39d866f04e7b29ee92d8116c451dccac2c83d8b851c",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
     },
     "src/platform/provision.rs": {
       "status": "unproved",
@@ -9654,6 +9674,11 @@
       "status": "unproved",
       "sha256": "e20d0faa17d5cd5dd2a66cda6ca1484fe4f44c7fb48796c750b705a8efa4c3ca",
       "review": "Operator control plane (quotas, aggregate metrics, shop dossier, audited lifecycle change, container readings) moved verbatim into the shop component; operator authentication and availability admission stay in the server. Kernel admission calls unchanged."
+    },
+    "src/platform/route_metrics.rs": {
+      "status": "unproved",
+      "sha256": "ac15e5624365eef85e724ff8fc75d100d4f098897f692eb22da06208886366d2",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
     },
     "src/platform/shop_detail.rs": {
       "status": "unproved",
@@ -9892,8 +9917,8 @@
     },
     "src/studio.rs": {
       "status": "unproved",
-      "sha256": "74b78a53fd7b2ba8b3ecb21805e34aff8f469cd0e28a1e04edfc784818030e09",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "fbad583517f4490d3ca9a60867d0cfb569cf20fd074bcfe5c4fbd723967a9174",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
     },
     "src/translations/apply.rs": {
       "status": "unproved",
@@ -9992,12 +10017,12 @@
       "review": "health handler reports the non-secret build commit; no commerce rule changes"
     },
     "Cargo.lock": {
-      "sha256": "cd35b2ffeccc89ccdd34149d0b289edfb7c9f7f89a5958dd27446a2616203722",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "3884516308e0420a9c3d8b9db1422b817b97c817db1c2db12ff0f4ba4c76ba12",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
     },
     "Cargo.toml": {
-      "sha256": "240492c84073b65ca6f442b9f8e4a508a310689d8e8b94f5a9b151adec21ffb6",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "c0cb95d0c7c826b162d31de7362486ce2eb5d6555ea92750d752810f48626133",
+      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",

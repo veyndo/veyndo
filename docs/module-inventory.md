@@ -344,6 +344,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/platform/provision.rs](../src/platform/provision.rs) | Operator shop creation commits ownership, settings and audit atomically; never issues another user's credentials. |
 | [src/platform/quotas.rs](../src/platform/quotas.rs) | Operator-only per-shop daily interactive AI limits, optimistic revisions and durable audit. |
 | [src/platform/resources.rs](../src/platform/resources.rs) | Linux container resource readings; unavailable fields stay null on other hosts and the first CPU sample. |
+| [src/platform/route_metrics.rs](../src/platform/route_metrics.rs) | Operator-only process route metrics as JSON or Prometheus text: route templates and totals, never tenants, IDs or customers. |
 | [src/platform/shop_detail.rs](../src/platform/shop_detail.rs) | Operator shop dossier: registration, business identity, access roster, channels and measured HTTP activity. |
 | [src/port_contracts_tests.rs](../src/port_contracts_tests.rs) | The server's real port implementations against the contract sets of `veyndo-port-contracts`; the test adapters there pass the same sets. |
 | [src/ports/apps.rs](../src/ports/apps.rs) | The app platform's directory: customer existence (customers) and personal preview expiry (studio), owners the app crate may not depend on. |
@@ -431,6 +432,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/cognition/src/images.rs](../crates/cognition/src/images.rs) | Optional OpenAI Images adapter; bounded responses and decoded PNG output, no remote user URLs or leaked provider errors. |
 | [crates/cognition/src/inference/budget.rs](../crates/cognition/src/inference/budget.rs) | Durable conservative model allocations use existing agent keys and the live shop stop switch. |
 | [crates/cognition/src/inference/error.rs](../crates/cognition/src/inference/error.rs) | Typed admission failures survive provider adapters; HTTP status never depends on parsing message text. |
+| [crates/cognition/src/inference/probe.rs](../crates/cognition/src/inference/probe.rs) | Operator readiness and connection tests: route problems are named before a model call fails, and a test only lists models (no prompt, no paid request); keys never leave the server. |
 | [crates/cognition/src/inference/protocol.rs](../crates/cognition/src/inference/protocol.rs) | Self-hosted chat-completions adapter and opt-in provider prompt caching; neither caches private commerce responses. |
 | [crates/cognition/src/inference/provider_tests.rs](../crates/cognition/src/inference/provider_tests.rs) | Provider response contracts, strict schemas and truncation rejection. |
 | [crates/cognition/src/inference/request.rs](../crates/cognition/src/inference/request.rs) | One provider request owns native wire translation, bounded model admission and network egress. |
@@ -471,6 +473,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/runtime/src/http_json.rs](../crates/runtime/src/http_json.rs) | Bound untrusted provider JSON before allocation/deserialization; connection pooling remains with each existing service owner. |
 | [crates/runtime/src/lib.rs](../crates/runtime/src/lib.rs) | Shared scoped database and bounded network infrastructure. |
 | [crates/runtime/src/network_policy.rs](../crates/runtime/src/network_policy.rs) | Shared DNS destination classification for app HTTP egress and approved SMTP providers. |
+| [crates/runtime/src/request_cost.rs](../crates/runtime/src/request_cost.rs) | Task-local per-request database cost counter: counts scoped transactions begun, never SQL text or parameters. |
 | [crates/runtime/src/scoped_pool.rs](../crates/runtime/src/scoped_pool.rs) | The commerce database executor: transaction-local tenant scope, including direct queries and cancelled streams. |
 | [crates/runtime/src/store.rs](../crates/runtime/src/store.rs) | The runtime's SQL: the database scope functions (key, ticket, configure, activate, rotate, status). Pools and signing stay in their modules. |
 | [crates/runtime/src/tenant_scope.rs](../crates/runtime/src/tenant_scope.rs) | Database lease context: unknown tasks fail closed; trusted workers explicitly retain their scope. |
@@ -1128,7 +1131,9 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/src/localized.rs](../components/core/src/localized.rs) | A translated name and description as stored per content language; a missing field inherits from the shop's main language. |
 | [components/core/src/model_contract/schema_tests.rs](../components/core/src/model_contract/schema_tests.rs) | Adversarial schema cases exercise bounded inputs, nullable unions, escaped JSON pointers and output values. |
 | [components/core/src/model_contract.rs](../components/core/src/model_contract.rs) | The native error contract of the pure app model: problem kinds, revision conflicts, escaped JSON pointers and the bounded input schema validator. |
-| [components/core/src/observability.rs](../components/core/src/observability.rs) | Server-generated request correlation and safe structured events, without tokens, query strings or bodies. |
+| [components/core/src/observability/diagnostics.rs](../components/core/src/observability/diagnostics.rs) | Rate-limited, redacted 4xx diagnostics: route, tenant, kind, JSON pointer and a scrubbed detail; never field values or personal data. |
+| [components/core/src/observability/routes.rs](../components/core/src/observability/routes.rs) | Bounded per-process route metrics: method × route template counts, status classes, latency histogram, bytes and DB transactions; never tenants, IDs or customers. |
+| [components/core/src/observability.rs](../components/core/src/observability.rs) | Server-generated request correlation, route metrics and safe structured events, without tokens, query strings or bodies. |
 | [components/core/src/operation_facts.rs](../components/core/src/operation_facts.rs) | Typed planner facts of agent-facing operations: permission, cost, reversibility, risk, data and side effects; facts never grant rights. |
 | [components/core/src/process_config.rs](../components/core/src/process_config.rs) | Immutable process configuration: the server validates it once at startup, every component reads the same value. |
 | [components/core/src/request_context.rs](../components/core/src/request_context.rs) | Trusted request identity lives in extensions; HTTP headers carry transport inputs only. |
@@ -2303,19 +2308,19 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/main.tsx](../frontend/src/main.tsx) | Browser bootstrap only; application selection and error recovery live in application/. |
 | [frontend/src/platform/AdminHub.tsx](../frontend/src/platform/AdminHub.tsx) | Public service directory. Links select a login surface on the configured Studio origin without granting operator or merchant permissions. |
 | [frontend/src/platform/HTTPResponses.tsx](../frontend/src/platform/HTTPResponses.tsx) | Exact HTTP outcomes; historical undifferentiated totals never become fabricated success rates. |
-| [frontend/src/platform/PlatformAI.tsx](../frontend/src/platform/PlatformAI.tsx) | Central inference editor; write-only secrets, optimistic revisions and explicit environment fallback. |
-| [frontend/src/platform/PlatformConsole.tsx](../frontend/src/platform/PlatformConsole.tsx) | Independent platform control plane: personal operator access, bounded statistics and audited shop creation. |
+| [frontend/src/platform/PlatformAI.tsx](../frontend/src/platform/PlatformAI.tsx) | Central inference editor: names why the default provider would fail, saves only typed overrides (deployment values stay inherited), tests connections and keeps keys write-only behind optimistic revisions. |
+| [frontend/src/platform/PlatformConsole.tsx](../frontend/src/platform/PlatformConsole.tsx) | Independent platform control plane: personal operator access, bounded statistics and audited shop creation in one responsive, themed workspace. |
 | [frontend/src/platform/PlatformDashboard.tsx](../frontend/src/platform/PlatformDashboard.tsx) | Aggregate statistics from PostgreSQL; recorded orders and confirmed money remain visibly separate. |
 | [frontend/src/platform/PlatformInfrastructure.tsx](../frontend/src/platform/PlatformInfrastructure.tsx) | Real infrastructure probes, bounded lifetime traffic and process-local resource counters. |
 | [frontend/src/platform/PlatformLanguage.tsx](../frontend/src/platform/PlatformLanguage.tsx) | Locale selector shared by operator sign-in and the workspace. |
 | [frontend/src/platform/PlatformShopDetail.tsx](../frontend/src/platform/PlatformShopDetail.tsx) | Connected shop dossier and reversible lifecycle controls; confirmations are explicit and revision guarded. |
 | [frontend/src/platform/PlatformShops.tsx](../frontend/src/platform/PlatformShops.tsx) | Searchable shop directory and server-validated provisioning form. |
-| [frontend/src/platform/PlatformSidebar.tsx](../frontend/src/platform/PlatformSidebar.tsx) | Stable operator navigation and profile; business state remains in the console owner. |
+| [frontend/src/platform/PlatformSidebar.tsx](../frontend/src/platform/PlatformSidebar.tsx) | Stable operator navigation, profile and theme switch; on narrow screens a dismissible drawer. Business state remains in the console owner. |
 | [frontend/src/platform/PlatformSignIn.tsx](../frontend/src/platform/PlatformSignIn.tsx) | Personal sign-in verifies the current operator grant before retaining a browser session; a host that admits no browser session is reported as such, with the Studio origin to use. |
 | [frontend/src/platform/platform-api.ts](../frontend/src/platform/platform-api.ts) | Tenant-independent operator API using the same HttpOnly browser boundary as Studio. |
-| [frontend/src/platform/styles/platform/01-platform-console.css](../frontend/src/platform/styles/platform/01-platform-console.css) | platform: platform-console styles. Source order is preserved by the entry stylesheet. |
-| [frontend/src/platform/styles/platform/02-platform-shop-stats-span.css](../frontend/src/platform/styles/platform/02-platform-shop-stats-span.css) | platform: platform-shop-stats-span styles. Source order is preserved by the entry stylesheet. |
-| [frontend/src/platform/styles/platform/03-control.css](../frontend/src/platform/styles/platform/03-control.css) | Service hub and operational editors share the same accessible light workspace. |
+| [frontend/src/platform/styles/platform/01-platform-console.css](../frontend/src/platform/styles/platform/01-platform-console.css) | platform: operator shell — theme scope, sidebar/drawer, top bar, page rhythm and sign-in. Source order is preserved by the entry stylesheet. |
+| [frontend/src/platform/styles/platform/02-platform-shop-stats-span.css](../frontend/src/platform/styles/platform/02-platform-shop-stats-span.css) | platform: page content — statistic tiles, money, shop directory and dossier, tables, facts and the AI provider editor. Source order is preserved by the entry stylesheet. |
+| [frontend/src/platform/styles/platform/03-control.css](../frontend/src/platform/styles/platform/03-control.css) | Service hub: the public directory of merchant, operator and documentation entry points. |
 | [frontend/src/platform/styles/platform.css](../frontend/src/platform/styles/platform.css) | Ordered platform stylesheet entry; domain rules live in the adjacent folder. |
 | [frontend/src/shared/agents/AgentComposer.tsx](../frontend/src/shared/agents/AgentComposer.tsx) | Shared agent entry: domain adapters retain all API, model, permission and approval behavior. |
 | [frontend/src/shared/agents/AgentTaskTransfer.tsx](../frontend/src/shared/agents/AgentTaskTransfer.tsx) | Explicit coding-agent task download/copy and domain-validated result import; no tokens or background execution. |
@@ -2503,6 +2508,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/i18n/payment-events-i18n.ts](../frontend/src/shared/i18n/payment-events-i18n.ts) | Payment lifecycle, saved-method, dispute and subscription event labels share the existing native Flow vocabulary. |
 | [frontend/src/shared/i18n/payment-ledger-i18n.ts](../frontend/src/shared/i18n/payment-ledger-i18n.ts) | Merchant payment balances and capture allocation vocabulary in every Studio language. |
 | [frontend/src/shared/i18n/payment-provider-i18n.ts](../frontend/src/shared/i18n/payment-provider-i18n.ts) | Payment contract editor and account onboarding vocabulary. |
+| [frontend/src/shared/i18n/platform-ai-i18n.ts](../frontend/src/shared/i18n/platform-ai-i18n.ts) | Operator console shell and AI-provider dialog vocabulary: readiness, inheritance, connection tests and save refusals in every supported locale. |
 | [frontend/src/shared/i18n/platform-i18n.ts](../frontend/src/shared/i18n/platform-i18n.ts) | Operator console translations. Every visible control has an explicit translation in all supported locales. |
 | [frontend/src/shared/i18n/preference-i18n.ts](../frontend/src/shared/i18n/preference-i18n.ts) | Consent-bound private shopping-memory controls use typed interface text, separate from merchant product facts. |
 | [frontend/src/shared/i18n/product-legal-i18n.ts](../frontend/src/shared/i18n/product-legal-i18n.ts) | Product safety and sector facts in EN/DE/FR/ES; values follow the shared content-language inheritance. |
@@ -3332,6 +3338,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/platform.py](../scripts/platform.py) | Real PostgreSQL/HTTP operator control-plane regression; synthetic accounts only, no paid providers. |
 | [scripts/platform_admin.py](../scripts/platform_admin.py) | Grant/revoke an existing personal operator offline. Credentials remain in environment; no signup can grant this role. |
 | [scripts/platform_control.py](../scripts/platform_control.py) | Control-plane regressions on the real HTTP/database path; disposable synthetic shops and local model wire fixtures only. |
+| [scripts/platform_observability.py](../scripts/platform_observability.py) | Operator route metrics and redacted rejection logs on the real HTTP path; synthetic values only. |
 | [scripts/platform_setup.py](../scripts/platform_setup.py) | Isolated production-mode bootstrap test. Creates/drops only a uniquely named synthetic database. |
 | [scripts/playground.py](../scripts/playground.py) | Create an isolated local shop through personal-owner APIs; reruns preserve merchant edits and never call providers. |
 | [scripts/port.py](../scripts/port.py) | Named, reviewable port gates; never marks an untested unit as complete. |
@@ -3372,6 +3379,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/site_commands.py](../scripts/site_commands.py) | Typed page edit commands on the real Rust/PostgreSQL server: manual commands, designer-agent command lists (synthetic model) with |
 | [scripts/site_markdown.py](../scripts/site_markdown.py) | Render every tracked Markdown document with repository-aware links and search. |
 | [scripts/site_navigation.py](../scripts/site_navigation.py) | Curated reading paths and shared document navigation; Markdown remains authoritative. |
+| [scripts/slow_queries.py](../scripts/slow_queries.py) | Runs or packages the read-only slow-query report deploy/sql/slow-queries.sql; development/operator tool only. |
 | [scripts/sql_prepare.py](../scripts/sql_prepare.py) | Prepare every static SQL statement of the Rust sources against the migrated database; a wrong column, table or parameter type fails here instead of at run time. |
 | [scripts/sqlx_cache.py](../scripts/sqlx_cache.py) | Regenerate or check the `.sqlx` query cache of the `sqlx::query_as!` macros against a freshly migrated database. |
 | [scripts/staging.py](../scripts/staging.py) | Real PG proof: private sandbox, immutable app versions, selective release and conflicts. No paid inference. |
