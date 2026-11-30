@@ -174,7 +174,7 @@ injection, a compromised process, all side channels or arbitrary external servic
    encryption keys as a side effect of changing database credentials. The HTTP/worker
    environment must not retain the owner addon URI. See the dated
    [hosted transition and live checks](managed-hosting.md#restricted-hosted-runtime).
-4. Reserve `DB_POOL_MAX + 2` per process for the pool and listeners against the shared `DB_CLUSTER_CONNECTION_BUDGET`. A fenced heartbeat enforces this fleet budget; a lost lease stops its process.
+4. Reserve `DB_POOL_MAX + 2` per process for the pool and listeners against the shared `DB_CLUSTER_CONNECTION_BUDGET`. A fenced heartbeat enforces this fleet budget; a lost lease stops its process. The [capacity guide](capacity.md#connection-budget) has the whole formula and the startup check against the server.
 5. Run the strict `production_foundations` suite on a disposable database and test
    registration, ordinary and sandbox operations, callbacks and cold restart before
    switching public traffic. Public hosting secrets/configuration are operational
@@ -221,6 +221,9 @@ The daily interactive AI quota is an atomic PostgreSQL reservation shared by rep
 A private stage charges its live workspace through a narrowly scoped quota query;
 sales channels already share that same tenant.
 Failures count once admitted; a timeout may already have consumed provider resources.
+Request rates per shop and per client (Store API, Admin API, MCP) are token buckets with
+plan defaults and operator overrides at `GET/PUT /api/platform/shops/{id}/rate-limits`;
+see [capacity and rate limits](capacity.md#rate-limits-per-shop-and-client).
 Platform operators configure a shop through `GET/PUT /api/platform/shops/{id}/quotas`:
 `{ "revision": 1, "dailyAi": 200 }`. Revisions reject lost updates; changes are audited.
 This quota counts `/api/experience`, `/api/concierge`, agent chat/plan and product

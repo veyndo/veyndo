@@ -58,14 +58,21 @@ impl Lease {
         let id = lease.id.clone().expect("new connection lease");
         lease.heartbeat = Some(veyndo_runtime::tenant_scope::spawn(async move {
             let mut timer = tokio::time::interval(std::time::Duration::from_secs(60));
+            let mut renewed = std::time::Instant::now();
             loop {
                 timer.tick().await;
                 let result = sqlx::query!("UPDATE resource_leases SET expires_at=now()+interval '310 seconds' WHERE id=$1 AND expires_at>now()", &id).execute(&pool).await;
-                if result.is_err() || result.is_ok_and(|r| r.rows_affected() != 1) {
-                    eprintln!(
-                        "Database connection budget lease lost; stopping instead of exceeding cluster capacity"
-                    );
-                    std::process::exit(1);
+                match result {
+                    Ok(r) if r.rows_affected() == 1 => renewed = std::time::Instant::now(),
+                    // The lease expired or was removed: another process may hold the slots now.
+                    Ok(_) => budget_lost("expired"),
+                    // A busy pool or a database hiccup is retried while the lease (310 s) is
+                    // still valid; stopping every replica at the first timeout would turn an
+                    // overload into an outage.
+                    Err(error) if renewed.elapsed() < std::time::Duration::from_secs(240) => {
+                        eprintln!("connection_budget_renewal_retry error={error}");
+                    }
+                    Err(_) => budget_lost("not renewed for 240 s"),
                 }
             }
         }));
@@ -152,4 +159,12 @@ impl Drop for Lease {
             },
         ));
     }
+}
+
+/// Stops the process when its fleet connection slots can no longer be proven.
+fn budget_lost(reason: &str) -> ! {
+    eprintln!(
+        "Database connection budget lease lost ({reason}); stopping instead of exceeding cluster capacity"
+    );
+    std::process::exit(1);
 }

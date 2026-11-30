@@ -208,7 +208,11 @@ connector credentials. Migrations finish before `veyndo --provision`; commerce s
 in `serve` with strict RLS, no bootstrap auth and no demo fallback.
 
 `DB_CLUSTER_CONNECTION_BUDGET` is shared by all HTTP/worker processes. Each reserves
-`DB_POOL_MAX + 2`; set `DB_MAX_PROCESSES` and the same budget on every replica.
+`DB_POOL_MAX + 2`; set `DB_MAX_PROCESSES` (HTTP replicas at their autoscaling maximum plus
+workers) and the same budget on every replica. Startup compares the budget with the server's
+`max_connections` minus reserved slots and `DB_CONNECTION_HEADROOM`
+([formula and example](capacity.md#connection-budget)); `DB_CONNECTION_CHECK=strict` refuses
+to start instead of logging `connection_budget_warning`.
 Transaction pooling requires PgBouncer 1.21+, protocol prepared-statement support
 and a **direct/session** `DATABASE_LISTENER_URL` under the non-owner login. Set
 `DB_POOLER_MODE=transaction`; statement pooling is unsupported. [Security boundaries](security.md).
