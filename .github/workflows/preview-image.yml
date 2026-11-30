@@ -46,6 +46,7 @@ jobs:
           file: deploy/Dockerfile
           load: true
           tags: veyndo-preview:test
+          build-args: VEYNDO_BUILD_COMMIT=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           labels: |
@@ -58,6 +59,8 @@ jobs:
         run: |
           ./scripts/try.sh
           curl --fail --retry 12 --retry-delay 5 --retry-connrefused http://127.0.0.1:8788/health
+          # /health reports the non-secret build commit that release smoke checks compare.
+          curl --fail -s http://127.0.0.1:8788/health | python3 -c 'import json,sys; c=json.load(sys.stdin)["commit"]; assert c == "${{ github.sha }}", c'
           curl --fail http://127.0.0.1:8788/ > /tmp/veyndo-preview.html
           grep -q 'root' /tmp/veyndo-preview.html
       - name: Exercise personal signup and a private sandbox in the packaged runtime

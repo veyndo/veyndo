@@ -236,7 +236,8 @@
         "docs/platform.md",
         "docs/managed-hosting.md",
         "docs/deployment.md",
-        "docs/cloud-releases.md"
+        "docs/cloud-releases.md",
+        "docs/production-smoke.md"
       ]
     },
     {

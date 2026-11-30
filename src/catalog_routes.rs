@@ -25,8 +25,25 @@ use veyndo_shop::types::cart::StoredCart;
 pub(crate) async fn health(State(a): State<App>) -> Result<Json<Value>> {
     crate::store::process::ping(&a.db).await?;
     Ok(Json(
-        json!({"status":"ok","database":"postgresql","knowledge":"PostgreSQL relations + Qdrant","model":*a.models.model,"payment":"simulated","version":env!("CARGO_PKG_VERSION")}),
+        json!({"status":"ok","database":"postgresql","knowledge":"PostgreSQL relations + Qdrant","model":*a.models.model,"payment":"simulated","version":env!("CARGO_PKG_VERSION"),"commit":build_commit()}),
     ))
+}
+/// Non-secret source commit of this build, so release smoke checks can tell which release serves.
+/// Compile-time `VEYNDO_BUILD_COMMIT` (Dockerfile build argument) wins; Northflank's runtime
+/// `NF_GIT_SHA` is the fallback. Anything but 7-40 hex digits is reported as unknown (`null`).
+fn build_commit() -> Option<&'static str> {
+    static COMMIT: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    COMMIT
+        .get_or_init(|| {
+            option_env!("VEYNDO_BUILD_COMMIT")
+                .map(str::to_owned)
+                .or_else(|| std::env::var("NF_GIT_SHA").ok())
+                .map(|value| value.trim().to_ascii_lowercase())
+                .filter(|value| {
+                    (7..=40).contains(&value.len()) && value.bytes().all(|b| b.is_ascii_hexdigit())
+                })
+        })
+        .as_deref()
 }
 pub(crate) async fn catalog_request(
     State(a): State<App>,

@@ -125,6 +125,9 @@ def render(source, dest, known):
     if source == Path('README.md'):
         original = original.replace('<div align="center">', '<div align="center" markdown="1">')
         original = original.replace('<details>', '<details markdown="1">')
+    # GitHub reads only the first word of a fence info string (```rust,ignore); Python-Markdown
+    # rejects the comma and would swallow the rest of the page into one code block.
+    original = re.sub(r'(?m)^(\s*(?:`{3,}|~{3,})[\w#.+-]+)[,\s][^`\n]*$', r'\1', original)
     document.feed(converter.convert(original))
     text = re.sub(r'\s+', ' ', ' '.join(document.text)).strip()
     heading = re.search(r'<h1[^>]*>(.*?)</h1>', ''.join(document.output), re.S)

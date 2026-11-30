@@ -1,0 +1,63 @@
+name: Production smoke
+# Read-only checks against the live hosted installation (docs/production-smoke.md).
+# A push to main waits until Northflank's vendune-main-release serves that commit on /health.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      expect_commit:
+        description: Require /health to serve this commit (empty = any)
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  # A newer push supersedes a run still waiting for an older release.
+  group: production-smoke-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/testing
+          sparse-checkout-cone-mode: false
+      - name: Read-only production checks
+        env:
+          EXPECT_COMMIT: ${{ github.event_name == 'push' && github.sha || inputs.expect_commit }}
+          WAIT_MINUTES: ${{ github.event_name == 'push' && '45' || '0' }}
+          DEMO_SHOP: ${{ vars.SMOKE_DEMO_SHOP }}
+        run: >-
+          python3 scripts/testing/production_smoke.py --expect-commit "$EXPECT_COMMIT" --wait "$WAIT_MINUTES"
+          --demo-shop "$DEMO_SHOP" --summary "$GITHUB_STEP_SUMMARY"
+  alarm:
+    # Scheduled and release runs open or update the `production-red` issue and close it when green.
+    needs: smoke
+    if: always() && github.event_name != 'workflow_dispatch' && needs.smoke.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/testing/nightly_alarm.py
+          sparse-checkout-cone-mode: false
+      - name: Open or update the production-red issue
+        if: needs.smoke.result != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 scripts/testing/nightly_alarm.py report --label production-red --title 'Production smoke is red'
+          --workflow 'production smoke' --comment-on-change
+          --hint 'Reproduce with python3 scripts/testing/production_smoke.py (see docs/production-smoke.md).'
+      - name: Close the production-red issue after a green smoke run
+        if: needs.smoke.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/testing/nightly_alarm.py close --label production-red --title 'Production smoke is red' --workflow 'production smoke'
