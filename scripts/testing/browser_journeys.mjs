@@ -20,8 +20,8 @@ mkdirSync(screens, { recursive: true });
 const browser = await chromium.launch();
 const failures = [];
 
-/** POST routes a deployed run must never reach: orders, payments, refunds, POS sales, releases, installs and other writes. */
-const DEPLOYED_FORBIDDEN_POSTS = [
+/** Routes a deployed run must never write to: orders, payments, refunds, POS sales, releases, installs and other writes. */
+const DEPLOYED_FORBIDDEN = [
   /^\/store-api\/checkout\/order/,
   /^\/store-api\/payments/,
   /^\/store-api\/b2b\/(quote|approval|list)/,
@@ -37,9 +37,9 @@ const DEPLOYED_FORBIDDEN_POSTS = [
 ];
 
 /**
- * In deployed mode the browser may read, keep a cart and save the actor's own Studio
- * layout; any other PUT/PATCH/DELETE and every forbidden POST is aborted and fails
- * the journey.
+ * In deployed mode the browser may read, keep a guest cart and consent choice and save
+ * the actor's own Studio layout; any other merchant PUT/PATCH/DELETE and every
+ * forbidden route is aborted and fails the journey.
  */
 async function guardDeployed(context, violations) {
   await context.route("**/*", (route) => {
@@ -48,9 +48,10 @@ async function guardDeployed(context, violations) {
     const method = request.method();
     const write =
       (["PUT", "PATCH", "DELETE"].includes(method) &&
+        url.pathname.startsWith("/api/") &&
         url.pathname !== "/api/studio/workspace") ||
-      (method === "POST" &&
-        DEPLOYED_FORBIDDEN_POSTS.some((pattern) => pattern.test(url.pathname)));
+      (method !== "GET" &&
+        DEPLOYED_FORBIDDEN.some((pattern) => pattern.test(url.pathname)));
     if (url.origin === new URL(base).origin && write) {
       violations.push(`${method} ${url.pathname}`);
       return route.abort();
@@ -62,14 +63,14 @@ async function guardDeployed(context, violations) {
 /**
  * One independent journey in its own browser context. A failure keeps a screenshot
  * and the remaining journeys still run. Only journeys marked `deployed` run against
- * a deployed environment, behind the write guard.
+ * a deployed environment; they always run behind the write guard, locally too.
  */
 async function journey(name, locale, steps, options = {}) {
   if (only.size && !only.has(name)) return;
   if (deployed && !options.deployed) return;
   const context = await browser.newContext({ locale });
   const violations = [];
-  if (deployed) await guardDeployed(context, violations);
+  if (options.deployed) await guardDeployed(context, violations);
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   const started = Date.now();
@@ -84,6 +85,8 @@ async function journey(name, locale, steps, options = {}) {
   } catch (error) {
     failures.push(name);
     console.error("FAIL journey:", name, "\n", error);
+    if (violations.length)
+      console.error("Blocked deployed writes:", violations.join(", "));
     await page
       .screenshot({ path: path.join(screens, `${name}.png`), fullPage: true })
       .catch(() => {});
@@ -185,11 +188,12 @@ async function storeOrder(page, shop, productId) {
   );
 }
 
+/** Declines optional tracking once the consent banner appears (it may render after the page). */
 async function declineOptionalTracking(page) {
   const banner = page.getByRole("dialog", { name: "Datenschutzauswahl" });
-  await banner.waitFor({ timeout: 10000 }).catch(() => {});
-  if (await banner.isVisible())
-    await banner.getByRole("button", { name: "Optionales ablehnen" }).click();
+  const decline = banner.getByRole("button", { name: "Optionales ablehnen" });
+  if (await decline.click({ timeout: 10000 }).then(() => true, () => false))
+    await banner.waitFor({ state: "hidden" });
 }
 
 async function signIn(page, shop, area = "") {
@@ -909,6 +913,55 @@ await journey("ai-sample-catalogue", "de-DE", async (page) => {
     assert.equal(product.extra.demo, true, "Marked as sample data");
     assert.deepEqual(await findProducts(page, shop, name), [], `${name} not live`);
   }
+});
+
+// 16. Operator: the platform AI settings save with hosted providers disabled; the
+//     default provider stays active and must be usable (needs operator console #524).
+await journey("operator-platform-ai", "de-DE", async (page) => {
+  const operator = shops.operator;
+  await page.goto(`${base}/#platform`);
+  await page.getByRole("textbox", { name: "E-Mail" }).fill(operator.email);
+  await page.getByRole("textbox", { name: "Passwort" }).fill(operator.password);
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  await page
+    .getByRole("navigation", { name: "Veyndo Plattform" })
+    .getByRole("button", { name: "KI-Anbieter" })
+    .click();
+  const providers = page.getByRole("region", { name: "Anbieter" });
+  const provider = (name) =>
+    providers
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name, level: 3 }) });
+  // The default provider cannot be switched off; the others can.
+  assert.ok(
+    await provider("Ollama").getByRole("switch", { name: "Aktiv" }).isDisabled(),
+    "The default provider stays active",
+  );
+  await provider("OpenAI").getByRole("switch", { name: "Aktiv" }).click();
+  await provider("Claude").getByRole("switch", { name: "Aktiv" }).click();
+  await page.getByRole("button", { name: "Konfiguration speichern" }).click();
+  const saved = await eventually(
+    page,
+    () => api(page, operator, "/api/platform/ai"),
+    (value) => value.settings.providers.openai.enabled === false,
+    "Disabled providers were never saved",
+  );
+  assert.equal(saved.settings.providers.anthropic.enabled, false);
+  assert.equal(saved.settings.defaultProvider, "ollama");
+  // A default provider without a key is refused in the dialog and never saved.
+  await provider("Claude").getByRole("switch", { name: "Aktiv" }).click();
+  await page
+    .getByRole("combobox", { name: "Standardanbieter" })
+    .selectOption({ label: "Claude" });
+  await page.getByRole("button", { name: "Konfiguration speichern" }).click();
+  await provider("Claude")
+    .getByText("Claude ist Standard, hat aber keinen API-Schlüssel.", {
+      exact: false,
+    })
+    .waitFor();
+  const unchanged = await api(page, operator, "/api/platform/ai");
+  assert.equal(unchanged.revision, saved.revision);
+  assert.equal(unchanged.settings.defaultProvider, "ollama");
 });
 
 // Deployed read-mostly: storefront browsing up to the checkout review; nothing is ordered.

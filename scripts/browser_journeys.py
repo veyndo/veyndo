@@ -25,10 +25,11 @@ Deployed read-mostly mode: `JOURNEY_BASE=https://staging.example` plus
 `JOURNEY_SHOPS=<file>` holding pre-created shops as
 `{"deployed": {"id": "<shop>", "email": "...", "password": "..."}}` (keep the file
 private; the password is never printed). It starts no server, registers no shop and
-seeds nothing. It runs only the journeys marked deployed-safe (storefront browsing to
-the checkout review and Studio areas, read through the API). A network guard in the
-browser aborts and fails every order, payment, refund, POS sale, release or other
-write route, so a run against production cannot create orders or payments.
+seeds nothing. It runs only the two deployed-safe journeys (storefront browsing to
+the checkout review and Studio areas, read through the API); local runs include them
+too. A network guard in the browser aborts and fails every order, payment, refund,
+POS sale, release, installation or other merchant write, so a run against production
+cannot create orders or payments.
 
 Browser driver: the pinned `playwright` package from `scripts/testing/requirements.txt`
 (`python3 -m playwright install chromium-headless-shell`), whose bundled Node runs
@@ -64,7 +65,7 @@ SAMPLE_CATALOG = {'products': [
     {'name': 'Leinenhemd Sommer', 'description': 'Fiktives Beispielhemd aus Leinen', 'price': 59.0, 'imageUrl': ''},
     {'name': 'Strohhut Riviera', 'description': 'Fiktiver Strohhut', 'price': 29.0, 'imageUrl': ''}]}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
-            'promotion', 'b2b', 'pos', 'appstudio', 'sandbox', 'catalogai', 'operator')
+            'promotion', 'b2b', 'pos', 'appstudio', 'sandbox', 'catalogai', 'operator', 'deployed')
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -339,7 +340,8 @@ try:
     print('PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
-          'installed in a sandbox, sandbox release, AI sample catalogue, operator platform AI settings')
+          'installed in a sandbox, sandbox release, AI sample catalogue, operator platform AI settings; deployed-safe '
+          'storefront cart and Studio areas behind the write guard')
 finally:
     stop(server)
     fixture.shutdown()
