@@ -103,6 +103,11 @@ class ShopApi:
         """`GET /store-api/privacy/consent`."""
         return self._transport.request("GET", "/store-api/privacy/consent", {}, body=body, query=query, headers=headers)
 
+    def post_platform_ai_test(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/platform/ai/test`. Permission `platform`."""
+        return self._transport.request("POST", "/api/platform/ai/test", {}, body=body, query=query, headers=headers)
+
     def post_platform_shops(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/platform/shops`. Permission `platform`."""

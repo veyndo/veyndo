@@ -123,3 +123,200 @@ it("offers independent merchant and operator entry points", () => {
     screen.getByRole("link", { name: /Platform operations/ }),
   ).toHaveAttribute("href", "#platform");
 });
+/** The production shape: nothing stored yet, Ollama only as the built-in loopback placeholder, an OpenAI key stored. */
+const hosted = {
+  revision: 3,
+  settings: {
+    defaultProvider: "ollama",
+    providers: {
+      ollama: {
+        endpoint: "http://127.0.0.1:11434",
+        model: "qwen3.6:35b",
+        enabled: true,
+      },
+      openai: {
+        endpoint: "https://api.openai.com/v1",
+        model: "gpt-6-sol",
+        enabled: true,
+      },
+      anthropic: {
+        endpoint: "https://api.anthropic.com/v1",
+        model: "claude-sonnet-5-5",
+        enabled: true,
+      },
+    },
+    sovereign: false,
+  },
+  stored: {
+    defaultProvider: "ollama",
+    providers: {
+      ollama: {
+        endpoint: "http://127.0.0.1:11434",
+        model: "qwen3.6:35b",
+        enabled: true,
+      },
+    },
+  },
+  environment: {
+    defaultProvider: "ollama",
+    providers: {
+      ollama: {
+        endpoint: "http://127.0.0.1:11434",
+        model: "qwen3.6:35b",
+        enabled: true,
+      },
+      openai: {
+        endpoint: "https://api.openai.com/v1",
+        model: "gpt-6-sol",
+        enabled: true,
+      },
+      anthropic: {
+        endpoint: "https://api.anthropic.com/v1",
+        model: "claude-sonnet-5-5",
+        enabled: true,
+      },
+    },
+    keys: { openai: false, anthropic: false },
+    ollama: false,
+    loopbackAdmitted: false,
+  },
+  keyStored: { ollama: false, openai: true, anthropic: false },
+  encryptedStorageReady: true,
+  effective: null,
+};
+function routed(
+  answer: (url: string, init?: RequestInit) => [number, unknown],
+) {
+  const fetcher = vi.fn(async (url: unknown, init?: RequestInit) => {
+    const [status, body] = answer(String(url), init);
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  return fetcher;
+}
+const puts = (f: ReturnType<typeof routed>) =>
+  f.mock.calls.filter(([, init]) => init?.method === "PUT");
+it("names an unconfigured Ollama default and saves disabled providers beside an OpenAI default without storing placeholders", async () => {
+  const f = routed((_url, init) => [
+      200,
+      init?.method === "PUT" ? hosted : hosted,
+    ]),
+    u = userEvent.setup();
+  render(<PlatformAI token="fixture-session" />, { wrapper: LocaleProvider });
+  await screen.findByText("Shops cannot use AI yet");
+  expect(
+    screen.getAllByText(/Ollama has no server address/).length,
+  ).toBeGreaterThan(0);
+  // The default provider cannot be switched off; the switch explains why.
+  const [ollama, , claude] = screen.getAllByRole("switch", { name: "Enabled" });
+  expect(ollama).toBeDisabled();
+  await u.selectOptions(screen.getByLabelText("Default provider"), "openai");
+  expect(
+    screen.getByText(/AI is ready: shops use OpenAI with gpt-6-sol/),
+  ).toBeInTheDocument();
+  await u.click(ollama);
+  await u.click(claude);
+  // A disabled provider can no longer be chosen as the default.
+  expect(
+    screen.getByRole("option", { name: "Ollama (Disabled)" }),
+  ).toBeDisabled();
+  await u.click(screen.getByRole("button", { name: "Save configuration" }));
+  await screen.findByText("Configuration saved");
+  const body = JSON.parse(puts(f)[0][1]?.body as string);
+  expect(body.settings.defaultProvider).toBe("openai");
+  expect(body.settings.providers).toEqual({
+    ollama: { enabled: false, endpoint: "", model: "" },
+    openai: { enabled: true, endpoint: "", model: "" },
+    anthropic: { enabled: false, endpoint: "", model: "" },
+  });
+});
+it("refuses to save a default provider without a key and says what is missing", async () => {
+  const f = routed(() => [200, hosted]),
+    u = userEvent.setup();
+  render(<PlatformAI token="fixture-session" />, { wrapper: LocaleProvider });
+  await u.selectOptions(
+    await screen.findByLabelText("Default provider"),
+    "anthropic",
+  );
+  expect(
+    screen.getAllByText(/No API key: enter one here or set ANTHROPIC_API_KEY/)
+      .length,
+  ).toBeGreaterThan(0);
+  await u.click(screen.getByRole("button", { name: "Save configuration" }));
+  expect(
+    screen.getByText(
+      "Claude is the default but has no API key. Enter a key or choose another default provider.",
+    ),
+  ).toBeInTheDocument();
+  expect(puts(f)).toHaveLength(0);
+  await u.type(screen.getAllByLabelText("New API key")[2], "synthetic-key");
+  await u.click(screen.getByRole("button", { name: "Save configuration" }));
+  await screen.findByText("Configuration saved");
+  expect(JSON.parse(puts(f)[0][1]?.body as string).keys.anthropic).toBe(
+    "synthetic-key",
+  );
+});
+it("warns about a loopback endpoint and tests a connection without saving", async () => {
+  const f = routed((url) =>
+      url.endsWith("/api/platform/ai/test")
+        ? [
+            200,
+            {
+              provider: "ollama",
+              reachable: false,
+              reason: "unreachable",
+              model: "qwen3.6:35b",
+              host: "ollama.example.test",
+            },
+          ]
+        : [200, hosted],
+    ),
+    u = userEvent.setup();
+  render(<PlatformAI token="fixture-session" />, { wrapper: LocaleProvider });
+  const [endpoint] = await screen.findAllByLabelText("API endpoint");
+  // The inherited placeholder is shown, not filled in as a value.
+  expect((endpoint as HTMLInputElement).value).toBe("");
+  expect(endpoint).toHaveAttribute("placeholder", "http://127.0.0.1:11434");
+  await u.type(endpoint, "http://localhost:11434");
+  expect(
+    screen.getByText("Use https:// without user name, query or fragment."),
+  ).toBeInTheDocument();
+  await u.clear(endpoint);
+  await u.type(endpoint, "https://ollama.example.test");
+  await u.click(screen.getAllByRole("button", { name: "Test connection" })[0]);
+  await screen.findByText("ollama.example.test is not reachable");
+  const call = f.mock.calls.find(([url]) => String(url).endsWith("/ai/test"))!;
+  expect(JSON.parse(call[1]?.body as string)).toEqual({
+    provider: "ollama",
+    endpoint: "https://ollama.example.test",
+    model: "qwen3.6:35b",
+    key: "",
+  });
+  expect(puts(f)).toHaveLength(0);
+});
+it("shows the server's reason and offers a reload after a concurrent change", async () => {
+  let status = 400;
+  routed((_url, init) =>
+    init?.method === "PUT"
+      ? [
+          status,
+          { errors: [{ detail: "The default provider must be enabled" }] },
+        ]
+      : [200, settings],
+  );
+  const u = userEvent.setup();
+  render(<PlatformAI token="fixture-session" />, { wrapper: LocaleProvider });
+  await u.click(
+    await screen.findByRole("button", { name: "Save configuration" }),
+  );
+  await screen.findByText("The default provider must be enabled");
+  status = 409;
+  await u.click(screen.getByRole("button", { name: "Save configuration" }));
+  await u.click(await screen.findByRole("button", { name: "Reload" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Reload" })).toBeNull(),
+  );
+});

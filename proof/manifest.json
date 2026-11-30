@@ -3482,8 +3482,8 @@
     },
     "components/intelligence/src/service/platform_ai.rs": {
       "status": "reviewed-binding",
-      "sha256": "b18182a12bdbc4474af3409e05cbb1f43fc4dd4e41f12c0fe78b7a16cb4400fa",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "20fdd91268af6d68a8ec37c278a9fcd2d5071cbe6546fccfebe053cf0b48f437",
+      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
     },
     "components/intelligence/src/service/product_questions.rs": {
       "status": "unproved",
@@ -6030,6 +6030,11 @@
       "sha256": "7a77bc530ebda8323c0063bd27af25a90be323753aaea075e20a6a72f4e97788",
       "review": "Component architecture phase 0 and first core crate: the error contract moved unchanged from src/failure.rs and src/foundation.rs to components/core (wire messages, status mapping and retry header identical; the permission scope is resolved by the caller, the inference conversion lives beside its error type). Structure check drops the file length limit and adds the component map; clippy limits function length. Core and cognition unit tests pass. SQL, HTTP and provider behaviour is not formally proved."
     },
+    "crates/cognition/src/inference/probe.rs": {
+      "status": "unproved",
+      "sha256": "e3b8ee40be98d018e8c77cf95d539734a34887349c9ee97d3bb3d6a4d66350f7",
+      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
+    },
     "crates/cognition/src/inference/protocol.rs": {
       "status": "unproved",
       "sha256": "860845eb6ef011cd2dc1fd975208eb1283da6d76be66843e5f3d3840509ffe76",
@@ -6052,8 +6057,8 @@
     },
     "crates/cognition/src/inference/settings.rs": {
       "status": "unproved",
-      "sha256": "73e8f54fa2416a0bd046855ec9f390ed21b3ebdd117a546cddbe70d3d7da8526",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "62d9d6df650c70d91962a34894dc7985078b1c48779a0fadf5ad598e1247d22d",
+      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
     },
     "crates/cognition/src/inference/sovereign.rs": {
       "status": "reviewed-binding",
@@ -6082,8 +6087,8 @@
     },
     "crates/cognition/src/inference.rs": {
       "status": "unproved",
-      "sha256": "410149de7b24ce0faa0aa0cff1fc0fb8acc4aa9301b1f54a5a57b7f9ca127bcd",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "695b450a8ac0658e8b664f7d603e6208e2e3f0c6eae36af78973105d8643895f",
+      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
     },
     "crates/cognition/src/lib.rs": {
       "status": "unproved",
@@ -9607,8 +9612,8 @@
     },
     "src/platform/ai.rs": {
       "status": "unproved",
-      "sha256": "e8a2be8960d333d6321ef24e94c2a450b733556868867f98b6d45d060a600418",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "43a89d66e69e51fd2190d08f438857a5a8cb3179cc5cb004a5a5cd6b4773144a",
+      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
     },
     "src/platform/auth.rs": {
       "status": "reviewed-binding",
@@ -9637,8 +9642,8 @@
     },
     "src/platform/mod.rs": {
       "status": "unproved",
-      "sha256": "10ab8c1ae83bbee4cea417103a813933e2c926814a48360cd0b92a127bb8b071",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "3dbb48f5890666f1f9a4a9098ed3ea87eb7d6c38e8a07d6d94f39f295c06223a",
+      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
     },
     "src/platform/provision.rs": {
       "status": "unproved",

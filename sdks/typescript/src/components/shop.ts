@@ -80,6 +80,10 @@ export class ShopApi {
   getStorePrivacyConsent(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/privacy/consent", {}, options);
   }
+  /** `POST /api/platform/ai/test` · permission `platform` */
+  postPlatformAiTest(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/platform/ai/test", {}, options);
+  }
   /** `POST /api/platform/shops` · permission `platform` */
   postPlatformShops(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/platform/shops", {}, options);

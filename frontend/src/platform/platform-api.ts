@@ -124,13 +124,37 @@ export type Traffic = {
   lastSeen?: string;
 };
 export type AIProvider = { model: string; endpoint: string; enabled: boolean };
+export type AIProviderId = "ollama" | "openai" | "anthropic";
+/** Why a provider would fail before a request leaves the server. */
+export type AIIssue = "disabled" | "notConfigured" | "keyMissing" | "loopback";
+export type AIReadiness = {
+  ready: boolean;
+  issues: AIIssue[];
+  host: string | null;
+  keyAvailable: boolean;
+  model: string;
+};
 export type AISettings = {
   revision: number;
+  /** Stored overrides laid over the deployment values (what the runtime resolves). */
   settings: {
     defaultProvider: string;
     providers: Record<string, AIProvider>;
     sovereign?: boolean;
   };
+  /** Only what the operator saved; absent members inherit the deployment value. */
+  stored?: {
+    defaultProvider?: string | null;
+    providers: Partial<Record<string, Partial<AIProvider>>>;
+  };
+  environment?: {
+    defaultProvider: string;
+    providers: Record<string, AIProvider>;
+    keys: { openai: boolean; anthropic: boolean };
+    ollama: boolean;
+    loopbackAdmitted: boolean;
+  };
+  readiness?: Record<AIProviderId, AIReadiness> | null;
   keyStored: Record<string, boolean>;
   encryptedStorageReady: boolean;
   effective: {
@@ -138,6 +162,26 @@ export type AISettings = {
     providers: { id: string; model: string; configured: boolean }[];
     sovereignty?: { enabled: boolean; lockedByDeployment: boolean };
   } | null;
+};
+/** Outcome of a model-list request; never contains a key. */
+export type AIProbe = {
+  provider: AIProviderId;
+  reachable: boolean;
+  reason:
+    | "ok"
+    | "modelMissing"
+    | "unauthorized"
+    | "notFound"
+    | "httpError"
+    | "unreachable"
+    | "timeout"
+    | "keyMissing"
+    | "sovereignRefused";
+  status?: number;
+  modelAvailable?: boolean | null;
+  model: string;
+  host: string | null;
+  latencyMs?: number;
 };
 export type Infrastructure = {
   resources: {

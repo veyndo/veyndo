@@ -16,3 +16,10 @@ pub(super) async fn save(
 ) -> Result<Json<Value>> {
     Ok(Json(platform_ai::save(a.models(), &h, &v).await?))
 }
+pub(super) async fn test(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    Ok(Json(platform_ai::test(a.models(), &h, &v).await?))
+}
