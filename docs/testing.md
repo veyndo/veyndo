@@ -269,23 +269,64 @@ than this machine and never prints the password. Sign in at
 
 ## Browser journeys
 
-`browser_journeys` (provider suite group) drives Studio and storefront in a real
-Chromium: a guest purchase that then appears in Studio, a Studio refund of a
-captured provider payment (local provider fixture), a product content edit saved
-while another shopper's order changes stock (the stock decrement survives), an app
-installation through its permission review, and a Spanish main language with Italian
-as a fifth content language (the merchant's Italian name reaches the storefront;
-untouched fields inherit Spanish and are not saved as translations). It starts its own
-server on a free loopback port and registers one disposable shop per journey;
-setup goes through the API, every step under test through the browser.
+`browser_journeys` (provider suite group) drives Studio, storefront and the operator
+console in a real Chromium. Every journey works through the UI and reads its result
+back through the API:
+
+| Journey | What the browser does | Checked through the API |
+| --- | --- | --- |
+| `purchase` | A guest buys a coat in the storefront; the order opens in Studio | Order in Studio with its status |
+| `refund` | The merchant refunds a captured provider payment (local provider fixture) | Payment `refunded` with the full amount |
+| `product-edit-while-orders-arrive` | A content edit is saved while another shopper's order changes stock | Name saved, stock decrement kept |
+| `app-installation` | An app is installed after its permission review | Package installed |
+| `non-english-main-language` | Italian name in a Spanish-main shop reaches the storefront | Italian saved; untouched fields inherit Spanish |
+| `first-run-company-details` | Typed/autofilled country in the first-run company form | Company basis with country and city |
+| `first-run-setup` | All six setup areas: company, a further content language, first product, express shipping and invoice payment activated | Master data, locales, product, active methods, six reviewed areas |
+| `product-variants-and-prices` | A product with two size variants, one with its own price | Parent/variant family, options and prices |
+| `categories-in-storefront` | Two nested categories, a product assigned, then browsed in the storefront navigation | Parent link and category assignment |
+| `coupon-in-cart` | A coupon from *Rules & flows* is redeemed in the storefront cart and ordered | Coupon saved, order total after discount |
+| `b2b-quote` | The merchant answers a company buyer's quote request | Offered lines; the buyer's accepted cart carries the price |
+| `pos-sale` | A cash sale on the POS register | POS order, amount, stock decrement |
+| `app-studio-template` | An App Studio template is saved as a version and installed in a private sandbox | Installed in the sandbox, not live |
+| `sandbox-release` | A product change in a sandbox is reviewed as a diff and released | Live unchanged before, changed after the release |
+| `ai-sample-catalogue` | Onboarding prepares a fictional sample catalogue (local model fixture) and creates it in a sandbox | Sample products in the sandbox only; exactly one model call |
+| `operator-platform-ai` | The operator saves the platform AI settings with OpenAI and Claude disabled; a default provider without a key is refused in the dialog (needs the operator console of PR #524) | Disabled providers saved; the refused default leaves the revision unchanged |
+
+It starts its own server on a free loopback port, a local payment-provider fixture
+and a local Ollama-wire model fixture that answers only the sample catalogue (no
+real model is ever called), and registers one disposable shop per journey. Fixture
+setup (provider order, B2B quote request, POS channel, platform operator) goes through
+the API; every step under test goes through the browser. Journeys are independent:
+a failing journey leaves a screenshot in `artifacts/browser-journeys/screens/`, the
+others still run, and the suite fails at the end with the list of failed journeys.
+`JOURNEY_ONLY=b2b-quote,pos-sale` runs a subset. All 18 journeys (the 16
+below plus the two deployed-safe ones) take about 85 seconds locally, of which the
+browser steps take about 70 seconds (measured 30 November 2026 on an Apple-silicon
+laptop with a debug build; `verify_integration.py --only browser_journeys` adds about
+20 seconds of structure checks).
 
 The driver is the pinned `playwright` package from `scripts/testing/requirements.txt`
 plus `python3 -m playwright install chromium-headless-shell`; its bundled Node runs
 `scripts/testing/browser_journeys.mjs`, so a working system Node is not needed.
 `BROWSER_NODE` and `BROWSER_MODULE` select another Node and Playwright module. Run it
 alone with `python3 scripts/verify_integration.py --container <postgres> --only
-browser_journeys` after `cargo build --workspace --bins` and a frontend build. A
-failing journey leaves a screenshot in `artifacts/browser-journeys/`.
+browser_journeys` after `cargo build --workspace --bins` and a frontend build.
+
+### Against a deployed environment (read-mostly)
+
+```bash
+JOURNEY_BASE=https://staging.example JOURNEY_SHOPS=~/private/journey-shops.json python3 scripts/browser_journeys.py
+```
+
+`JOURNEY_SHOPS` names a private file of pre-created shops,
+`{"deployed": {"id": "<shop>", "email": "...", "password": "..."}}`; the password is
+never printed. This mode starts no server, registers no shop and seeds nothing. It
+runs only the deployed-safe journeys: storefront browsing up to the checkout review
+(`deployed-storefront-cart`) and the main Studio areas read through the API
+(`deployed-studio-areas`). A network guard in the browser aborts and fails every
+order, payment, refund, POS sale, release, installation and other merchant write, so
+a run against production cannot create orders or payments. The cart a run leaves
+behind is an ordinary abandoned guest cart.
 
 ## Component gallery
 

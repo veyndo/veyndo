@@ -1,17 +1,43 @@
 #!/usr/bin/env python3
-"""Real-browser journeys through Studio and storefront: purchase, refund, product edit while orders arrive, app installation, a non-English main language and first-run company details.
+"""Real-browser journeys through Studio, storefront and the operator console: the most important merchant flows, each verified through the API.
 
-The suite owns its server (the built `target/debug/veyndo` and `frontend/dist`), a
-local payment-provider fixture and one disposable shop per journey, registered
-through the ordinary sign-up. Fixture setup goes through the HTTP API; every
-journey step under test goes through the browser (`scripts/testing/browser_journeys.mjs`).
+Local mode (default) owns its server (the built `target/debug/veyndo` and
+`frontend/dist`), a local payment-provider fixture, a local Ollama-wire model
+fixture and one disposable shop per journey, registered through the ordinary
+sign-up. Fixture setup goes through the HTTP API; every journey step under test goes
+through the browser (`scripts/testing/browser_journeys.mjs`), and every journey
+reads its result back through the API. Journeys are independent: one failure keeps
+a screenshot in `artifacts/browser-journeys/screens/` and the others still run.
+
+Journeys: guest purchase, refund, product edit while an order arrives, app
+installation, Spanish main language with a fifth content language, first-run company
+details, complete first-run setup (company, languages, shipping and payment
+activation, first product), product with variants and prices, nested categories in
+the storefront navigation, coupon in the storefront cart, B2B quote negotiation, POS
+sale, App Studio template installed in a sandbox, sandbox change reviewed and
+released, AI sample catalogue during onboarding (model fixture, never a real model)
+and the operator's platform AI settings (needs the operator console of PR #524).
+
+`JOURNEY_ONLY=name,name` runs a subset. All 18 journeys take about 85 seconds on a
+developer laptop, about 70 of them in the browser (see docs/testing.md#browser-journeys).
+
+Deployed read-mostly mode: `JOURNEY_BASE=https://staging.example` plus
+`JOURNEY_SHOPS=<file>` holding pre-created shops as
+`{"deployed": {"id": "<shop>", "email": "...", "password": "..."}}` (keep the file
+private; the password is never printed). It starts no server, registers no shop and
+seeds nothing. It runs only the two deployed-safe journeys (storefront browsing to
+the checkout review and Studio areas, read through the API); local runs include them
+too. A network guard in the browser aborts and fails every order, payment, refund,
+POS sale, release, installation or other merchant write, so a run against production
+cannot create orders or payments.
 
 Browser driver: the pinned `playwright` package from `scripts/testing/requirements.txt`
 (`python3 -m playwright install chromium-headless-shell`), whose bundled Node runs
 the journeys. `BROWSER_NODE` and `BROWSER_MODULE` select another Node and Playwright
-module. Synthetic data only; the server listens on loopback.
+module. Local mode uses synthetic data only; the server listens on loopback.
 """
 import copy
+import datetime
 import json
 import os
 import pathlib
@@ -22,15 +48,24 @@ import tempfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from testing.app_approval import consent
+from testing.database import psql
 from testing.runtime import ROOT, artifact_path, serve, stop
 
 PROVIDER_SECRET = 'synthetic-journey-provider-credential-' + secrets.token_hex(8)
 provider_calls = []
+model_calls = []
+# The fictional sample products the model fixture proposes for the onboarding catalogue.
+SAMPLE_CATALOG = {'products': [
+    {'name': 'Leinenhemd Sommer', 'description': 'Fiktives Beispielhemd aus Leinen', 'price': 59.0, 'imageUrl': ''},
+    {'name': 'Strohhut Riviera', 'description': 'Fiktiver Strohhut', 'price': 29.0, 'imageUrl': ''}]}
+JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
+            'promotion', 'b2b', 'pos', 'appstudio', 'sandbox', 'catalogai', 'operator', 'deployed')
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -60,12 +95,34 @@ class Provider(BaseHTTPRequestHandler):
             if operation == 'refund':
                 value.update(status='refunded', refund={'id': 'REFUND-' + body['requestKey'],
                                                         'amountMinor': body['input']['amountMinor'], 'currency': body['currency']})
-        data = json.dumps(value).encode()
-        self.send_response(200)
-        self.send_header('Content-Type', 'application/json')
-        self.send_header('Content-Length', str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        reply(self, value)
+
+
+class Model(BaseHTTPRequestHandler):
+    """Local Ollama-wire model fixture: embeddings for indexing and the sample catalogue for a demo intake; nothing else."""
+
+    def log_message(self, *_):
+        pass
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if self.path == '/api/embed':
+            return reply(self, {'embeddings': [[1.0] + [0.0] * 1023 for _ in body['input']]})
+        prompt = ' '.join(str(message.get('content', '')) for message in body.get('messages', []))
+        model_calls.append(prompt)
+        if self.path == '/api/chat' and 'MERCHANT' in prompt and 'mode=demo' in prompt:
+            return reply(self, {'message': {'content': json.dumps(SAMPLE_CATALOG)}})
+        # Any other model request is unexpected in a journey: refuse it visibly.
+        reply(self, {'error': 'journey model fixture answers only the sample catalogue'}, 503)
+
+
+def reply(handler, value, status=200):
+    data = json.dumps(value).encode()
+    handler.send_response(status)
+    handler.send_header('Content-Type', 'application/json')
+    handler.send_header('Content-Length', str(len(data)))
+    handler.end_headers()
+    handler.wfile.write(data)
 
 
 def free_port():
@@ -88,17 +145,6 @@ def browser_driver():
     return str(driver / 'node'), str(driver / 'package' / 'index.mjs')
 
 
-fixture = ThreadingHTTPServer(('127.0.0.1', 0), Provider)
-threading.Thread(target=fixture.serve_forever, daemon=True).start()
-port = free_port()
-base = f'http://127.0.0.1:{port}'
-provider = {'url': f'http://127.0.0.1:{fixture.server_address[1]}', 'token': PROVIDER_SECRET,
-            'environment': 'contract-fixture', 'approvalOrigins': ['https://provider.example.test']}
-env = {**os.environ, 'BIND_ADDR': f'127.0.0.1:{port}', 'BASE_URL': base, 'DEMO_CATALOG': 'fashion',
-       'PAYMENT_SERVICES': json.dumps({'example_payments': {'1.0.0': provider}}),
-       'PAYPAL_ACCOUNTS': '{}', 'PAYPAL_SANDBOX_ACCOUNTS': '{}'}
-
-
 def call(path, body=None, headers=None, method=None, expected=200):
     request = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode(),
                                      headers={'Content-Type': 'application/json', **(headers or {})},
@@ -118,7 +164,7 @@ def register(label):
     email, password = f'{shop}@example.test', secrets.token_urlsafe(18)
     session = call('/api/auth/register', {'name': 'Journey Owner', 'email': email, 'password': password,
                                           'workspaceId': shop, 'workspaceName': f'Journey {label}'})
-    return {'id': shop, 'email': email, 'password': password, 'token': session['token']}
+    return {'id': shop, 'email': email, 'password': password, 'token': session['token'], 'user': session['user']['id']}
 
 
 def merchant(shop):
@@ -171,25 +217,132 @@ def spanish_main_language(shop):
     update_commerce(shop, change)
 
 
-node, module = browser_driver()
+def inactive_express_and_invoice(shop):
+    """A new shop whose express shipping and invoice payment the first-run setup activates."""
+    def change(data):
+        for kind, method in (('shipping', 'express'), ('payments', 'invoice')):
+            next(item for item in data[kind] if item['id'] == method)['active'] = False
+    update_commerce(shop, change)
+
+
+def b2b_quote_request(shop):
+    """A company buyer's cart with a quote request waiting in the merchant's inbox."""
+    names = {'en-GB': 'Acme Construction', 'de-DE': 'Acme Bau'}
+    call('/api/b2b/company.save', {'id': 'acme', 'revision': 0, 'data': {'name': names, 'active': True,
+                                                                        'vatId': 'DE-SYNTHETIC'}}, merchant(shop))
+    unit = {'name': {'en-GB': 'Purchasing', 'de-DE': 'Einkauf'}, 'active': True, 'currency': 'EUR',
+            'approvalAboveMinor': None, 'budgetMinor': None, 'budgetPeriod': 'month', 'restrictedCatalog': False,
+            'requirePurchaseOrder': False, 'costCenter': 'OPS'}
+    call('/api/b2b/unit.save', {'id': 'purchasing', 'companyId': 'acme', 'revision': 0, 'data': unit}, merchant(shop))
+    public = {'x-tenant': shop['id']}
+    account = call('/store-api/account/register', {'name': 'Bea Buyer', 'email': f"buyer-{shop['id']}@example.test",
+                                                   'password': 'Journey-buyer-' + secrets.token_hex(8) + '!'}, public)
+    buyer = {**public, 'x-customer-token': account['customerToken']}
+    customer = call('/store-api/account/profile', headers=buyer)['id']
+    call('/api/b2b/member.save', {'unitId': 'purchasing', 'customerId': customer, 'revision': 0,
+                                  'data': {'active': True, 'permissions': ['buy', 'quotes']}}, merchant(shop))
+    cart = call('/store-api/checkout/cart', {}, buyer)
+    buyer['sw-context-token'] = cart['token']
+    cart = call('/store-api/b2b/select', {'unitId': 'purchasing', 'revision': cart['revision']}, buyer)
+    cart = call('/store-api/checkout/cart/line-item', {'items': [{'referencedId': 'bag', 'quantity': 3}]}, buyer)
+    quote = call('/store-api/b2b/quote.request', {'revision': cart['revision'],
+                                                  'message': 'Bitte ein Angebot für drei Taschen'}, buyer)
+    return {'id': quote['id'], 'cartRevision': cart['revision'], 'buyer': buyer}
+
+
+def pos_register(shop):
+    """A POS sales channel and the seller details a receipt requires."""
+    data = {'name': {'en-GB': 'Front desk', 'de-DE': 'Ladenkasse'}, 'kind': 'pos', 'active': True,
+            'locales': ['en-GB', 'de-DE'], 'productIds': [],
+            'pos': {'country': 'DE', 'columns': 4, 'compact': False,
+                    'receiptMessage': {'en-GB': 'Thank you', 'de-DE': 'Danke für deinen Besuch'}}}
+    call('/api/automation/channels/register', {'revision': 0, 'data': data}, merchant(shop), 'PUT')
+    seller = {'name': 'Journey Seller GmbH', 'street': 'Kronenweg', 'houseNumber': '16', 'postalCode': '48683',
+              'city': 'Ahaus', 'country': 'DE', 'email': 'office@example.test'}
+    call('/api/settings/master-data', {'revision': 0, 'data': seller}, merchant(shop), 'PUT')
+
+
+def platform_operator(shop):
+    """Makes the journey owner the operator of this isolated test database's platform."""
+    subprocess.run(psql(os.environ['TEST_DB_CONTAINER'], 'commerce', os.environ['TEST_DATABASE'], '-v', 'ON_ERROR_STOP=1'),
+                   input=f"INSERT INTO platform_operators(user_id) VALUES('{shop['user']}');", text=True, check=True,
+                   stdout=subprocess.DEVNULL)
+
+
+def run_journeys(fixture_data, extra_env):
+    node, module = browser_driver()
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as handle:
+        json.dump(fixture_data, handle)
+        fixture_file = handle.name
+    os.chmod(fixture_file, 0o600)
+    started = time.monotonic()
+    try:
+        subprocess.run([node, str(ROOT / 'scripts/testing/browser_journeys.mjs')], cwd=ROOT, check=True,
+                       env={**os.environ, **extra_env, 'BROWSER_MODULE': module, 'JOURNEY_FIXTURE': fixture_file,
+                            'JOURNEY_ARTIFACTS': str(artifact_path('browser-journeys/screens/.keep').parent)})
+    finally:
+        os.unlink(fixture_file)
+    print(f'ELAPSED browser steps {time.monotonic() - started:.1f}s', flush=True)
+
+
+def deployed(target):
+    """Read-mostly journeys against a deployed environment with pre-created shops; no server, no seeding."""
+    url = urllib.parse.urlsplit(target)
+    if url.scheme != 'https' and url.hostname not in ('127.0.0.1', 'localhost'):
+        raise SystemExit('JOURNEY_BASE must be https (or loopback)')
+    if not os.environ.get('JOURNEY_SHOPS'):
+        raise SystemExit('JOURNEY_BASE needs JOURNEY_SHOPS: a private JSON file of pre-created shops')
+    shops = json.loads(pathlib.Path(os.environ['JOURNEY_SHOPS']).read_text())
+    for shop in shops.values():
+        session = call('/api/auth/login', {'email': shop['email'], 'password': shop['password']})
+        shop['token'] = session['token']
+    run_journeys({'base': target.rstrip('/'), 'shops': shops, 'mode': 'deployed'}, {})
+    print('PASS deployed read-mostly browser journeys against', target.rstrip('/'))
+
+
+if os.environ.get('JOURNEY_BASE'):
+    base = os.environ['JOURNEY_BASE'].rstrip('/')
+    deployed(base)
+    raise SystemExit(0)
+
+fixture = ThreadingHTTPServer(('127.0.0.1', 0), Provider)
+threading.Thread(target=fixture.serve_forever, daemon=True).start()
+model = ThreadingHTTPServer(('127.0.0.1', 0), Model)
+threading.Thread(target=model.serve_forever, daemon=True).start()
+port = free_port()
+base = f'http://127.0.0.1:{port}'
+provider = {'url': f'http://127.0.0.1:{fixture.server_address[1]}', 'token': PROVIDER_SECRET,
+            'environment': 'contract-fixture', 'approvalOrigins': ['https://provider.example.test']}
+env = {**os.environ, 'BIND_ADDR': f'127.0.0.1:{port}', 'BASE_URL': base, 'DEMO_CATALOG': 'fashion',
+       'PAYMENT_SERVICES': json.dumps({'example_payments': {'1.0.0': provider}}),
+       'PAYPAL_ACCOUNTS': '{}', 'PAYPAL_SANDBOX_ACCOUNTS': '{}',
+       'OLLAMA_URL': f'http://127.0.0.1:{model.server_address[1]}', 'INFERENCE_ALLOW_LOOPBACK': 'true'}
+for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_BASE_URL', 'ANTHROPIC_BASE_URL'):
+    env.pop(key, None)
+only = set(filter(None, os.environ.get('JOURNEY_ONLY', '').split(',')))
+
 log = artifact_path('browser-journeys/server.log').open('w')
 server = serve(env, base, log)
 try:
-    shops = {label: register(label) for label in ('purchase', 'refund', 'edit', 'apps', 'language', 'setup')}
+    shops = {label: register(label) for label in JOURNEYS}
     shops['refund']['order'] = provider_order(shops['refund'])
     spanish_main_language(shops['language'])
-    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as handle:
-        json.dump({'base': base, 'shops': shops}, handle)
-        fixture_file = handle.name
-    os.chmod(fixture_file, 0o600)
-    try:
-        subprocess.run([node, str(ROOT / 'scripts/testing/browser_journeys.mjs')], cwd=ROOT, check=True,
-                       env={**env, 'BROWSER_MODULE': module, 'JOURNEY_FIXTURE': fixture_file,
-                            'JOURNEY_ARTIFACTS': str(artifact_path('browser-journeys/screens').parent)})
-    finally:
-        os.unlink(fixture_file)
-    assert 'refund' in provider_calls, 'The Studio refund never reached the provider'
-    print('PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main language with Italian content, first-run company details')
+    inactive_express_and_invoice(shops['onboarding'])
+    shops['b2b']['quote'] = b2b_quote_request(shops['b2b'])
+    pos_register(shops['pos'])
+    platform_operator(shops['operator'])
+    started = time.monotonic()
+    run_journeys({'base': base, 'shops': shops, 'mode': 'local'}, {'JOURNEY_ONLY': ','.join(sorted(only))})
+    if not only or 'refund' in only:
+        assert 'refund' in provider_calls, 'The Studio refund never reached the provider'
+    if not only or 'ai-sample-catalogue' in only:
+        assert len(model_calls) == 1 and 'Leinenhemd' in model_calls[0], model_calls
+    print('PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
+          'language with Italian content, first-run company details, complete first-run setup, product variants and '
+          'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
+          'installed in a sandbox, sandbox release, AI sample catalogue, operator platform AI settings; deployed-safe '
+          'storefront cart and Studio areas behind the write guard')
 finally:
     stop(server)
     fixture.shutdown()
+    model.shutdown()
