@@ -9667,8 +9667,8 @@
     },
     "src/performance/public_cache.rs": {
       "status": "unproved",
-      "sha256": "5f302c5a5c8222418257869ac6f34836bbc50ca02a9e56f03b74aea2cab21f77",
-      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
+      "sha256": "963eac0fb3f9122de79beff8f601eeb0305c0d05acdf21b6e0f10ae7c6c4a03e",
+      "review": "R2 public response cache: honour request Cache-Control/Pragma no-cache (render from origin and refresh the entry); periodic counter report behind PUBLIC_CACHE_REPORT_SECONDS for load runs. Unproved adapter; unit tests and public_cache suite."
     },
     "src/planner.rs": {
       "status": "unproved",

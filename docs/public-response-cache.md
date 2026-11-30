@@ -111,6 +111,9 @@ infrastructure API. Responses carry `x-veyndo-cache: hit|miss|bypass`.
 - `Surrogate-Key` (space-separated, Fastly style) and `Cache-Tag` (comma-separated, Cloudflare
   style): `t:{shop}:all`, `t:{shop}:lists|details|navigation|apps`, `t:{shop}:product:{id}`.
 - Browsers get `max-age=0`: they revalidate every time and receive cheap `304`s.
+- A request with `Cache-Control: no-cache` or `Pragma: no-cache` (a hard reload, or a test of the
+  source stock after a sale) is rendered from the origin and refreshes the entry; it is never
+  answered from a stored copy.
 - Responses on hosted shop domains keep the existing `private, no-store` override of
   authentication (the in-process cache still serves them); opening custom domains to an edge cache
   is a separate decision.

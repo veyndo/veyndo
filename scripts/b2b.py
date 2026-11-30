@@ -33,9 +33,9 @@ employee('select',{'unitId':'it','revision':c['revision']}, {**oh,'sw-context-to
 c=employee('select',{'unitId':'it','revision':c['revision'],'purchaseOrder':'PO-123'})
 assert c['customerGroup']=='business' and c['b2b']['costCenter']=='IT'
 c=call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'lamp','quantity':1}]},bh)
-stock=call('/store-api/product/lamp',h=pub)['product']['stock'];total=int(c['price']['totalMinor'])
+stock=call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock'];total=int(c['price']['totalMinor'])
 call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'unapproved-'+suffix},status=409)
-assert call('/store-api/product/lamp',h=pub)['product']['stock']==stock
+assert call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock']==stock
 request=employee('approval.request',{'revision':c['revision']});assert request==employee('approval.request',{'revision':c['revision']})
 employee('approval.decide',{'id':request['id'],'revision':request['revision'],'state':'approved'},bh,409)
 employee('approval.decide',{'id':request['id'],'revision':request['revision'],'state':'approved'},oh,403)
@@ -59,7 +59,7 @@ request=employee('approval.request',{'revision':c['revision']});employee('approv
 order=call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'approved-'+suffix})
 assert order['b2b']['unitId']=='it' and order['b2b']['purchaseOrder']=='PO-123'
 assert call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'approved-'+suffix})['id']==order['id']
-assert call('/store-api/product/lamp',h=pub)['product']['stock']==stock-2
+assert call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock']==stock-2
 for _ in range(200):
     jobs=call('/api/automation',h=mh)['jobs']
     if any(j['flow']=='company_purchase'and j['state']=='completed'for j in jobs):break
@@ -108,7 +108,7 @@ c2=call('/store-api/checkout/cart',{},bh);h2={**bh,'sw-context-token':c2['token'
 from testing.b2b_checkout_race import purchases
 results=purchases(call,bh,h2,mh['x-tenant'])
 assert sum('id'in r for r in results)==1,results
-assert call('/store-api/product/lamp',h=pub)['product']['stock']==stock-3
+assert call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock']==stock-3
 # A policy edit must not erase spending by switching its accounting currency or period.
 current_unit=next(x for x in admin('company',{'id':'acme'})['units'] if x['id']=='it')
 admin('unit.save',{'id':'it','companyId':'acme','revision':current_unit['revision'],'data':{**current_unit['data'],'budgetPeriod':'year'}},status=409)

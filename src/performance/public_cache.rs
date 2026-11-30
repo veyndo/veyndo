@@ -539,6 +539,18 @@ fn answer(
     response
 }
 
+/// Whether the request forbids an unvalidated stored answer (`Cache-Control: no-cache` or `Pragma: no-cache`).
+pub(crate) fn no_cache(headers: &HeaderMap) -> bool {
+    ["cache-control", "pragma"].iter().any(|name| {
+        headers
+            .get_all(*name)
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .flat_map(|v| v.split(','))
+            .any(|d| d.trim().eq_ignore_ascii_case("no-cache"))
+    })
+}
+
 /// Merchant routes that publish their own typed `product.*` event; a second, shop-wide notice would
 /// needlessly drop navigation, apps and shop facts on every product save.
 const EVENTED: [&str; 2] = ["/api/merchant/products", "/api/merchant/products/{id}"];
@@ -631,11 +643,17 @@ pub(crate) async fn serve(State(a): State<App>, request: Request, next: Next) ->
         &bytes,
     );
     let if_none_match = parts.headers.get("if-none-match").cloned();
-    if let Some(entry) = cache.lookup(&key, &tenant, Instant::now()) {
+    // `Cache-Control: no-cache` (a hard reload, or a check of the source stock) renders and refreshes the entry.
+    let refresh = no_cache(&parts.headers);
+    if !refresh && let Some(entry) = cache.lookup(&key, &tenant, Instant::now()) {
         cache.hits.fetch_add(1, Relaxed);
         return answer(cache, &entry, read, &tags, if_none_match.as_ref(), "hit");
     }
-    let leader = match cache.join(key) {
+    let leader = match if refresh {
+        Flight::Alone
+    } else {
+        cache.join(key)
+    } {
         Flight::Follow(mut rx) => {
             let _ = tokio::time::timeout(FLIGHT_WAIT, rx.changed()).await;
             if let Some(entry) = cache.lookup(&key, &tenant, Instant::now()) {
@@ -990,6 +1008,20 @@ mod tests {
         assert!(cache.lookup(&[1; 32], "a", Instant::now()).is_none());
         assert!(cache.failures.load(Relaxed) >= 2);
         assert_eq!(cache.snapshot()["entries"], 0);
+    }
+
+    #[test]
+    fn no_cache_requests_skip_stored_answers() {
+        for (name, value) in [
+            ("cache-control", "no-cache"),
+            ("cache-control", "max-age=0, No-Cache"),
+            ("pragma", "no-cache"),
+        ] {
+            assert!(no_cache(&parts("GET", "/", &[(name, value)]).headers));
+        }
+        assert!(!no_cache(
+            &parts("GET", "/", &[("cache-control", "max-age=0")]).headers
+        ));
     }
 
     #[test]

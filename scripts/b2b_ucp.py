@@ -92,14 +92,14 @@ request=command('approval.request',{'revision':c['b2b_negotiation']['checkout_re
 call('/store-api/b2b/approval.decide',{'id':request['id'],'revision':request['revision'],'state':'approved'},bh,status=409)
 call('/store-api/b2b/approval.decide',{'id':request['id'],'revision':request['revision'],'state':'approved'},ah)
 assert call(path,h=h)['status']=='ready_for_complete'
-stock=call('/store-api/product/lamp',h=public)['product']['stock']
+stock=call('/store-api/product/lamp',h={**public,'Cache-Control':'no-cache'})['product']['stock']
 key='ucp-company-'+suffix
 policy=call('/store-api/legal',h=h)
 consent=call('/store-api/privacy/consent',{'policyVersion':policy['policyVersion'],'choices':{'analytics':True}},h,'PUT')
 completed=call(path+'/complete',{}, {**h,'Idempotency-Key':key})
 assert completed['status']=='completed' and completed['b2b_negotiation']['quotes'][0]['state']=='ordered'
 assert call(path+'/complete',{}, {**h,'Idempotency-Key':key})['order']['id']==completed['order']['id']
-assert call('/store-api/product/lamp',h=public)['product']['stock']==stock-2
+assert call('/store-api/product/lamp',h={**public,'Cache-Control':'no-cache'})['product']['stock']==stock-2
 order=call('/api/merchant/orders/'+completed['order']['id'],h=mh)
 assert order['b2b']['purchaseOrder']=='UCP-PO-1' and order['b2b']['quoteId']==rfq['id']
 assert int(order['cart']['price']['totalMinor'])==int(cart['price']['totalMinor'])

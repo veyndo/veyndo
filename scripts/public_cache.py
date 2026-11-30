@@ -199,6 +199,9 @@ try:
     if hs['x-veyndo-cache'] == 'hit':
         assert json.loads(raw)['product']['stock'] == stock
     assert http(second[2], '/store-api/navigation')[1]['x-veyndo-cache'] == 'hit', 'a sale dropped navigation'
+    # A request with `Cache-Control: no-cache` (hard reload) reads and refreshes from the source.
+    status, hn, raw = http(second[2], detail, headers={'x-commerce-locale': 'en-GB', 'Cache-Control': 'no-cache'})
+    assert hn['x-veyndo-cache'] == 'miss' and json.loads(raw)['product']['stock'] == stock - 1
     eventually(lambda: call(second[2], detail, headers={'x-commerce-locale': 'en-GB'})['product']['stock'] == stock - 1,
                FRESH + .5, 'stock after a sale')
     print('PASS a sale leaves navigation and content cached; public stock is bounded-stale (<= 5 s), checkout used the source')
