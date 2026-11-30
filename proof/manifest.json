@@ -10013,8 +10013,8 @@
   },
   "inputs": {
     ".github/workflows/verify.yml": {
-      "sha256": "2b8386a2479512cdb26c94b91882aa8beacd3a7991c11f04f326959c36fb9915",
-      "review": "health handler reports the non-secret build commit; no commerce rule changes"
+      "sha256": "52b14349af223a5a268d5eb652bceb093fbafe8237dba648b45b8822d5a91d92",
+      "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
       "sha256": "3884516308e0420a9c3d8b9db1422b817b97c817db1c2db12ff0f4ba4c76ba12",
@@ -10409,8 +10409,8 @@
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
     "scripts/formal/coverage_page.py": {
-      "sha256": "a5b8fa1f0a4163ea13646ebe81a7bfcbf4587e25c67b7e9c957da51101707dc7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "32e0052d3c63c14a2df6de05cf2100f1858e8ceccd32dc75f02d69e61059904e",
+      "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "scripts/formal/domain_inventory.py": {
       "sha256": "83b4e0ff6958bfa3ae9227804dfdb05c489df1bb5922c15a72c19bb05a1afee6",
