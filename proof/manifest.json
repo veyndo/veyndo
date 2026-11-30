@@ -4597,8 +4597,8 @@
     },
     "components/payments/src/domain.rs": {
       "status": "unproved",
-      "sha256": "e753b38a1c7aa70ee6e369f089c1647424c408f744128b9ab3dcb4b542814757",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "2f14492d52a9e82691710a0207ff2750b37ce21236492558ed1ec514d49ad534",
+      "review": "Batch Q release merge: module order formatting in payments domain; no rule change"
     },
     "components/payments/src/http/agent_payments.rs": {
       "status": "unproved",
