@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE storefront_listing_state SET status='ready',ready_at=clock_timestamp(),served_chains=chains WHERE tenant=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6e61b762b0bccf889e7c33984f9d5831265ee014b993c5a92ce30566382503de"
+}

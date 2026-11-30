@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE storefront_listing_state SET cursor=$2 WHERE tenant=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1e0a333832ebeb931a07c4fc7ea7ca0fa1fa69bcfeb536736433146099eaf745"
+}

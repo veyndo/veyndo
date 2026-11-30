@@ -113,6 +113,18 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
                 }
             }
         });
+        // The storefront listing projection follows committed product changes and order sales.
+        let listing = a.clone();
+        veyndo::tenant_scope::spawn(async move {
+            let mut ticks = work_signal::subscribe();
+            loop {
+                ticks.tick().await;
+                match veyndo_catalog::service::listing::work_once(&listing.core).await {
+                    Ok(worked) => ticks.worked(worked),
+                    Err(e) => eprintln!("listing worker status={}", e.0.as_u16()),
+                }
+            }
+        });
         for subscriber in outbox::SUBSCRIBERS {
             let worker = a.clone();
             veyndo::tenant_scope::spawn(async move {

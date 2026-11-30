@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM storefront_listing_dirty d USING (SELECT tenant,product_id FROM storefront_listing_dirty WHERE tenant=$1 FOR UPDATE SKIP LOCKED LIMIT $2) x WHERE d.tenant=x.tenant AND d.product_id=x.product_id RETURNING d.product_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "storefront_listing_dirty",
+            "name": "product_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c2810821174595901a539d3fade47686faf442c79d9939322ec50e311431aaca"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM storefront_listing_names WHERE tenant=$1 AND NOT chain_key=ANY($2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "47dac6d38de36f2e0ee6256b5458630cd43e3f64450e413b2f777807b4989c77"
+}
