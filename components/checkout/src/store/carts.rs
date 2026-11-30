@@ -110,14 +110,22 @@ pub async fn completed_data(
 
 /// Replaces the order copy of up to `limit` completed carts older than a day with a reference to
 /// the order row (`{"id":…,"compact":true}`); `cart_document` restores it on every read. Only carts
-/// whose order row exists are compacted, so the batch is idempotent and resumable.
-pub async fn compact_completed(a: &veyndo_core::State, limit: i64) -> Result<u64> {
-    Ok(sqlx::query!(
-        r#"WITH picked AS (SELECT c.tenant,c.id FROM carts c WHERE c.status='completed' AND (c.data->'order') ? 'cart' AND c.created_at<now()-interval '1 day' AND EXISTS(SELECT 1 FROM orders o WHERE o.tenant=c.tenant AND o.id=c.data->'order'->>'id') ORDER BY c.created_at LIMIT $1 FOR UPDATE OF c SKIP LOCKED)
-UPDATE carts c SET data=jsonb_set(c.data,'{order}',jsonb_build_object('id',c.data->'order'->'id','compact',true)) FROM picked p WHERE c.tenant=p.tenant AND c.id=p.id"#,
+/// whose order row exists are compacted, so the batch is idempotent and resumable. `after` is the
+/// creation time the previous batch ended at: compacted carts stay in the partial index as dead
+/// entries until VACUUM, and a cursor keeps each batch from rescanning them.
+pub async fn compact_completed(
+    a: &veyndo_core::State,
+    after: Option<&str>,
+    limit: i64,
+) -> Result<(u64, Option<String>)> {
+    let row = sqlx::query!(
+        r#"WITH picked AS (SELECT c.tenant,c.id,c.created_at FROM carts c WHERE c.status='completed' AND (c.data->'order') ? 'cart' AND c.created_at<now()-interval '1 day' AND c.created_at>=coalesce($1::text::timestamptz,'-infinity') AND EXISTS(SELECT 1 FROM orders o WHERE o.tenant=c.tenant AND o.id=c.data->'order'->>'id') ORDER BY c.created_at LIMIT $2 FOR UPDATE OF c SKIP LOCKED),
+done AS (UPDATE carts c SET data=jsonb_set(c.data,'{order}',jsonb_build_object('id',c.data->'order'->'id','compact',true)) FROM picked p WHERE c.tenant=p.tenant AND c.id=p.id RETURNING p.created_at)
+SELECT count(*) AS "compacted!",max(created_at)::text AS last FROM done"#,
+        after,
         limit
     )
-    .execute(&a.db)
-    .await?
-    .rows_affected())
+    .fetch_one(&a.db)
+    .await?;
+    Ok((row.compacted as u64, row.last))
 }

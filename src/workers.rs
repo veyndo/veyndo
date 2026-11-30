@@ -129,20 +129,28 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
                 }
             }
         });
-        // Completed carts drop their order copy in bounded batches (the order row keeps it).
+        // Completed carts drop their order copy in bounded batches (the order row keeps it); the
+        // cursor restarts from the oldest cart after an idle pause or a restart.
         let compactor = a.clone();
         veyndo::tenant_scope::spawn(async move {
+            let mut cursor: Option<String> = None;
             loop {
-                let full =
-                    match veyndo_checkout::store::carts::compact_completed(&compactor, 500).await {
-                        Ok(n) => n == 500,
-                        Err(e) => {
-                            eprintln!("cart compaction status={}", e.0.as_u16());
-                            false
-                        }
-                    };
-                if !full {
-                    tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+                match veyndo_checkout::store::carts::compact_completed(
+                    &compactor,
+                    cursor.as_deref(),
+                    500,
+                )
+                .await
+                {
+                    Ok((500, last)) => cursor = last,
+                    Ok(_) => {
+                        cursor = None;
+                        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+                    }
+                    Err(e) => {
+                        eprintln!("cart compaction status={}", e.0.as_u16());
+                        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+                    }
                 }
             }
         });
