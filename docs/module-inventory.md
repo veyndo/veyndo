@@ -463,6 +463,14 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/verified_kernel/fulfillment.rs](../crates/kernel/src/verified_kernel/fulfillment.rs) | Extracted fulfillment policies; pure bool/u64 decisions used by native consumers. |
 | [crates/kernel/src/verified_kernel/intelligence.rs](../crates/kernel/src/verified_kernel/intelligence.rs) | Extracted intelligence policies; pure bool/u64 decisions used by native consumers. |
 | [crates/kernel/src/verified_kernel.rs](../crates/kernel/src/verified_kernel.rs) | Public facade for the closed, domain-owned Rust policies extracted to Lean. |
+| [crates/load/src/compare.rs](../crates/load/src/compare.rs) | Comparison: the SLO table of a run, regressions against a baseline run, and a CI exit status. |
+| [crates/load/src/config.rs](../crates/load/src/config.rs) | Scenario, profile, dataset and SLO files: typed, validated, loaded by name from the fixture directory. |
+| [crates/load/src/main.rs](../crates/load/src/main.rs) | `veyndo-load`: command line for runs, comparisons and fixture checks; a client, never part of the server. |
+| [crates/load/src/ops.rs](../crates/load/src/ops.rs) | The HTTP operations: one request per endpoint against the existing Store/Admin APIs, timed and validated. |
+| [crates/load/src/report.rs](../crates/load/src/report.rs) | The result document: latency summaries per endpoint, errors by class, rates and correctness. |
+| [crates/load/src/runner.rs](../crates/load/src/runner.rs) | Drives a profile: one scheduler per stream issues arrivals on time and never waits for responses. |
+| [crates/load/src/safety.rs](../crates/load/src/safety.rs) | Target guard: local by address, staging only by explicit declaration, production only read-only and slow. |
+| [crates/load/src/schedule.rs](../crates/load/src/schedule.rs) | Open-model arrival plans: when each arrival is due, independent of how fast the server answers. |
 | [crates/port-contracts/src/lib.rs](../crates/port-contracts/src/lib.rs) | Contract test sets for component ports: each module states what every implementation of one port must do and ships an in-memory test adapter that satisfies it. |
 | [crates/port-contracts/src/payment_host.rs](../crates/port-contracts/src/payment_host.rs) | Contract of `veyndo_payments::ports::Host::service`, and a test adapter with a fixed service map. |
 | [crates/port-contracts/src/public_egress.rs](../crates/port-contracts/src/public_egress.rs) | Contract of `veyndo_intelligence::ports::PublicEgress`, and a test adapter that refuses every destination. |

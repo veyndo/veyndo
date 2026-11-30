@@ -1,0 +1,8 @@
+{
+  "schema": "veyndo-load-scenario/1",
+  "name": "search",
+  "description": "Catalog search; half of the queries also filter by category, the closest existing facet filter",
+  "readOnly": true,
+  "mode": "pick",
+  "steps": [{"endpoint": "search"}]
+}

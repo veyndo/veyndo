@@ -1,0 +1,36 @@
+{
+  "schema": "veyndo-load-profile/1",
+  "name": "normal",
+  "description": "Normal day: 300 storefront reads/s, 5 orders/s, cart edits, merchant lists and a parallel import",
+  "durationSeconds": 600,
+  "streams": [
+    {
+      "scenario": "browse",
+      "rate": 200
+    },
+    {
+      "scenario": "search",
+      "rate": 60
+    },
+    {
+      "scenario": "navigation",
+      "rate": 40
+    },
+    {
+      "scenario": "cart",
+      "rate": 5
+    },
+    {
+      "scenario": "checkout",
+      "rate": 5
+    },
+    {
+      "scenario": "merchant",
+      "rate": 2
+    },
+    {
+      "scenario": "import",
+      "rate": 0.2
+    }
+  ]
+}

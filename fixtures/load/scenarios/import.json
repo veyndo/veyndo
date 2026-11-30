@@ -1,0 +1,8 @@
+{
+  "schema": "veyndo-load-scenario/1",
+  "name": "import",
+  "description": "Replays the dataset's /api/merchant/imports request bodies round-robin",
+  "readOnly": false,
+  "mode": "pick",
+  "steps": [{"endpoint": "import-batch"}]
+}

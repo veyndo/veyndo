@@ -1,0 +1,42 @@
+{
+  "schema": "veyndo-load-profile/1",
+  "name": "campaign",
+  "description": "Campaign: reads ramp from 300 to 3,000/s and orders from 5 to 50/s within 2 minutes, then hold",
+  "durationSeconds": 600,
+  "streams": [
+    {
+      "scenario": "browse",
+      "rate": 2000,
+      "rampFrom": 200,
+      "rampSeconds": 120
+    },
+    {
+      "scenario": "search",
+      "rate": 600,
+      "rampFrom": 60,
+      "rampSeconds": 120
+    },
+    {
+      "scenario": "navigation",
+      "rate": 400,
+      "rampFrom": 40,
+      "rampSeconds": 120
+    },
+    {
+      "scenario": "cart",
+      "rate": 50,
+      "rampFrom": 5,
+      "rampSeconds": 120
+    },
+    {
+      "scenario": "checkout",
+      "rate": 50,
+      "rampFrom": 5,
+      "rampSeconds": 120
+    },
+    {
+      "scenario": "merchant",
+      "rate": 2
+    }
+  ]
+}

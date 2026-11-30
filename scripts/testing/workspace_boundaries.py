@@ -48,6 +48,8 @@ OWNERS.update({'veyndo': ROOT, 'veyndo-port-contracts': ROOT / 'crates/port-cont
                'veyndo-provider-stripe': ROOT / 'extensions/apps/stripe',
                # Generated external client: speaks HTTP only, never links a workspace crate.
                'veyndo-sdk': ROOT / 'sdks/rust',
+               # Load generator: an HTTP client of the running server, never linked into it.
+               'veyndo-load': ROOT / 'crates/load',
                # Dataset seeding: an operator tool over Core's HTTP API and the owner connection, never linked into the server.
                'veyndo-dataset': ROOT / 'tools/dataset'})
 ALLOWED = {
@@ -56,6 +58,7 @@ ALLOWED = {
     # The component catalog contract: pure data and validation, shared by apps, Studio and MCP.
     'veyndo-ui-catalog': set(),
     'veyndo-sdk': set(),
+    'veyndo-load': set(),
     'veyndo-dataset': set(),
     'veyndo-app-runtime': {'veyndo-app-model'},
     'veyndo-app-storage': {'veyndo-app-model'},
@@ -115,6 +118,7 @@ EXTERNAL = {
     'veyndo-app-model': {'serde', 'serde_json', 'chrono', 'cron', 'sha2', 'semver', 'url'},
     'veyndo-ui-catalog': {'serde', 'serde_json', 'regex', 'url'},
     'veyndo-sdk': {'reqwest', 'serde', 'serde_json', 'tokio'},
+    'veyndo-load': {'chrono', 'reqwest', 'serde', 'serde_json', 'tokio', 'uuid'},
     # Bulk COPY into the commerce schema, the operator HTTP API and one Argon2 hash for synthetic customers.
     'veyndo-dataset': {'argon2', 'reqwest', 'serde_json', 'sqlx', 'tokio'},
     'veyndo-app-runtime': {'wasmtime', 'wat', 'sha2', 'serde_json'},
@@ -158,7 +162,7 @@ EXTERNAL = {
     'veyndo-intelligence': {'serde', 'serde_json', 'sqlx', 'reqwest', 'sha2', 'tokio', 'uuid', 'libc', 'pdf-extract', 'chrono', 'ring', 'base64', 'tracing', 'axum', 'image', 'scraper'},
     'veyndo-studio': {'axum', 'serde', 'serde_json', 'chrono', 'chrono-tz', 'sqlx', 'reqwest', 'uuid', 'tokio', 'base64', 'sha2'},
     'veyndo-shop': {'serde', 'serde_json', 'chrono', 'reqwest', 'sqlx', 'axum', 'tokio', 'futures-util'},
-    'veyndo-core': {'axum', 'serde', 'serde_json', 'sha2', 'sqlx', 'uuid', 'tokio', 'tracing', 'reqwest'},
+    'veyndo-core': {'axum', 'serde', 'serde_json', 'sha2', 'sqlx', 'uuid', 'tokio', 'tracing', 'reqwest', 'http-body'},
     'veyndo-runtime': {'hmac', 'sha2', 'zeroize', 'sqlx', 'tokio', 'futures-util',
                        'serde_json', 'reqwest', 'async-stream', 'uuid'},
     'veyndo-cognition': {'serde', 'serde_json', 'tokio', 'reqwest', 'aes-gcm',

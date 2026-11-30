@@ -1,0 +1,12 @@
+{
+  "schema": "veyndo-load-scenario/1",
+  "name": "cart",
+  "description": "New cart, add a random product, change its quantity with the cart revision",
+  "readOnly": false,
+  "mode": "journey",
+  "steps": [
+    {"endpoint": "cart-create"},
+    {"endpoint": "cart-add"},
+    {"endpoint": "cart-change"}
+  ]
+}

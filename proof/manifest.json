@@ -6195,6 +6195,46 @@
       "sha256": "9a986555ac16afaa3ad4dfd23075ff73aab36fe6f10aeb71c16c92f4d4d6fd9d",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "crates/load/src/compare.rs": {
+      "status": "unproved",
+      "sha256": "4a6c14d4d3e45c8a2fc7d42f588d3ddf9c429eea23ec4dbbfe057da6809bca6f",
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+    },
+    "crates/load/src/config.rs": {
+      "status": "unproved",
+      "sha256": "3e2cee59ed64e50e6a31cfbe4674a107a088a49a92e771322a5eb685334b4963",
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+    },
+    "crates/load/src/main.rs": {
+      "status": "unproved",
+      "sha256": "3aa1c184fd08e7ec2b21c2666b3ba33d35559e00c0217831d4031306d273d0b1",
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+    },
+    "crates/load/src/ops.rs": {
+      "status": "unproved",
+      "sha256": "08dd4818bd77dc3774e7dc8927255225ac9e30460e6230b5aa8785c0f78f3d3d",
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+    },
+    "crates/load/src/report.rs": {
+      "status": "unproved",
+      "sha256": "25a9c864bb5c74b36431b6b1bf8088d10b3a21cefc60fdc36598a5742cdb2d59",
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+    },
+    "crates/load/src/runner.rs": {
+      "status": "unproved",
+      "sha256": "5771a4df9c2ae05c5900f12dce795dbe8617b62fa6fca9d11c0c584ff5425ac8",
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+    },
+    "crates/load/src/safety.rs": {
+      "status": "unproved",
+      "sha256": "226a34b270acc70eddebc056e7b8387c3d32e82f5755afebfb6f684128329813",
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+    },
+    "crates/load/src/schedule.rs": {
+      "status": "unproved",
+      "sha256": "f6c2e1c82fed478465b21032a2d3b0400630470e0775ed34c25aa7d299578c2a",
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+    },
     "crates/port-contracts/src/lib.rs": {
       "status": "unproved",
       "sha256": "4f01803024959d5251925c12869f43bfaad01b107883bd1da55bda3251084582",
@@ -10017,8 +10057,8 @@
       "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "b8b6a105f67fd870c90d2d0bd681ef50b98a67944c4eedcc6d5ba2eddea0ba54",
-      "review": "R1 dataset tool: new workspace member tools/dataset; Cargo.lock adds only veyndo-dataset; deploy/Dockerfile copies tools/ in the build stage only (reviewed and approved by the owner on 2026-11-30)"
+      "sha256": "1d173e71568b9ca022228f7e11025a6937b6a8b77e0bf9696eced9b2a2076744",
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "Cargo.toml": {
       "sha256": "d65231386afaf39647447e54db304a42fb19a3bc40b76163de46fefa23947603",
@@ -10259,6 +10299,10 @@
     "crates/kernel/Cargo.toml": {
       "sha256": "0fbd08914bdb10f97378f135b3e11e0ec5a5763296c92a2f34d31ee82158ee23",
       "review": "Review compiler-enforced foundation crates with unchanged native owners; native provider read-tool aliases and current authorization, private checkpoint continuation and versioned prompt evidence; fixed subscriber acknowledgements preserve commit gaps, independent quarantine and explicit replay; traced requests/tasks/outbox without payloads; exact decimal-to-minor-unit rounding retains legacy price boundary; real SQL poison-isolation regression passes and workspace unit/clippy checks pass"
+    },
+    "crates/load/Cargo.toml": {
+      "sha256": "c376bd116035322cdf079065c344f0d36fc0f281a9024eb2fcb513a478aa4798",
+      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "360c6de852461a8cdcc80389c7ac828588f66c253ba7fae7937d44856b42f822",
