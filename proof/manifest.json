@@ -1812,8 +1812,8 @@
     },
     "components/catalog/src/domain/navigation.rs": {
       "status": "unproved",
-      "sha256": "3bf783c1f961cb010a8dc36f74ba61c4599285ea1ca5dc6fb2b6dc4df35b3249",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "079e7f88296449536d17599c6827db115fa007acda91815fe713a565b910bb15",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/domain/option_values.rs": {
       "status": "unproved",
@@ -1862,8 +1862,8 @@
     },
     "components/catalog/src/http/categories.rs": {
       "status": "unproved",
-      "sha256": "a73ca4cafd72ba86992a64184fa9458efac3ba2449c68d5e093dc63f884b455c",
-      "review": "Category navigation and seeding moved into components/catalog; no rule changed"
+      "sha256": "b8c75dd394f7d5bb13d91de1ca2dc1e42f4bfbaf8332e6ede290e4b4bd5fbeca",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/http/downloads.rs": {
       "status": "unproved",
@@ -1932,8 +1932,8 @@
     },
     "components/catalog/src/service/categories.rs": {
       "status": "unproved",
-      "sha256": "919277d5e04c4245a0e2e72ec9303c8ce771f79cb444c48b72a3d71eb0864f4e",
-      "review": "Categories moved into components/catalog; no rule changed"
+      "sha256": "8502de967b8ef42ed8e9a66244b2acc1cb1efa520fed9e035918085177a2b408",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/service/image_jobs.rs": {
       "status": "unproved",
@@ -1947,8 +1947,8 @@
     },
     "components/catalog/src/service/navigation.rs": {
       "status": "unproved",
-      "sha256": "10e60f24118956fb7537f14e9bd01fb0c451e12705f337c4b66d907e6164a18d",
-      "review": "Category navigation and seeding moved into components/catalog; no rule changed"
+      "sha256": "11b9453aa8d09e8a9e738278701d5418f7a2f28c0bd642c23e87ba4eefab59b2",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/service/page_media.rs": {
       "status": "unproved",
@@ -2002,8 +2002,8 @@
     },
     "components/catalog/src/store/categories.rs": {
       "status": "unproved",
-      "sha256": "3c1132f9c0ccf234b60c9caaf207fcd7f60b5bb107fb5053ece7eca79bfc510f",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "d7bd95d8c0ace5b32fe804e39cb1e48267424258c1b5dd5f3b8fff2782b0c8c7",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/store/channels.rs": {
       "status": "unproved",
@@ -2147,8 +2147,8 @@
     },
     "components/catalog/src/types/category.rs": {
       "status": "unproved",
-      "sha256": "c4aba63a30f3a07ed84df638590952c5077e3cd77bc195f63539c517ef8e0f95",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "7b33e6b7de049ee2edd45b83cdee7903b4d237da0d1144313f0e8988aff5478e",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/catalog/src/types/events.rs": {
       "status": "unproved",
@@ -4382,8 +4382,8 @@
     },
     "components/orders/src/store/order_list.rs": {
       "status": "unproved",
-      "sha256": "9283b62975d558c85dbf4ca990fd9bd83c8405a7514a67f1b8f39a46560724a8",
-      "review": "POS, checkout session review, company data, receipts and carrier documents moved into components"
+      "sha256": "78d153a3825464742ee57ef524971ed190a2defe5595bc10215632f3500e046d",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/orders/src/store/order_mutation.rs": {
       "status": "unproved",
@@ -8642,8 +8642,8 @@
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
-      "sha256": "d2ccdc8fdf60d94f8fa476d5cfdfbf2bcdfcf2485127cd15211572024a6a2e34",
-      "review": "F16: path attributes removed from the kernel driver, the capability catalogue, the connector service and component tests"
+      "sha256": "ebb877bf80a6887ccf272e580066cd123a92c8511ccc1b14937f743663301e8e",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
@@ -8672,8 +8672,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "d0dd9a7ffa9d4e00b4dcf3f246c1610dda66e91b95309084c7844eb496df74ca",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "75644a24cd8f547edaff423362ea25f5fdea3da21fba8b74e3948758a3aa4489",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -8722,8 +8722,8 @@
     },
     "src/categories/admin.rs": {
       "status": "unproved",
-      "sha256": "76ef23a95c6f8f35152c5cf4f1c3b5d398e68aa259d99cff103b45f7bf95d9eb",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "1c331db924a20789bef4364cf678e2fb810050d471c1cc0dd5778af132756572",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "src/categories/mod.rs": {
       "status": "unproved",
@@ -9347,8 +9347,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "8e132069566e86f3629cc63d22798ba8b088207e3ecf2470021659295e52b510",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "1fb9a4ed3bb5cdd8ae3ff4ec1a55d47b382dd409ab1967126eb870e60c5eebaa",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -9417,8 +9417,8 @@
     },
     "src/operations/mod.rs": {
       "status": "unproved",
-      "sha256": "785c13d3e6ba837ef9c675eea9d13782c9174a2a23562256a1cb574f2c25857f",
-      "review": "F30 typed provider receipts and operation args: proof bindings unchanged"
+      "sha256": "f649271851836c7865948a1e5f7130150d3ca5168d48de3eb922409925feb297",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "src/operations/order_documents.rs": {
       "status": "unproved",
@@ -10052,6 +10052,10 @@
       "sha256": "e83f715c581738f55b165ce8173cf70e71ad8882830977be4ab4ce8f3b816bea",
       "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
+    "components/catalog/migrations/0006-category-tree.sql": {
+      "sha256": "ca06c3983db8934b18681b8e95a52d2a7295bbfb0ec1f13f7925c87e22d4f8c8",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
+    },
     "components/checkout/migrations/0001-baseline.sql": {
       "sha256": "2e379d1de9434ddcf03ec89a43a0b45ce8e0f5e59fc7a14fa1ffb32a4591ff16",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10067,6 +10071,10 @@
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/customers/migrations/0006-customer-search.sql": {
+      "sha256": "393f79b2e97f1a44fede18dbc628382d2b52712f88de487b7d42a2cd4d13977b",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/identity/migrations/0001-baseline.sql": {
       "sha256": "c66ccb54f7f39c1f42dc273a69fe758e58ac535299cebc1ab858fef516048dd7",
@@ -10091,6 +10099,10 @@
     "components/orders/migrations/0001-baseline.sql": {
       "sha256": "f0f013b9af34583ec9af7117bd9b6e60881a736037a9733dea6df9654fa0830a",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/orders/migrations/0006-order-search.sql": {
+      "sha256": "fbe84a68112bcce9b6b43ccacc6e592f3e1e15398637885b5525643c04bcb4f9",
+      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",

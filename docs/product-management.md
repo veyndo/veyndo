@@ -132,16 +132,17 @@ selective staging release. See [connected cognition](cognitive-commerce.md).
 
 | Behaviour | Implementation | Exact scope |
 |---|---|---|
-| Parent/child category tree, position, translations | `categories/admin.rs`; the schema baseline; `CategoriesWorkspace.tsx` | Four languages, revision checks, same-tenant parent FK, ancestor/cycle validation and shop-local edit lock |
+| Parent/child category tree, position, translations | `categories/admin.rs`; the schema baseline; `CategoriesWorkspace.tsx` (lazily loaded levels, name search) | Four languages, revision checks, same-tenant parent FK, ancestor/cycle validation and shop-local edit lock |
+| Category tree projection | `category_tree` (catalog/0006), maintained by the `category_tree_sync` trigger | Path from the top category, depth and direct child counts for every writer (this and the previous release, direct SQL); a move re-paths the moved subtree |
 | Page / folder / external-link category types | Category data and public navigation renderer | `page`, `folder`, HTTPS `link`; legacy `structuring` remains readable |
 | Multiple product-category associations | `product_categories`; `categories::assignments` | Tenant-bound many-to-many links, at most 100 assignments per product |
 | Parent listing includes descendant assignments | `components/catalog/src/store/category_listing.sql` | Active subtree, enabled by default; `displayNestedProducts=false` limits the listing to direct assignments |
 | Active and visible are different | `categories/navigation.rs` | Inactive branches are inaccessible; invisible branches disappear from navigation but active category listings remain directly addressable |
 | Sales-channel navigation root | `marketing/channels.rs`, `categories/navigation.rs`, channel settings form | Independent `navigationCategoryId` per storefront/headless channel; default root is `catalog-root` |
-| Storefront navigation and category listing | `/store-api/navigation`, `/store-api/product` with `categoryId`; `CatalogNavigation.tsx` | Localized tree and real product filtering before pagination; no hard-coded category names |
+| Storefront navigation and category listing | `/store-api/navigation`, `/store-api/product` with `categoryId`; `CatalogNavigation.tsx` | Localized navigation (depth-bounded levels, one level by `parentId`, a breadcrumb by `categoryId`) and real product filtering before pagination; a listing admits its category through the projected active path, not the whole tree; no hard-coded category names |
 | Catalog content staging | `components/studio/src/store/{staging_categories,staging_clone,staging_release}.rs` | Category and product units can publish selectively in one transaction; dependency order, staged digest and live baseline checks; live stock stays live-owned |
 
-Not implemented: product streams/dynamic product groups, complete CMS category layouts, breadcrumbs/deep category routes, service/footer navigation roots, arbitrary language/currency context, manufacturer/property-group entities, full inheritance masks, bulk import/export beyond the bounded creation CSV and deletion workflows. Automatic authenticated image previews inside private staging editors are not yet implemented; private source URLs do not become publicly accessible. Category navigation is deliberately bounded to 2,000 nodes per channel; large product catalogs remain cursor-paginated and are not loaded into the browser.
+Not implemented: product streams/dynamic product groups, complete CMS category layouts, storefront breadcrumb rendering and deep category routes (the breadcrumb API exists), service/footer navigation roots, arbitrary language/currency context, manufacturer/property-group entities, full inheritance masks, bulk import/export beyond the bounded creation CSV and deletion workflows. Automatic authenticated image previews inside private staging editors are not yet implemented; private source URLs do not become publicly accessible. A navigation read without `parentId`/`categoryId` returns at most 2,000 entries: a larger tree is cut after its last complete level (`complete: false`), and clients read deeper levels with `parentId`. The legacy whole-tree merchant read (`GET /api/merchant/categories` without parameters) still refuses shops above 2,000 categories; Studio's category workspace no longer uses it. The product editor's category assignment, the catalogue category filter, channel navigation roots, automation and agent views still read the whole tree and are limited to shops within 2,000 categories (follow-up: the shared lazy picker). Large product catalogs remain cursor-paginated and are not loaded into the browser.
 
 ## APIs and MCP
 
@@ -151,9 +152,9 @@ Not implemented: product streams/dynamic product groups, complete CMS category l
 | Read one editor aggregate | `GET /api/merchant/products/{id}` | `merchant.product.content` |
 | Create | `POST /api/merchant/products` | `merchant.product.create` (`product` object) |
 | Update | `PUT /api/merchant/products/{id}` | `merchant.product.save` (`id`, `product`) |
-| List category tree | `GET /api/merchant/categories` | `merchant.categories` |
+| Read categories | `GET /api/merchant/categories?parentId=` (top level), `?parentId={id}&limit=1..200&after={nextCursor}` (one level), `?search=text` (names in any content language, at most 50), `?ids=a,b` (at most 200), `?pathOf={id}` (breadcrumb); each element carries `path` and `childCount`. Without parameters: the whole tree of a shop within 2,000 categories (`complete: true`) | `merchant.categories` (same arguments) |
 | Create/update category | `POST /api/merchant/categories`; `PUT /api/merchant/categories/{id}` | `merchant.category.create`; `merchant.category.save` |
-| Public tree/listing | `POST /store-api/navigation`; `POST /store-api/product` with `{ "categoryId": "..." }` | Public Store API |
+| Public tree/listing | `GET/POST /store-api/navigation` (`?depth=1..64`, `?parentId=`, `?categoryId=`); `POST /store-api/product` with `{ "categoryId": "..." }` | Public Store API |
 
 Explicit merchandising selections use the same `POST /store-api/product` or MCP
 `catalog.search` with `{"ids":["product-id"],"limit":100}`. At most 500 nonempty

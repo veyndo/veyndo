@@ -1,17 +1,19 @@
-/** Localized category tree editor; parent moves and revisions are validated in the API. */
+/** Localized category tree editor over a lazily loaded tree (one level per expanded category, name search); parent moves and revisions are validated in the API. */
 import {
   Button,
   Card,
   Field,
+  IconButton,
   Notice,
   Select,
+  Stack,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import "./catalog.css";
 import "./catalog-editor.css";
 import EntityHistory from "../../../../../frontend/src/shared/history/EntityHistory";
 import { useUnsavedWorkspace } from "../../../../../frontend/src/shared/ui/useUnsavedWorkspace";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useCatalogText } from "../../../../../frontend/src/shared/i18n/catalog-i18n";
 import { type Category } from "./catalog-model";
@@ -21,6 +23,12 @@ import { inheritedText } from "../../../../../frontend/src/shared/geography/geog
 import "../../../../../frontend/src/shared/styles/international.css";
 import { ContentLanguage } from "../../../../../frontend/src/shared/i18n/ContentLanguage";
 import CategoryFactQuery from "./CategoryFactQuery";
+import {
+  categoriesById,
+  searchCategories,
+  useCategoryTree,
+  type TreeNode,
+} from "./useCategoryTree";
 export function orderedCategories(
   categories: Category[],
   parent: string | null = null,
@@ -38,7 +46,6 @@ export function orderedCategories(
 }
 export default function CategoriesWorkspace({
   request,
-  categories,
   onRefresh,
   canWrite = true,
   initialId,
@@ -48,7 +55,8 @@ export default function CategoriesWorkspace({
   initialId?: string;
   onDirtyChange?: (dirty: boolean) => void;
   request: RequestFn;
-  categories: Category[];
+  /** Unused: the workspace loads its tree level by level; kept for existing callers. */
+  categories?: Category[];
   onRefresh: () => void;
 }) {
   const { c, locale } = useCatalogText();
@@ -71,23 +79,112 @@ export default function CategoriesWorkspace({
   const name = (cat: Category, language: string = locale) =>
     inheritedText(cat.data.translations, language, mainLocale, "name") ||
     cat.id;
-  const [selected, setSelected] = useState<Category | null>(
-    categories.find((c) => c.id === initialId) ?? null,
-  );
+  const tree = useCategoryTree(request);
+  const [selected, setSelected] = useState<Category | null>(null);
+  // The category as last loaded or saved: the unsaved-changes baseline.
+  const [original, setOriginal] = useState<Category | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [search, setSearch] = useState("");
+  const [hits, setHits] = useState<TreeNode[] | null>(null);
+  const [parentSearch, setParentSearch] = useState("");
+  const [parentHits, setParentHits] = useState<TreeNode[]>([]);
+  // Names of categories shown by ID only (search breadcrumbs, the chosen parent).
+  const [known, setKnown] = useState<Record<string, Category>>({});
+  const remember = (nodes: Category[]) =>
+    setKnown((all) => ({
+      ...all,
+      ...Object.fromEntries(nodes.map((n) => [n.id, n])),
+    }));
+  const strip = (node: Category): Category => ({
+    id: node.id,
+    parentId: node.parentId,
+    position: node.position,
+    revision: node.revision,
+    data: node.data,
+  });
+  const open = (node: Category) => {
+    const plain = strip(node);
+    setSelected(structuredClone(plain));
+    setOriginal(plain);
+    setSaved(false);
+    setParentSearch("");
+    setParentHits([]);
+    if (plain.parentId && !known[plain.parentId])
+      void categoriesById(request, [plain.parentId]).then(remember, () => {});
+  };
+  useEffect(() => {
+    if (!initialId) return;
+    void categoriesById(request, [initialId]).then(
+      ([node]) => node && open(node),
+      (e) => setError((e as Error).message),
+    );
+    // Only the initial category is opened here; later choices come from the tree.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialId, request]);
+  useEffect(() => {
+    const text = search.trim();
+    if (text.length < 2) {
+      setHits(null);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const found = await searchCategories(request, text);
+        const ancestors = [
+          ...new Set(found.flatMap((n) => n.path.slice(0, -1))),
+        ].slice(0, 200);
+        const named = await categoriesById(request, ancestors);
+        if (!active) return;
+        remember([...found, ...named]);
+        setHits(found);
+      } catch (e) {
+        if (active) setError((e as Error).message);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [search, request]);
+  useEffect(() => {
+    const text = parentSearch.trim();
+    if (text.length < 2) {
+      setParentHits([]);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const found = await searchCategories(request, text);
+        if (!active) return;
+        remember(found);
+        setParentHits(found);
+      } catch (e) {
+        if (active) setError((e as Error).message);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [parentSearch, request]);
   useUnsavedWorkspace(
     !!selected &&
-      (busy ||
-        JSON.stringify(selected) !==
-          JSON.stringify(categories.find((c) => c.id === selected.id))),
+      (busy || JSON.stringify(selected) !== JSON.stringify(original)),
     onDirtyChange,
   );
   const edit = (v: Category) => {
     setSelected(v);
     setSaved(false);
   };
+  const crumb = (node: TreeNode) =>
+    node.path
+      .slice(0, -1)
+      .map((id) => (known[id] ? name(known[id]) : id))
+      .join(" › ");
   const tr = selected?.data.translations[lang] ?? {
     name: "",
     description: "",
@@ -105,9 +202,12 @@ export default function CategoriesWorkspace({
                 edit({
                   id: "",
                   revision: 0,
-                  parentId: categories.some((c) => c.id === "catalog-root")
-                    ? "catalog-root"
-                    : null,
+                  parentId:
+                    tree.rows.some(
+                      (r) => r.kind === "node" && r.node.id === "catalog-root",
+                    ) || known["catalog-root"]
+                      ? "catalog-root"
+                      : null,
                   position: 0,
                   data: {
                     active: false,
@@ -139,18 +239,85 @@ export default function CategoriesWorkspace({
             </Button>
           )}
         </div>
-        {orderedCategories(categories).map(({ category, depth }) => (
-          <button
-            className="catalog-tree-node"
-            aria-pressed={selected?.id === category.id}
-            key={category.id}
-            style={{ paddingInlineStart: `${16 + depth * 18}px` }}
-            onClick={() => edit(structuredClone(category))}
-          >
-            <span>▱ {name(category)}</span>
-            <small>{c(category.data.active ? "active" : "inactive")}</small>
-          </button>
-        ))}
+        <TextInput
+          type="search"
+          aria-label={c("searchCategories")}
+          placeholder={c("searchCategories")}
+          value={search}
+          maxLength={200}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {tree.error && <Notice tone="danger">{tree.error}</Notice>}
+        {hits ? (
+          hits.length ? (
+            hits.map((node) => (
+              <button
+                className="catalog-tree-node"
+                aria-pressed={selected?.id === node.id}
+                key={node.id}
+                onClick={() => open(node)}
+              >
+                <span>
+                  ▱ {name(node)}
+                  {node.path.length > 1 && <small> {crumb(node)}</small>}
+                </span>
+                <small>{c(node.data.active ? "active" : "inactive")}</small>
+              </button>
+            ))
+          ) : (
+            <p role="status">{c("noCategoryMatches")}</p>
+          )
+        ) : (
+          tree.rows.map((row) =>
+            row.kind === "more" ? (
+              <button
+                className="catalog-tree-node"
+                key={"more:" + row.parent}
+                disabled={row.loading}
+                style={{ paddingInlineStart: `${16 + row.depth * 18}px` }}
+                onClick={() => tree.more(row.parent)}
+              >
+                <span>{row.loading ? "…" : c("moreCategories")}</span>
+              </button>
+            ) : (
+              <Stack
+                direction="row"
+                align="center"
+                gap="1"
+                key={row.node.id}
+                style={{ paddingInlineStart: `${row.depth * 18}px` }}
+              >
+                <IconButton
+                  size="sm"
+                  tone="ghost"
+                  icon={row.expanded ? "▾" : "▸"}
+                  label={c(
+                    row.expanded ? "collapseCategory" : "expandCategory",
+                  )}
+                  aria-expanded={row.expanded}
+                  disabled={row.node.childCount === 0}
+                  // A leaf keeps the toggle's room so names stay aligned.
+                  style={
+                    row.node.childCount === 0
+                      ? { visibility: "hidden" }
+                      : undefined
+                  }
+                  onClick={() => tree.toggle(row.node.id)}
+                />
+                <button
+                  className="catalog-tree-node"
+                  aria-pressed={selected?.id === row.node.id}
+                  onClick={() => open(row.node)}
+                >
+                  <span>▱ {name(row.node)}</span>
+                  <small>
+                    {c(row.node.data.active ? "active" : "inactive")}
+                  </small>
+                </button>
+              </Stack>
+            ),
+          )
+        )}
       </Card>
       <Card className="catalog-category-editor">
         {!selected ? (
@@ -191,21 +358,63 @@ export default function CategoriesWorkspace({
             >
               <div className="catalog-form-grid">
                 <Field label={c("parent")}>
-                  <Select
-                    value={selected.parentId ?? ""}
-                    onChange={(e) =>
-                      edit({ ...selected, parentId: e.target.value || null })
-                    }
-                  >
-                    <option value="">{c("root")}</option>
-                    {orderedCategories(categories)
-                      .filter(({ category }) => category.id !== selected.id)
-                      .map(({ category, depth }) => (
-                        <option key={category.id} value={category.id}>
-                          {"—".repeat(depth)} {name(category, langLocale)}
-                        </option>
-                      ))}
-                  </Select>
+                  <Stack gap="2">
+                    <strong>
+                      {selected.parentId
+                        ? known[selected.parentId]
+                          ? name(known[selected.parentId], langLocale)
+                          : selected.parentId
+                        : c("root")}
+                    </strong>
+                    <TextInput
+                      type="search"
+                      aria-label={c("chooseParent")}
+                      placeholder={c("chooseParent")}
+                      value={parentSearch}
+                      maxLength={200}
+                      onChange={(e) => setParentSearch(e.target.value)}
+                    />
+                    {parentSearch.trim().length >= 2 && (
+                      <Stack gap="1" role="listbox" aria-label={c("parent")}>
+                        <Button
+                          size="sm"
+                          tone={
+                            selected.parentId === null ? "primary" : "ghost"
+                          }
+                          role="option"
+                          aria-selected={selected.parentId === null}
+                          onClick={() => edit({ ...selected, parentId: null })}
+                        >
+                          {c("root")}
+                        </Button>
+                        {parentHits
+                          .filter(
+                            // A category cannot move below itself; the API also refuses cycles.
+                            (node) =>
+                              !selected.id || !node.path.includes(selected.id),
+                          )
+                          .map((node) => (
+                            <Button
+                              size="sm"
+                              tone={
+                                selected.parentId === node.id
+                                  ? "primary"
+                                  : "ghost"
+                              }
+                              role="option"
+                              key={node.id}
+                              aria-selected={selected.parentId === node.id}
+                              onClick={() => {
+                                edit({ ...selected, parentId: node.id });
+                                setParentSearch("");
+                              }}
+                            >
+                              {name(node, langLocale)}
+                            </Button>
+                          ))}
+                      </Stack>
+                    )}
+                  </Stack>
                 </Field>
                 <Field label={c("position")}>
                   <TextInput
@@ -357,13 +566,16 @@ export default function CategoriesWorkspace({
                       },
                       selected.id ? "PUT" : "POST",
                     );
-                    setSelected({
+                    const stored = {
                       ...selected,
                       id: v.id,
                       revision: v.revision,
                       data: { ...selected.data, translations },
-                    });
+                    };
+                    setSelected(stored);
+                    setOriginal(stored);
                     setSaved(true);
+                    tree.reload([original?.parentId, stored.parentId]);
                     onRefresh();
                   } catch (e) {
                     setError((e as Error).message);
@@ -382,15 +594,14 @@ export default function CategoriesWorkspace({
                 id={selected.id}
                 revision={selected.revision}
                 dirty={
-                  busy ||
-                  JSON.stringify(selected) !==
-                    JSON.stringify(categories.find((c) => c.id === selected.id))
+                  busy || JSON.stringify(selected) !== JSON.stringify(original)
                 }
                 onRestored={async () => {
-                  const v = await request("/api/merchant/categories");
-                  setSelected(
-                    v.elements.find((c: Category) => c.id === selected.id),
-                  );
+                  const [node] = await categoriesById(request, [selected.id]);
+                  if (node) {
+                    open(node);
+                    tree.reload([original?.parentId, node.parentId]);
+                  }
                   onRefresh();
                 }}
               />

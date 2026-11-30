@@ -8,7 +8,9 @@ import ProductEditor from "../../../components/catalog/ui/admin/catalog/ProductE
 import RichDescription from "../../src/shared/content/RichDescription";
 import { editorDocument } from "../../src/shared/content/editor/rich-conversion";
 import { newDraft } from "../../../components/catalog/ui/admin/catalog/catalog-model";
-import { orderedCategories } from "../../../components/catalog/ui/admin/catalog/CategoriesWorkspace";
+import CategoriesWorkspace, {
+  orderedCategories,
+} from "../../../components/catalog/ui/admin/catalog/CategoriesWorkspace";
 vi.mock("../../src/shared/apps/AppSurfaces", async (original) => ({
   ...(await original<typeof import("../../src/shared/apps/AppSurfaces")>()),
   AppSurfaceSlot: () => null,
@@ -275,6 +277,70 @@ it("orders category parents before children independent of server row order", ()
     ["b", 1],
   ]);
 });
+it("loads the category tree one level at a time and searches on the server, never the whole tree", async () => {
+  const user = userEvent.setup();
+  const node = (id: string, parentId: string | null, childCount: number) => ({
+    id,
+    parentId,
+    position: 0,
+    revision: 1,
+    path: parentId ? ["root", id] : [id],
+    childCount,
+    data: {
+      active: true,
+      visible: true,
+      type: "page",
+      translations: { en: { name: "Name " + id } },
+    },
+  });
+  const request = vi.fn(async (path: string) => {
+    const query = new URLSearchParams(path.split("?")[1] ?? "");
+    if (query.get("parentId") === "")
+      return { elements: [node("root", null, 2)], nextCursor: null };
+    if (query.get("parentId") === "root")
+      return query.get("after")
+        ? { elements: [node("lamps", "root", 0)], nextCursor: null }
+        : { elements: [node("chairs", "root", 0)], nextCursor: "chairs" };
+    if (query.get("search"))
+      return { elements: [node("lamps", "root", 0)], nextCursor: null };
+    if (query.get("ids")) return { elements: [node("root", null, 2)] };
+    return { elements: [] };
+  });
+  render(
+    <LocaleProvider>
+      <CategoriesWorkspace request={request} onRefresh={() => {}} />
+    </LocaleProvider>,
+  );
+  expect(
+    await screen.findByRole("button", { name: /Name root/ }),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Name chairs/ })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Show subcategories" }));
+  expect(
+    await screen.findByRole("button", { name: /Name chairs/ }),
+  ).toBeVisible();
+  await user.click(
+    screen.getByRole("button", { name: "Show more categories" }),
+  );
+  expect(
+    await screen.findByRole("button", { name: /Name lamps/ }),
+  ).toBeVisible();
+  await user.type(
+    screen.getByRole("searchbox", { name: "Search categories" }),
+    "lam",
+  );
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith(
+      "/api/merchant/categories?search=lam&limit=50",
+    ),
+  );
+  expect(
+    request.mock.calls
+      .map(([path]) => String(path))
+      .filter((path) => path.startsWith("/api/merchant/categories"))
+      .every((path) => path.includes("?")),
+  ).toBe(true);
+});
 it("keeps read-only catalog navigation without offering creation or mutable product content", async () => {
   const user = userEvent.setup();
   const d = newDraft();
@@ -303,8 +369,8 @@ it("keeps read-only catalog navigation without offering creation or mutable prod
   const request = vi.fn(async (path: string) =>
     path === "/api/merchant/products/p1"
       ? d
-      : path === "/api/merchant/categories"
-        ? { elements: [category] }
+      : path.startsWith("/api/merchant/categories")
+        ? { elements: [{ ...category, path: ["cat"], childCount: 0 }] }
         : {
             elements: path.includes("products?")
               ? [{ ...row, options: { color: "Blue" } }]
@@ -343,7 +409,7 @@ it("keeps read-only catalog navigation without offering creation or mutable prod
   expect(
     screen.queryByRole("button", { name: /New category/ }),
   ).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: /▱ Furniture/ }));
+  await user.click(await screen.findByRole("button", { name: /▱ Furniture/ }));
   await user.selectOptions(screen.getByLabelText("Content language"), "de-DE");
   expect(screen.getByLabelText("Name")).toHaveValue("Möbel");
   expect(screen.getByLabelText("Name")).toBeDisabled();

@@ -1,0 +1,488 @@
+{
+ "about": "Plan shapes of the 30 most expensive hot-path statements on dataset M; written by scripts/query_plans.py --write.",
+ "threshold": 0.75,
+ "costFloor": 20,
+ "allowedSequentialScans": {
+  "studio.overview:28645ee1126da6b5": {
+   "tables": [
+    "orders"
+   ],
+   "reason": "Studio overview (dashboard) totals scan the order history of the shop; known R1 gap, needs the incremental order read model planned for R2 (docs/read-performance.md)."
+  }
+ },
+ "queries": {
+  "studio.overview:28645ee1126da6b5": {
+   "query": "WITH stats AS ( SELECT count(*) AS orders,count(*) FILTER(WHERE created_at>=current_date) AS today FROM orders WHERE tenant=$? ), revenue AS ( SELECT coalesce(data->?->?->>?,?) AS currency, sum((data->?->?->>?)::numeric)::text AS amount FRO",
+   "cost": 469059,
+   "shape": [
+    "Nested Loop:Inner",
+    "Aggregate:Plain:InitPlan 1",
+    "Subquery Scan",
+    "Aggregate:Sorted",
+    "Sort",
+    "Seq Scan:orders",
+    "Aggregate:Plain:InitPlan 2",
+    "Limit",
+    "Index Scan:orders:tenant_recent_orders",
+    "Aggregate:Plain:InitPlan 3",
+    "Subquery Scan",
+    "Aggregate:Sorted",
+    "Sort",
+    "Nested Loop:Left",
+    "Function Scan",
+    "Index Scan:orders:tenant_recent_orders",
+    "Aggregate:Plain:InitPlan 4",
+    "Subquery Scan",
+    "Sort",
+    "Aggregate:Hashed",
+    "Nested Loop:Left",
+    "Function Scan",
+    "Seq Scan:exposures",
+    "Aggregate:Plain:InitPlan 5",
+    "Subquery Scan",
+    "Sort",
+    "Seq Scan:policy",
+    "Aggregate:Plain:InitPlan 6",
+    "Subquery Scan",
+    "Limit",
+    "Sort",
+    "Result",
+    "Append",
+    "Seq Scan:orders",
+    "Seq Scan:tasks",
+    "Aggregate:Plain:InitPlan 7",
+    "Sort",
+    "Seq Scan:channel_metrics",
+    "Nested Loop:Inner",
+    "Aggregate:Plain",
+    "Seq Scan:orders",
+    "Aggregate:Plain",
+    "Seq Scan:tasks",
+    "Aggregate:Plain",
+    "Seq Scan:semantic_products"
+   ]
+  },
+  "store.list.category:00fe9f351609b4e1": {
+   "query": "WITH RECURSIVE tree AS ( SELECT id,data FROM categories WHERE tenant=$? AND id=$? AND data->>?=? UNION ALL SELECT c.id,c.data FROM categories c JOIN tree p ON c.parent_id=p.id WHERE c.tenant=$? AND c.data->>?=? AND coalesce((SELECT data->>?",
+   "cost": 2009,
+   "shape": [
+    "Limit",
+    "Recursive Union:CTE tree",
+    "Index Scan:categories:categories_pkey",
+    "Result",
+    "Index Scan:categories:categories_pkey:InitPlan 1",
+    "Nested Loop:Inner",
+    "WorkTable Scan",
+    "Index Scan:categories:category_children",
+    "Nested Loop:Anti",
+    "Nested Loop:Inner",
+    "Unique",
+    "Sort",
+    "Append",
+    "Nested Loop:Inner",
+    "CTE Scan",
+    "Index Only Scan:product_categories:category_products",
+    "Nested Loop:Inner",
+    "Nested Loop:Inner",
+    "Nested Loop:Inner",
+    "CTE Scan",
+    "Subquery Scan",
+    "Limit",
+    "Sort",
+    "Values Scan",
+    "Seq Scan:knowledge_relations",
+    "Seq Scan:knowledge_documents",
+    "Index Scan:products:product_root_page",
+    "Seq Scan:product_channel_visibility"
+   ]
+  },
+  "studio.products.search:e9b53f4771c28338": {
+   "query": "SELECT p.*, (SELECT count(*) FROM products c WHERE c.tenant=p.tenant AND c.parent_id=p.id) AS variant_count, ARRAY(SELECT pc.category_id FROM product_categories pc WHERE pc.tenant=p.tenant AND pc.product_id=p.id ORDER BY pc.category_id) AS ",
+   "cost": 1427,
+   "shape": [
+    "Limit",
+    "Index Scan:products:product_root_page",
+    "Aggregate:Plain:SubPlan 1",
+    "Index Only Scan:products:product_variant_page",
+    "Index Only Scan:product_categories:product_category_scope:SubPlan 2",
+    "Bitmap Heap Scan:product_translations:SubPlan 4",
+    "Bitmap Index Scan:product_admin_translation_name"
+   ]
+  },
+  "studio.orders.state:88a55d9c59e41cf6": {
+   "query": "SELECT o.data #- ? AS data,o.created_at::text AS created,coalesce(o.data->?->>?,c.data->>?) AS email FROM orders o JOIN carts c ON c.tenant=o.tenant AND c.id=o.cart_id WHERE o.tenant=$? AND o.data->>?=$? ORDER BY o.created_at DESC,o.id DESC",
+   "cost": 1149,
+   "shape": [
+    "Limit",
+    "Nested Loop:Inner",
+    "Index Scan:orders:order_chronological_page",
+    "Index Scan:carts:carts_pkey"
+   ]
+  },
+  "store.search.rare:cbc728f1891f8f6a": {
+   "query": "SELECT DISTINCT ON (id) * FROM ( (SELECT p.* FROM products p WHERE p.tenant=$? AND p.parent_id IS NULL AND p.active AND ($?::text IS NULL OR EXISTS(SELECT ? FROM b2b_catalog b WHERE b.tenant=p.tenant AND b.unit_id=$? AND (b.product_id=p.id ",
+   "cost": 712,
+   "shape": [
+    "Limit",
+    "Unique",
+    "Merge Append",
+    "Limit",
+    "Sort",
+    "Nested Loop:Anti",
+    "Bitmap Heap Scan:products",
+    "Bitmap Index Scan:product_search_substring",
+    "Limit:SubPlan 1",
+    "Sort",
+    "Index Scan:product_translations:product_translations_pkey",
+    "Limit:SubPlan 2",
+    "Sort",
+    "Index Scan:product_translations:product_translations_pkey",
+    "Seq Scan:product_channel_visibility",
+    "Sort",
+    "Subquery Scan",
+    "Limit",
+    "Nested Loop:Inner",
+    "Unique",
+    "Sort",
+    "Bitmap Heap Scan:product_translations",
+    "Bitmap Index Scan:translation_search_substring",
+    "Nested Loop:Anti",
+    "Index Scan:products:product_root_page",
+    "Limit:SubPlan 3",
+    "Sort",
+    "Index Scan:product_translations:product_translations_pkey",
+    "Limit:SubPlan 4",
+    "Sort",
+    "Index Scan:product_translations:product_translations_pkey",
+    "Seq Scan:product_channel_visibility",
+    "Limit",
+    "Nested Loop:Anti",
+    "Index Scan:products:product_option_value_roots",
+    "Nested Loop:Inner:SubPlan 5",
+    "Nested Loop:Inner",
+    "Function Scan",
+    "Function Scan",
+    "Memoize",
+    "Function Scan",
+    "Seq Scan:product_channel_visibility"
+   ]
+  },
+  "studio.products:66caa0b8d1e3443b": {
+   "query": "SELECT p.*, (SELECT count(*) FROM products c WHERE c.tenant=p.tenant AND c.parent_id=p.id) AS variant_count, ARRAY(SELECT pc.category_id FROM product_categories pc WHERE pc.tenant=p.tenant AND pc.product_id=p.id ORDER BY pc.category_id) AS ",
+   "cost": 650,
+   "shape": [
+    "Limit",
+    "Index Scan:products:product_root_page",
+    "Aggregate:Plain:SubPlan 1",
+    "Index Only Scan:products:product_variant_page",
+    "Index Only Scan:product_categories:product_category_scope:SubPlan 2"
+   ]
+  },
+  "store.navigation:9aa9bbe0784404e8": {
+   "query": "WITH RECURSIVE tree AS (SELECT c.*,? AS level FROM categories c WHERE c.tenant=$? AND c.id=$? AND c.data->>?=? UNION ALL SELECT c.*,p.level+? FROM categories c JOIN tree p ON c.parent_id=p.id WHERE c.tenant=$? AND c.data->>?=? AND p.level<$",
+   "cost": 475,
+   "shape": [
+    "Limit",
+    "Recursive Union:CTE tree",
+    "Index Scan:categories:categories_pkey",
+    "Nested Loop:Inner",
+    "WorkTable Scan",
+    "Index Scan:categories:category_children",
+    "CTE Scan"
+   ]
+  },
+  "studio.categories.search:b02a20c48ba7bbb6": {
+   "query": "SELECT c.id AS \"id!\",c.parent_id,c.position AS \"position!\",c.revision AS \"revision!\",c.data AS \"data!\",coalesce(t.path,ARRAY[c.id]) AS \"path!\",coalesce(t.child_count,?) AS \"child_count!\",coalesce(t.active_child_count,?) AS \"active_child_cou",
+   "cost": 422,
+   "shape": [
+    "Limit",
+    "Sort",
+    "Nested Loop:Left",
+    "Bitmap Heap Scan:categories",
+    "Bitmap Index Scan:category_name_search",
+    "Index Scan:category_tree:category_tree_pkey"
+   ]
+  },
+  "studio.customers.search:6af1778dd7ba47cf": {
+   "query": "WITH contacts AS ( (SELECT email, jsonb_build_object( ?,id,?,customer_number,?,email,?,profile, ?,company,?,group_name,?,active,?,revision, ?,default_billing_address_id, ?,default_shipping_address_id, ?,created_at::text,?,false) AS contact ",
+   "cost": 254,
+   "shape": [
+    "Limit",
+    "Merge Append",
+    "Subquery Scan",
+    "Limit",
+    "Sort",
+    "Bitmap Heap Scan:customers",
+    "Bitmap Index Scan:customer_directory_text",
+    "Subquery Scan",
+    "Limit",
+    "Subquery Scan",
+    "Unique",
+    "Nested Loop:Anti",
+    "Index Scan:orders:orders_guest_contact",
+    "Bitmap Heap Scan:orders:SubPlan 1",
+    "Bitmap Index Scan:order_guest_contact_text",
+    "Index Only Scan:customers:customers_pkey"
+   ]
+  },
+  "studio.orders.search:5070202c903520c3": {
+   "query": "SELECT o.data #- ? AS data,o.created_at::text AS created,coalesce(o.data->?->>?,c.data->>?) AS email FROM orders o JOIN carts c ON c.tenant=o.tenant AND c.id=o.cart_id WHERE o.tenant=$? AND o.id=ANY(ARRAY(SELECT x.id FROM orders x WHERE x.t",
+   "cost": 225,
+   "shape": [
+    "Limit",
+    "Append:InitPlan 1",
+    "Bitmap Heap Scan:orders",
+    "Bitmap Index Scan:order_search_text",
+    "Index Only Scan:orders:order_without_email",
+    "Sort",
+    "Nested Loop:Inner",
+    "Index Scan:orders:orders_tenant_id_key",
+    "Index Scan:carts:carts_tenant_id_key"
+   ]
+  },
+  "store.list.category:6cadd62b2379acab": {
+   "query": "SELECT product_id,language_id,name,description FROM product_translations WHERE tenant=$? AND language_id=ANY($?) AND product_id=ANY($?)",
+   "cost": 199,
+   "shape": [
+    "Index Scan:product_translations:product_translations_pkey"
+   ]
+  },
+  "store.navigation.level:e75a2e07b4b38fb4": {
+   "query": "SELECT c.id AS \"id!\",c.parent_id,c.position AS \"position!\",c.revision AS \"revision!\",c.data AS \"data!\",coalesce(t.path,ARRAY[c.id]) AS \"path!\",coalesce(t.child_count,?) AS \"child_count!\",coalesce(t.active_child_count,?) AS \"active_child_cou",
+   "cost": 103,
+   "shape": [
+    "Limit",
+    "Nested Loop:Left",
+    "Index Scan:categories:category_children",
+    "Index Scan:category_tree:category_tree_pkey"
+   ]
+  },
+  "studio.products.category:d0d8e97d60c68058": {
+   "query": "SELECT p.*, (SELECT count(*) FROM products c WHERE c.tenant=p.tenant AND c.parent_id=p.id) AS variant_count, ARRAY(SELECT pc.category_id FROM product_categories pc WHERE pc.tenant=p.tenant AND pc.product_id=p.id ORDER BY pc.category_id) AS ",
+   "cost": 97,
+   "shape": [
+    "Limit",
+    "Nested Loop:Inner",
+    "Index Only Scan:product_categories:category_products",
+    "Index Scan:products:product_root_page",
+    "Aggregate:Plain:SubPlan 1",
+    "Index Only Scan:products:product_variant_page",
+    "Index Only Scan:product_categories:product_category_scope:SubPlan 2"
+   ]
+  },
+  "studio.categories.path:09e4925013b2fd83": {
+   "query": "SELECT c.id AS \"id!\",c.parent_id,c.position AS \"position!\",c.revision AS \"revision!\",c.data AS \"data!\",coalesce(t.path,ARRAY[c.id]) AS \"path!\",coalesce(t.child_count,?) AS \"child_count!\",coalesce(t.active_child_count,?) AS \"active_child_cou",
+   "cost": 84,
+   "shape": [
+    "Sort",
+    "Nested Loop:Left",
+    "Index Scan:categories:categories_pkey",
+    "Index Scan:category_tree:category_tree_pkey"
+   ]
+  },
+  "studio.overview:afe97bc037ce2d2f": {
+   "query": "SELECT jsonb_build_object(?,r.source_id,?,r.target_id,?,r.data->?) AS \"pair!\" FROM knowledge_relations r JOIN products p ON p.tenant=r.tenant AND p.id=r.source_id JOIN products q ON q.tenant=r.tenant AND q.id=r.target_id WHERE r.tenant=$? A",
+   "cost": 75,
+   "shape": [
+    "Limit",
+    "Sort",
+    "Nested Loop:Inner",
+    "Nested Loop:Inner",
+    "Seq Scan:knowledge_relations",
+    "Memoize",
+    "Index Only Scan:products:products_pkey",
+    "Memoize",
+    "Index Only Scan:products:products_pkey"
+   ]
+  },
+  "studio.overview:d3e81e6e7bea5d67": {
+   "query": "SELECT jsonb_build_object(?,r.source_id,?,r.target_id,?,r.data->?,?,r.data->?) AS \"need!\" FROM knowledge_relations r JOIN products p ON p.tenant=r.tenant AND p.id=r.source_id WHERE r.tenant=$? AND r.kind=? ORDER BY r.source_id,r.target_id L",
+   "cost": 64,
+   "shape": [
+    "Limit",
+    "Sort",
+    "Nested Loop:Inner",
+    "Seq Scan:knowledge_relations",
+    "Memoize",
+    "Index Only Scan:products:products_pkey"
+   ]
+  },
+  "store.list.category:d7a87376b3e340f9": {
+   "query": "SELECT c.id AS \"id!\",c.parent_id,c.position AS \"position!\",c.revision AS \"revision!\",c.data AS \"data!\" FROM category_tree t CROSS JOIN LATERAL unnest(t.path) WITH ORDINALITY AS a(id,n) JOIN categories c ON c.tenant=t.tenant AND c.id=a.id WH",
+   "cost": 50,
+   "shape": [
+    "Sort",
+    "Nested Loop:Inner",
+    "Nested Loop:Inner",
+    "Index Scan:category_tree:category_tree_pkey",
+    "Function Scan",
+    "Index Scan:categories:categories_pkey"
+   ]
+  },
+  "studio.orders:c26f7c590ca1708c": {
+   "query": "SELECT o.data #- ? AS data,o.created_at::text AS created,coalesce(o.data->?->>?,c.data->>?) AS email FROM orders o JOIN carts c ON c.tenant=o.tenant AND c.id=o.cart_id WHERE o.tenant=$? ORDER BY o.created_at DESC,o.id DESC LIMIT $?",
+   "cost": 25,
+   "shape": [
+    "Limit",
+    "Nested Loop:Inner",
+    "Index Scan:orders:order_chronological_page",
+    "Index Scan:carts:carts_pkey"
+   ]
+  },
+  "studio.overview:cc10bcad9f476a8f": {
+   "query": "SELECT jsonb_build_object(?,r.source_id,?,r.target_id,?,r.data->?,?,r.data->?,?,r.data->?) AS \"pair!\" FROM knowledge_relations r JOIN products p ON p.tenant=r.tenant AND p.id=r.source_id JOIN products q ON q.tenant=r.tenant AND q.id=r.targe",
+   "cost": 21,
+   "shape": [
+    "Limit",
+    "Sort",
+    "Nested Loop:Inner",
+    "Nested Loop:Inner",
+    "Seq Scan:knowledge_relations",
+    "Index Only Scan:products:products_pkey",
+    "Index Only Scan:products:products_pkey"
+   ]
+  },
+  "store.detail:9bfd94a131d7b803": {
+   "query": "SELECT p.id,p.parent_id FROM products p WHERE p.tenant=$? AND p.id=ANY($?) AND p.active AND (p.parent_id IS NULL OR EXISTS(SELECT ? FROM products parent WHERE parent.tenant=p.tenant AND parent.id=p.parent_id AND parent.active)) AND NOT EXIS",
+   "cost": 17,
+   "shape": [
+    "Nested Loop:Anti",
+    "Index Scan:products:products_pkey",
+    "Index Scan:products:products_pkey:SubPlan 1",
+    "Seq Scan:product_channel_visibility"
+   ]
+  },
+  "store.detail:fc277e7f387c65fc": {
+   "query": "SELECT p.id FROM products p WHERE p.tenant=$? AND p.id=ANY($?) AND p.active AND (p.parent_id IS NULL OR EXISTS(SELECT ? FROM products parent WHERE parent.tenant=p.tenant AND parent.id=p.parent_id AND parent.active)) AND NOT EXISTS(SELECT ? ",
+   "cost": 17,
+   "shape": [
+    "Nested Loop:Anti",
+    "Index Scan:products:products_pkey",
+    "Index Scan:products:products_pkey:SubPlan 1",
+    "Seq Scan:product_channel_visibility"
+   ]
+  },
+  "store.detail:896762239e436763": {
+   "query": "SELECT r.id,r.author,r.rating,r.title,r.content,r.verified,r.demo,(r.source_import IS NOT NULL) AS \"imported!\",r.created_at::text AS \"time!\" FROM product_reviews r WHERE r.tenant=$? AND r.approved AND (r.product_id=$? OR EXISTS(SELECT ? FRO",
+   "cost": 16,
+   "shape": [
+    "Limit",
+    "Sort",
+    "Index Scan:product_reviews:review_customer_rule_history",
+    "Index Only Scan:products:product_variant_page:SubPlan 1"
+   ]
+  },
+  "store.detail:8d4f7970ed54e084": {
+   "query": "SELECT count(*) AS \"count!\",coalesce(avg(r.rating),?)::double precision AS \"rating!\" FROM product_reviews r WHERE r.tenant=$? AND r.approved AND (r.product_id=$? OR EXISTS(SELECT ? FROM products p WHERE p.tenant=r.tenant AND p.id=r.product_",
+   "cost": 16,
+   "shape": [
+    "Aggregate:Plain",
+    "Index Scan:product_reviews:review_customer_rule_history",
+    "Index Only Scan:products:product_variant_page:SubPlan 1"
+   ]
+  },
+  "studio.overview:024c9222605f17e9": {
+   "query": "SELECT jsonb_build_object(?,r.source_id,?,d.id,?,d.title,?,?) AS \"document!\" FROM knowledge_relations r JOIN products p ON p.tenant=r.tenant AND p.id=r.source_id JOIN knowledge_documents d ON d.tenant=r.tenant AND d.id=r.target_id AND d.vis",
+   "cost": 12,
+   "shape": [
+    "Limit",
+    "Nested Loop:Inner",
+    "Nested Loop:Inner",
+    "Index Only Scan:knowledge_relations:knowledge_relations_pkey",
+    "Seq Scan:knowledge_documents",
+    "Index Only Scan:products:products_pkey"
+   ]
+  },
+  "store.list.page:2e01e8e51faf2743": {
+   "query": "SELECT id,name,category,description,price_decimal AS \"price!: Exact\",tax_rate_decimal AS \"tax_rate!: Exact\",stock,revision,list_price_decimal AS \"list_price: Exact\",regulation_price_decimal AS \"regulation_price: Exact\",reference_price,advan",
+   "cost": 12,
+   "shape": [
+    "Limit",
+    "Merge Join:Anti",
+    "Index Scan:products:product_root_page",
+    "Sort",
+    "Seq Scan:product_channel_visibility"
+   ]
+  },
+  "store.detail:609058a14a036fec": {
+   "query": "SELECT id,name,category,description,price_decimal AS \"price!: Exact\",tax_rate_decimal AS \"tax_rate!: Exact\",stock,revision,list_price_decimal AS \"list_price: Exact\",regulation_price_decimal AS \"regulation_price: Exact\",reference_price,advan",
+   "cost": 10,
+   "shape": [
+    "Limit",
+    "Nested Loop:Anti",
+    "Index Scan:products:product_variant_page",
+    "Seq Scan:product_channel_visibility"
+   ]
+  },
+  "store.detail:46d9ddccbc9d6b5d": {
+   "query": "SELECT id,name,category,description,price_decimal AS \"price!: Exact\",tax_rate_decimal AS \"tax_rate!: Exact\",stock,revision,list_price_decimal AS \"list_price: Exact\",regulation_price_decimal AS \"regulation_price: Exact\",reference_price,advan",
+   "cost": 8,
+   "shape": [
+    "Index Scan:products:products_pkey"
+   ]
+  },
+  "studio.categories.level:ceef01a1fd728b21": {
+   "query": "WITH credential AS ( SELECT user_id,default_tenant,scopes,app_id,app_permissions,agent_key,key_expiry FROM ( SELECT user_id,default_tenant,NULL::jsonb AS scopes,NULL::text AS app_id,NULL::jsonb AS app_permissions,NULL::text AS agent_key,NUL",
+   "cost": 7,
+   "shape": [
+    "Nested Loop:Left",
+    "Limit:CTE credential",
+    "Sort",
+    "Append",
+    "Seq Scan:user_sessions",
+    "Nested Loop:Left",
+    "Seq Scan:integration_keys",
+    "Seq Scan:app_packages",
+    "Hash Join:Inner:CTE members",
+    "CTE Scan:InitPlan 2",
+    "Seq Scan:workspace_roles",
+    "Hash",
+    "Seq Scan:memberships",
+    "Aggregate:Plain:InitPlan 4",
+    "CTE Scan",
+    "Nested Loop:Inner",
+    "Hash Join:Right",
+    "Seq Scan:tenants",
+    "Hash",
+    "Nested Loop:Left",
+    "CTE Scan",
+    "Seq Scan:shop_environments",
+    "CTE Scan",
+    "Seq Scan:sales_channels"
+   ]
+  },
+  "store.detail:0b96ee63cdb7e981": {
+   "query": "WITH mount AS ( SELECT tenant,channel,origin,experience_alias FROM hosted_frontends WHERE alias=$? ), selected AS ( SELECT coalesce((SELECT tenant FROM mount),$?) AS tenant, coalesce((SELECT channel FROM mount),$?) AS channel ) SELECT s.ten",
+   "cost": 3,
+   "shape": [
+    "Nested Loop:Left",
+    "Result:CTE mount",
+    "CTE Scan:InitPlan 2",
+    "CTE Scan:InitPlan 3",
+    "Seq Scan:tenants:InitPlan 5",
+    "CTE Scan:InitPlan 4",
+    "CTE Scan:InitPlan 6",
+    "CTE Scan:InitPlan 7",
+    "CTE Scan:InitPlan 8",
+    "CTE Scan:InitPlan 9",
+    "Nested Loop:Left",
+    "Hash Join:Right",
+    "Seq Scan:tenants",
+    "Hash",
+    "Nested Loop:Left",
+    "Result",
+    "Seq Scan:shop_environments",
+    "Seq Scan:sales_channels",
+    "CTE Scan"
+   ]
+  },
+  "store.detail:7d1dcd1c94a2c62c": {
+   "query": "DELETE FROM resource_leases WHERE id=$?",
+   "cost": 2,
+   "shape": [
+    "ModifyTable:resource_leases",
+    "Seq Scan:resource_leases"
+   ]
+  }
+ }
+}

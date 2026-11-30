@@ -1961,7 +1961,35 @@
                           },
                           "arguments": {
                             "additionalProperties": false,
-                            "properties": {},
+                            "properties": {
+                              "after": {
+                                "description": "Cursor of the next page of a level (nextCursor)",
+                                "type": "string"
+                              },
+                              "ids": {
+                                "description": "Comma-separated category IDs",
+                                "type": "string"
+                              },
+                              "limit": {
+                                "maximum": 200,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "parentId": {
+                                "description": "One level: the children of this category; empty for the top categories",
+                                "type": "string"
+                              },
+                              "pathOf": {
+                                "description": "The breadcrumb from the top category down to this one",
+                                "type": "string"
+                              },
+                              "search": {
+                                "description": "Categories whose name contains this text in any content language",
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              }
+                            },
                             "required": [],
                             "type": "object"
                           }

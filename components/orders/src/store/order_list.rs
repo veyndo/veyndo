@@ -4,6 +4,9 @@ use sqlx::postgres::PgRow;
 use sqlx::{Postgres, QueryBuilder};
 use veyndo_core::{Result, State};
 
+/// The order-side search text exactly as the `order_search_text` index (orders/0006) stores it.
+const SEARCH_TEXT: &str = "lower(coalesce(x.data->>'orderNumber','')||' '||coalesce(x.data->'orderCustomer'->>'email','')||' '||coalesce(x.data->'orderCustomer'->>'name','')||' '||coalesce(x.data->'orderCustomer'->>'firstName','')||' '||coalesce(x.data->'orderCustomer'->>'lastName','')||' '||coalesce(x.data->'billingAddress'->>'name',''))";
+
 /// One page plus one row; `extensions` appends the predicate of admitted app filters.
 pub async fn rows(
     a: &State,
@@ -28,6 +31,23 @@ pub async fn rows(
             .push(")");
     }
     let customer = "coalesce(o.data->'orderCustomer'->>'email',c.data->>'email','')||' '||coalesce(o.data->'orderCustomer'->>'name','')||' '||coalesce(o.data->'orderCustomer'->>'firstName','')||' '||coalesce(o.data->'orderCustomer'->>'lastName','')||' '||coalesce(o.data->'billingAddress'->>'name','')";
+    // Text filters first narrow the orders through the `order_search_text` trigram index, plus the
+    // orders without an order email (their email falls back to the cart, which the index cannot
+    // see); the exact `strpos` predicates below still decide, so the result is unchanged.
+    for text in [&c.query, &c.customer] {
+        if !text.is_empty() {
+            // Lower-casing in SQL keeps the pattern identical to the `lower()` of the exact predicate.
+            // Uncorrelated (bound tenant) and collected into one array first, so PostgreSQL reads
+            // the candidates by primary key instead of scanning every order to join them.
+            q.push(" AND o.id=ANY(ARRAY(SELECT x.id FROM orders x WHERE x.tenant=")
+                .push_bind(t.to_string())
+                .push(format!(" AND {SEARCH_TEXT} LIKE '%'||replace(replace(replace(lower("))
+                .push_bind(text.clone())
+                .push("),'\\','\\\\'),'%','\\%'),'_','\\_')||'%' UNION ALL SELECT x.id FROM orders x WHERE x.tenant=")
+                .push_bind(t.to_string())
+                .push(" AND (x.data->'orderCustomer'->>'email') IS NULL))");
+        }
+    }
     if !c.query.is_empty() {
         q.push(format!(
             " AND strpos(lower(coalesce(o.data->>'orderNumber','')||' '||{customer}),lower("

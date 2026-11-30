@@ -125,7 +125,12 @@ async fn catalog_operation(a: &App, h: &RequestContext, name: &str, v: &Value) -
             .await?
         }
         "merchant.categories" => {
-            crate::categories::list_categories(State(a.clone()), h.clone()).await?
+            crate::categories::list_categories(
+                State(a.clone()),
+                h.clone(),
+                serde_json::from_value(v.clone()).map_err(|_| bad("Invalid category criteria"))?,
+            )
+            .await?
         }
         "merchant.product.create" => {
             commerce::create_product(

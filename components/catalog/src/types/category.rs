@@ -26,6 +26,128 @@ pub struct Category {
     pub data: Value,
 }
 
+/// A category of a bounded tree read (one level, a breadcrumb, a search page or chosen IDs),
+/// with its place from the `category_tree` projection: the path of IDs from its top category
+/// down to itself and how many direct children it has, so a client can offer to expand it.
+#[derive(Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct TreeNode {
+    pub id: String,
+    pub parent_id: Option<String>,
+    pub position: i32,
+    pub revision: i64,
+    pub data: Value,
+    pub path: Vec<String>,
+    pub child_count: i32,
+    pub active_child_count: i32,
+}
+
+/// A bounded read of the merchant tree: exactly one of `parentId` (one level; empty for the top
+/// categories, paged by `after`), `search` (names in any content language), `ids` (comma-separated)
+/// or `pathOf` (the breadcrumb of one category). Without any, the legacy whole-tree read applies.
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TreeQuery {
+    pub parent_id: Option<String>,
+    pub after: Option<String>,
+    pub limit: Option<i64>,
+    pub search: Option<String>,
+    pub ids: Option<String>,
+    pub path_of: Option<String>,
+}
+
+/// What a bounded tree read asks for, after validation.
+pub enum TreeRead {
+    Whole,
+    Level {
+        parent: Option<String>,
+        after: Option<String>,
+        limit: i64,
+    },
+    Search {
+        pattern: String,
+        limit: i64,
+    },
+    Ids(Vec<String>),
+    PathOf(String),
+}
+
+impl TreeQuery {
+    pub fn read(self) -> Result<TreeRead> {
+        let modes = [
+            self.parent_id.is_some(),
+            self.search.is_some(),
+            self.ids.is_some(),
+            self.path_of.is_some(),
+        ];
+        if modes.iter().filter(|m| **m).count() > 1 {
+            return Err(bad("Choose one of parentId, search, ids or pathOf"));
+        }
+        let long = |v: &Option<String>| v.as_ref().is_some_and(|v| v.len() > 200);
+        if long(&self.parent_id) || long(&self.after) || long(&self.search) || long(&self.path_of) {
+            return Err(bad("Category filter is too long"));
+        }
+        if self.after.is_some() && self.parent_id.is_none() {
+            return Err(bad("after requires parentId"));
+        }
+        let limit = |max: i64| match self.limit {
+            None => Ok(max.min(100)),
+            Some(n) if (1..=max).contains(&n) => Ok(n),
+            Some(_) => Err(bad("limit out of range")),
+        };
+        if let Some(parent) = self.parent_id.clone() {
+            return Ok(TreeRead::Level {
+                parent: Some(parent).filter(|p| !p.is_empty()),
+                after: self.after.clone().filter(|a| !a.is_empty()),
+                limit: limit(200)?,
+            });
+        }
+        if let Some(search) = &self.search {
+            let text = search.trim().to_lowercase();
+            if text.chars().count() < 2 {
+                return Err(bad("search needs at least two characters"));
+            }
+            let escaped = text
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
+            return Ok(TreeRead::Search {
+                pattern: format!("%{escaped}%"),
+                limit: limit(50)?,
+            });
+        }
+        if let Some(ids) = &self.ids {
+            let ids: Vec<String> = ids
+                .split(',')
+                .map(str::trim)
+                .filter(|i| !i.is_empty())
+                .map(str::to_owned)
+                .collect();
+            if ids.len() > 200 || ids.iter().any(|i| i.len() > 200) {
+                return Err(bad("ids must name at most 200 categories"));
+            }
+            return Ok(TreeRead::Ids(ids));
+        }
+        if self.limit.is_some() {
+            return Err(bad("limit requires parentId or search"));
+        }
+        Ok(match self.path_of {
+            Some(id) => TreeRead::PathOf(id),
+            None => TreeRead::Whole,
+        })
+    }
+}
+
+/// The public navigation read: `parentId` (one level below a navigation category), `categoryId`
+/// (its breadcrumb) or neither (the navigation, `depth` levels deep, at most 2000 entries).
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NavigationQuery {
+    pub parent_id: Option<String>,
+    pub category_id: Option<String>,
+    pub depth: Option<i32>,
+}
+
 /// The fields of a category's `data` document, each kept as stored.
 #[derive(Deserialize, Default)]
 #[serde(default)]
