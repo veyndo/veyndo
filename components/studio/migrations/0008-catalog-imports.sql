@@ -67,9 +67,9 @@ CREATE TABLE IF NOT EXISTS public.catalog_import_rows (
 CREATE INDEX IF NOT EXISTS catalog_import_rows_work ON public.catalog_import_rows USING btree (tenant, import_id, state, (parent_id IS NOT NULL), row_no);
 
 -- Duplicate checks within one import.
-CREATE INDEX IF NOT EXISTS catalog_import_rows_product ON public.catalog_import_rows USING btree (tenant, import_id, product_id);
+CREATE INDEX IF NOT EXISTS catalog_import_rows_product ON public.catalog_import_rows USING btree (tenant, import_id, product_id, row_no);
 
-CREATE INDEX IF NOT EXISTS catalog_import_rows_number ON public.catalog_import_rows USING btree (tenant, import_id, product_number);
+CREATE INDEX IF NOT EXISTS catalog_import_rows_number ON public.catalog_import_rows USING btree (tenant, import_id, product_number, row_no);
 
 ALTER TABLE ONLY public.catalog_import_rows FORCE ROW LEVEL SECURITY;
 
