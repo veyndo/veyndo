@@ -13,6 +13,7 @@ mod lifecycle;
 mod metrics;
 mod quotas;
 mod resources;
+mod route_metrics;
 mod shop_detail;
 pub(crate) use lifecycle::admit;
 mod provision;
@@ -64,6 +65,11 @@ pub(crate) fn router() -> Router<App> {
             "/api/platform/infrastructure",
             &[("GET", "platform")],
             get(infrastructure::snapshot),
+        )
+        .secure_route(
+            "/api/platform/metrics",
+            &[("GET", "platform")],
+            get(route_metrics::metrics),
         )
         .secure_route("/api/platform/audit", &[("GET", "platform")], get(audit))
 }

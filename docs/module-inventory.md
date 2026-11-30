@@ -344,6 +344,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/platform/provision.rs](../src/platform/provision.rs) | Operator shop creation commits ownership, settings and audit atomically; never issues another user's credentials. |
 | [src/platform/quotas.rs](../src/platform/quotas.rs) | Operator-only per-shop daily interactive AI limits, optimistic revisions and durable audit. |
 | [src/platform/resources.rs](../src/platform/resources.rs) | Linux container resource readings; unavailable fields stay null on other hosts and the first CPU sample. |
+| [src/platform/route_metrics.rs](../src/platform/route_metrics.rs) | Operator-only process route metrics as JSON or Prometheus text: route templates and totals, never tenants, IDs or customers. |
 | [src/platform/shop_detail.rs](../src/platform/shop_detail.rs) | Operator shop dossier: registration, business identity, access roster, channels and measured HTTP activity. |
 | [src/port_contracts_tests.rs](../src/port_contracts_tests.rs) | The server's real port implementations against the contract sets of `veyndo-port-contracts`; the test adapters there pass the same sets. |
 | [src/ports/apps.rs](../src/ports/apps.rs) | The app platform's directory: customer existence (customers) and personal preview expiry (studio), owners the app crate may not depend on. |
@@ -472,6 +473,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/runtime/src/http_json.rs](../crates/runtime/src/http_json.rs) | Bound untrusted provider JSON before allocation/deserialization; connection pooling remains with each existing service owner. |
 | [crates/runtime/src/lib.rs](../crates/runtime/src/lib.rs) | Shared scoped database and bounded network infrastructure. |
 | [crates/runtime/src/network_policy.rs](../crates/runtime/src/network_policy.rs) | Shared DNS destination classification for app HTTP egress and approved SMTP providers. |
+| [crates/runtime/src/request_cost.rs](../crates/runtime/src/request_cost.rs) | Task-local per-request database cost counter: counts scoped transactions begun, never SQL text or parameters. |
 | [crates/runtime/src/scoped_pool.rs](../crates/runtime/src/scoped_pool.rs) | The commerce database executor: transaction-local tenant scope, including direct queries and cancelled streams. |
 | [crates/runtime/src/store.rs](../crates/runtime/src/store.rs) | The runtime's SQL: the database scope functions (key, ticket, configure, activate, rotate, status). Pools and signing stay in their modules. |
 | [crates/runtime/src/tenant_scope.rs](../crates/runtime/src/tenant_scope.rs) | Database lease context: unknown tasks fail closed; trusted workers explicitly retain their scope. |
@@ -1129,7 +1131,9 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/src/localized.rs](../components/core/src/localized.rs) | A translated name and description as stored per content language; a missing field inherits from the shop's main language. |
 | [components/core/src/model_contract/schema_tests.rs](../components/core/src/model_contract/schema_tests.rs) | Adversarial schema cases exercise bounded inputs, nullable unions, escaped JSON pointers and output values. |
 | [components/core/src/model_contract.rs](../components/core/src/model_contract.rs) | The native error contract of the pure app model: problem kinds, revision conflicts, escaped JSON pointers and the bounded input schema validator. |
-| [components/core/src/observability.rs](../components/core/src/observability.rs) | Server-generated request correlation and safe structured events, without tokens, query strings or bodies. |
+| [components/core/src/observability/diagnostics.rs](../components/core/src/observability/diagnostics.rs) | Rate-limited, redacted 4xx diagnostics: route, tenant, kind, JSON pointer and a scrubbed detail; never field values or personal data. |
+| [components/core/src/observability/routes.rs](../components/core/src/observability/routes.rs) | Bounded per-process route metrics: method × route template counts, status classes, latency histogram, bytes and DB transactions; never tenants, IDs or customers. |
+| [components/core/src/observability.rs](../components/core/src/observability.rs) | Server-generated request correlation, route metrics and safe structured events, without tokens, query strings or bodies. |
 | [components/core/src/operation_facts.rs](../components/core/src/operation_facts.rs) | Typed planner facts of agent-facing operations: permission, cost, reversibility, risk, data and side effects; facts never grant rights. |
 | [components/core/src/process_config.rs](../components/core/src/process_config.rs) | Immutable process configuration: the server validates it once at startup, every component reads the same value. |
 | [components/core/src/request_context.rs](../components/core/src/request_context.rs) | Trusted request identity lives in extensions; HTTP headers carry transport inputs only. |
@@ -3334,6 +3338,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/platform.py](../scripts/platform.py) | Real PostgreSQL/HTTP operator control-plane regression; synthetic accounts only, no paid providers. |
 | [scripts/platform_admin.py](../scripts/platform_admin.py) | Grant/revoke an existing personal operator offline. Credentials remain in environment; no signup can grant this role. |
 | [scripts/platform_control.py](../scripts/platform_control.py) | Control-plane regressions on the real HTTP/database path; disposable synthetic shops and local model wire fixtures only. |
+| [scripts/platform_observability.py](../scripts/platform_observability.py) | Operator route metrics and redacted rejection logs on the real HTTP path; synthetic values only. |
 | [scripts/platform_setup.py](../scripts/platform_setup.py) | Isolated production-mode bootstrap test. Creates/drops only a uniquely named synthetic database. |
 | [scripts/playground.py](../scripts/playground.py) | Create an isolated local shop through personal-owner APIs; reruns preserve merchant edits and never call providers. |
 | [scripts/port.py](../scripts/port.py) | Named, reviewable port gates; never marks an untested unit as complete. |
@@ -3374,6 +3379,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/site_commands.py](../scripts/site_commands.py) | Typed page edit commands on the real Rust/PostgreSQL server: manual commands, designer-agent command lists (synthetic model) with |
 | [scripts/site_markdown.py](../scripts/site_markdown.py) | Render every tracked Markdown document with repository-aware links and search. |
 | [scripts/site_navigation.py](../scripts/site_navigation.py) | Curated reading paths and shared document navigation; Markdown remains authoritative. |
+| [scripts/slow_queries.py](../scripts/slow_queries.py) | Runs or packages the read-only slow-query report deploy/sql/slow-queries.sql; development/operator tool only. |
 | [scripts/sql_prepare.py](../scripts/sql_prepare.py) | Prepare every static SQL statement of the Rust sources against the migrated database; a wrong column, table or parameter type fails here instead of at run time. |
 | [scripts/sqlx_cache.py](../scripts/sqlx_cache.py) | Regenerate or check the `.sqlx` query cache of the `sqlx::query_as!` macros against a freshly migrated database. |
 | [scripts/staging.py](../scripts/staging.py) | Real PG proof: private sandbox, immutable app versions, selective release and conflicts. No paid inference. |

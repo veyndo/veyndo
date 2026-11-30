@@ -3816,6 +3816,7 @@ name = "veyndo-core"
 version = "0.5.0"
 dependencies = [
  "axum",
+ "http-body",
  "reqwest",
  "serde",
  "serde_json",

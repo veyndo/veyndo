@@ -53,6 +53,11 @@ class ShopApi:
         """`GET /api/platform/infrastructure`. Permission `platform`."""
         return self._transport.request("GET", "/api/platform/infrastructure", {}, body=body, query=query, headers=headers)
 
+    def get_platform_metrics(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/platform/metrics`. Permission `platform`."""
+        return self._transport.request("GET", "/api/platform/metrics", {}, body=body, query=query, headers=headers)
+
     def get_platform_overview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/platform/overview`. Permission `platform`."""
