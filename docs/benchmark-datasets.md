@@ -121,4 +121,58 @@ rebuilds only `r1-m` (or `r1-l`, `r1-xl` with `--size`).
 
 ## Measured generation
 
-MEASUREMENTS
+Measured on 30 November 2026 on a MacBook (32 cores, NVMe) with PostgreSQL 17 in
+Docker (`shared_buffers=2GB`), release build of the tool, 12 loader connections,
+`DATASET_DB_ROLE=veyndo_runtime` and a debug Core on the same machine. Each run
+started from an empty shop and finished with every check passing.
+
+| Phase | M seconds | L seconds | L rows per second |
+| --- | ---: | ---: | ---: |
+| Products (parents) | 33 | 182 | 1,374 |
+| Variants | 143 | 686 | 1,458 |
+| Translations | 4 | 24 | 35,854 |
+| Product categories | 3 | 14 | 22,003 |
+| Customers and addresses | 6 | 26 | 42,789 |
+| Orders and their carts | 77 | 435 | 9,197 |
+| B2B onboarding, ANALYZE, shop setup | 15 | 27 | |
+| **Total** | **282** | **1,394** | |
+
+The product and variant phases run on one connection. Every product insert
+enqueues an embedding job, and the queue's trigger updates the shop's single
+`knowledge_index_status` row. That row lock serializes all catalogue writes of
+one shop: with 12 parallel loaders M's variants ran at 626 rows per second,
+with one loader at 1,399. Real catalogue imports of one shop share this limit.
+
+Database growth, from `pg_database_size` before VACUUM (L is the difference
+between the database with M and L and the database with M):
+
+| Table | M table / indexes | L table / indexes |
+| --- | ---: | ---: |
+| `entity_history` | 3.0 / 0.5 GB | 11.9 / 1.0 GB |
+| `carts` | 1.9 / 0.2 GB | 7.5 / 0.8 GB |
+| `orders` | 1.8 / 0.4 GB | 7.2 / 1.5 GB |
+| `knowledge_product_lexemes` | 0.3 / 0.5 GB | 1.6 / 2.4 GB |
+| `products` | 0.3 / 0.2 GB | 1.2 / 0.6 GB |
+| customers, addresses, translations, categories, queue | 0.3 / 0.4 GB | 1.1 / 1.1 GB |
+| **Database** | **9.7 GB** | **37.5 GB** |
+
+Order history dominates: each order is stored three times, in `orders`, in its
+completed cart and in the history row of its insert. Dropping a shop runs the
+delete triggers too. A partial M shop (1.5 million entities, 5.9 million
+lexemes) took 8.5 minutes to purge.
+
+## Sizing for XL
+
+XL has 4.8 times L's catalogue rows, 4 times its customers and 5 times its
+orders. Scaling the L tables accordingly gives about **180 GB** before VACUUM.
+The load would need about 70 minutes for the catalogue alone at the measured
+single-connection rate and about 36 minutes for the orders: close to two hours
+on this machine. A staging database needs at least 250 GB of storage for XL
+with headroom, and enough memory that the hot indexes fit
+(`products`, `product_categories`, order indexes: several GB). Dropping and
+reloading XL also has to delete about 140 million lexeme rows. Restoring a
+database snapshot of the seeded shop is faster than a purge for repeated XL runs.
+
+The current staging template gives `staging-postgres` 6 GB of storage on
+`nf-compute-50`. That is too small even for M. Seeding staging needs a larger
+addon first: about 15 GB for M, 50 GB for L and 250 GB for XL.

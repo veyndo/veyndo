@@ -110,10 +110,12 @@ impl Api {
         shop: &str,
         locales: &[&str],
     ) -> Result<Vec<String>, Failure> {
-        let mut config = self
+        // The settings API answers {data, revision} and saves {data, revision} with a revision check.
+        let config = self
             .ok(Method::GET, "/api/merchant/commerce", Some(shop), None)
             .await?;
-        let current: Vec<String> = config["locales"]
+        let mut data = config["data"].clone();
+        let current: Vec<String> = data["locales"]
             .as_array()
             .map(|a| {
                 a.iter()
@@ -131,12 +133,12 @@ impl Api {
         }
         let mut next = current.clone();
         next.extend(missing.iter().map(|s| s.to_string()));
-        config["locales"] = json!(next);
+        data["locales"] = json!(next);
         self.ok(
             Method::PUT,
             "/api/merchant/commerce",
             Some(shop),
-            Some(&config),
+            Some(&json!({"data": data, "revision": config["revision"]})),
         )
         .await?;
         Ok(next)
