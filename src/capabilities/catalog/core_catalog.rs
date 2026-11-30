@@ -116,7 +116,7 @@ pub(crate) const CORE: &[(&str, &str)] = &[
     ),
     (
         "merchant.categories",
-        "Read own category tree and translations",
+        "Read own categories and translations: one level, a search, chosen IDs or a breadcrumb (the whole tree only for small shops)",
     ),
     (
         "merchant.category.create",

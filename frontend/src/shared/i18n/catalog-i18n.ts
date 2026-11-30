@@ -262,6 +262,42 @@ const words = {
     "Categoría superior",
   ],
   root: ["Root", "Wurzel", "Racine", "Raíz"],
+  searchCategories: [
+    "Search categories",
+    "Kategorien suchen",
+    "Rechercher des catégories",
+    "Buscar categorías",
+  ],
+  noCategoryMatches: [
+    "No category matches.",
+    "Keine passende Kategorie.",
+    "Aucune catégorie correspondante.",
+    "Ninguna categoría coincide.",
+  ],
+  moreCategories: [
+    "Show more categories",
+    "Weitere Kategorien anzeigen",
+    "Afficher plus de catégories",
+    "Mostrar más categorías",
+  ],
+  expandCategory: [
+    "Show subcategories",
+    "Unterkategorien anzeigen",
+    "Afficher les sous-catégories",
+    "Mostrar subcategorías",
+  ],
+  collapseCategory: [
+    "Hide subcategories",
+    "Unterkategorien ausblenden",
+    "Masquer les sous-catégories",
+    "Ocultar subcategorías",
+  ],
+  chooseParent: [
+    "Search for the parent category",
+    "Übergeordnete Kategorie suchen",
+    "Rechercher la catégorie parente",
+    "Buscar la categoría superior",
+  ],
   position: ["Position", "Position", "Position", "Posición"],
   type: [
     "Category type",

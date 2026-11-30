@@ -140,7 +140,9 @@ fn merchant_properties(name: &str) -> Option<Value> {
             .expect("Grid fields are an object");
             p
         }
-        "merchant.categories" => json!({}),
+        "merchant.categories" => {
+            json!({"parentId":{"type":"string","description":"One level: the children of this category; empty for the top categories"},"after":{"type":"string","description":"Cursor of the next page of a level (nextCursor)"},"limit":{"type":"integer","minimum":1,"maximum":200},"search":{"type":"string","minLength":2,"maxLength":200,"description":"Categories whose name contains this text in any content language"},"ids":{"type":"string","description":"Comma-separated category IDs"},"pathOf":{"type":"string","description":"The breadcrumb from the top category down to this one"}})
+        }
         "merchant.product.create" => json!({"product":{"type":"object"}}),
         "merchant.category.create" => json!({"category":categories::input_schema(true)}),
         "merchant.category.save" => {

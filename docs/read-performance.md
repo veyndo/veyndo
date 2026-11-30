@@ -20,7 +20,9 @@ from the next architecture stages.
 | Public asset admission | Native public shell/assets skip SQL identity checks, including an expired bearer | Hosted/private shop assets, scoped uploads, product pages and previews still require current admission |
 | HTTP compression | Gzip/Brotli for explicitly selected secret-free read models | Credentials, customer/cart/order/payment responses, MCP/UCP, arbitrary hosted HTML, SSE and ranges retain their security/delivery boundary |
 | Inventory batching | One statement per stock deduction/allocation/release phase, rather than per item | Checkout retains sorted product locks; release locks in the same order and uses persisted quantities exactly once |
-| Overview facts | One SQL statement for bounded recent activity, order/revenue/learning facts; at most three independent read branches | Historical currencies stay separate; history aggregates still need incremental projections for very large shops |
+| Overview facts | One SQL statement for bounded recent activity, order/revenue/learning facts; at most three independent read branches | Historical currencies stay separate; history aggregates still need incremental projections for very large shops (4–5 s at 200,000 orders, see R1) |
+| Category tree | `category_tree` projection; one level, breadcrumb, search or chosen IDs per read | Navigation without parameters stops after 2,000 entries at a complete level; whole-tree merchant read only within 2,000 categories |
+| Studio searches | Trigram candidates (`order_search_text`, `customer_directory_text`, `order_guest_contact_text`) before the unchanged exact `strpos` filters | Orders without an order email stay candidates (their email lives in the cart) |
 | Decoded settings ownership | Warm reads borrow `Arc<Settings>`; mutations clone only at their actual mutable boundary | Existing version checks, checkout locks and cache weight limits remain authoritative |
 | SQL pool | Validated max/min connection count and queue deadline per process; overload returns HTTP 503 | A deployment must budget all HTTP replicas and workers together |
 
@@ -105,6 +107,109 @@ message is involved.
 The changed build was measured from a working tree with its source-tree digest
 retained. These figures do not measure browser rendering, slow AI requests, cold
 database behavior, large shops or production capacity.
+
+## R1 hot paths on an L-sized shop, 30 November 2026
+
+One shop with 150,000 root products, 50,000 variants, 150,000 translations, 56,424
+categories four levels deep, 300,000 category assignments, 200,000 orders and 50,000
+customers (synthetic, local). Debug build against PostgreSQL 17 in Docker on the same
+machine, `PROCESS_ROLE=http`, closed loop: 200 requests at 8 clients after 20 warm-up
+requests (16 at 4 clients when one serial request took at least 200 ms; checkout: 60 at 4
+clients). SQL is `pg_stat_statements` calls per request, including transaction control and
+scope `SET`s. Baseline: main `784ce703`. [Raw results and dataset](assets/read-performance-2026-11-30.json).
+
+| Workload | SLO p95/p99 ms | Before p95 (SQL) | After p95 / p99 (SQL) | Change |
+|---|---:|---:|---:|---|
+| Storefront list | 50/100 | 44 (28) | 51 / 85 (28) | unchanged path |
+| Storefront list of a category | 50/100 | HTTP 400 after 418 | 63 / 71 (32) | admission reads one projected path instead of the whole tree |
+| Product detail | 60/120 | 67 (46) | 67 / 71 (46) | unchanged |
+| Search, rare term | 120/250 | 87 (26) | 39 / 43 (26) | option-value branch uses `product_option_value_roots` |
+| Search, common term (18,000 hits) | 120/250 | 235 (29) | 271 / 297 (29) | **missed**, see below |
+| Navigation without parameters | 40/80 | HTTP 400 after 438 | 107 / 154 (26) | cut after the last complete level (424 entries, 53 KB) |
+| Navigation level (`parentId`) | 40/80 | — | 24 / 28 (28) | new |
+| Navigation breadcrumb (`categoryId`) | 40/80 | — | 23 / 26 (26) | new |
+| Cart line item | 60/120 | 262 (291) | 180 / 182 (292) | unchanged path, **missed** |
+| Order placement | 150/300 | 125 (129, partly 409) | 174 / 183 (129) | unchanged path, **missed** at p95 |
+| Studio products | 120/250 | 47 (36) | 58 / 63 (36) | `product_category_scope` serves the per-row category IDs |
+| Studio products sorted by name | 120/250 | 633 (38) | 620 / 620 (38) | **missed**, see below |
+| Studio categories: level / search / breadcrumb | 120/250 | HTTP 400 after 109 (whole tree) | 14 / 26 / 17 | new bounded reads; Studio loads levels lazily |
+| Studio orders | 120/250 | 268 (22) | 146 / 167 (22) | **missed** at p95: 509 KB for 50 orders |
+| Studio order search | 120/250 | 24,055 (26) | 186 / 238 (22) | trigram candidates by primary key; same response bytes |
+| Studio customers search | 120/250 | 686 (24) | 54 / 93 (22) | `customer_directory_text`, `order_guest_contact_text` |
+| Studio overview (dashboard) | — | 8,856 (41) | 11,009 (39) | **missed**: scans the order history |
+
+The search, list and Studio search responses are byte-identical before and after.
+
+**Still missed, input for R2/R3.**
+
+1. *Studio overview* totals and revenue read every order of the shop (4–5 s serial at 200,000
+   orders). It needs the incremental per-tenant/day/currency order read model of the next
+   stages below; a trigger-maintained counter row would serialize concurrent checkouts.
+2. *Cart line item* (≈23 scoped transactions, 290 statements) and *order placement* (129):
+   the cost is the number of transactions per request (each binds its scope in one round
+   trip plus the ticket), not a slow statement. Fewer, shared read transactions per request.
+3. *Studio order list* returns each full order document including its cart (≈10 KB per
+   order). A summary projection for the list is an API change for Studio, apps and MCP.
+4. *Studio products sorted by localized name* computes the translated name of every root
+   product before sorting; it needs a maintained localized sort key per content language.
+5. *Storefront search for a very common term*: the trigram estimate (48 rows for 18,000
+   matches) picks a bitmap scan over all hits instead of the ID-ordered scan that would stop
+   after one page. A search projection or a two-phase query is needed.
+6. *Navigation without parameters* still returns up to 2,000 entries (53 KB here) for
+   storefronts that render the whole tree; `CatalogNavigation.tsx` and the remaining Studio
+   pickers (product categories, catalogue filter, channel root, automation, agent views) still
+   read whole trees within 2,000 categories and should move to the bounded reads.
+
+## Bounded category reads
+
+`category_tree` (catalog/0006) is a projection of `categories`: the path from the top
+category, the depth and the direct (and active, visible) child counts. A row trigger keeps it
+current for every writer, including the previous release during a rolling deploy and direct
+SQL; a move re-paths the moved subtree, counts are recounted per parent. Reads are bounded:
+
+| Read | Rows |
+|---|---|
+| `GET /api/merchant/categories?parentId={id}` (`parentId=` for the top) | one level, ≤200 per page, `nextCursor` |
+| `?search=text` | ≤50 names in any content language (`category_name_search`) |
+| `?ids=a,b` / `?pathOf={id}` | ≤200 chosen / one breadcrumb |
+| `/store-api/navigation?parentId=` / `?categoryId=` | one active level / one active breadcrumb |
+| `/store-api/navigation` (`?depth=`) | breadth first, ≤2,000 entries, cut after the last complete level (`complete`) |
+
+A category listing admits its category by the projected path: the channel root must be on
+it and every category from the root down must be active and linked to its parent. A stale or
+broken path (a deleted ancestor) refuses. Without parameters the merchant read still returns
+the whole tree of shops within 2,000 categories (`complete: true`).
+
+## Query plan regression guard
+
+The provider suite `query_plans` (`scripts/query_plans.py`) loads dataset M
+(`scripts/testing/query_plans_dataset.sql`: 20,000 root products, 5,110 categories, 20,000
+orders, 5,000 customers) into its own database, enables `auto_explain` (JSON, no ANALYZE)
+for that database only and sends the requests of the SLO table plus the Studio lists. It
+reads the plans of the statements the code actually runs from the container log and compares
+them with `scripts/testing/query-plans.json`, the 30 most expensive distinct statements:
+
+- it fails on a sequential scan of a large table (at least 5,000 rows in M) unless the
+  snapshot allows it with a reason (today only the Studio overview, item 1 above);
+- it fails when a recorded plan's shape (node types, tables and indexes in pre-order) has a
+  similarity below 0.75 to the snapshot; statements cheaper than planner cost 20 (lookups on
+  tiny tables whose index choice flips on ties) and smaller changes are reported;
+- it fails when fewer than 20 recorded statements were captured.
+
+Plans are repeatable because M's statistics read every row (`default_statistics_target`
+1000), `VACUUM (ANALYZE)` sets the visibility map and the database forces custom plans; the
+generic plans PostgreSQL may switch to after five executions are not covered. A deliberate
+change re-records the snapshot:
+
+```sh
+python3 scripts/verify_integration.py --container veyndo-postgres-1 --only query_plans
+TEST_DB_CONTAINER=… DATABASE_URL=… python3 scripts/query_plans.py --write
+```
+
+Dropping `order_search_text` and `category_children` in the dataset makes the guard fail with
+seven regressions (negative control); `--self-test` checks the log parser and comparison
+without a database. The suite needs a superuser `DATABASE_URL` (to set `auto_explain` per
+database) and the Docker container's log.
 
 ## Configuration and reproduction
 

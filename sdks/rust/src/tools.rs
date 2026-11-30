@@ -466,9 +466,27 @@ impl Tool for MerchantProductCreateInput {
     type Output = Value;
 }
 
-/// Input of `merchant.categories`: Read own category tree and translations
+/// Input of `merchant.categories`: Read own categories and translations: one level, a search, chosen IDs or a breadcrumb (the whole tree only for small shops)
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MerchantCategoriesInput {}
+pub struct MerchantCategoriesInput {
+    /// Cursor of the next page of a level (nextCursor)
+    #[serde(rename = "after", default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+    /// Comma-separated category IDs
+    #[serde(rename = "ids", default, skip_serializing_if = "Option::is_none")]
+    pub ids: Option<String>,
+    #[serde(rename = "limit", default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    /// One level: the children of this category; empty for the top categories
+    #[serde(rename = "parentId", default, skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<String>,
+    /// The breadcrumb from the top category down to this one
+    #[serde(rename = "pathOf", default, skip_serializing_if = "Option::is_none")]
+    pub path_of: Option<String>,
+    /// Categories whose name contains this text in any content language
+    #[serde(rename = "search", default, skip_serializing_if = "Option::is_none")]
+    pub search: Option<String>,
+}
 
 impl Tool for MerchantCategoriesInput {
     const NAME: &'static str = "merchant.categories";

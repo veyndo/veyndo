@@ -115,6 +115,7 @@
     "schema_baseline",
     "managed_install",
     "schema_upgrade",
+    "query_plans",
     "store_isolation"
   ],
   "browser_contracts": [

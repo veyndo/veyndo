@@ -209,6 +209,17 @@ export interface MerchantProductCreateInput {
 
 /** Input of `merchant.categories`. */
 export interface MerchantCategoriesInput {
+  /** Cursor of the next page of a level (nextCursor) */
+  "after"?: string;
+  /** Comma-separated category IDs */
+  "ids"?: string;
+  "limit"?: number;
+  /** One level: the children of this category; empty for the top categories */
+  "parentId"?: string;
+  /** The breadcrumb from the top category down to this one */
+  "pathOf"?: string;
+  /** Categories whose name contains this text in any content language */
+  "search"?: string;
 }
 
 /** Input of `merchant.category.create`. */
@@ -2603,7 +2614,7 @@ export const toolCatalog = {
   "merchant.translations.apply": { component: "catalog", readOnly: false, description: "Apply at most 50 revision-checked translation drafts" },
   "merchant.products": { component: "catalog", readOnly: true, description: "Search/filter own products before cursor pagination" },
   "merchant.product.create": { component: "catalog", readOnly: false, description: "Create a native product or variant with localized content and category/channel associations" },
-  "merchant.categories": { component: "catalog", readOnly: false, description: "Read own category tree and translations" },
+  "merchant.categories": { component: "catalog", readOnly: false, description: "Read own categories and translations: one level, a search, chosen IDs or a breadcrumb (the whole tree only for small shops)" },
   "merchant.category.create": { component: "catalog", readOnly: false, description: "Create a localized inactive or active category" },
   "merchant.category.save": { component: "catalog", readOnly: false, description: "Revision-bound category content and cycle-safe parent edit" },
   "merchant.product.content": { component: "catalog", readOnly: true, description: "Read enabled-language product content" },

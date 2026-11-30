@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,parent_id,position,revision,data FROM categories WHERE tenant=$1 ORDER BY position,id LIMIT 2001",
+  "query": "SELECT c.id AS \"id!\",c.parent_id,c.position AS \"position!\",c.revision AS \"revision!\",c.data AS \"data!\",coalesce(t.path,ARRAY[c.id]) AS \"path!\",coalesce(t.child_count,0) AS \"child_count!\",coalesce(t.active_child_count,0) AS \"active_child_count!\" FROM categories c LEFT JOIN category_tree t ON t.tenant=c.tenant AND t.id=c.id WHERE c.tenant=$1 AND c.id=ANY($2) ORDER BY c.position,c.id",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
+        "name": "id!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -27,7 +27,7 @@
       },
       {
         "ordinal": 2,
-        "name": "position",
+        "name": "position!",
         "type_info": "Int4",
         "origin": {
           "Table": {
@@ -38,7 +38,7 @@
       },
       {
         "ordinal": 3,
-        "name": "revision",
+        "name": "revision!",
         "type_info": "Int8",
         "origin": {
           "Table": {
@@ -49,7 +49,7 @@
       },
       {
         "ordinal": 4,
-        "name": "data",
+        "name": "data!",
         "type_info": "Jsonb",
         "origin": {
           "Table": {
@@ -57,11 +57,30 @@
             "name": "data"
           }
         }
+      },
+      {
+        "ordinal": 5,
+        "name": "path!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "child_count!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "active_child_count!",
+        "type_info": "Int4",
+        "origin": "Expression"
       }
     ],
     "parameters": {
       "Left": [
-        "Text"
+        "Text",
+        "TextArray"
       ]
     },
     "nullable": [
@@ -69,8 +88,11 @@
       true,
       false,
       false,
-      false
+      false,
+      null,
+      null,
+      null
     ]
   },
-  "hash": "95a9b071ccb3990b8ab6e151ff8f7f0a2980baced98a71795fa6aef1b259acea"
+  "hash": "5a5d867b59c8e03cb49d1f250ab04576a2e91cd8bc18205d5d0650d1dfd6df15"
 }

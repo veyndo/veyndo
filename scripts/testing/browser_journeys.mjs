@@ -614,15 +614,18 @@ await journey("categories-in-storefront", "de-DE", async (page) => {
   await page.getByRole("tab", { name: "Kategorien" }).click();
   for (const [name, parent] of [
     ["Summer Edit", null],
-    ["Linen", "— Summer Edit"],
+    ["Linen", "Summer Edit"],
   ]) {
     await page.getByRole("button", { name: "+ Kategorie anlegen" }).click();
     await mainContentLanguage(page);
     await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
-    if (parent)
+    // The parent is found by name on the server (the tree is loaded level by level).
+    if (parent) {
       await page
-        .getByRole("combobox", { name: "Übergeordnete Kategorie" })
-        .selectOption({ label: parent });
+        .getByRole("searchbox", { name: "Übergeordnete Kategorie suchen" })
+        .fill(parent.slice(0, 6));
+      await page.getByRole("option", { name: parent, exact: true }).click();
+    }
     await page.getByRole("checkbox", { name: "Aktiv", exact: true }).check();
     await page.getByRole("button", { name: "Kategorie speichern" }).click();
     await page.getByRole("heading", { name, level: 2 }).waitFor();

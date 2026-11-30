@@ -9,13 +9,24 @@ use serde_json::Value;
 use uuid::Uuid;
 use veyndo_catalog::ports::Catalog;
 use veyndo_catalog::service::categories as service;
+use veyndo_catalog::types::category::TreeQuery;
 pub(crate) use veyndo_catalog::types::category::input_schema;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::request_context::RequestContext;
 
-pub(crate) async fn list(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
-    veyndo_catalog::http::categories::list(State(Catalog::from_ref(&a)), h).await
+/// The merchant tree for capabilities and agents; the arguments are the bounded read of the HTTP list.
+pub(crate) async fn list(
+    State(a): State<App>,
+    h: RequestContext,
+    query: TreeQuery,
+) -> Result<Json<Value>> {
+    veyndo_catalog::http::categories::list(
+        State(Catalog::from_ref(&a)),
+        h,
+        axum::extract::Query(query),
+    )
+    .await
 }
 pub(crate) async fn import(a: App, h: RequestContext, id: String, v: Value) -> Result<Json<Value>> {
     Ok(Json(
