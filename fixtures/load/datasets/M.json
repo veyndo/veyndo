@@ -1,0 +1,80 @@
+{
+  "categories": [
+    "c-e039b63bb08b3caf5b97",
+    "c-f57a91899d9cb30aa389",
+    "c-0ba949d32d55adb5e7e0",
+    "c-048e268464c8c6ecf9f7",
+    "c-951a72f115a96db12cdf",
+    "c-8c6a1633bd158cba7763",
+    "c-2b8b25b573aa62abaacc",
+    "c-6ec45861a0e1e7688f71",
+    "c-9f8207d3576637e58fc4",
+    "c-956154cbf47c7c031e53",
+    "c-c9031c8815f74d8ce0ee",
+    "c-5b7538ae5f7dd2dea3d9",
+    "c-d605574ea6f6898722a6",
+    "c-ade5911e60f31d815c90",
+    "c-d484c76a10675f11824f",
+    "c-d0882230d85821a16498",
+    "c-4afd677d692c65e54fe5",
+    "c-354c1cfb20f67f7b2674",
+    "c-86c170e70bc2fb1cc376",
+    "c-bf639348653b7d65c27b",
+    "c-d19d16fa2c27ff082499",
+    "c-6ab6a48303a09e2b4268",
+    "c-3ac609d27f973d739ced",
+    "c-7933af6d3a6eb6ccf447",
+    "c-35df6fba7edc05f359f3",
+    "c-8f48a026181d1a209d08",
+    "c-41ceb31e1fbd0450c3f1",
+    "c-c4d0fb853d5f78273b1e",
+    "c-659d2137e81bde3c2518",
+    "c-30cc23e9b1be5afcfe6e",
+    "c-bf93d3243d11b6a0e849",
+    "c-55ca5cdb5ff937c27318",
+    "c-d12714061739c3212036",
+    "c-5148eb23ae8aea39e604",
+    "c-446cdd1387385d2743e4",
+    "c-85f6c2e8b0b0f19809b2",
+    "c-3b97c4f0c60522699f18",
+    "c-05cce5a1873637f07c26",
+    "c-21d675aae0a4119ca9ff",
+    "c-1d6e925c6cb90dbc60ee",
+    "c-e41e7a23d0e28992e45f",
+    "c-047899b0aff19ceb006a",
+    "c-c5310dae97ede008c438",
+    "c-73789086be371af62827",
+    "c-f8a356684d1555f8dbae",
+    "c-dba241981f405379e70a",
+    "c-fc2c703b2414d5877b4a",
+    "c-1d40eaf770881dad36a2",
+    "c-32e48b32b3a4bfdbeff3",
+    "c-0c971700896a4efaf901"
+  ],
+  "hotSku": {
+    "id": "r1-hot-sku",
+    "stock": 100
+  },
+  "id": "M-v1-seed20261130",
+  "locale": "en-GB",
+  "merchant": {
+    "tokenEnv": "VEYNDO_LOAD_MERCHANT_TOKEN"
+  },
+  "products": {
+    "pattern": {
+      "count": 50000,
+      "prefix": "p",
+      "start": 0,
+      "width": 7
+    }
+  },
+  "schema": "veyndo-load-dataset/1",
+  "searchTerms": [
+    "cotton",
+    "chair",
+    "oak",
+    "classic"
+  ],
+  "size": "M",
+  "tenant": "r1-m"
+}

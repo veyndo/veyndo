@@ -47,13 +47,16 @@ OWNERS.update({'veyndo': ROOT, 'veyndo-port-contracts': ROOT / 'crates/port-cont
                'veyndo-provider-vercel': ROOT / 'extensions/apps/vercel',
                'veyndo-provider-stripe': ROOT / 'extensions/apps/stripe',
                # Generated external client: speaks HTTP only, never links a workspace crate.
-               'veyndo-sdk': ROOT / 'sdks/rust'})
+               'veyndo-sdk': ROOT / 'sdks/rust',
+               # Dataset seeding: an operator tool over Core's HTTP API and the owner connection, never linked into the server.
+               'veyndo-dataset': ROOT / 'tools/dataset'})
 ALLOWED = {
     'veyndo-port-contracts': {'veyndo-core', 'veyndo-shop', 'veyndo-pricing', 'veyndo-shipping', 'veyndo-payments', 'veyndo-intelligence', 'veyndo-app-platform', 'veyndo-app-model'},
     'veyndo-app-model': set(),
     # The component catalog contract: pure data and validation, shared by apps, Studio and MCP.
     'veyndo-ui-catalog': set(),
     'veyndo-sdk': set(),
+    'veyndo-dataset': set(),
     'veyndo-app-runtime': {'veyndo-app-model'},
     'veyndo-app-storage': {'veyndo-app-model'},
     'veyndo-marketplaces': set(),
@@ -112,6 +115,8 @@ EXTERNAL = {
     'veyndo-app-model': {'serde', 'serde_json', 'chrono', 'cron', 'sha2', 'semver', 'url'},
     'veyndo-ui-catalog': {'serde', 'serde_json', 'regex', 'url'},
     'veyndo-sdk': {'reqwest', 'serde', 'serde_json', 'tokio'},
+    # Bulk COPY into the commerce schema, the operator HTTP API and one Argon2 hash for synthetic customers.
+    'veyndo-dataset': {'argon2', 'reqwest', 'serde_json', 'sqlx', 'tokio'},
     'veyndo-app-runtime': {'wasmtime', 'wat', 'sha2', 'serde_json'},
     'veyndo-app-storage': {'sqlx', 'serde_json', 'sha2', 'tokio', 'chrono', 'base64', 'ring', 'zeroize'},
     'veyndo-paypal': {'axum', 'reqwest', 'serde_json', 'sqlx'},
