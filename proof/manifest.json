@@ -6195,6 +6195,46 @@
       "sha256": "9a986555ac16afaa3ad4dfd23075ff73aab36fe6f10aeb71c16c92f4d4d6fd9d",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "crates/load/src/compare.rs": {
+      "status": "unproved",
+      "sha256": "4a6c14d4d3e45c8a2fc7d42f588d3ddf9c429eea23ec4dbbfe057da6809bca6f",
+      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+    },
+    "crates/load/src/config.rs": {
+      "status": "unproved",
+      "sha256": "bfdfa8e0dcd1f16f2089e453b2a66f6a69a4f3ec3e6c0b31a51df7edcf52c9b5",
+      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+    },
+    "crates/load/src/main.rs": {
+      "status": "unproved",
+      "sha256": "3aa1c184fd08e7ec2b21c2666b3ba33d35559e00c0217831d4031306d273d0b1",
+      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+    },
+    "crates/load/src/ops.rs": {
+      "status": "unproved",
+      "sha256": "063d9f9f6d1aad4246a869718ab935076ebe3c5341ff2fbf0c304c2247745ff2",
+      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+    },
+    "crates/load/src/report.rs": {
+      "status": "unproved",
+      "sha256": "25a9c864bb5c74b36431b6b1bf8088d10b3a21cefc60fdc36598a5742cdb2d59",
+      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+    },
+    "crates/load/src/runner.rs": {
+      "status": "unproved",
+      "sha256": "5771a4df9c2ae05c5900f12dce795dbe8617b62fa6fca9d11c0c584ff5425ac8",
+      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+    },
+    "crates/load/src/safety.rs": {
+      "status": "unproved",
+      "sha256": "226a34b270acc70eddebc056e7b8387c3d32e82f5755afebfb6f684128329813",
+      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+    },
+    "crates/load/src/schedule.rs": {
+      "status": "unproved",
+      "sha256": "f6c2e1c82fed478465b21032a2d3b0400630470e0775ed34c25aa7d299578c2a",
+      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
+    },
     "crates/port-contracts/src/lib.rs": {
       "status": "unproved",
       "sha256": "4f01803024959d5251925c12869f43bfaad01b107883bd1da55bda3251084582",
@@ -10017,8 +10057,8 @@
       "review": "health handler reports the non-secret build commit; no commerce rule changes"
     },
     "Cargo.lock": {
-      "sha256": "3884516308e0420a9c3d8b9db1422b817b97c817db1c2db12ff0f4ba4c76ba12",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "b55006275f112abee57a18f5d565eb62c488d3bb07589fe1833413558f5d5525",
+      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
     },
     "Cargo.toml": {
       "sha256": "c0cb95d0c7c826b162d31de7362486ce2eb5d6555ea92750d752810f48626133",
@@ -10247,6 +10287,10 @@
     "crates/kernel/Cargo.toml": {
       "sha256": "0fbd08914bdb10f97378f135b3e11e0ec5a5763296c92a2f34d31ee82158ee23",
       "review": "Review compiler-enforced foundation crates with unchanged native owners; native provider read-tool aliases and current authorization, private checkpoint continuation and versioned prompt evidence; fixed subscriber acknowledgements preserve commit gaps, independent quarantine and explicit replay; traced requests/tasks/outbox without payloads; exact decimal-to-minor-unit rounding retains legacy price boundary; real SQL poison-isolation regression passes and workspace unit/clippy checks pass"
+    },
+    "crates/load/Cargo.toml": {
+      "sha256": "c376bd116035322cdf079065c344f0d36fc0f281a9024eb2fcb513a478aa4798",
+      "review": "R1 load generator crates/load: separate HTTP client binary, no commerce rules; staging-load job and harness fixtures"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "360c6de852461a8cdcc80389c7ac828588f66c253ba7fae7937d44856b42f822",
