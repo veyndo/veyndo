@@ -34,6 +34,16 @@ def gh(*args, data=None):
     return result.stdout
 
 
+def job_log(repo, job):
+    """Newer gh refuses raw logs with colour escapes unless allowed; older gh lacks the flag."""
+    try:
+        return gh('api', '--allow-escape-sequences', f'repos/{repo}/actions/jobs/{job}/logs')
+    except SystemExit as error:
+        if 'unknown flag' not in str(error):
+            raise
+        return gh('api', f'repos/{repo}/actions/jobs/{job}/logs')
+
+
 def failures(repo, run_id):
     """Failed or cancelled jobs with their failed steps and, from the log, failed suites."""
     pages = json.loads(gh('api', '--paginate', '--slurp', f'repos/{repo}/actions/runs/{run_id}/jobs?per_page=100'))
@@ -45,7 +55,7 @@ def failures(repo, run_id):
         steps = [step['name'] for step in job.get('steps') or []
                  if step.get('conclusion') in ('failure', 'cancelled', 'timed_out')]
         try:
-            log = gh('api', '--allow-escape-sequences', f'repos/{repo}/actions/jobs/{job["id"]}/logs')
+            log = job_log(repo, job['id'])
         except SystemExit as error:
             print(f'::warning::No log for job {job["name"]}: {error}', flush=True)
             log = ''
