@@ -99,7 +99,9 @@ DATASET_DB_ROLE=veyndo_runtime \
 target/release/veyndo-dataset generate --size M --recreate --merchant-key-file .run/r1-m-merchant-key
 ```
 
-`--recreate` drops the previous dataset shop first. `veyndo-dataset purge
+`veyndo-dataset verify --size M` repeats the checks, samples and sizes on a shop
+the tool already loaded, without reloading it. `--recreate` drops the previous
+dataset shop first. `veyndo-dataset purge
 --shop r1-m` only drops it. Both refuse any shop whose id does not start with
 `r1-` or whose name is not the dataset marker. They delete only rows whose
 `tenant` is that shop, in foreign-key order and in batches of 5,000. The

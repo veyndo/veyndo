@@ -17,6 +17,7 @@ const DEFAULT_ANCHOR: i64 = 1_795_996_800;
 const DEFAULT_SEED: u64 = 20_261_130;
 
 const USAGE: &str = "veyndo-dataset generate --size M|L|XL [--seed N] [--shop r1-…] [--out DIR] [--workers N] [--recreate] [--merchant-key-file PATH] [--anchor UNIX]
+veyndo-dataset verify --size M|L|XL [--seed N] [--shop r1-…]   (checks, samples and sizes of an existing dataset shop)
 veyndo-dataset purge --shop r1-…
 veyndo-dataset plan --size M|L|XL [--seed N]
 veyndo-dataset manifest --size M|L|XL [--seed N] [--shop r1-…]   (load-harness manifest, no database)
@@ -202,7 +203,7 @@ async fn run() -> Result<(), Failure> {
             }
             Ok(())
         }
-        "generate" => generate(a).await,
+        "generate" | "verify" => generate(a).await,
         _ => Err(USAGE.into()),
     }
 }
@@ -218,11 +219,17 @@ async fn generate(a: Args) -> Result<(), Failure> {
     let customer_password = env("DATASET_CUSTOMER_PASSWORD")?;
     let started = Instant::now();
     let mut timing = serde_json::Map::new();
+    // `verify` repeats the checks, samples and sizes of a shop this tool already loaded.
+    let verify_only = a.command == "verify";
 
     // Repeatable: only this marked dataset shop is ever dropped.
     {
         let mut c = <sqlx::PgConnection as sqlx::Connection>::connect(&url).await?;
-        if purge::guard(&mut c, &shop).await? {
+        let exists = purge::guard(&mut c, &shop).await?;
+        if verify_only && !exists {
+            return Err(format!("{shop} is not a dataset shop; nothing to verify").into());
+        }
+        if exists && !verify_only {
             if !a.recreate {
                 return Err(format!(
                     "{shop} already exists; pass --recreate to drop and rebuild it"
@@ -236,11 +243,13 @@ async fn generate(a: Args) -> Result<(), Failure> {
     }
     let api = shop::Api::login(&base, &operator, &env("DATASET_OPERATOR_PASSWORD")?).await?;
     let t = Instant::now();
-    api.create_shop(
-        &shop,
-        &format!("R1 dataset {} (seed {})", size.name, a.seed),
-    )
-    .await?;
+    if !verify_only {
+        api.create_shop(
+            &shop,
+            &format!("R1 dataset {} (seed {})", size.name, a.seed),
+        )
+        .await?;
+    }
     let wanted: Vec<&str> = spec::LOCALES
         .iter()
         .take(size.languages)
@@ -276,53 +285,59 @@ async fn generate(a: Args) -> Result<(), Failure> {
         workers: a.workers,
     });
 
-    let (seconds, _) = load::categories(&ctx).await?;
-    timing.insert("categories".into(), json!(seconds));
     let mut translations = 0;
-    for phase in load::phases(&plan) {
-        let (seconds, rows) = load::run(&ctx, phase).await?;
-        if phase.name == "translations" {
-            translations = rows;
-        }
-        if phase.name == "products" {
-            load::hot_sku(&ctx).await?;
-        }
-        timing.insert(phase.name.into(), json!(seconds));
-    }
-
-    // Native B2B organisations through the validated onboarding API: business customers in index order.
-    let t = Instant::now();
-    let mut business = vec![];
-    let mut j = 0;
-    while business.len() < (size.b2b_companies * 3) as usize && j < size.customers {
-        if plan.customer(j).business {
-            business.push(plan.customer_id(j));
-        }
-        j += 1;
-    }
-    let mut companies = 0;
-    let mut at = 0;
     let api = Arc::new(api);
-    let mut set = tokio::task::JoinSet::new();
-    while companies < size.b2b_companies && at < business.len() {
-        let members = 1 + (rng::Rng::of(a.seed, 99, companies).below(5) as usize);
-        let group: Vec<String> = business[at..(at + members).min(business.len())].to_vec();
-        at += members;
-        let (api, shop, id) = (api.clone(), shop.clone(), format!("r1co{companies:05}"));
-        let name = plan.company_name(companies);
-        set.spawn(async move { api.b2b_company(&shop, &id, &name, &group).await });
-        companies += 1;
-        if set.len() >= 8 {
-            set.join_next().await.ok_or("join")???;
+    if verify_only {
+        // The expected translation count is a pure function of the plan.
+        let mut sink = String::new();
+        translations = plan.render_translations(0..size.products, &mut sink);
+    } else {
+        let (seconds, _) = load::categories(&ctx).await?;
+        timing.insert("categories".into(), json!(seconds));
+        for phase in load::phases(&plan) {
+            let (seconds, rows) = load::run(&ctx, phase).await?;
+            if phase.name == "translations" {
+                translations = rows;
+            }
+            if phase.name == "products" {
+                load::hot_sku(&ctx).await?;
+            }
+            timing.insert(phase.name.into(), json!(seconds));
         }
+
+        // Native B2B organisations through the validated onboarding API: business customers in index order.
+        let t = Instant::now();
+        let mut business = vec![];
+        let mut j = 0;
+        while business.len() < (size.b2b_companies * 3) as usize && j < size.customers {
+            if plan.customer(j).business {
+                business.push(plan.customer_id(j));
+            }
+            j += 1;
+        }
+        let mut companies = 0;
+        let mut at = 0;
+        let mut set = tokio::task::JoinSet::new();
+        while companies < size.b2b_companies && at < business.len() {
+            let members = 1 + (rng::Rng::of(a.seed, 99, companies).below(5) as usize);
+            let group: Vec<String> = business[at..(at + members).min(business.len())].to_vec();
+            at += members;
+            let (api, shop, id) = (api.clone(), shop.clone(), format!("r1co{companies:05}"));
+            let name = plan.company_name(companies);
+            set.spawn(async move { api.b2b_company(&shop, &id, &name, &group).await });
+            companies += 1;
+            if set.len() >= 8 {
+                set.join_next().await.ok_or("join")???;
+            }
+        }
+        while let Some(r) = set.join_next().await {
+            r??;
+        }
+        timing.insert("b2b".into(), json!(t.elapsed().as_secs_f64()));
     }
-    while let Some(r) = set.join_next().await {
-        r??;
-    }
-    timing.insert("b2b".into(), json!(t.elapsed().as_secs_f64()));
 
     let t = Instant::now();
-    sqlx::Executor::execute(&mut c, "SET statement_timeout = 0; ANALYZE products; ANALYZE product_translations; ANALYZE product_categories; ANALYZE categories; ANALYZE customers; ANALYZE customer_addresses; ANALYZE orders; ANALYZE entity_history; ANALYZE knowledge_product_lexemes").await?;
+    sqlx::Executor::execute(&mut c, "SET statement_timeout = 0; ANALYZE products; ANALYZE product_translations; ANALYZE product_categories; ANALYZE categories; ANALYZE customers; ANALYZE customer_addresses; ANALYZE orders; ANALYZE carts; ANALYZE entity_history; ANALYZE knowledge_product_lexemes").await?;
     timing.insert("analyze".into(), json!(t.elapsed().as_secs_f64()));
     let load_seconds = started.elapsed().as_secs_f64();
 
@@ -336,6 +351,23 @@ async fn generate(a: Args) -> Result<(), Failure> {
         .map(|c| c.name.as_str())
         .collect();
 
+    let dir = std::path::Path::new(&a.out).join(size.name);
+    // A verify run keeps the load timings of the run that loaded the shop.
+    let loaded = std::fs::read_to_string(dir.join("manifest.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .filter(|m| m["seed"] == json!(a.seed) && m["shop"] == json!(shop));
+    let timing = match (&loaded, verify_only) {
+        (Some(m), true) => {
+            json!({"loadSeconds": m["timing"]["loadSeconds"], "workers": m["timing"]["workers"], "phases": m["timing"]["phases"], "verifySeconds": load_seconds})
+        }
+        (None, true) => {
+            json!({"verifySeconds": load_seconds, "note": "verify run without the load manifest"})
+        }
+        _ => {
+            json!({"loadSeconds": load_seconds, "workers": a.workers, "phases": Value::Object(timing)})
+        }
+    };
     let manifest = json!({
         "dataset": size.name, "seed": a.seed, "shop": shop, "version": 1, "environment": environment,
         "anchor": a.anchor, "historyDays": model::HISTORY_DAYS,
@@ -346,11 +378,11 @@ async fn generate(a: Args) -> Result<(), Failure> {
         "semanticIndex": "product embeddings queued by the catalogue trigger; the worker builds them with the platform's embedding provider",
         "distributions": {"translationRow": model::TRANSLATION_ROW, "translationNameGap": model::TRANSLATION_NAME_GAP, "translationDescriptionGap": model::TRANSLATION_DESCRIPTION_GAP, "b2bPricedShare": model::B2B_PRICED_SHARE, "businessCustomerShare": model::BUSINESS_CUSTOMER_SHARE, "guestOrderShare": model::GUEST_ORDER_SHARE, "variantCounts": spec::VARIANT_COUNTS.iter().map(|(n, w)| json!({"variants": n, "weight": w})).collect::<Vec<_>>(), "variantTranslations": "variants have no translation rows and inherit the main-language row"},
         "samples": samples,
-        "timing": {"loadSeconds": load_seconds, "workers": a.workers, "phases": Value::Object(timing)},
+        "mode": if verify_only { "verify" } else { "generate" },
+        "timing": timing,
         "sizes": sizes,
         "checks": checks.iter().map(|c| json!({"name": c.name, "ok": c.ok, "detail": c.detail})).collect::<Vec<_>>(),
     });
-    let dir = std::path::Path::new(&a.out).join(size.name);
     std::fs::create_dir_all(&dir)?;
     std::fs::write(
         dir.join("manifest.json"),

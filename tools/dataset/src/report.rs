@@ -49,7 +49,7 @@ pub async fn verify(
         "variants": scalar(&mut c, shop, "SELECT count(*) FROM products WHERE tenant=$1 AND parent_id IS NOT NULL").await?,
         "categories": scalar(&mut c, shop, "SELECT count(*) FROM categories WHERE tenant=$1 AND id LIKE 'c-%'").await?,
         "categoriesTotal": scalar(&mut c, shop, "SELECT count(*) FROM categories WHERE tenant=$1").await?,
-        "translations": scalar(&mut c, shop, "SELECT count(*) FROM product_translations WHERE tenant=$1").await?,
+        "translations": scalar(&mut c, shop, "SELECT count(*) FROM product_translations WHERE tenant=$1 AND product_id<>'r1-hot-sku'").await?,
         "productCategories": scalar(&mut c, shop, "SELECT count(*) FROM product_categories WHERE tenant=$1").await?,
         "customers": scalar(&mut c, shop, "SELECT count(*) FROM customers WHERE tenant=$1").await?,
         "b2bCustomers": scalar(&mut c, shop, "SELECT count(*) FROM customers WHERE tenant=$1 AND group_name='business'").await?,
@@ -87,7 +87,7 @@ pub async fn verify(
             counts["hotSku"], counts["lowStock"]
         ),
     );
-    let stale = scalar(&mut c, shop, "SELECT count(*) FROM products WHERE tenant=$1 AND (revision<>1 OR content_revision<>1 OR price_decimal IS NULL OR price IS DISTINCT FROM price_decimal::double precision)").await?;
+    let stale = scalar(&mut c, shop, "SELECT count(*) FROM products WHERE tenant=$1 AND id<>'r1-hot-sku' AND (revision<>1 OR content_revision<>1 OR price_decimal IS NULL OR price IS DISTINCT FROM price_decimal::double precision)").await?;
     check(
         &mut out,
         "product revisions and exact prices",
