@@ -16,10 +16,10 @@ activation, first product), product with variants and prices, nested categories 
 the storefront navigation, coupon in the storefront cart, B2B quote negotiation, POS
 sale, App Studio template installed in a sandbox, sandbox change reviewed and
 released, AI sample catalogue during onboarding (model fixture, never a real model)
-and the operator's platform AI settings.
+and the operator's platform AI settings (needs the operator console of PR #524).
 
-`JOURNEY_ONLY=name,name` runs a subset. Local runtime on a developer laptop is about
-two minutes for all journeys (see docs/testing.md#browser-journeys).
+`JOURNEY_ONLY=name,name` runs a subset. All 18 journeys take about 85 seconds on a
+developer laptop, about 70 of them in the browser (see docs/testing.md#browser-journeys).
 
 Deployed read-mostly mode: `JOURNEY_BASE=https://staging.example` plus
 `JOURNEY_SHOPS=<file>` holding pre-created shops as
