@@ -79,6 +79,34 @@ it("searches ISO aliases and names in other languages, selects continent groups 
   await user.keyboard("{Escape}");
   expect(input).toHaveAttribute("aria-expanded", "false");
 });
+it("commits a fully typed or autofilled country name in any language and never keeps unchosen text in a single picker", async () => {
+  const change = vi.fn();
+  render(
+    <>
+      <CountryPicker
+        countries={world}
+        value={[]}
+        onChange={change}
+        label="Country"
+        single
+      />
+      <input aria-label="Postal code" />
+    </>,
+    { wrapper: LocaleProvider },
+  );
+  const user = userEvent.setup(),
+    input = screen.getByRole("combobox");
+  // Partial text names no country: leaving the field clears it instead of pretending a choice.
+  await user.type(input, "Deutsch");
+  await user.click(screen.getByLabelText("Postal code"));
+  expect(input).toHaveValue("");
+  expect(change).not.toHaveBeenCalled();
+  // The full name in another language is the country, as browser autofill enters it.
+  await user.type(input, "Deutschland");
+  await user.click(screen.getByLabelText("Postal code"));
+  expect(change).toHaveBeenLastCalledWith(["DE"]);
+  expect(input).toHaveValue("");
+});
 it("shows main-language placeholders without copying them, overrides one field and restores inheritance explicitly", async () => {
   let last: TextMap = {
     es: { name: "Entrega", description: "Descripción" },
