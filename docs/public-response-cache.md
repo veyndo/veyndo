@@ -133,13 +133,56 @@ navigation, apps and company facts are `GET` already.
 | Personal requests | Must honour `Vary` on the credential headers, or bypass on them by rule | Bypass rule on `Authorization`, `sw-context-token`, `x-customer-token`, `veyndo*` cookies |
 
 **Recommendation.** Start without an edge cache: the in-process layer already serves hits in
-single-digit milliseconds (see measurements). When edge offload is needed, prefer an **external CDN
+about 10 ms locally, origin reads 20–45 ms (see the measurement below). When edge offload is needed, prefer an **external CDN
 with tag purge**: it allows longer `s-maxage` with exact invalidation from the existing notices (a
 small purge subscriber maps each notice to its surrogate keys, the same table as above), while a
 whole-subdomain purge on the Northflank edge would flush every shop on `api.veyndo.ai` for each
 product edit and so only works with the short TTLs. The Northflank edge is a reasonable first step
 if no second vendor is wanted; keep the TTLs above. Either option needs the owner's decision and
 budget; nothing is provisioned.
+
+## Measurement, 30 November 2026 (local, not SLO evidence)
+
+Release build of this branch, dataset **M** (`r1-m`: 50,000 root products, 200,000 variants,
+1,999 categories) in its own local PostgreSQL 17 database, `PROCESS_ROLE=http`, pool 10, default
+tenant admission; `veyndo-load` profile `production-reads` (browse, search, navigation).
+Cache off and on are the same binary (`PUBLIC_RESPONSE_CACHE=false`), measured back to back, then
+off again. [Raw results](assets/public-cache-2026-11-30.json).
+
+**Dataset L was not measurable locally**: its database lacks `orders/0006-order-search`, and
+building those indexes at Core startup was OOM-killed twice in the shared Docker VM while five other
+sessions ran their own databases and loads. Those loads also inflate every absolute number below;
+compare columns, not against the SLO table. A staging run (`staging-load`, dataset L/XL) is the
+SLO evidence.
+
+Hit path versus origin, 200 sequential requests per read (one key, after 20 warm-up requests):
+
+| Read | Origin p50 / p95 ms | Hit p50 / p95 ms |
+|---|---:|---:|
+| Product list (50) | 38.8 / 113.0 | 10.5 / 44.7 |
+| Product detail | 42.5 / 190.5 | 10.5 / 37.9 |
+| Category page | 35.4 / 126.5 | 10.2 / 38.3 |
+| Navigation level | 21.7 / 100.1 | 10.4 / 40.1 |
+
+A hit still pays admission (domain, shop status, channel, tenant permit) and the one-statement
+configuration probe; that is most of its ~10 ms.
+
+Open-loop `production-reads` at 40 arrivals/s (scale 10), 60 s per phase, p95 ms:
+
+| Endpoint | Off | On, cold | On, warm | Off again |
+|---|---:|---:|---:|---:|
+| Product list | 191.9 | 131.8 | 98.9 | 182.2 |
+| Category page | 236.7 | 163.6 | 125.8 | 177.6 |
+| Product detail | 256.2 | 215.4 | 175.2 | 220.9 |
+| Search | 240.9 | 198.4 | 165.0 | 269.7 |
+| Navigation level | 211.3 | 183.3 | 126.7 | 186.2 |
+
+Hit ratio 45 % (cold 1,055 of 2,339 incl. coalesced misses; warm phase about the same): random
+product details across 50,000 products, random search/category combinations and the 5 s bound keep
+most keys cold at 40 requests/s; lists and navigation of popular categories hit. At 200 arrivals/s
+(scale 50) tenant admission rejects part of the load with 429 before the cache; the cache raised
+the achieved rate from 95–110/s to 140–147/s and lowered the rejected share from 44–53 % to
+25–30 % (warm hit ratio 61 %).
 
 ## Verification
 

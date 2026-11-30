@@ -1,0 +1,676 @@
+{
+ "date": "2026-11-30",
+ "commit": "a8fd43fd",
+ "build": "release",
+ "dataset": "M-v1-seed20261130 (shop r1-m, 50,000 root products, 200,000 variants, 1,999 categories) in its own database of the local roadmap PostgreSQL 17",
+ "process": "PROCESS_ROLE=http, DB_POOL_MAX=10, default tenant admission",
+ "load": {
+  "scale50_200perSecond": {
+   "off": {
+    "achievedPerSecond": 109.85,
+    "endpoints": {
+     "category-page": {
+      "p50Ms": 77.82,
+      "p95Ms": 225.4,
+      "p99Ms": 365.97,
+      "samples": 1529,
+      "errorRate": 0.4395029431000654
+     },
+     "navigation": {
+      "p50Ms": 57.48,
+      "p95Ms": 181.13,
+      "p99Ms": 292.91,
+      "samples": 2323,
+      "errorRate": 0.44726646577701246
+     },
+     "navigation-root": {
+      "p50Ms": 72.34,
+      "p95Ms": 185.42,
+      "p99Ms": 266.92,
+      "samples": 627,
+      "errorRate": 0.39712918660287083
+     },
+     "product-detail": {
+      "p50Ms": 133.74,
+      "p95Ms": 321.24,
+      "p99Ms": 448.43,
+      "samples": 2472,
+      "errorRate": 0.4429611650485437
+     },
+     "product-list": {
+      "p50Ms": 62.31,
+      "p95Ms": 208.08,
+      "p99Ms": 395.56,
+      "samples": 1975,
+      "errorRate": 0.4481012658227848
+     },
+     "search": {
+      "p50Ms": 81.17,
+      "p95Ms": 263.77,
+      "p99Ms": 377.88,
+      "samples": 2958,
+      "errorRate": 0.45740365111561865
+     }
+    },
+    "errors": {
+     "category-page": {
+      "rate-limited": 672
+     },
+     "navigation": {
+      "rate-limited": 1039
+     },
+     "navigation-root": {
+      "rate-limited": 249
+     },
+     "product-detail": {
+      "rate-limited": 1095
+     },
+     "product-list": {
+      "rate-limited": 885
+     },
+     "search": {
+      "rate-limited": 1353
+     }
+    }
+   },
+   "on-cold": {
+    "achievedPerSecond": 140.07,
+    "endpoints": {
+     "category-page": {
+      "p50Ms": 39.58,
+      "p95Ms": 444.56,
+      "p99Ms": 899.67,
+      "samples": 1529,
+      "errorRate": 0.29823413996075865
+     },
+     "navigation": {
+      "p50Ms": 37.73,
+      "p95Ms": 555.47,
+      "p99Ms": 909.89,
+      "samples": 2323,
+      "errorRate": 0.30133448127421436
+     },
+     "navigation-root": {
+      "p50Ms": 28.26,
+      "p95Ms": 386.74,
+      "p99Ms": 827.56,
+      "samples": 627,
+      "errorRate": 0.2679425837320574
+     },
+     "product-detail": {
+      "p50Ms": 111.65,
+      "p95Ms": 554.62,
+      "p99Ms": 929.87,
+      "samples": 2472,
+      "errorRate": 0.30339805825242716
+     },
+     "product-list": {
+      "p50Ms": 26.04,
+      "p95Ms": 508.67,
+      "p99Ms": 929.51,
+      "samples": 1975,
+      "errorRate": 0.28556962025316457
+     },
+     "search": {
+      "p50Ms": 44.36,
+      "p95Ms": 540.01,
+      "p99Ms": 939.76,
+      "samples": 2958,
+      "errorRate": 0.2846517917511832
+     }
+    },
+    "errors": {
+     "category-page": {
+      "rate-limited": 456
+     },
+     "navigation": {
+      "rate-limited": 700
+     },
+     "navigation-root": {
+      "rate-limited": 168
+     },
+     "product-detail": {
+      "rate-limited": 750
+     },
+     "product-list": {
+      "rate-limited": 564
+     },
+     "search": {
+      "rate-limited": 842
+     }
+    }
+   },
+   "on-warm": {
+    "achievedPerSecond": 146.8,
+    "endpoints": {
+     "category-page": {
+      "p50Ms": 35.55,
+      "p95Ms": 1004.82,
+      "p99Ms": 2302.66,
+      "samples": 1529,
+      "errorRate": 0.2485284499672989
+     },
+     "navigation": {
+      "p50Ms": 29.14,
+      "p95Ms": 1105.87,
+      "p99Ms": 2492.99,
+      "samples": 2323,
+      "errorRate": 0.2544123977615153
+     },
+     "navigation-root": {
+      "p50Ms": 23.22,
+      "p95Ms": 950.18,
+      "p99Ms": 2545.94,
+      "samples": 627,
+      "errorRate": 0.2503987240829346
+     },
+     "product-detail": {
+      "p50Ms": 96.46,
+      "p95Ms": 1121.54,
+      "p99Ms": 2495.59,
+      "samples": 2472,
+      "errorRate": 0.2682038834951456
+     },
+     "product-list": {
+      "p50Ms": 24.72,
+      "p95Ms": 1282.92,
+      "p99Ms": 2480.11,
+      "samples": 1975,
+      "errorRate": 0.2663291139240506
+     },
+     "search": {
+      "p50Ms": 39.68,
+      "p95Ms": 890.3,
+      "p99Ms": 2280.07,
+      "samples": 2958,
+      "errorRate": 0.2565922920892495
+     }
+    },
+    "errors": {
+     "category-page": {
+      "rate-limited": 380
+     },
+     "navigation": {
+      "rate-limited": 591
+     },
+     "navigation-root": {
+      "rate-limited": 157
+     },
+     "product-detail": {
+      "rate-limited": 663
+     },
+     "product-list": {
+      "rate-limited": 526
+     },
+     "search": {
+      "rate-limited": 759
+     }
+    }
+   },
+   "off-again": {
+    "achievedPerSecond": 94.55,
+    "endpoints": {
+     "category-page": {
+      "p50Ms": 82.01,
+      "p95Ms": 879.98,
+      "p99Ms": 1584.29,
+      "samples": 1529,
+      "errorRate": 0.5421844342707652
+     },
+     "navigation": {
+      "p50Ms": 65.68,
+      "p95Ms": 793.27,
+      "p99Ms": 1509.17,
+      "samples": 2323,
+      "errorRate": 0.5277658200602668
+     },
+     "navigation-root": {
+      "p50Ms": 71.22,
+      "p95Ms": 776.53,
+      "p99Ms": 1430.19,
+      "samples": 627,
+      "errorRate": 0.518341307814992
+     },
+     "product-detail": {
+      "p50Ms": 129.55,
+      "p95Ms": 818.46,
+      "p99Ms": 1606.5,
+      "samples": 2472,
+      "errorRate": 0.531957928802589
+     },
+     "product-list": {
+      "p50Ms": 67.58,
+      "p95Ms": 762.88,
+      "p99Ms": 1609.43,
+      "samples": 1975,
+      "errorRate": 0.5032911392405063
+     },
+     "search": {
+      "p50Ms": 92.38,
+      "p95Ms": 812.29,
+      "p99Ms": 1618.09,
+      "samples": 2958,
+      "errorRate": 0.5145368492224476
+     }
+    },
+    "errors": {
+     "category-page": {
+      "rate-limited": 829
+     },
+     "navigation": {
+      "rate-limited": 1226
+     },
+     "navigation-root": {
+      "rate-limited": 325
+     },
+     "product-detail": {
+      "rate-limited": 1315
+     },
+     "product-list": {
+      "rate-limited": 994
+     },
+     "search": {
+      "rate-limited": 1522
+     }
+    }
+   }
+  },
+  "scale10_40perSecond": {
+   "off": {
+    "achievedPerSecond": 39.61,
+    "endpoints": {
+     "category-page": {
+      "p50Ms": 50.82,
+      "p95Ms": 236.74,
+      "p99Ms": 285.1,
+      "samples": 338,
+      "errorRate": 0.005917159763313609
+     },
+     "navigation": {
+      "p50Ms": 38.93,
+      "p95Ms": 211.34,
+      "p99Ms": 278.24,
+      "samples": 443,
+      "errorRate": 0.0
+     },
+     "navigation-root": {
+      "p50Ms": 58.22,
+      "p95Ms": 242.36,
+      "p99Ms": 319.85,
+      "samples": 137,
+      "errorRate": 0.0
+     },
+     "product-detail": {
+      "p50Ms": 77.36,
+      "p95Ms": 256.23,
+      "p99Ms": 365.85,
+      "samples": 517,
+      "errorRate": 0.0038684719535783366
+     },
+     "product-list": {
+      "p50Ms": 42.04,
+      "p95Ms": 191.91,
+      "p99Ms": 248.71,
+      "samples": 379,
+      "errorRate": 0.005277044854881266
+     },
+     "search": {
+      "p50Ms": 82.21,
+      "p95Ms": 240.9,
+      "p99Ms": 357.97,
+      "samples": 569,
+      "errorRate": 0.0017574692442882249
+     }
+    },
+    "errors": {
+     "category-page": {
+      "rate-limited": 2
+     },
+     "product-detail": {
+      "rate-limited": 2
+     },
+     "product-list": {
+      "rate-limited": 2
+     },
+     "search": {
+      "rate-limited": 1
+     }
+    }
+   },
+   "on-cold": {
+    "achievedPerSecond": 39.44,
+    "endpoints": {
+     "category-page": {
+      "p50Ms": 39.11,
+      "p95Ms": 163.61,
+      "p99Ms": 288.6,
+      "samples": 338,
+      "errorRate": 0.005917159763313609
+     },
+     "navigation": {
+      "p50Ms": 34.03,
+      "p95Ms": 183.34,
+      "p99Ms": 371.86,
+      "samples": 443,
+      "errorRate": 0.009029345372460496
+     },
+     "navigation-root": {
+      "p50Ms": 18.98,
+      "p95Ms": 146.5,
+      "p99Ms": 307.99,
+      "samples": 137,
+      "errorRate": 0.0072992700729927005
+     },
+     "product-detail": {
+      "p50Ms": 79.83,
+      "p95Ms": 215.45,
+      "p99Ms": 364.48,
+      "samples": 517,
+      "errorRate": 0.0038684719535783366
+     },
+     "product-list": {
+      "p50Ms": 16.89,
+      "p95Ms": 131.85,
+      "p99Ms": 286.14,
+      "samples": 379,
+      "errorRate": 0.002638522427440633
+     },
+     "search": {
+      "p50Ms": 45.44,
+      "p95Ms": 198.37,
+      "p99Ms": 341.0,
+      "samples": 569,
+      "errorRate": 0.01054481546572935
+     }
+    },
+    "errors": {
+     "category-page": {
+      "rate-limited": 2
+     },
+     "navigation": {
+      "rate-limited": 4
+     },
+     "navigation-root": {
+      "rate-limited": 1
+     },
+     "product-detail": {
+      "rate-limited": 2
+     },
+     "product-list": {
+      "rate-limited": 1
+     },
+     "search": {
+      "rate-limited": 6
+     }
+    }
+   },
+   "on-warm": {
+    "achievedPerSecond": 39.63,
+    "endpoints": {
+     "category-page": {
+      "p50Ms": 39.51,
+      "p95Ms": 125.79,
+      "p99Ms": 187.56,
+      "samples": 338,
+      "errorRate": 0.005917159763313609
+     },
+     "navigation": {
+      "p50Ms": 28.74,
+      "p95Ms": 126.68,
+      "p99Ms": 226.02,
+      "samples": 443,
+      "errorRate": 0.002257336343115124
+     },
+     "navigation-root": {
+      "p50Ms": 17.08,
+      "p95Ms": 115.76,
+      "p99Ms": 363.97,
+      "samples": 137,
+      "errorRate": 0.0072992700729927005
+     },
+     "product-detail": {
+      "p50Ms": 69.31,
+      "p95Ms": 175.17,
+      "p99Ms": 249.89,
+      "samples": 517,
+      "errorRate": 0.0
+     },
+     "product-list": {
+      "p50Ms": 16.55,
+      "p95Ms": 98.88,
+      "p99Ms": 181.45,
+      "samples": 379,
+      "errorRate": 0.0
+     },
+     "search": {
+      "p50Ms": 40.57,
+      "p95Ms": 165.02,
+      "p99Ms": 251.07,
+      "samples": 569,
+      "errorRate": 0.0017574692442882249
+     }
+    },
+    "errors": {
+     "category-page": {
+      "rate-limited": 2
+     },
+     "navigation": {
+      "rate-limited": 1
+     },
+     "navigation-root": {
+      "rate-limited": 1
+     },
+     "search": {
+      "rate-limited": 1
+     }
+    }
+   },
+   "off-again": {
+    "achievedPerSecond": 39.05,
+    "endpoints": {
+     "category-page": {
+      "p50Ms": 50.59,
+      "p95Ms": 177.58,
+      "p99Ms": 307.19,
+      "samples": 338,
+      "errorRate": 0.020710059171597635
+     },
+     "navigation": {
+      "p50Ms": 38.53,
+      "p95Ms": 186.24,
+      "p99Ms": 641.48,
+      "samples": 443,
+      "errorRate": 0.01580135440180587
+     },
+     "navigation-root": {
+      "p50Ms": 51.82,
+      "p95Ms": 159.39,
+      "p99Ms": 192.58,
+      "samples": 137,
+      "errorRate": 0.0
+     },
+     "product-detail": {
+      "p50Ms": 76.0,
+      "p95Ms": 220.93,
+      "p99Ms": 576.03,
+      "samples": 517,
+      "errorRate": 0.01160541586073501
+     },
+     "product-list": {
+      "p50Ms": 42.05,
+      "p95Ms": 182.25,
+      "p99Ms": 323.03,
+      "samples": 379,
+      "errorRate": 0.018469656992084433
+     },
+     "search": {
+      "p50Ms": 70.08,
+      "p95Ms": 269.68,
+      "p99Ms": 1122.53,
+      "samples": 569,
+      "errorRate": 0.022847100175746926
+     }
+    },
+    "errors": {
+     "category-page": {
+      "rate-limited": 7
+     },
+     "navigation": {
+      "rate-limited": 7
+     },
+     "product-detail": {
+      "rate-limited": 6
+     },
+     "product-list": {
+      "rate-limited": 7
+     },
+     "search": {
+      "rate-limited": 13
+     }
+    }
+   }
+  }
+ },
+ "counters": {
+  "scale50_200perSecond": {
+   "on-cold": {
+    "budgetBytes": 67108864,
+    "bypasses": 0,
+    "coalesced": 70,
+    "enabled": true,
+    "entries": 1971,
+    "estimatedBytes": 22261352,
+    "failures": 0,
+    "freshMs": 5000,
+    "hits": 4906,
+    "listening": true,
+    "maxEntries": 20000,
+    "merchantWrites": 0,
+    "misses": 3285,
+    "notModified": 0,
+    "notices": 0,
+    "stores": 3282,
+    "unavailable": 0
+   },
+   "on-warm": {
+    "budgetBytes": 67108864,
+    "bypasses": 0,
+    "coalesced": 136,
+    "enabled": true,
+    "entries": 2501,
+    "estimatedBytes": 26413565,
+    "failures": 0,
+    "freshMs": 5000,
+    "hits": 10227,
+    "listening": true,
+    "maxEntries": 20000,
+    "merchantWrites": 0,
+    "misses": 6700,
+    "notModified": 0,
+    "notices": 0,
+    "stores": 6691,
+    "unavailable": 0
+   }
+  },
+  "scale10_40perSecond": {
+   "on-cold": {
+    "budgetBytes": 67108864,
+    "bypasses": 0,
+    "coalesced": 22,
+    "enabled": true,
+    "entries": 753,
+    "estimatedBytes": 11045748,
+    "failures": 0,
+    "freshMs": 5000,
+    "hits": 1033,
+    "listening": true,
+    "maxEntries": 20000,
+    "merchantWrites": 0,
+    "misses": 1284,
+    "notModified": 0,
+    "notices": 0,
+    "stores": 1284,
+    "unavailable": 0
+   },
+   "on-warm": {
+    "budgetBytes": 67108864,
+    "bypasses": 0,
+    "coalesced": 37,
+    "enabled": true,
+    "entries": 764,
+    "estimatedBytes": 11190279,
+    "failures": 0,
+    "freshMs": 5000,
+    "hits": 2093,
+    "listening": true,
+    "maxEntries": 20000,
+    "merchantWrites": 0,
+    "misses": 2575,
+    "notModified": 0,
+    "notices": 0,
+    "stores": 2574,
+    "unavailable": 0
+   }
+  }
+ },
+ "sequential200": {
+  "about": "200 sequential requests per read after 20 warm-up requests, client-side ms, one key per read",
+  "product-list": {
+   "off": {
+    "p50": 38.8,
+    "p95": 113.0,
+    "p99": 215.6
+   },
+   "on": {
+    "p50": 10.5,
+    "p95": 44.7,
+    "p99": 215.2,
+    "hits": 200
+   }
+  },
+  "product-detail": {
+   "off": {
+    "p50": 42.5,
+    "p95": 190.5,
+    "p99": 267.6
+   },
+   "on": {
+    "p50": 10.5,
+    "p95": 37.9,
+    "p99": 117.0,
+    "hits": 200
+   }
+  },
+  "category-page": {
+   "off": {
+    "p50": 35.4,
+    "p95": 126.5,
+    "p99": 234.1
+   },
+   "on": {
+    "p50": 10.2,
+    "p95": 38.3,
+    "p99": 130.9,
+    "hits": 200
+   }
+  },
+  "navigation": {
+   "off": {
+    "p50": 21.7,
+    "p95": 100.1,
+    "p99": 223.0
+   },
+   "on": {
+    "p50": 10.4,
+    "p95": 40.1,
+    "p99": 165.1,
+    "hits": 200
+   }
+  }
+ },
+ "caveats": [
+  "Dataset L (r1-l) could not be used: its database lacks orders/0006-order-search, and building those indexes at Core startup was OOM-killed twice in the shared Docker VM",
+  "The laptop ran five other sessions' databases and loads at the same time; absolute latencies are inflated and are not SLO evidence",
+  "All load-run errors are 429 rate-limited from tenant admission, which runs before the cache"
+ ]
+}
