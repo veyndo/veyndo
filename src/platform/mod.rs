@@ -52,6 +52,11 @@ pub(crate) fn router() -> Router<App> {
             get(quotas::get).put(quotas::save),
         )
         .secure_route(
+            "/api/platform/shops/{id}/rate-limits",
+            &[("GET", "platform"), ("PUT", "platform")],
+            get(quotas::rate_limits).put(quotas::save_rate_limits),
+        )
+        .secure_route(
             "/api/platform/ai",
             &[("GET", "platform"), ("PUT", "platform")],
             get(ai::get).put(ai::save),

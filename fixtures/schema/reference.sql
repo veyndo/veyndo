@@ -1564,6 +1564,14 @@ ALTER TABLE ONLY public.tenant_ai_usage
 
 ALTER TABLE ONLY public.tenant_ai_usage FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.tenant_rate_limits
+    ADD CONSTRAINT tenant_rate_limits_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.tenant_rate_limits
+    ADD CONSTRAINT tenant_rate_limits_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id);
+
+ALTER TABLE ONLY public.tenant_rate_limits FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.tenant_resource_limits
     ADD CONSTRAINT tenant_resource_limits_pkey PRIMARY KEY (tenant);
 
@@ -1955,6 +1963,8 @@ ALTER TABLE public.studio_workspaces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.tenant_ai_usage ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.tenant_rate_limits ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.tenant_resource_limits ENABLE ROW LEVEL SECURITY;
 
@@ -3447,6 +3457,8 @@ CREATE POLICY authenticated_scope ON public.tasks AS RESTRICTIVE USING ((COALESC
 
 CREATE POLICY authenticated_scope ON public.tenant_ai_usage AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.tenant_rate_limits AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.tenant_resource_limits AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.translation_items AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -3732,6 +3744,8 @@ CREATE POLICY core_tenant_scope ON public.shop_environments USING (((current_set
 CREATE POLICY core_tenant_scope ON public.tasks USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.tenant_ai_usage USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.tenant_rate_limits USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK ((current_setting('rac.system'::text, true) = 'on'::text));
 
 CREATE POLICY core_tenant_scope ON public.tenant_resource_limits USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK ((current_setting('rac.system'::text, true) = 'on'::text));
 
@@ -5729,6 +5743,17 @@ CREATE TABLE public.tenant_ai_usage (
     CONSTRAINT tenant_ai_usage_attempts_check CHECK ((attempts > 0))
 );
 
+CREATE TABLE public.tenant_rate_limits (
+    tenant text NOT NULL,
+    plan text DEFAULT 'standard'::text NOT NULL,
+    overrides jsonb DEFAULT '{}'::jsonb NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT tenant_rate_limits_overrides_check CHECK ((jsonb_typeof(overrides) = 'object'::text)),
+    CONSTRAINT tenant_rate_limits_plan_check CHECK ((plan = ANY (ARRAY['starter'::text, 'standard'::text, 'growth'::text, 'enterprise'::text]))),
+    CONSTRAINT tenant_rate_limits_revision_check CHECK ((revision > 0))
+);
+
 CREATE TABLE public.tenant_resource_limits (
     tenant text NOT NULL,
     daily_ai bigint NOT NULL,
@@ -6535,6 +6560,9 @@ COPY public.tasks (id, tenant, proposal, applied, created_at, applied_at, run_st
 
 
 COPY public.tenant_ai_usage (tenant, day, attempts) FROM stdin;
+
+
+COPY public.tenant_rate_limits (tenant, plan, overrides, revision, updated_at) FROM stdin;
 
 
 COPY public.tenant_resource_limits (tenant, daily_ai, revision) FROM stdin;

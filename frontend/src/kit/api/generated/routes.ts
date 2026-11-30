@@ -273,6 +273,8 @@ export const routeSources = {
   "GET /api/platform/shops/{id}": "src/platform/mod.rs",
   "GET /api/platform/shops/{id}/quotas": "src/platform/mod.rs",
   "PUT /api/platform/shops/{id}/quotas": "src/platform/mod.rs",
+  "GET /api/platform/shops/{id}/rate-limits": "src/platform/mod.rs",
+  "PUT /api/platform/shops/{id}/rate-limits": "src/platform/mod.rs",
   "POST /api/platform/shops/{id}/status": "src/platform/mod.rs",
   "GET /api/policy": "src/routes.rs",
   "GET /api/pos/channels": "src/pos/mod.rs",

@@ -22,11 +22,33 @@ use veyndo_shop::types::cart::Cart;
 use veyndo_shop::types::cart::Item;
 use veyndo_shop::types::cart::StoredCart;
 
-pub(crate) async fn health(State(a): State<App>) -> Result<Json<Value>> {
+/// Readiness by default: 503 while this replica drains or cannot reach PostgreSQL, so a load
+/// balancer routes around it. `?probe=live` is liveness only and never touches the database.
+pub(crate) async fn health(
+    State(a): State<App>,
+    axum::extract::Query(probe): axum::extract::Query<HealthProbe>,
+) -> Result<Json<Value>> {
+    if probe.probe.as_deref() == Some("live") {
+        return Ok(Json(
+            json!({"status":"ok","probe":"live","draining":veyndo_core::store::capacity::draining()}),
+        ));
+    }
+    if veyndo_core::store::capacity::draining() {
+        return Err(veyndo_core::Error(
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+            "Replica is draining for shutdown".into(),
+        ));
+    }
     crate::store::process::ping(&a.db).await?;
     Ok(Json(
         json!({"status":"ok","database":"postgresql","knowledge":"PostgreSQL relations + Qdrant","model":*a.models.model,"payment":"simulated","version":env!("CARGO_PKG_VERSION"),"commit":build_commit()}),
     ))
+}
+/// The optional `probe` query of the health route.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub(crate) struct HealthProbe {
+    probe: Option<String>,
 }
 /// Non-secret source commit of this build, so release smoke checks can tell which release serves.
 /// Compile-time `VEYNDO_BUILD_COMMIT` (Dockerfile build argument) wins; Northflank's runtime

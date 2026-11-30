@@ -1,4 +1,5 @@
 //! Bounded instance/tenant concurrency, durable UTC-day AI quotas, and low-cardinality latency telemetry.
+use crate::rate_limit::{Decision, RateLimiter, Rule, Surface};
 use crate::shop_scope::{header, tenant};
 use crate::store::lease::Lease;
 use crate::{Error, RequestContext, Result, State, StatusCode};
@@ -60,6 +61,8 @@ pub struct Admission {
     tenant_limit: usize,
     ai_limit: usize,
     daily_ai: i64,
+    /// Per-shop and per-client token buckets checked before any concurrency slot.
+    pub rate: RateLimiter,
 }
 fn number(key: &str, default: usize, max: usize) -> usize {
     let n = env::var(key)
@@ -83,6 +86,7 @@ impl Default for Admission {
             tenant_limit: number("TENANT_CONCURRENCY", 16, 1024),
             ai_limit: number("TENANT_AI_CONCURRENCY", 2, 64),
             daily_ai: number("TENANT_AI_DAILY_QUOTA", 1000, 1_000_000) as i64,
+            rate: RateLimiter::default(),
         }
     }
 }
@@ -143,7 +147,7 @@ impl Admission {
     pub fn snapshot(&self) -> Value {
         let metrics = self.metrics.lock().unwrap();
         let [local_capacity, local_timeout, cluster_capacity] = self.relay_rejections.snapshot();
-        json!({"scope":"process + database leases","clusterTenantLimits":true,"tenantLimit":self.tenant_limit,"tenantAiLimit":self.ai_limit,
+        json!({"scope":"process + database leases","rateLimits":self.rate.snapshot(),"clusterTenantLimits":true,"tenantLimit":self.tenant_limit,"tenantAiLimit":self.ai_limit,
             "dailyAiQuotaDefault":self.daily_ai,"dailyQuotaScope":"database / UTC day",
             "generalAvailable":self.general.available_permits(),"checkoutAvailable":self.checkout.available_permits(),
             "checkoutRelayAvailable":self.relay.available_permits(),"tenantCheckoutRelayLimit":self.relay_limit(),
@@ -207,6 +211,18 @@ pub async fn run(a: &State, mut request: Request, next: Next) -> Response {
     } else {
         "anonymous".into()
     };
+    let decision = match Surface::of(path) {
+        Some(surface) => {
+            let client = rate_client(&request, &context);
+            rate_check(a, client, &tenant, validated, surface).await
+        }
+        None => None,
+    };
+    if let Some(d) = &decision
+        && !d.allowed
+    {
+        return rate_limited(d);
+    }
     let permits = if class == CHECKOUT_RELAY {
         a.admission.enter_http_relay(path, &tenant).await
     } else {
@@ -286,6 +302,107 @@ pub async fn run(a: &State, mut request: Request, next: Next) -> Response {
         start.elapsed().as_millis().min(u64::MAX as u128) as u64,
         response.status().is_server_error(),
     );
+    let mut response = response;
+    if let Some(d) = decision {
+        d.apply(response.headers_mut());
+    }
+    response
+}
+
+/// The rate-limit client of a request, read before any await (the request body is not `Sync`).
+fn rate_client(request: &Request, context: &RequestContext) -> Option<String> {
+    let connected = request
+        .extensions()
+        .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
+        .map(|c| c.0.ip());
+    let trusted = crate::process_config::get().trusted_proxies.as_slice();
+    let peer = crate::rate_limit::peer(
+        connected,
+        header(request.headers(), "x-forwarded-for"),
+        trusted,
+    );
+    crate::rate_limit::client_key(
+        &context.principal,
+        header(request.headers(), "authorization"),
+        peer,
+    )
+}
+
+/// Checks the shop and client buckets of a request. A request without a validated shop
+/// (workspace lists, identity) is counted only against its client.
+async fn rate_check(
+    a: &State,
+    client: Option<String>,
+    tenant: &str,
+    validated: bool,
+    surface: Surface,
+) -> Option<Decision> {
+    let limiter = &a.admission.rate;
+    if limiter.mode() == crate::rate_limit::Mode::Off {
+        return None;
+    }
+    let rules = if validated {
+        shop_rules(a, tenant).await
+    } else {
+        client.as_ref()?;
+        let mut rules = limiter.default_rules();
+        for rule in &mut rules {
+            *rule = Rule {
+                rate: 100_000.0,
+                burst: 100_000.0,
+                ..*rule
+            };
+        }
+        rules
+    };
+    let decision = limiter.check(
+        if validated { tenant } else { "__unscoped" },
+        surface,
+        client.as_deref(),
+        &rules,
+        crate::store::capacity::http_replicas(),
+        Instant::now(),
+    );
+    if decision.as_ref().is_some_and(|d| !d.allowed) {
+        a.admission.rejected.fetch_add(1, Ordering::Relaxed);
+    }
+    decision
+}
+
+/// The effective rules of a shop, cached per process for 30 seconds. A database failure
+/// applies the default plan for this request instead of refusing traffic.
+pub async fn shop_rules(a: &State, tenant: &str) -> [Rule; 3] {
+    let limiter = &a.admission.rate;
+    if let Some(rules) = limiter.cached(tenant) {
+        return rules;
+    }
+    let stored = veyndo_runtime::tenant_scope::scoped(
+        veyndo_runtime::tenant_scope::Scope::System,
+        crate::store::rate_limits::read(&a.db, tenant),
+    )
+    .await;
+    match stored {
+        Ok(stored) => {
+            let rules = match stored {
+                Some(s) => crate::rate_limit::resolve(&s.plan, &s.overrides),
+                None => limiter.default_rules(),
+            };
+            limiter.remember(tenant, rules);
+            rules
+        }
+        Err(_) => limiter.default_rules(),
+    }
+}
+
+/// A 429 problem response with the deciding bucket's headers.
+fn rate_limited(d: &Decision) -> Response {
+    let message = if d.scope == "client" {
+        "Rate limit exceeded for this client; retry after the indicated delay"
+    } else {
+        "Rate limit exceeded for this shop; retry after the indicated delay"
+    };
+    let mut response = Error(StatusCode::TOO_MANY_REQUESTS, message.into()).into_response();
+    d.apply(response.headers_mut());
     response
 }
 /// Shared interactive/background attempt quota; a failed provider call still counts.

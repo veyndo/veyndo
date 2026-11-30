@@ -2,6 +2,7 @@
 pub mod agent_switch;
 pub mod ai_usage;
 pub mod authority;
+pub mod capacity;
 pub mod channel_metrics;
 pub mod config;
 pub mod environments;
@@ -16,6 +17,7 @@ pub mod outbox_reads;
 pub mod pool;
 pub mod previews;
 pub mod provisioning;
+pub mod rate_limits;
 pub mod read_context;
 pub mod resource_limits;
 pub mod row_security;

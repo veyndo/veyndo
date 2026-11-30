@@ -342,9 +342,9 @@ This lists every checked-in source module in these roots, including files with n
 | [src/platform/metrics.rs](../src/platform/metrics.rs) | Aggregate-only control-plane reads: real tenants, bounded pages, explicit currencies and simulated/confirmed amounts. |
 | [src/platform/mod.rs](../src/platform/mod.rs) | Global SaaS control plane: operator-only aggregate statistics and audited shop provisioning. |
 | [src/platform/provision.rs](../src/platform/provision.rs) | Operator shop creation commits ownership, settings and audit atomically; never issues another user's credentials. |
-| [src/platform/quotas.rs](../src/platform/quotas.rs) | Operator-only per-shop daily interactive AI limits, optimistic revisions and durable audit. |
+| [src/platform/quotas.rs](../src/platform/quotas.rs) | Operator-only per-shop daily interactive AI limits and request rate plans, optimistic revisions and durable audit. |
 | [src/platform/resources.rs](../src/platform/resources.rs) | Linux container resource readings; unavailable fields stay null on other hosts and the first CPU sample. |
-| [src/platform/route_metrics.rs](../src/platform/route_metrics.rs) | Operator-only process route metrics as JSON or Prometheus text: route templates and totals, never tenants, IDs or customers. |
+| [src/platform/route_metrics.rs](../src/platform/route_metrics.rs) | Operator-only process route, SQL pool and rate-limit metrics as JSON or Prometheus text: route templates and totals, never tenants, IDs or customers. |
 | [src/platform/shop_detail.rs](../src/platform/shop_detail.rs) | Operator shop dossier: registration, business identity, access roster, channels and measured HTTP activity. |
 | [src/port_contracts_tests.rs](../src/port_contracts_tests.rs) | The server's real port implementations against the contract sets of `veyndo-port-contracts`; the test adapters there pass the same sets. |
 | [src/ports/apps.rs](../src/ports/apps.rs) | The app platform's directory: customer existence (customers) and personal preview expiry (studio), owners the app crate may not depend on. |
@@ -481,6 +481,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/runtime/src/http_json.rs](../crates/runtime/src/http_json.rs) | Bound untrusted provider JSON before allocation/deserialization; connection pooling remains with each existing service owner. |
 | [crates/runtime/src/lib.rs](../crates/runtime/src/lib.rs) | Shared scoped database and bounded network infrastructure. |
 | [crates/runtime/src/network_policy.rs](../crates/runtime/src/network_policy.rs) | Shared DNS destination classification for app HTTP egress and approved SMTP providers. |
+| [crates/runtime/src/pool_metrics.rs](../crates/runtime/src/pool_metrics.rs) | Process-global SQL pool wait and saturation counters: acquire waits, timeouts, waiters and sampled occupancy per named pool; never SQL, tenants or parameters. |
 | [crates/runtime/src/request_cost.rs](../crates/runtime/src/request_cost.rs) | Task-local per-request database cost counter: counts scoped transactions begun, never SQL text or parameters. |
 | [crates/runtime/src/scoped_pool.rs](../crates/runtime/src/scoped_pool.rs) | The commerce database executor: transaction-local tenant scope, including direct queries and cancelled streams. |
 | [crates/runtime/src/store.rs](../crates/runtime/src/store.rs) | The runtime's SQL: the database scope functions (key, ticket, configure, activate, rotate, status). Pools and signing stay in their modules. |
@@ -1122,6 +1123,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/checkout/ui/storefront/checkout/payment-return.ts](../components/checkout/ui/storefront/checkout/payment-return.ts) | Parse only the bounded attempt reference; provider-added fragment fields never grant payment authority. |
 | [components/core/migrations/0000-foundation.sql](../components/core/migrations/0000-foundation.sql) | Cross-cutting foundation applied before every component baseline: extensions, the |
 | [components/core/migrations/0001-baseline.sql](../components/core/migrations/0001-baseline.sql) | Baseline schema of the core component (Shared foundation: errors, request context, database scope, outbox, admission and the verified kernel): its tables, sequences, functions, |
+| [components/core/migrations/0007-rate-limits.sql](../components/core/migrations/0007-rate-limits.sql) | Per-shop request rate plans and operator overrides (expand, R3 capacity). |
 | [components/core/src/access.rs](../components/core/src/access.rs) | Admission facts of one shop and sales channel, read once per request and shared by every later check. |
 | [components/core/src/admission/relay.rs](../components/core/src/admission/relay.rs) | Short, bounded relay admission waiting before contacting the independent Checkout service. |
 | [components/core/src/admission/tests.rs](../components/core/src/admission/tests.rs) | Regression checks for Core admission limits and the Checkout relay retry interval. |
@@ -1146,12 +1148,15 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/src/observability.rs](../components/core/src/observability.rs) | Server-generated request correlation, route metrics and safe structured events, without tokens, query strings or bodies. |
 | [components/core/src/operation_facts.rs](../components/core/src/operation_facts.rs) | Typed planner facts of agent-facing operations: permission, cost, reversibility, risk, data and side effects; facts never grant rights. |
 | [components/core/src/process_config.rs](../components/core/src/process_config.rs) | Immutable process configuration: the server validates it once at startup, every component reads the same value. |
+| [components/core/src/rate_limit/tests.rs](../components/core/src/rate_limit/tests.rs) | Token-bucket enforcement, replica shares, fairness between shops, headers and override validation. |
+| [components/core/src/rate_limit.rs](../components/core/src/rate_limit.rs) | Per-shop and per-client token buckets for the Store API, Admin API and MCP: plan defaults, operator overrides, the replica share of fleet-wide limits and the RateLimit/Retry-After response headers. |
 | [components/core/src/request_context.rs](../components/core/src/request_context.rs) | Trusted request identity lives in extensions; HTTP headers carry transport inputs only. |
 | [components/core/src/shop_scope.rs](../components/core/src/shop_scope.rs) | Which shop a request addresses: the transport header, or the deployment's default shop. No authentication. |
 | [components/core/src/state.rs](../components/core/src/state.rs) | The state every component may use: the tenant-scoped database pool, the outbound HTTP client and request admission. |
 | [components/core/src/store/agent_switch.rs](../components/core/src/store/agent_switch.rs) | The live shop's agent stop switch on the shop row: the locked read and the revisioned update. |
 | [components/core/src/store/ai_usage.rs](../components/core/src/store/ai_usage.rs) | The daily AI attempt counter of a shop: the admission that counts an attempt (a stage counts against its live shop) and the reading of today's count. |
 | [components/core/src/store/authority.rs](../components/core/src/store/authority.rs) | Connect separately admitted SQL roles within one process budget; rotate authenticated transaction scopes. |
+| [components/core/src/store/capacity.rs](../components/core/src/store/capacity.rs) | Fleet capacity facts of one process: the server connection check, pool occupancy sampling and the live HTTP replica count that divides fleet-wide rate limits. |
 | [components/core/src/store/channel_metrics.rs](../components/core/src/store/channel_metrics.rs) | The persisted channel diagnostics: one bounded bulk add per flush interval, and the traffic read shared by operator overview, shop dossiers and infrastructure. |
 | [components/core/src/store/config.rs](../components/core/src/store/config.rs) | Database deployment values read once per process; an invalid value stops the start. |
 | [components/core/src/store/environments.rs](../components/core/src/store/environments.rs) | Reads of the staging registry (`shop_environments`): the live parent of a stage and a stage's baseline. |
@@ -1170,6 +1175,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/src/store/pool.rs](../components/core/src/store/pool.rs) | Explicit per-process database budgets and bounded queue waits; invalid deployment values fail fast. |
 | [components/core/src/store/previews.rs](../components/core/src/store/previews.rs) | Reads of the staging registry (`shop_environments`) for environments apps preview and install in: ownership, personal previews and private targets. |
 | [components/core/src/store/provisioning.rs](../components/core/src/store/provisioning.rs) | Shop registry rows written when the server provisions a new shop. |
+| [components/core/src/store/rate_limits.rs](../components/core/src/store/rate_limits.rs) | A shop's request rate plan and operator overrides (`tenant_rate_limits`); a shop without a row uses the default plan. |
 | [components/core/src/store/read_context.rs](../components/core/src/store/read_context.rs) | Version stamps of the shared read contexts; a cached registry is current while its stamp matches. |
 | [components/core/src/store/resource_limits.rs](../components/core/src/store/resource_limits.rs) | Per-shop resource limits that admission enforces: the stored daily AI limit and its revision. |
 | [components/core/src/store/row_security.rs](../components/core/src/store/row_security.rs) | Bind each borrowed PostgreSQL connection to task scope, and reject unsafe strict-runtime roles. |
@@ -1949,6 +1955,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/shop/src/http/operator_lifecycle.rs](../components/shop/src/http/operator_lifecycle.rs) | Audited, reversible shop lifecycle; preserved commerce records and the current revision prevent accidental overwrites. |
 | [components/shop/src/http/operator_metrics.rs](../components/shop/src/http/operator_metrics.rs) | Aggregate-only control-plane reads: real tenants, bounded pages, explicit currencies and simulated/confirmed amounts. |
 | [components/shop/src/http/operator_quotas.rs](../components/shop/src/http/operator_quotas.rs) | Operator-only per-shop daily interactive AI limits, optimistic revisions and durable audit. |
+| [components/shop/src/http/operator_rate_limits.rs](../components/shop/src/http/operator_rate_limits.rs) | Operator-only per-shop request rate plan and overrides for the Store API, Admin API and MCP, with optimistic revisions and durable audit. |
 | [components/shop/src/http/operator_session.rs](../components/shop/src/http/operator_session.rs) | The operator's own session and the control-plane audit trail. |
 | [components/shop/src/http/operator_shop.rs](../components/shop/src/http/operator_shop.rs) | Operator shop dossier: registration, business identity, access roster, channels and measured HTTP activity. |
 | [components/shop/src/http.rs](../components/shop/src/http.rs) | HTTP handlers of the shop component. |
@@ -3271,6 +3278,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/build_app_ui.py](../scripts/build_app_ui.py) | Export deterministic example HTML and its operator uiDigests entry; never fetch remote resources. |
 | [scripts/build_site.py](../scripts/build_site.py) | Build marketing pages and the complete Markdown documentation for GitHub Pages. |
 | [scripts/business_capability.py](../scripts/business_capability.py) | Run the app-owned furniture purchasing workflow through the registered HTTP suite. |
+| [scripts/capacity_limits.py](../scripts/capacity_limits.py) | Real Rust replicas test per-shop/per-client rate limits and headers, fairness between two shops under load, and graceful shutdown under load behind a readiness-aware balancer. |
 | [scripts/catalog_management.py](../scripts/catalog_management.py) | Real HTTP/PostgreSQL catalog creation, categories, multilingual editor, visibility and staging regressions. Synthetic isolated shops only. |
 | [scripts/channel_management.py](../scripts/channel_management.py) | Isolated HTTP regressions for revisioned channels, domain aliases and session-bound private previews; no providers. |
 | [scripts/check_site.py](../scripts/check_site.py) | Check the generated documentation's links and discovery metadata. |

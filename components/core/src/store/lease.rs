@@ -51,7 +51,7 @@ impl Lease {
             "__runtime",
             "db-connections",
             config.connection_budget as usize,
-            (config.pool_max + 2) as i32,
+            config.process_weight() as i32,
         )
         .await?;
         let pool = db.clone();
@@ -66,6 +66,32 @@ impl Lease {
                         "Database connection budget lease lost; stopping instead of exceeding cluster capacity"
                     );
                     std::process::exit(1);
+                }
+            }
+        }));
+        Ok(lease)
+    }
+
+    /// Registers this process as a live HTTP replica. Its heartbeat refreshes the lease and the
+    /// replica count that divides fleet-wide rate limits; release on shutdown removes it at once.
+    pub async fn http_replica(db: &veyndo_runtime::scoped_pool::ScopedPool) -> Result<Self> {
+        let mut lease = Self::weighted(db, "__runtime", "http-replicas", 1024, 1).await?;
+        let pool = db.clone();
+        let id = lease.id.clone().expect("new replica lease");
+        if let Ok(count) = super::capacity::count_http_replicas(db).await {
+            super::capacity::set_http_replicas(count);
+        }
+        lease.heartbeat = Some(veyndo_runtime::tenant_scope::spawn(async move {
+            let mut timer = tokio::time::interval(std::time::Duration::from_secs(15));
+            loop {
+                timer.tick().await;
+                let refreshed = sqlx::query!("UPDATE resource_leases SET expires_at=now()+interval '60 seconds' WHERE id=$1 AND expires_at>now()", &id).execute(&pool).await;
+                if !refreshed.is_ok_and(|r| r.rows_affected() == 1) {
+                    // Re-register after a lost lease; the count stays at its last value meanwhile.
+                    let _ = sqlx::query!("INSERT INTO resource_leases(id,tenant,class,expires_at,slots) VALUES($1,'__runtime','http-replicas',now()+interval '60 seconds',1) ON CONFLICT DO NOTHING", &id).execute(&pool).await;
+                }
+                if let Ok(count) = super::capacity::count_http_replicas(&pool).await {
+                    super::capacity::set_http_replicas(count);
                 }
             }
         }));
