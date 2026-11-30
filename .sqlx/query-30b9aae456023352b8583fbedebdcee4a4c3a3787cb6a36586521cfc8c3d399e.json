@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce((g->>'system')::boolean OR g->>'tenant'=$2,false) AS \"accepted!\" FROM (SELECT CASE WHEN set_config('veyndo.scope_ticket',$1,true) IS NOT NULL THEN public.veyndo_scope_guard() END AS g) s",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "accepted!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "30b9aae456023352b8583fbedebdcee4a4c3a3787cb6a36586521cfc8c3d399e"
+}

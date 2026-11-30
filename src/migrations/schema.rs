@@ -116,4 +116,16 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "orders/0006-order-search",
         include_str!("../../components/orders/migrations/0006-order-search.sql"),
     ),
+    (
+        "catalog/0008-review-stats",
+        include_str!("../../components/catalog/migrations/0008-review-stats.sql"),
+    ),
+    (
+        "orders/0008-order-totals",
+        include_str!("../../components/orders/migrations/0008-order-totals.sql"),
+    ),
+    (
+        "catalog/0009-media-objects",
+        include_str!("../../components/catalog/migrations/0009-media-objects.sql"),
+    ),
 ];

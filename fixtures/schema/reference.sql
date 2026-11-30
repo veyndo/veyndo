@@ -7,6 +7,8 @@ ALTER SEQUENCE public.entity_history_id_seq OWNED BY public.entity_history.id;
 
 ALTER SEQUENCE public.order_activity_id_seq OWNED BY public.order_activity.id;
 
+ALTER SEQUENCE public.order_total_deltas_id_seq OWNED BY public.order_total_deltas.id;
+
 ALTER SEQUENCE public.outbox_dispatch_sequence OWNED BY public.outbox_tenant_dispatch.served_order;
 
 ALTER SEQUENCE public.outbox_id_seq OWNED BY public.outbox.id;
@@ -1013,6 +1015,11 @@ ALTER TABLE ONLY public.order_activity ALTER COLUMN id SET DEFAULT nextval('publ
 
 ALTER TABLE ONLY public.order_activity FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.order_daily_totals
+    ADD CONSTRAINT order_daily_totals_pkey PRIMARY KEY (tenant, day, currency);
+
+ALTER TABLE ONLY public.order_daily_totals FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.order_downloads
     ADD CONSTRAINT downloads_order_scope FOREIGN KEY (tenant, order_id) REFERENCES public.orders(tenant, id);
 
@@ -1041,6 +1048,11 @@ ALTER TABLE ONLY public.order_inventory_reservations
 
 ALTER TABLE ONLY public.order_inventory_reservations FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.order_projection_state
+    ADD CONSTRAINT order_projection_state_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.order_projection_state FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.order_receipts
     ADD CONSTRAINT order_document_app_scope FOREIGN KEY (tenant, source_app) REFERENCES public.app_packages(tenant, id);
 
@@ -1068,6 +1080,18 @@ ALTER TABLE ONLY public.order_state_machines
     ADD CONSTRAINT order_state_machines_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id);
 
 ALTER TABLE ONLY public.order_state_machines FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.order_total_deltas
+    ADD CONSTRAINT order_total_deltas_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.order_total_deltas ALTER COLUMN id SET DEFAULT nextval('public.order_total_deltas_id_seq'::regclass);
+
+ALTER TABLE ONLY public.order_total_deltas FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.order_totals
+    ADD CONSTRAINT order_totals_pkey PRIMARY KEY (tenant, currency);
+
+ALTER TABLE ONLY public.order_totals FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.order_transition_requests
     ADD CONSTRAINT order_transition_requests_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id);
@@ -1391,6 +1415,11 @@ ALTER TABLE ONLY public.product_channel_visibility
     ADD CONSTRAINT product_channel_visibility_tenant_product_id_fkey FOREIGN KEY (tenant, product_id) REFERENCES public.products(tenant, id);
 
 ALTER TABLE ONLY public.product_channel_visibility FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.product_review_stats
+    ADD CONSTRAINT product_review_stats_pkey PRIMARY KEY (tenant, family_id);
+
+ALTER TABLE ONLY public.product_review_stats FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.product_reviews
     ADD CONSTRAINT product_reviews_pkey PRIMARY KEY (id);
@@ -1847,13 +1876,21 @@ ALTER TABLE public.observed_pairs ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_activity ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.order_daily_totals ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.order_downloads ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_inventory_reservations ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.order_projection_state ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.order_receipts ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_state_machines ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.order_total_deltas ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.order_totals ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_transition_requests ENABLE ROW LEVEL SECURITY;
 
@@ -1921,6 +1958,8 @@ ALTER TABLE public.product_assets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_categories ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.product_channel_visibility ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.product_review_stats ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.product_reviews ENABLE ROW LEVEL SECURITY;
 
@@ -2467,6 +2506,115 @@ BEGIN
  RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
 END $$;
 
+CREATE FUNCTION public.order_total_amount(data jsonb) RETURNS numeric
+    LANGUAGE sql IMMUTABLE
+    AS $$ SELECT coalesce((data->'cart'->'price'->>'totalPrice')::numeric,0) $$;
+
+CREATE FUNCTION public.order_total_currency(data jsonb) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    AS $$ SELECT coalesce(data->'cart'->'price'->>'currency','EUR') $$;
+
+CREATE FUNCTION public.order_totals_capture() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF TG_OP = 'UPDATE' AND NEW.tenant = OLD.tenant AND NEW.created_at = OLD.created_at
+    AND public.order_total_currency(NEW.data) = public.order_total_currency(OLD.data)
+    AND public.order_total_amount(NEW.data) = public.order_total_amount(OLD.data) THEN
+  RETURN NEW;
+ END IF;
+ IF TG_OP IN ('UPDATE', 'DELETE') THEN
+  INSERT INTO public.order_total_deltas(tenant, order_id, order_created_at, day, currency, orders, revenue)
+  VALUES (OLD.tenant, OLD.id, OLD.created_at, (OLD.created_at AT TIME ZONE 'UTC')::date,
+          public.order_total_currency(OLD.data), -1, -public.order_total_amount(OLD.data));
+ END IF;
+ IF TG_OP IN ('UPDATE', 'INSERT') THEN
+  INSERT INTO public.order_total_deltas(tenant, order_id, order_created_at, day, currency, orders, revenue)
+  VALUES (NEW.tenant, NEW.id, NEW.created_at, (NEW.created_at AT TIME ZONE 'UTC')::date,
+          public.order_total_currency(NEW.data), 1, public.order_total_amount(NEW.data));
+ END IF;
+ RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.order_totals_fold(p_tenant text, p_limit integer) RETURNS integer
+    LANGUAGE plpgsql
+    AS $$
+DECLARE st public.order_projection_state; folded integer;
+BEGIN
+ SELECT * INTO st FROM public.order_projection_state WHERE tenant = p_tenant FOR UPDATE;
+ WITH picked AS (
+  DELETE FROM public.order_total_deltas d WHERE d.id IN (
+   SELECT x.id FROM public.order_total_deltas x WHERE x.tenant = p_tenant
+    AND (st.status IS DISTINCT FROM 'rebuilding'
+         OR (st.cursor_created_at IS NOT NULL AND (x.order_created_at, x.order_id) <= (st.cursor_created_at, st.cursor_id)))
+   ORDER BY x.id LIMIT p_limit)
+  RETURNING d.day, d.currency, d.orders, d.revenue
+ ), totals AS (
+  INSERT INTO public.order_totals AS t(tenant, currency, orders, revenue)
+  SELECT p_tenant, currency, sum(orders), sum(revenue) FROM picked GROUP BY currency
+  ON CONFLICT (tenant, currency) DO UPDATE SET orders = t.orders + EXCLUDED.orders, revenue = t.revenue + EXCLUDED.revenue
+ ), daily AS (
+  INSERT INTO public.order_daily_totals AS t(tenant, day, currency, orders, revenue)
+  SELECT p_tenant, day, currency, sum(orders), sum(revenue) FROM picked GROUP BY day, currency
+  ON CONFLICT (tenant, day, currency) DO UPDATE SET orders = t.orders + EXCLUDED.orders, revenue = t.revenue + EXCLUDED.revenue
+ )
+ SELECT count(*) INTO folded FROM picked;
+ RETURN folded;
+END $$;
+
+CREATE FUNCTION public.order_totals_rebuild_batch(p_tenant text, p_limit integer) RETURNS text
+    LANGUAGE plpgsql
+    AS $$
+DECLARE st public.order_projection_state; result text;
+BEGIN
+ SELECT * INTO st FROM public.order_projection_state WHERE tenant = p_tenant AND status = 'rebuilding' FOR UPDATE;
+ IF NOT FOUND THEN RETURN 'ready'; END IF;
+ -- One statement, one snapshot: the scanned orders and the dropped deltas agree.
+ WITH batch AS (
+  SELECT o.id, o.created_at, public.order_total_currency(o.data) AS currency, public.order_total_amount(o.data) AS amount
+  FROM public.orders o WHERE o.tenant = p_tenant
+   AND (st.cursor_created_at IS NULL OR (o.created_at, o.id) > (st.cursor_created_at, st.cursor_id))
+  ORDER BY o.created_at, o.id LIMIT p_limit
+ ), last AS (
+  SELECT created_at, id FROM batch ORDER BY created_at DESC, id DESC LIMIT 1
+ ), complete AS (
+  SELECT (SELECT count(*) FROM batch) < p_limit AS done
+ ), dropped AS (
+  DELETE FROM public.order_total_deltas d USING complete
+  WHERE d.tenant = p_tenant
+   AND (st.cursor_created_at IS NULL OR (d.order_created_at, d.order_id) > (st.cursor_created_at, st.cursor_id))
+   AND (complete.done OR (d.order_created_at, d.order_id) <= (SELECT created_at, id FROM last))
+ ), totals AS (
+  INSERT INTO public.order_totals AS t(tenant, currency, orders, revenue)
+  SELECT p_tenant, currency, count(*), sum(amount) FROM batch GROUP BY currency
+  ON CONFLICT (tenant, currency) DO UPDATE SET orders = t.orders + EXCLUDED.orders, revenue = t.revenue + EXCLUDED.revenue
+ ), daily AS (
+  INSERT INTO public.order_daily_totals AS t(tenant, day, currency, orders, revenue)
+  SELECT p_tenant, (created_at AT TIME ZONE 'UTC')::date, currency, count(*), sum(amount) FROM batch GROUP BY 2, 3
+  ON CONFLICT (tenant, day, currency) DO UPDATE SET orders = t.orders + EXCLUDED.orders, revenue = t.revenue + EXCLUDED.revenue
+ )
+ UPDATE public.order_projection_state s SET
+  status = CASE WHEN complete.done THEN 'ready' ELSE 'rebuilding' END,
+  cursor_created_at = coalesce((SELECT created_at FROM last), s.cursor_created_at),
+  cursor_id = coalesce((SELECT id FROM last), s.cursor_id),
+  updated_at = now()
+ FROM complete WHERE s.tenant = p_tenant
+ RETURNING s.status INTO result;
+ RETURN result;
+END $$;
+
+CREATE FUNCTION public.order_totals_rebuild_start(p_tenant text) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ INSERT INTO public.order_projection_state(tenant, status) VALUES (p_tenant, 'rebuilding')
+ ON CONFLICT (tenant) DO UPDATE SET status = 'rebuilding', cursor_created_at = NULL, cursor_id = NULL,
+  started_at = now(), updated_at = now();
+ PERFORM 1 FROM public.order_projection_state WHERE tenant = p_tenant FOR UPDATE;
+ DELETE FROM public.order_totals WHERE tenant = p_tenant;
+ DELETE FROM public.order_daily_totals WHERE tenant = p_tenant;
+END $$;
+
 CREATE FUNCTION public.prepare_outbox_delivery() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'pg_catalog', 'public'
@@ -2493,6 +2641,73 @@ BEGIN
  RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION public.product_review_family(p_tenant text, p_product text) RETURNS text
+    LANGUAGE sql STABLE
+    AS $$ SELECT coalesce((SELECT p.parent_id FROM public.products p WHERE p.tenant = p_tenant AND p.id = p_product), p_product) $$;
+
+CREATE FUNCTION public.product_review_stats_capture() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF TG_OP = 'UPDATE' AND NEW.tenant = OLD.tenant AND NEW.product_id = OLD.product_id
+    AND NEW.approved = OLD.approved AND NEW.rating = OLD.rating THEN
+  RETURN NULL;
+ END IF;
+ IF TG_OP IN ('UPDATE', 'DELETE') AND OLD.approved THEN
+  INSERT INTO public.product_review_stats AS s(tenant, family_id, reviews, rating_sum)
+  VALUES (OLD.tenant, public.product_review_family(OLD.tenant, OLD.product_id), -1, -OLD.rating)
+  ON CONFLICT (tenant, family_id) DO UPDATE SET reviews = s.reviews - 1, rating_sum = s.rating_sum - OLD.rating;
+ END IF;
+ IF TG_OP IN ('UPDATE', 'INSERT') AND NEW.approved THEN
+  INSERT INTO public.product_review_stats AS s(tenant, family_id, reviews, rating_sum)
+  VALUES (NEW.tenant, public.product_review_family(NEW.tenant, NEW.product_id), 1, NEW.rating)
+  ON CONFLICT (tenant, family_id) DO UPDATE SET reviews = s.reviews + 1, rating_sum = s.rating_sum + NEW.rating;
+ END IF;
+ RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.product_review_stats_rebuild(p_tenant text, p_after text, p_limit integer) RETURNS text
+    LANGUAGE plpgsql
+    AS $$
+DECLARE families text[];
+BEGIN
+ families := ARRAY(SELECT p.id FROM public.products p WHERE p.tenant = p_tenant AND p.parent_id IS NULL
+  AND p.id > coalesce(p_after, '') ORDER BY p.id LIMIT p_limit);
+ IF cardinality(families) = 0 THEN RETURN NULL; END IF;
+ PERFORM public.product_review_stats_recount(p_tenant, families);
+ RETURN CASE WHEN cardinality(families) < p_limit THEN NULL ELSE families[cardinality(families)] END;
+END $$;
+
+CREATE FUNCTION public.product_review_stats_recount(p_tenant text, p_families text[]) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ INSERT INTO public.product_review_stats(tenant, family_id) SELECT p_tenant, f FROM unnest(p_families) f
+ ON CONFLICT DO NOTHING;
+ PERFORM 1 FROM public.product_review_stats WHERE tenant = p_tenant AND family_id = ANY(p_families)
+ ORDER BY family_id FOR UPDATE;
+ -- A new statement: its snapshot includes every review committed before the locks were granted.
+ UPDATE public.product_review_stats s SET reviews = coalesce(c.reviews, 0), rating_sum = coalesce(c.rating_sum, 0)
+ FROM unnest(p_families) f LEFT JOIN LATERAL (
+  SELECT count(*) AS reviews, sum(r.rating) AS rating_sum FROM public.product_reviews r
+  WHERE r.tenant = p_tenant AND r.approved AND r.product_id = ANY(ARRAY(
+   SELECT p.id FROM public.products p WHERE p.tenant = p_tenant AND (p.id = f OR p.parent_id = f)
+   UNION SELECT f))
+ ) c ON true
+ WHERE s.tenant = p_tenant AND s.family_id = f;
+END $$;
+
+CREATE FUNCTION public.product_review_stats_regroup() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF EXISTS (SELECT 1 FROM public.product_reviews r WHERE r.tenant = NEW.tenant AND r.product_id = NEW.id) THEN
+  PERFORM public.product_review_stats_recount(NEW.tenant,
+   ARRAY(SELECT DISTINCT f FROM unnest(ARRAY[coalesce(OLD.parent_id, OLD.id), coalesce(NEW.parent_id, NEW.id)]) f));
+ END IF;
+ RETURN NULL;
+END $$;
 
 CREATE FUNCTION public.products_exact_prices() RETURNS trigger
     LANGUAGE plpgsql
@@ -3057,6 +3272,8 @@ CREATE INDEX order_receipts_scope ON public.order_receipts USING btree (tenant, 
 
 CREATE INDEX order_search_text ON public.orders USING gin (lower(((((((((((COALESCE((data ->> 'orderNumber'::text), ''::text) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'email'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'name'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'firstName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'lastName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'billingAddress'::text) ->> 'name'::text), ''::text))) public.gin_trgm_ops);
 
+CREATE INDEX order_total_deltas_pending ON public.order_total_deltas USING btree (tenant, id);
+
 CREATE INDEX order_without_email ON public.orders USING btree (tenant, id) WHERE (((data -> 'orderCustomer'::text) ->> 'email'::text) IS NULL);
 
 CREATE INDEX orders_customer_id ON public.orders USING btree (tenant, (((data -> 'orderCustomer'::text) ->> 'customerId'::text)), created_at DESC);
@@ -3347,13 +3564,21 @@ CREATE POLICY authenticated_scope ON public.observed_pairs AS RESTRICTIVE USING 
 
 CREATE POLICY authenticated_scope ON public.order_activity AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.order_daily_totals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.order_downloads AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.order_inventory_reservations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.order_projection_state AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.order_receipts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.order_state_machines AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.order_total_deltas AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.order_totals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.order_transition_requests AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -3412,6 +3637,8 @@ CREATE POLICY authenticated_scope ON public.product_assets AS RESTRICTIVE USING 
 CREATE POLICY authenticated_scope ON public.product_categories AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.product_channel_visibility AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.product_review_stats AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.product_reviews AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -3637,13 +3864,21 @@ CREATE POLICY core_tenant_scope ON public.observed_pairs USING (((current_settin
 
 CREATE POLICY core_tenant_scope ON public.order_activity USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.order_daily_totals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.order_downloads USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_inventory_reservations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.order_projection_state USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.order_receipts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_state_machines USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.order_total_deltas USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.order_totals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_transition_requests USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -3702,6 +3937,8 @@ CREATE POLICY core_tenant_scope ON public.product_assets USING (((current_settin
 CREATE POLICY core_tenant_scope ON public.product_categories USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.product_channel_visibility USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.product_review_stats USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.product_reviews USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -3809,6 +4046,13 @@ CREATE SEQUENCE public.entity_history_id_seq
     CACHE 1;
 
 CREATE SEQUENCE public.order_activity_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE SEQUENCE public.order_total_deltas_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -5037,6 +5281,14 @@ CREATE TABLE public.order_activity (
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE public.order_daily_totals (
+    tenant text NOT NULL,
+    day date NOT NULL,
+    currency text NOT NULL,
+    orders bigint DEFAULT 0 NOT NULL,
+    revenue numeric DEFAULT 0 NOT NULL
+);
+
 CREATE TABLE public.order_downloads (
     tenant text NOT NULL,
     order_id text NOT NULL,
@@ -5050,6 +5302,16 @@ CREATE TABLE public.order_inventory_reservations (
     quantity integer NOT NULL,
     released_at timestamp with time zone,
     CONSTRAINT order_inventory_reservations_quantity_check CHECK ((quantity > 0))
+);
+
+CREATE TABLE public.order_projection_state (
+    tenant text NOT NULL,
+    status text NOT NULL,
+    cursor_created_at timestamp with time zone,
+    cursor_id text,
+    started_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT order_projection_state_status_check CHECK ((status = ANY (ARRAY['ready'::text, 'rebuilding'::text])))
 );
 
 CREATE TABLE public.order_receipts (
@@ -5073,6 +5335,24 @@ CREATE TABLE public.order_state_machines (
     tenant text NOT NULL,
     data jsonb NOT NULL,
     revision bigint DEFAULT 1 NOT NULL
+);
+
+CREATE TABLE public.order_total_deltas (
+    id bigint NOT NULL,
+    tenant text NOT NULL,
+    order_id text NOT NULL,
+    order_created_at timestamp with time zone NOT NULL,
+    day date NOT NULL,
+    currency text NOT NULL,
+    orders integer NOT NULL,
+    revenue numeric NOT NULL
+);
+
+CREATE TABLE public.order_totals (
+    tenant text NOT NULL,
+    currency text NOT NULL,
+    orders bigint DEFAULT 0 NOT NULL,
+    revenue numeric DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE public.order_transition_requests (
@@ -5151,6 +5431,7 @@ CREATE TABLE public.page_media (
     digest text NOT NULL,
     created_by text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    object_key text,
     CONSTRAINT page_media_mime_check CHECK ((mime = ANY (ARRAY['image/png'::text, 'image/jpeg'::text, 'image/webp'::text]))),
     CONSTRAINT page_media_size_check CHECK (((octet_length(content) >= 1) AND (octet_length(content) <= 8388608)))
 );
@@ -5481,6 +5762,7 @@ CREATE TABLE public.product_assets (
     content bytea NOT NULL,
     digest text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    object_key text,
     CONSTRAINT product_assets_kind_check CHECK ((kind = ANY (ARRAY['attachment'::text, 'download'::text])))
 );
 
@@ -5495,6 +5777,13 @@ CREATE TABLE public.product_channel_visibility (
     product_id text NOT NULL,
     channel_id text NOT NULL,
     visible boolean NOT NULL
+);
+
+CREATE TABLE public.product_review_stats (
+    tenant text NOT NULL,
+    family_id text NOT NULL,
+    reviews bigint DEFAULT 0 NOT NULL,
+    rating_sum bigint DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE public.product_reviews (
@@ -5952,6 +6241,8 @@ CREATE TRIGGER languages_insert_cache_version AFTER INSERT ON public.languages R
 
 CREATE TRIGGER order_document_quota AFTER INSERT OR DELETE OR UPDATE ON public.order_receipts FOR EACH ROW EXECUTE FUNCTION public.order_document_accounting();
 
+CREATE TRIGGER order_totals_capture AFTER INSERT OR DELETE OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.order_totals_capture();
+
 CREATE TRIGGER outbox_cache_notification AFTER INSERT ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.notify_outbox_cache();
 
 CREATE TRIGGER overrides_cache_event AFTER INSERT OR UPDATE ON public.commerce_overrides FOR EACH ROW EXECUTE FUNCTION public.emit_read_cache_event();
@@ -5959,6 +6250,10 @@ CREATE TRIGGER overrides_cache_event AFTER INSERT OR UPDATE ON public.commerce_o
 CREATE TRIGGER prepare_outbox_delivery BEFORE INSERT ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.prepare_outbox_delivery();
 
 CREATE TRIGGER product_content_clock BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.product_content_clock();
+
+CREATE TRIGGER product_review_stats_capture AFTER INSERT OR DELETE OR UPDATE ON public.product_reviews FOR EACH ROW EXECUTE FUNCTION public.product_review_stats_capture();
+
+CREATE TRIGGER product_review_stats_regroup AFTER UPDATE OF parent_id ON public.products FOR EACH ROW WHEN ((old.parent_id IS DISTINCT FROM new.parent_id)) EXECUTE FUNCTION public.product_review_stats_regroup();
 
 CREATE TRIGGER register_outbox_subscribers AFTER INSERT ON public.tenants FOR EACH ROW EXECUTE FUNCTION public.register_outbox_subscribers();
 
@@ -6368,16 +6663,28 @@ COPY public.observed_pairs (tenant, left_id, right_id, orders, last_event, updat
 COPY public.order_activity (id, tenant, order_id, actor, kind, data, created_at) FROM stdin;
 
 
+COPY public.order_daily_totals (tenant, day, currency, orders, revenue) FROM stdin;
+
+
 COPY public.order_downloads (tenant, order_id, asset_id) FROM stdin;
 
 
 COPY public.order_inventory_reservations (tenant, order_id, product_id, quantity, released_at) FROM stdin;
 
 
+COPY public.order_projection_state (tenant, status, cursor_created_at, cursor_id, started_at, updated_at) FROM stdin;
+
+
 COPY public.order_receipts (id, tenant, order_id, kind, number, locale, snapshot, request_key, fingerprint, created_at, content, source_app, customer_visible) FROM stdin;
 
 
 COPY public.order_state_machines (tenant, data, revision) FROM stdin;
+
+
+COPY public.order_total_deltas (id, tenant, order_id, order_created_at, day, currency, orders, revenue) FROM stdin;
+
+
+COPY public.order_totals (tenant, currency, orders, revenue) FROM stdin;
 
 
 COPY public.order_transition_requests (tenant, request_key, order_id, fingerprint, response, created_at) FROM stdin;
@@ -6405,7 +6712,7 @@ COPY public.outbox_subscriber_failures (tenant, event_id, subscriber, attempts, 
 COPY public.outbox_tenant_dispatch (tenant, served_order) FROM stdin;
 
 
-COPY public.page_media (tenant, id, filename, mime, content, digest, created_by, created_at) FROM stdin;
+COPY public.page_media (tenant, id, filename, mime, content, digest, created_by, created_at, object_key) FROM stdin;
 
 
 COPY public.pair_evidence (tenant, left_id, right_id, order_id, event_id, simulated) FROM stdin;
@@ -6471,13 +6778,16 @@ COPY public.privacy_consents (tenant, cart_id, channel_id, policy_version, data,
 COPY public.private_preferences (tenant, cart_id, data, revision, updated_at) FROM stdin;
 
 
-COPY public.product_assets (tenant, id, product_id, title, filename, mime, kind, public, content, digest, created_at) FROM stdin;
+COPY public.product_assets (tenant, id, product_id, title, filename, mime, kind, public, content, digest, created_at, object_key) FROM stdin;
 
 
 COPY public.product_categories (tenant, product_id, category_id) FROM stdin;
 
 
 COPY public.product_channel_visibility (tenant, product_id, channel_id, visible) FROM stdin;
+
+
+COPY public.product_review_stats (tenant, family_id, reviews, rating_sum) FROM stdin;
 
 
 COPY public.product_reviews (id, tenant, product_id, session, author, rating, title, content, approved, verified, demo, created_at, source_import) FROM stdin;

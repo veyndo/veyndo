@@ -1,11 +1,12 @@
 {
   "schema": "veyndo-load-scenario/1",
   "name": "merchant",
-  "description": "Merchant lists: first page of products and of orders with the dataset's merchant token",
+  "description": "Merchant lists and dashboard: first page of products and of orders, and the overview, with the dataset's merchant token",
   "readOnly": true,
   "mode": "pick",
   "steps": [
     {"endpoint": "merchant-products"},
-    {"endpoint": "merchant-orders"}
+    {"endpoint": "merchant-orders"},
+    {"endpoint": "merchant-overview"}
   ]
 }

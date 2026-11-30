@@ -344,7 +344,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/platform/provision.rs](../src/platform/provision.rs) | Operator shop creation commits ownership, settings and audit atomically; never issues another user's credentials. |
 | [src/platform/quotas.rs](../src/platform/quotas.rs) | Operator-only per-shop daily interactive AI limits, optimistic revisions and durable audit. |
 | [src/platform/resources.rs](../src/platform/resources.rs) | Linux container resource readings; unavailable fields stay null on other hosts and the first CPU sample. |
-| [src/platform/route_metrics.rs](../src/platform/route_metrics.rs) | Operator-only process route metrics as JSON or Prometheus text: route templates and totals, never tenants, IDs or customers. |
+| [src/platform/route_metrics.rs](../src/platform/route_metrics.rs) | Operator-only process route and database pool metrics as JSON or Prometheus text: route templates, pool usage and replica lag, never tenants, IDs or customers. |
 | [src/platform/shop_detail.rs](../src/platform/shop_detail.rs) | Operator shop dossier: registration, business identity, access roster, channels and measured HTTP activity. |
 | [src/port_contracts_tests.rs](../src/port_contracts_tests.rs) | The server's real port implementations against the contract sets of `veyndo-port-contracts`; the test adapters there pass the same sets. |
 | [src/ports/apps.rs](../src/ports/apps.rs) | The app platform's directory: customer existence (customers) and personal preview expiry (studio), owners the app crate may not depend on. |
@@ -481,9 +481,10 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/runtime/src/http_json.rs](../crates/runtime/src/http_json.rs) | Bound untrusted provider JSON before allocation/deserialization; connection pooling remains with each existing service owner. |
 | [crates/runtime/src/lib.rs](../crates/runtime/src/lib.rs) | Shared scoped database and bounded network infrastructure. |
 | [crates/runtime/src/network_policy.rs](../crates/runtime/src/network_policy.rs) | Shared DNS destination classification for app HTTP egress and approved SMTP providers. |
+| [crates/runtime/src/read_replica.rs](../crates/runtime/src/read_replica.rs) | Optional read replica for explicitly marked reads: bounded lag, automatic primary fallback, the same signed scope, process metrics. |
 | [crates/runtime/src/request_cost.rs](../crates/runtime/src/request_cost.rs) | Task-local per-request database cost counter: counts scoped transactions begun, never SQL text or parameters. |
-| [crates/runtime/src/scoped_pool.rs](../crates/runtime/src/scoped_pool.rs) | The commerce database executor: transaction-local tenant scope, including direct queries and cancelled streams. |
-| [crates/runtime/src/store.rs](../crates/runtime/src/store.rs) | The runtime's SQL: the database scope functions (key, ticket, configure, activate, rotate, status). Pools and signing stay in their modules. |
+| [crates/runtime/src/scoped_pool.rs](../crates/runtime/src/scoped_pool.rs) | The commerce database executor: transaction-local tenant scope, including direct queries and cancelled streams; marked reads may use the replica. |
+| [crates/runtime/src/store.rs](../crates/runtime/src/store.rs) | The runtime's SQL: the database scope functions (key, ticket, configure, activate, rotate, status) and the replica lag probes. Pools and signing stay in their modules. |
 | [crates/runtime/src/tenant_scope.rs](../crates/runtime/src/tenant_scope.rs) | Database lease context: unknown tasks fail closed; trusted workers explicitly retain their scope. |
 | [crates/runtime/src/trace.rs](../crates/runtime/src/trace.rs) | Private task-local correlation IDs; tracing never authorizes an operation or records payloads. |
 | [crates/ui-catalog/src/build.rs](../crates/ui-catalog/src/build.rs) | Builders for the documents the server emits: `veyndo-ui/1` trees and A2UI v1.0 surfaces. |
@@ -864,6 +865,8 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/migrations/0002-exact-product-prices.sql](../components/catalog/migrations/0002-exact-product-prices.sql) | veyndo:no-transaction |
 | [components/catalog/migrations/0003-page-media.sql](../components/catalog/migrations/0003-page-media.sql) | Page media (expand): images merchants upload for shop pages in the designer. Owned by the |
 | [components/catalog/migrations/0006-category-tree.sql](../components/catalog/migrations/0006-category-tree.sql) | veyndo:no-transaction |
+| [components/catalog/migrations/0008-review-stats.sql](../components/catalog/migrations/0008-review-stats.sql) | Product review aggregates per product family (expand, R2 read-side scaling). |
+| [components/catalog/migrations/0009-media-objects.sql](../components/catalog/migrations/0009-media-objects.sql) | Object storage copies of media (expand, R2 read-side scaling). |
 | [components/catalog/src/domain/asset_file.rs](../components/catalog/src/domain/asset_file.rs) | File admission by content: a declared type is only accepted when the bytes carry its signature. |
 | [components/catalog/src/domain/content.rs](../components/catalog/src/domain/content.rs) | Field-level content fallback: a missing or `null` translation inherits the main language, an empty one stays empty. |
 | [components/catalog/src/domain/csv_rows.rs](../components/catalog/src/domain/csv_rows.rs) | Bounded UTF-8 CSV reader: quoted delimiters, escaped quotes and multiline fields; no formula evaluation or silent row loss. |
@@ -875,6 +878,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/src/domain/media.rs](../components/catalog/src/domain/media.rs) | Which media a product may reference: images and at most four uploaded 3D models, with safe URLs and bounded labels. |
 | [components/catalog/src/domain/model_format.rs](../components/catalog/src/domain/model_format.rs) | Bounded self-contained GLB 2 admission; remote resources and runtime decoder downloads are forbidden. |
 | [components/catalog/src/domain/navigation.rs](../components/catalog/src/domain/navigation.rs) | Public navigation: a hidden category hides its whole branch, and every entry is shown in the visitor's language. |
+| [components/catalog/src/domain/object_signature.rs](../components/catalog/src/domain/object_signature.rs) | AWS Signature Version 4 for S3-compatible object storage: signed uploads and presigned downloads, free of I/O. |
 | [components/catalog/src/domain/option_values.rs](../components/catalog/src/domain/option_values.rs) | Localized variant option values: merchant names per content language for each option value key, |
 | [components/catalog/src/domain/preparation.rs](../components/catalog/src/domain/preparation.rs) | Which content languages of a product already have a name or a description, as the catalogue preparation view shows it. |
 | [components/catalog/src/domain/product_admission.rs](../components/catalog/src/domain/product_admission.rs) | Admit native product edits and expand explicit category-only changes through the same revisioned editor. |
@@ -885,10 +889,10 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/src/domain.rs](../components/catalog/src/domain.rs) | Pure catalogue rules: no database, no HTTP. |
 | [components/catalog/src/http/assets.rs](../components/catalog/src/http/assets.rs) | Merchant product files: list, upload and publish. |
 | [components/catalog/src/http/categories.rs](../components/catalog/src/http/categories.rs) | Merchant category tree (list, save) and the public navigation. |
-| [components/catalog/src/http/downloads.rs](../components/catalog/src/http/downloads.rs) | Public attachments honor sales-channel visibility; a file is always delivered as a private download. |
+| [components/catalog/src/http/downloads.rs](../components/catalog/src/http/downloads.rs) | Public attachments honor sales-channel visibility; a file is always delivered as a private download, from object storage when configured. |
 | [components/catalog/src/http/image_jobs.rs](../components/catalog/src/http/image_jobs.rs) | Image jobs of a product: provider status, queueing, review and publication. |
 | [components/catalog/src/http/ingestion.rs](../components/catalog/src/http/ingestion.rs) | Shared bounded multipart parser for product uploads and scoped app uploads; file validation and persistence stay with the asset service. |
-| [components/catalog/src/http/page_media.rs](../components/catalog/src/http/page_media.rs) | Page media routes: merchant upload and library, public image delivery by shop scope. |
+| [components/catalog/src/http/page_media.rs](../components/catalog/src/http/page_media.rs) | Page media routes: merchant upload and library, public image delivery by shop scope (a CDN redirect when object storage is configured). |
 | [components/catalog/src/http/reviews.rs](../components/catalog/src/http/reviews.rs) | Storefront review submission and merchant moderation. |
 | [components/catalog/src/http/translation_jobs.rs](../components/catalog/src/http/translation_jobs.rs) | Resumable translation jobs: enqueueing a job for an enabled target language, the job list, its paginated drafts and resume/cancel controls. |
 | [components/catalog/src/http/translations.rs](../components/catalog/src/http/translations.rs) | Applying reviewed translation drafts. |
@@ -900,6 +904,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/src/service/catalog_reads.rs](../components/catalog/src/service/catalog_reads.rs) | Translated catalogue reads for the storefront, the cart and product pages; variants show their family's texts. |
 | [components/catalog/src/service/categories.rs](../components/catalog/src/service/categories.rs) | Revision-bound category writes, bounded translations and serialized cycle-safe tree moves. |
 | [components/catalog/src/service/image_jobs.rs](../components/catalog/src/service/image_jobs.rs) | Durable image jobs: tenant admission, revision-bound private previews and explicit publication, without automatic paid retries. |
+| [components/catalog/src/service/media_objects.rs](../components/catalog/src/service/media_objects.rs) | Media delivery from S3-compatible object storage behind `MEDIA_STORAGE=object`: public page images get stable CDN URLs, checked files get short-lived signed URLs. |
 | [components/catalog/src/service/model_media.rs](../components/catalog/src/service/model_media.rs) | Model media references reuse owned immutable product assets, current product CAS and parent variant links. |
 | [components/catalog/src/service/navigation.rs](../components/catalog/src/service/navigation.rs) | Public navigation is localized and restricted to the selected channel's active category ancestry; every read is bounded (levels, one level or one breadcrumb). |
 | [components/catalog/src/service/page_media.rs](../components/catalog/src/service/page_media.rs) | Page media uploads: images only (PNG, JPEG, WebP, sniffed), at most 8 MiB each and 500 per shop; immutable once stored. |
@@ -1661,6 +1666,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/marketing/ui/admin/channels/supply.css](../components/marketing/ui/admin/channels/supply.css) | Supplier links and reorder proposals in the sales channel workspace. |
 | [components/orders/migrations/0001-baseline.sql](../components/orders/migrations/0001-baseline.sql) | Baseline schema of the orders component (Order state, fulfilment, receipts, documents and merchant order work): its tables, sequences, functions, |
 | [components/orders/migrations/0006-order-search.sql](../components/orders/migrations/0006-order-search.sql) | veyndo:no-transaction |
+| [components/orders/migrations/0008-order-totals.sql](../components/orders/migrations/0008-order-totals.sql) | Incremental order totals for the merchant overview (expand, R2 read-side scaling). |
 | [components/orders/src/domain/company_model.rs](../components/orders/src/domain/company_model.rs) | Company profile admission, sparse channel inheritance and structured-address print projection. |
 | [components/orders/src/domain/creation_schema.rs](../components/orders/src/domain/creation_schema.rs) | Domain-owned MCP schemas for safe CRM creation choices and explicitly reviewed manual orders. |
 | [components/orders/src/domain/import_product.rs](../components/orders/src/domain/import_product.rs) | Explicit catalogue-only preview: whitelist current mapped/native fields, bound text/media, reuse native money formatting. |
@@ -1679,11 +1685,13 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/src/http/company.rs](../components/orders/src/http/company.rs) | Company basis transport: reading and saving the shop-wide or channel-specific company data under the settings rights. |
 | [components/orders/src/http/company_logo.rs](../components/orders/src/http/company_logo.rs) | Company logo transport: one multipart upload, a merchant preview and the public delivery of linked logos. |
 | [components/orders/src/http/delivery_split.rs](../components/orders/src/http/delivery_split.rs) | Provider-neutral partial-package allocation; quantities and fiscal order snapshots remain conserved. |
-| [components/orders/src/http/downloads.rs](../components/orders/src/http/downloads.rs) | Downloads require a paid, owned order snapshot; public attachments are served by the catalog component. |
+| [components/orders/src/http/downloads.rs](../components/orders/src/http/downloads.rs) | Downloads require a paid, owned order snapshot; public attachments are served by the catalog component. With object storage the checked file is a signed redirect. |
 | [components/orders/src/http/transitions.rs](../components/orders/src/http/transitions.rs) | Order transition transport: revision-checked order, payment and delivery state changes with idempotent replay. |
 | [components/orders/src/http.rs](../components/orders/src/http.rs) | HTTP handlers of the orders component; the server registers them with their route rights. |
 | [components/orders/src/lib.rs](../components/orders/src/lib.rs) | Orders component: the order state machine, derived fields, audited mutations and receipts. |
 | [components/orders/src/ports.rs](../components/orders/src/ports.rs) | What the orders component needs from the server. |
+| [components/orders/src/service/order_totals.rs](../components/orders/src/service/order_totals.rs) | Keeps the overview's order totals incremental: folds pending deltas and advances per-shop rebuilds in bounded batches. |
+| [components/orders/src/service.rs](../components/orders/src/service.rs) | Background work of the orders component. |
 | [components/orders/src/store/account_orders.rs](../components/orders/src/store/account_orders.rs) | Orders and receipts as their owning customer account reads them; matching a guest's email never grants access. |
 | [components/orders/src/store/app_orders.rs](../components/orders/src/store/app_orders.rs) | Order reads of the app platform: whether an order belongs to the shop, an imported order by idempotency key and orders carrying an app's configuration. |
 | [components/orders/src/store/carrier_documents.rs](../components/orders/src/store/carrier_documents.rs) | Immutable private carrier documents belong to the existing order receipt store, never product assets. |
@@ -1698,6 +1706,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/src/store/order_list.rs](../components/orders/src/store/order_list.rs) | Parameter-bound global order filters and stable tuple cursors; query text never becomes SQL. |
 | [components/orders/src/store/order_mutation.rs](../components/orders/src/store/order_mutation.rs) | Shared operational order writes: one replay ledger, immutable quote, audit, cart projection and outbox. |
 | [components/orders/src/store/order_reads.rs](../components/orders/src/store/order_reads.rs) | Token-redacted merchant order detail with its activity, and append-only operational notes. |
+| [components/orders/src/store/order_totals.rs](../components/orders/src/store/order_totals.rs) | The incremental order totals of the merchant overview: folding pending deltas and rebuilding one shop in bounded batches. |
 | [components/orders/src/store/placement.rs](../components/orders/src/store/placement.rs) | The order rows the purchase transaction places and replays, written on the purchase connection. Columns checked at compile time. |
 | [components/orders/src/store/product_demand.rs](../components/orders/src/store/product_demand.rs) | Recorded unit demand of products over a trailing window: the baseline a proposal simulation projects from, aggregated without any customer data. |
 | [components/orders/src/store/product_demand.sql](../components/orders/src/store/product_demand.sql) | Units per product in the trailing window. Same placed/payment filter as the sales report; no customer projection. |
@@ -3339,10 +3348,12 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/marketing_accounts.py](../scripts/marketing_accounts.py) | Real isolated shops: customer authority, limited coupons, event flows, channels and selected releases. No paid models. |
 | [scripts/marketplaces.py](../scripts/marketplaces.py) | Registered verification entry; marketplace fixture and assertions remain app-owned. |
 | [scripts/mcp_stdio.py](../scripts/mcp_stdio.py) | Line-delimited MCP stdio bridge for Claude Desktop and other local clients. |
+| [scripts/media_objects.py](../scripts/media_objects.py) | MEDIA_STORAGE=object against a local MinIO: public page images redirect to the CDN base, checked files to signed URLs after Core's checks, and an unavailable bucket falls back to streaming. |
 | [scripts/merchant_operations.py](../scripts/merchant_operations.py) | Real HTTP/PostgreSQL CRM, receipt, scoped-access and paid-download regressions. No PSP traffic. |
 | [scripts/merchant_reports.py](../scripts/merchant_reports.py) | Native report aggregation over real checkout/POS/consent flows plus isolated historical fixtures; no external providers. |
 | [scripts/migration_assistant.py](../scripts/migration_assistant.py) | Registered migration verification; provider fixtures and runtime code remain under the app package. |
 | [scripts/native_lifecycles.py](../scripts/native_lifecycles.py) | Native accepted app lifecycles through real HTTP/PostgreSQL/MCP and selected release. Synthetic shops only. |
+| [scripts/order_projections.py](../scripts/order_projections.py) | Incremental overview order totals and review aggregates equal live aggregation, including a bounded rebuild under concurrent writes. |
 | [scripts/outbox_subscribers.py](../scripts/outbox_subscribers.py) | Real SQL failure/row-lock isolation, quarantine, explicit retry and cold worker continuation for native outbox cursors. |
 | [scripts/payment_merchant.py](../scripts/payment_merchant.py) | Merchant payment features through real HTTP/PostgreSQL and the neutral contract-fixture provider: dispute lifecycle |
 | [scripts/payment_providers.py](../scripts/payment_providers.py) | Provider-neutral financial ledger through real HTTP/PostgreSQL and a local private-service fixture. |
@@ -3365,6 +3376,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/providers.py](../scripts/providers.py) | Cloud wire-contract tests using local HTTP servers, NOT live cloud inference. |
 | [scripts/query_plans.py](../scripts/query_plans.py) | Query plan regression guard: the plans of the hot-path queries on dataset M must keep their shape. |
 | [scripts/read_performance.py](../scripts/read_performance.py) | Two real Rust replicas test coherent read caches; optional matched local HTTP baseline probe. |
+| [scripts/read_replica.py](../scripts/read_replica.py) | A real streaming replica behind signed scopes: marked reads use it, lag beyond the bound falls back, writes and read-your-writes stay primary, tenants stay isolated. |
 | [scripts/regenerate.py](../scripts/regenerate.py) | Regenerate every derived file in dependency order; development and docs-build tool only. |
 | [scripts/restart.py](../scripts/restart.py) | Persist an API snapshot, restart server+DB externally, verify exact state. |
 | [scripts/roadmap.py](../scripts/roadmap.py) | Render the one roadmap source into the handbook page, the README line and the website data module; --check rejects drift. |

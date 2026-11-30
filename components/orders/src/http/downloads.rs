@@ -1,4 +1,4 @@
-//! Downloads require a paid, owned order snapshot; public attachments are served by the catalog component.
+//! Downloads require a paid, owned order snapshot; public attachments are served by the catalog component. With object storage the checked file is a signed redirect.
 use crate::store::downloads;
 use axum::Json;
 use axum::extract::{Path, State as Shared};
@@ -6,6 +6,8 @@ use axum::response::Response;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_catalog::domain::content::translated_string;
+use veyndo_catalog::service::media_objects;
+use veyndo_catalog::types::asset::FileObject;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::shop_scope::{header, session_digest, tenant};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode};
@@ -77,16 +79,40 @@ pub async fn file(
         None
     };
     let token = header(&h, "sw-context-token").unwrap_or("");
+    let missing = || Error(StatusCode::NOT_FOUND, "Download not found".into());
+    if let Some(store) = media_objects::configured() {
+        let r = downloads::file_object(&a, &t, email.as_deref(), &order, &asset, token)
+            .await?
+            .ok_or_else(missing)?;
+        if !paid(&r.data) {
+            return Err(unpaid());
+        }
+        let file = FileObject {
+            product_id: String::new(),
+            mime: r.mime,
+            filename: r.filename,
+            digest: r.digest,
+            object_key: r.object_key,
+        };
+        // Ownership and payment are checked above; a failed object copy falls back to streaming.
+        if let Ok(url) = media_objects::private_url(&a, store, &t, &asset, &file).await {
+            return Ok(media_objects::redirect(&url, "private, no-store"));
+        }
+    }
     let r = downloads::file(&a, &t, email.as_deref(), &order, &asset, token)
         .await?
-        .ok_or(Error(StatusCode::NOT_FOUND, "Download not found".into()))?;
+        .ok_or_else(missing)?;
     if !paid(&r.data) {
-        return Err(Error(
-            StatusCode::FORBIDDEN,
-            "Download requires a confirmed payment".into(),
-        ));
+        return Err(unpaid());
     }
     Ok(response(r))
+}
+
+fn unpaid() -> Error {
+    Error(
+        StatusCode::FORBIDDEN,
+        "Download requires a confirmed payment".into(),
+    )
 }
 #[cfg(test)]
 mod tests {

@@ -9,6 +9,15 @@ pub struct Config {
     pub pool_min: u32,
     pub wait_ms: u32,
     pub connection_budget: u32,
+    /// The optional read replica of explicitly marked reads.
+    pub read: Option<ReadReplica>,
+}
+
+/// `DATABASE_READ_URL` and its bounds; absent when no replica is configured.
+pub struct ReadReplica {
+    pub url: String,
+    pub pool_max: u32,
+    pub max_lag_ms: u32,
 }
 
 pub fn get() -> &'static Config {
@@ -44,7 +53,26 @@ pub fn get() -> &'static Config {
                 .or_else(|_| env::var("DATABASE_URL"))
                 .unwrap_or_default()
         };
+        let read = env::var("DATABASE_READ_URL")
+            .ok()
+            .filter(|s| !s.is_empty())
+            .map(|url| {
+                let pool_max = number("DB_READ_POOL_MAX", 8, 1, 256);
+                let budget = number("DB_READ_CONNECTION_BUDGET", 40, 4, 100000);
+                // The replica is its own server: its pools count against its own budget.
+                assert!(
+                    pool_max.saturating_mul(processes) <= budget,
+                    "Read pool exceeds the replica connection budget"
+                );
+                ReadReplica {
+                    url,
+                    pool_max,
+                    // Below the 60 s scope-key refresh, so a replica never lags a rotation by more.
+                    max_lag_ms: number("DB_READ_MAX_LAG_MS", 5000, 100, 30000),
+                }
+            });
         Config {
+            read,
             strict: flag("DB_RLS_REQUIRED", false),
             transaction_pooling,
             listener_url,

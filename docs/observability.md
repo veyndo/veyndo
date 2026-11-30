@@ -35,6 +35,13 @@ format (`veyndo_http_requests_total`, `veyndo_http_request_duration_seconds`,
 curl -s -H "Authorization: Bearer $OPERATOR_SESSION" https://<core>/api/platform/metrics | jq '.routes[:10]'
 ```
 
+The same response carries a `database` object with this process's pool usage
+(`primary`, and `replica` when `DATABASE_READ_URL` is set: lag, admission, marked
+reads served by the replica and primary fallbacks by reason). Prometheus adds
+`veyndo_db_pool_connections`, `veyndo_db_replica_lag_milliseconds`,
+`veyndo_db_replica_admitting` and `veyndo_db_marked_reads_total`; see
+[read-side scaling](read-side-scaling.md#metrics).
+
 The per-shop channel counters in the operator console (`/api/platform/infrastructure`,
 shop dossier) are a separate, persisted aggregate and are unchanged.
 

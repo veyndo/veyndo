@@ -20,7 +20,7 @@ pub struct Context<'a> {
     pub conditions: &'a (dyn Fn(&Value) -> Result<()> + Sync),
 }
 
-/// Runs one report on a read snapshot; products and traffic appear only with the matching rights.
+/// Runs one report on a read snapshot (the read replica when it is fresh enough); products and traffic appear only with the matching rights.
 pub async fn run(
     a: &State,
     h: &RequestContext,
@@ -47,7 +47,8 @@ pub async fn run(
         chrono::Utc::now().with_timezone(&tz).date_naive(),
         earliest,
     )?;
-    let mut tx = a.db.begin_read_snapshot().await?;
+    // A merchant report: the replica within the lag bound, otherwise a primary read snapshot.
+    let mut tx = a.db.begin_replica_read().await?;
     let sql = format!(
         "{}{}",
         include_str!("reports/source.sql"),

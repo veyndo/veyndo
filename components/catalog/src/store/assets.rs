@@ -1,6 +1,6 @@
 //! Reads of stored product assets.
 use crate::types::asset::Upload;
-use crate::types::asset::{Asset, Attachment, StoredFile};
+use crate::types::asset::{Asset, Attachment, FileObject, StoredFile};
 use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_core::{Result, State};
@@ -93,6 +93,56 @@ pub async fn public_attachment(a: &State, tenant: &str, id: &str) -> Result<Opti
     Ok(sqlx::query_as!(StoredFile, r#"SELECT product_id,mime,filename,content FROM product_assets WHERE tenant=$1 AND id=$2 AND kind='attachment' AND public"#, tenant, id)
         .fetch_optional(&a.db)
         .await?)
+}
+
+/// The published attachment without its bytes, for object delivery.
+pub async fn public_attachment_object(
+    a: &State,
+    tenant: &str,
+    id: &str,
+) -> Result<Option<FileObject>> {
+    Ok(sqlx::query_as!(FileObject, r#"SELECT product_id,mime,filename,digest,object_key FROM product_assets WHERE tenant=$1 AND id=$2 AND kind='attachment' AND public"#, tenant, id)
+        .fetch_optional(&a.db)
+        .await?)
+}
+
+/// A 3D model for the merchant preview without its bytes, for object delivery.
+pub async fn model_object(a: &State, tenant: &str, id: &str) -> Result<Option<FileObject>> {
+    Ok(sqlx::query_as!(FileObject, r#"SELECT '' AS "product_id!",mime,filename,digest,object_key FROM product_assets WHERE tenant=$1 AND id=$2 AND kind='attachment' AND mime='model/gltf-binary'"#, tenant, id)
+        .fetch_optional(&a.db)
+        .await?)
+}
+
+/// The bytes of a file whose content still has `digest`, to copy them to object storage.
+pub async fn content(a: &State, tenant: &str, id: &str, digest: &str) -> Result<Option<Vec<u8>>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT content FROM product_assets WHERE tenant=$1 AND id=$2 AND digest=$3",
+        tenant,
+        id,
+        digest
+    )
+    .fetch_optional(&a.db)
+    .await?)
+}
+
+/// Records the object copy of a file whose content still has `digest`.
+pub async fn set_object_key(
+    a: &State,
+    tenant: &str,
+    id: &str,
+    digest: &str,
+    key: &str,
+) -> Result<()> {
+    sqlx::query!(
+        "UPDATE product_assets SET object_key=$4 WHERE tenant=$1 AND id=$2 AND digest=$3",
+        tenant,
+        id,
+        digest,
+        key
+    )
+    .execute(&a.db)
+    .await?;
+    Ok(())
 }
 
 /// A 3D model for the merchant preview, published or not.

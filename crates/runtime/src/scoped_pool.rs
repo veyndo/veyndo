@@ -1,4 +1,5 @@
-//! The commerce database executor: transaction-local tenant scope, including direct queries and cancelled streams.
+//! The commerce database executor: transaction-local tenant scope, including direct queries and cancelled streams; marked reads may use the replica.
+use crate::read_replica::{Fallback, Replica};
 use crate::tenant_scope::{Scope, current};
 use futures_util::{StreamExt, future::BoxFuture, stream::BoxStream};
 use sqlx::{
@@ -12,6 +13,7 @@ pub struct ScopedPool {
     transaction_mode: bool,
     system: Option<sqlx::PgPool>,
     signer: Option<Arc<RwLock<crate::database_scope::Signer>>>,
+    replica: Option<Arc<Replica>>,
 }
 impl ScopedPool {
     pub fn new(pool: sqlx::PgPool, transaction_mode: bool) -> Self {
@@ -20,7 +22,79 @@ impl ScopedPool {
             transaction_mode,
             system: None,
             signer: None,
+            replica: None,
         }
+    }
+    /// Adds the optional read replica and starts its lag monitor on the primary's system pool.
+    /// `tenant_login` is the login the replica must use when tickets are signed.
+    pub fn with_replica(mut self, replica: Replica, tenant_login: Option<String>) -> Self {
+        let replica = Arc::new(replica);
+        let primary = self.system.clone().unwrap_or_else(|| self.pool.clone());
+        replica.monitor(primary, tenant_login);
+        self.replica = Some(replica);
+        self
+    }
+    pub fn replica(&self) -> Option<&Arc<Replica>> {
+        self.replica.as_ref()
+    }
+    /// An executor for an explicitly marked public catalog read or merchant report: the replica
+    /// while its lag is within the bound, otherwise a read-only snapshot on the primary. Never use
+    /// it for a write or for a read that must observe the caller's own preceding write.
+    pub fn replica_reads(&self) -> ReplicaReads {
+        ReplicaReads { db: self.clone() }
+    }
+    /// A read-only transaction for a marked read; see [`Self::replica_reads`].
+    pub async fn begin_replica_read(&self) -> Result<Transaction<'static, Postgres>, Error> {
+        if let Some(replica) = &self.replica {
+            let scope = current();
+            match replica.admit(&scope) {
+                Ok(()) => match self.begin_on_replica(replica, scope).await {
+                    Ok(tx) => {
+                        replica.routed();
+                        return Ok(tx);
+                    }
+                    Err(_) => replica.fell_back(Fallback::Error),
+                },
+                Err(reason) => replica.fell_back(reason),
+            }
+        }
+        self.begin_read_snapshot().await
+    }
+    async fn begin_on_replica(
+        &self,
+        replica: &Replica,
+        scope: Scope,
+    ) -> Result<Transaction<'static, Postgres>, Error> {
+        let tenant = match &scope {
+            Scope::Tenant(t)
+            | Scope::Personal { tenant: t, .. }
+            | Scope::Actor { tenant: t, .. } => t.clone(),
+            _ => return Err(Error::Protocol("Replica reads need a tenant scope".into())),
+        };
+        let ticket = self.ticket(&scope)?;
+        crate::request_cost::note_transaction();
+        let mut tx = replica
+            .pool
+            .begin_with(sqlx::AssertSqlSafe(begin_statement(scope, true)?))
+            .await?;
+        // A replica that has not replayed the current signing key would answer with empty rows
+        // under forced RLS; the same statement binds the ticket and proves it is accepted there.
+        if !crate::store::bind_replica_ticket(&mut tx, ticket, &tenant).await? {
+            return Err(Error::Protocol("Replica did not accept the scope".into()));
+        }
+        Ok(tx)
+    }
+    fn ticket(&self, scope: &Scope) -> Result<String, Error> {
+        Ok(self
+            .signer
+            .as_ref()
+            .map(|s| {
+                s.read()
+                    .map_err(|_| Error::Protocol("Database scope signer unavailable".into()))?
+                    .ticket(scope)
+            })
+            .transpose()?
+            .unwrap_or_default())
     }
     pub fn with_authority(
         pool: sqlx::PgPool,
@@ -32,6 +106,7 @@ impl ScopedPool {
             system: Some(system),
             transaction_mode: true,
             signer: Some(Arc::new(RwLock::new(signer))),
+            replica: None,
         }
     }
     /// Native commit guards may use system authority without reacquiring the tenant pool.
@@ -48,6 +123,9 @@ impl ScopedPool {
         self.pool.close().await;
         if let Some(system) = &self.system {
             system.close().await;
+        }
+        if let Some(replica) = &self.replica {
+            replica.pool.close().await;
         }
     }
     pub async fn begin(&self) -> Result<Transaction<'static, Postgres>, Error> {
@@ -81,16 +159,7 @@ impl ScopedPool {
         } else {
             &self.pool
         };
-        let ticket = self
-            .signer
-            .as_ref()
-            .map(|s| {
-                s.read()
-                    .map_err(|_| Error::Protocol("Database scope signer unavailable".into()))?
-                    .ticket(&scope)
-            })
-            .transpose()?
-            .unwrap_or_default();
+        let ticket = self.ticket(&scope)?;
         crate::request_cost::note_transaction();
         let mut tx = pool
             .begin_with(sqlx::AssertSqlSafe(begin_statement(scope, read_only)?))
@@ -198,6 +267,69 @@ impl<'c> Executor<'c> for &'c ScopedPool {
         }
         Box::pin(async move {
             let mut tx = self.begin().await?;
+            let result = (&mut *tx).describe(sql).await?;
+            tx.commit().await?;
+            Ok(result)
+        })
+    }
+}
+/// The executor of explicitly marked reads; each statement runs in its own read-only transaction.
+#[derive(Clone, Debug)]
+pub struct ReplicaReads {
+    db: ScopedPool,
+}
+impl<'c> Executor<'c> for &'c ReplicaReads {
+    type Database = Postgres;
+    fn fetch_many<'e, 'q: 'e, E>(
+        self,
+        query: E,
+    ) -> BoxStream<'e, Result<Either<PgQueryResult, PgRow>, Error>>
+    where
+        'c: 'e,
+        E: Execute<'q, Postgres> + 'q,
+    {
+        Box::pin(async_stream::try_stream! {
+            let mut tx=self.db.begin_replica_read().await?;
+            {
+                let mut stream=(&mut *tx).fetch_many(query);
+                while let Some(row)=stream.next().await { yield row?; }
+            }
+            tx.commit().await?;
+        })
+    }
+    fn fetch_optional<'e, 'q: 'e, E>(self, query: E) -> BoxFuture<'e, Result<Option<PgRow>, Error>>
+    where
+        'c: 'e,
+        E: Execute<'q, Postgres> + 'q,
+    {
+        Box::pin(async move {
+            let mut tx = self.db.begin_replica_read().await?;
+            let row = (&mut *tx).fetch_optional(query).await?;
+            tx.commit().await?;
+            Ok(row)
+        })
+    }
+    fn prepare_with<'e>(
+        self,
+        sql: sqlx::SqlStr,
+        parameters: &'e [PgTypeInfo],
+    ) -> BoxFuture<'e, Result<PgStatement, Error>>
+    where
+        'c: 'e,
+    {
+        Box::pin(async move {
+            let mut tx = self.db.begin_replica_read().await?;
+            let statement = (&mut *tx).prepare_with(sql, parameters).await?;
+            tx.commit().await?;
+            Ok(statement)
+        })
+    }
+    fn describe<'e>(self, sql: sqlx::SqlStr) -> BoxFuture<'e, Result<Describe<Postgres>, Error>>
+    where
+        'c: 'e,
+    {
+        Box::pin(async move {
+            let mut tx = self.db.begin_replica_read().await?;
             let result = (&mut *tx).describe(sql).await?;
             tx.commit().await?;
             Ok(result)

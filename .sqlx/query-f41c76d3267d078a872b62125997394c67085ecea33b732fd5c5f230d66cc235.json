@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_assets SET object_key=$4 WHERE tenant=$1 AND id=$2 AND digest=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f41c76d3267d078a872b62125997394c67085ecea33b732fd5c5f230d66cc235"
+}
