@@ -10,6 +10,18 @@ import {
   type Shop,
 } from "./platform-api";
 import { TrafficTable } from "./PlatformInfrastructure";
+import { statusTone } from "./PlatformShops";
+import { usePlatformAIText } from "../shared/i18n/platform-ai-i18n";
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  LinkButton,
+  Notice,
+  TextInput,
+} from "../kit/ui";
+import Icon from "../shared/ui/Icon";
 export default function PlatformShopDetail({
   data,
   token,
@@ -22,6 +34,7 @@ export default function PlatformShopDetail({
   const { co } = useCompanyText();
   const c = useControlText(),
     t = usePlatformText(),
+    a = usePlatformAIText(),
     { date, locale } = useLocale();
   const [action, setAction] = useState<Shop["status"]>(),
     [reason, setReason] = useState(""),
@@ -49,51 +62,67 @@ export default function PlatformShopDetail({
       setBusy(false);
     }
   };
+  const business = Object.entries(data.business).filter(
+    ([, v]) => typeof v === "string" && v,
+  );
   return (
     <>
-      <section className="platform-panel">
+      <Card className="platform-dossier">
         <div className="platform-shop-heading">
+          <span className="platform-shop-icon" aria-hidden="true">
+            {data.name.slice(0, 1).toUpperCase()}
+          </span>
           <div>
             <h2>{data.name}</h2>
             <code>{data.id}</code>
           </div>
-          <span className={`platform-status ${data.status}`}>
-            {c(data.status)}
-          </span>
+          <Badge tone={statusTone[data.status]}>{c(data.status)}</Badge>
         </div>
-        <p>
-          {t("created")}: {date(data.createdAt)}
-        </p>
-        <div className="platform-shop-stats">
+        <dl className="platform-shop-stats">
+          <div>
+            <dt>{t("created")}</dt>
+            <dd>{date(data.createdAt)}</dd>
+          </div>
           {(["products", "customers", "apps"] as const).map((k) => (
-            <span key={k}>
-              <b>{data.counts[k]}</b>
-              {t(k)}
-            </span>
+            <div key={k}>
+              <dt>{t(k)}</dt>
+              <dd>{data.counts[k]}</dd>
+            </div>
           ))}
+        </dl>
+        <div className="platform-shop-actions">
+          <LinkButton
+            size="sm"
+            href={data.urls.storefrontUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("open")}
+            <Icon name="arrow" size={14} />
+          </LinkButton>
+          <LinkButton
+            size="sm"
+            href={data.urls.studioUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("studio")}
+            <Icon name="arrow" size={14} />
+          </LinkButton>
         </div>
-        <div className="platform-actions">
-          <a href={data.urls.storefrontUrl} target="_blank" rel="noreferrer">
-            {t("open")} ↗
-          </a>
-          <a href={data.urls.studioUrl} target="_blank" rel="noreferrer">
-            {t("studio")} ↗
-          </a>
-        </div>
-        <p className="platform-note">{c("lifecycleHint")}</p>
-        <div className="platform-actions">
+      </Card>
+      <Card title={a("lifecycle")} level={2}>
+        <p className="platform-muted">{c("lifecycleHint")}</p>
+        <div className="platform-form-actions platform-start">
           {data.status === "active" ? (
-            <button onClick={() => setAction("paused")}>{c("pause")}</button>
+            <Button onClick={() => setAction("paused")}>{c("pause")}</Button>
           ) : (
-            <button onClick={() => setAction("active")}>{c("restore")}</button>
+            <Button onClick={() => setAction("active")}>{c("restore")}</Button>
           )}
           {data.status !== "archived" && (
-            <button
-              className="platform-danger"
-              onClick={() => setAction("archived")}
-            >
+            <Button tone="danger" onClick={() => setAction("archived")}>
               {c("trash")}
-            </button>
+            </Button>
           )}
         </div>
         {action && (
@@ -113,114 +142,134 @@ export default function PlatformShopDetail({
                     : "trash",
               )}
             </h3>
-            <label>
-              {c("reason")}
-              <input
+            <Field label={c("reason")}>
+              <TextInput
                 autoFocus
                 required
                 maxLength={500}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
-            </label>
+            </Field>
             {action === "archived" && (
-              <label>
-                {c("confirmId")}
-                <input
+              <Field label={c("confirmId")} hint={data.id}>
+                <TextInput
                   required
-                  aria-label={c("confirmId")}
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                 />
-                <small>{data.id}</small>
-              </label>
+              </Field>
             )}
-            {error && <p role="alert">{error}</p>}
-            <div className="platform-actions">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setAction(undefined)}
-              >
+            {error && <Notice tone="danger">{error}</Notice>}
+            <div className="platform-form-actions">
+              <Button disabled={busy} onClick={() => setAction(undefined)}>
                 {t("cancel")}
-              </button>
-              <button
-                className="platform-primary"
-                disabled={
-                  busy || (action === "archived" && confirm !== data.id)
-                }
+              </Button>
+              <Button
+                type="submit"
+                tone={action === "archived" ? "danger" : "primary"}
+                busy={busy}
+                disabled={action === "archived" && confirm !== data.id}
               >
                 {c("apply")}
-              </button>
+              </Button>
             </div>
           </form>
         )}
-      </section>
-      <section className="platform-panel">
-        <h2>{c("business")}</h2>
-        <dl>
-          {Object.entries(data.business)
-            .filter(([, v]) => typeof v === "string" && v)
-            .map(([k, v]) => (
+      </Card>
+      <Card title={c("business")} level={2}>
+        {business.length ? (
+          <dl className="platform-facts">
+            {business.map(([k, v]) => (
               <div key={k}>
                 <dt>{co(k as CompanyWord) ?? k}</dt>
                 <dd>{v}</dd>
               </div>
             ))}
-        </dl>
+          </dl>
+        ) : (
+          <p className="platform-empty-line">{a("noBusiness")}</p>
+        )}
         <h3>{t("team")}</h3>
-        <div className="platform-table-scroll">
-          <table>
-            <tbody>
-              {data.members.map((m) => (
-                <tr key={m.email}>
-                  <td>{m.name}</td>
-                  <td>{m.email}</td>
-                  <td>{m.role}</td>
-                  <td>{m.active ? c("active") : c("paused")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section className="platform-panel">
-        <h2>{t("channels")}</h2>
-        {data.salesChannels.map((s) => {
-          const names = s.configuration.name as
-            Record<string, string> | undefined;
-          const label =
-            names?.[locale] ??
-            names?.["en-GB"] ??
-            Object.values(names ?? {})[0] ??
-            s.id;
-          const url = new URL(data.urls.storefrontUrl);
-          url.searchParams.set("channel", s.id);
-          return (
-            <article className="platform-channel-card" key={s.id}>
-              <h3>{label}</h3>
-              <span className="platform-status">
-                {s.configuration.active ? c("active") : c("paused")}
-              </span>
-              <p>
-                {s.id} · {String(s.configuration.kind ?? "")}
-              </p>
-              <a href={url.href} target="_blank" rel="noreferrer">
-                {t("open")} ↗
-              </a>
-              <details>
-                <summary>{c("channelConfiguration")}</summary>
-                <pre>{JSON.stringify(s.configuration, null, 2)}</pre>
-              </details>
-            </article>
-          );
-        })}
-      </section>
-      <section className="platform-panel">
-        <h2>{t("traffic")}</h2>
-        <p className="platform-note">{t("trafficNote")}</p>
-        <TrafficTable rows={data.traffic} />
-      </section>
+        {data.members.length ? (
+          <div className="platform-table-scroll">
+            <table className="platform-table">
+              <tbody>
+                {data.members.map((m) => (
+                  <tr key={m.email}>
+                    <td>{m.name}</td>
+                    <td>{m.email}</td>
+                    <td>{m.role}</td>
+                    <td>
+                      <Badge tone={m.active ? "positive" : "neutral"}>
+                        {m.active ? c("active") : c("paused")}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="platform-empty-line">{a("noMembers")}</p>
+        )}
+      </Card>
+      <Card title={t("channels")} level={2}>
+        {data.salesChannels.length ? (
+          <div className="platform-channel-grid">
+            {data.salesChannels.map((s) => {
+              const names = s.configuration.name as
+                Record<string, string> | undefined;
+              const label =
+                names?.[locale] ??
+                names?.["en-GB"] ??
+                Object.values(names ?? {})[0] ??
+                s.id;
+              const url = new URL(data.urls.storefrontUrl);
+              url.searchParams.set("channel", s.id);
+              return (
+                <article className="platform-channel-card" key={s.id}>
+                  <div className="platform-channel-head">
+                    <h3>{label}</h3>
+                    <Badge
+                      tone={s.configuration.active ? "positive" : "neutral"}
+                    >
+                      {s.configuration.active ? c("active") : c("paused")}
+                    </Badge>
+                  </div>
+                  <p className="platform-muted">
+                    <code>{s.id}</code> {String(s.configuration.kind ?? "")}
+                  </p>
+                  <LinkButton
+                    size="sm"
+                    tone="ghost"
+                    href={url.href}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t("open")}
+                    <Icon name="arrow" size={14} />
+                  </LinkButton>
+                  <details className="platform-details">
+                    <summary>{c("channelConfiguration")}</summary>
+                    <pre>{JSON.stringify(s.configuration, null, 2)}</pre>
+                  </details>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="platform-empty-line">{a("noChannels")}</p>
+        )}
+      </Card>
+      <Card title={t("traffic")} level={2}>
+        <p className="platform-muted">{t("trafficNote")}</p>
+        {data.traffic.length ? (
+          <TrafficTable rows={data.traffic} />
+        ) : (
+          <p className="platform-empty-line">{a("noTraffic")}</p>
+        )}
+      </Card>
     </>
   );
 }
