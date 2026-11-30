@@ -26,6 +26,10 @@ COPY extensions/ extensions/
 COPY fixtures/ fixtures/
 COPY contracts/browser-reads.json contracts/browser-reads.json
 COPY reference/app-manifests/ reference/app-manifests/
+# Non-secret source commit reported by /health; Northflank supplies NF_GIT_SHA, other builds may pass it.
+ARG NF_GIT_SHA=
+ARG VEYNDO_BUILD_COMMIT=${NF_GIT_SHA}
+ENV VEYNDO_BUILD_COMMIT=${VEYNDO_BUILD_COMMIT}
 RUN cargo build --release --locked --bin veyndo
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/* && useradd -u 10001 -m commerce

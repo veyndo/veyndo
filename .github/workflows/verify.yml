@@ -40,6 +40,8 @@ jobs:
       - name: Verify production Rust image compile-time inputs and negative control
         run: python3 scripts/testing/image_context.py
       - run: python3 scripts/testing/documentation_hygiene.py
+      - name: Check the nightly alarm's suite parsing and issue text
+        run: python3 scripts/testing/nightly_alarm.py self-test
       - name: Check roadmap page, README line and claimed stages against the one source
         run: python3 scripts/roadmap.py --check
       - name: Check the generated proof coverage page against the manifest and kernel rules
@@ -375,22 +377,26 @@ jobs:
           fi
       # External model/payment/OAuth checks remain opt-in; these reports do not certify live credentials.
   nightly_report:
-    # A red scheduled run opens one issue, or adds a comment to the open one, so a failure is seen the next morning.
+    # A red scheduled run opens or updates the `nightly-red` issue with the failing suites; the next
+    # green scheduled run closes it. GitHub notifies the repository owner by mail for both.
     needs: verify
-    if: always() && github.event_name == 'schedule' && needs.verify.result != 'success'
+    if: always() && github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     permissions:
       issues: write
+      actions: read
     steps:
-      - name: Open or update the nightly failure issue
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/testing/nightly_alarm.py
+          sparse-checkout-cone-mode: false
+      - name: Open or update the nightly-red issue with the failing suites
+        if: needs.verify.result != 'success'
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'in:title "Nightly verification is red"' --json number --jq '.[0].number // empty')
-          body="The scheduled verification run failed: $RUN_URL (commit $GITHUB_SHA). The integration step lists every failed suite."
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
-          else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "Nightly verification is red" --body "$body"
-          fi
+        run: python3 scripts/testing/nightly_alarm.py report
+      - name: Close the nightly-red issue after a green nightly
+        if: needs.verify.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/testing/nightly_alarm.py close

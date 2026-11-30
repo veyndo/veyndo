@@ -108,6 +108,16 @@ that the current commit passed the full suite. Daily/manual runs must select the
 full lane; failed, cancelled, missing or unexpectedly skipped jobs still reject
 admission. Quick runs never download old coverage or label it as current evidence.
 
+**A red nightly is reported, not just logged.** The `nightly_report` job runs
+`scripts/testing/nightly_alarm.py` after every scheduled run. A red run opens
+the issue labelled `nightly-red`, or updates its description and adds a comment
+when it is already open. The description lists each failing suite (from the
+integration step's `FAILED N suites:` line) with links to the suite source and
+the failed job. The next green scheduled run closes it. It uses only the
+workflow's `GITHUB_TOKEN`; GitHub's own issue notification mails reach the
+repository owner and watchers. Production is watched separately by the
+[production smoke](production-smoke.md).
+
 PR branches run through `pull_request`, without duplicate branch-push runs. A new
 PR revision cancels its old quick run. Daily/manual full runs remain independent.
 Documentation is built and checked when published from main or requested manually,
