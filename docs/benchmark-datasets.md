@@ -18,8 +18,9 @@ M keeps the whole category tree at 2,000 nodes including the root. That is the
 storefront's navigation limit: a `categoryId` filter loads and checks the shop's
 whole active tree, and refuses a tree above 2,000 nodes. L and XL exceed it on
 purpose (10,000 and 50,000 categories), so their category-id filters answer
-HTTP 400 until the navigation read is bounded. The tool records that as a limit,
-not as a failed check.
+HTTP 400 until the navigation read is bounded (proposed in veyndo/veyndo#534).
+The tool records exactly that refusal as a limit, not as a failed check; once
+navigation is bounded, the category-id filter must pass for every size.
 
 ## What the data looks like
 

@@ -383,8 +383,9 @@ pub async fn http_checks(
         "HTTP {status}, {n} products; {}",
         body["errors"][0]["detail"].as_str().unwrap_or("")
     );
-    if plan.categories.len() + 1 > 2000 {
-        // A known product limit (navigation trees above 2 000 nodes), recorded for the hot-path work, not a load failure.
+    let limited = body["errors"][0]["detail"] == json!("Category navigation exceeds limit");
+    if plan.categories.len() + 1 > 2000 && status == 400 && limited {
+        // The pre-#534 navigation refuses trees above 2 000 nodes: a known product limit, recorded for the hot-path work.
         eprintln!("LIMIT storefront categoryId filter: {detail}");
         out.push(Check {
             name: "limit: storefront categoryId filter above 2000 categories".into(),
@@ -392,6 +393,7 @@ pub async fn http_checks(
             detail,
         });
     } else {
+        // Once navigation reads are bounded, every size must pass.
         check(
             &mut out,
             "storefront categoryId filter",
