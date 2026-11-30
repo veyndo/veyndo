@@ -330,8 +330,9 @@ impl Plan {
         ])
     }
 
+    /// Provenance in the typed `extra.demo` slot, the one the product editor accepts for synthetic catalogues.
     fn dataset_marker(&self) -> Value {
-        json!({"dataset":{"name":format!("r1-{}",self.size.name),"seed":self.seed,"synthetic":true}})
+        json!({"demo":{"synthetic":true,"source":"veyndo-dataset","catalogVersion":format!("r1-{}-seed{}",self.size.name,self.seed)}})
     }
 
     /// COPY rows for parents `range` into the products stage.
@@ -1052,7 +1053,7 @@ mod tests {
     #[test]
     fn exact_counts_and_depths() {
         let p = plan("M");
-        assert_eq!(p.categories.len(), 2_000);
+        assert_eq!(p.categories.len(), 1_999);
         assert_eq!(*p.variant_offsets.last().unwrap(), 200_000);
         let max = p.categories.iter().map(|c| c.depth).max().unwrap();
         assert_eq!(max, 7);

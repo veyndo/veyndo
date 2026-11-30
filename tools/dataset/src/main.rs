@@ -362,7 +362,7 @@ async fn generate(a: Args) -> Result<(), Failure> {
     )?;
     if let Some(path) = &a.merchant_key_file {
         // A short-lived, scoped integration key for the load harness, created through the shop's own key API.
-        let key = api.ok(reqwest::Method::POST, "/api/workspace/integrations", Some(&shop), Some(&json!({"name":"R1 load harness","permissions":["catalog.read","catalog.write","orders.read","apps.manage"],"expiresInDays":7}))).await?;
+        let key = api.ok(reqwest::Method::POST, "/api/workspace/integrations", Some(&shop), Some(&json!({"name":"R1 load harness","permissions":["catalog.read","catalog.write","orders.read","customers.pii","apps.manage"],"expiresInDays":7}))).await?;
         let secret = key["key"]
             .as_str()
             .ok_or("Integration key response without key")?;

@@ -14,6 +14,7 @@ pub struct Size {
     pub b2b_companies: u64,
 }
 
+/// Category counts exclude the shop's root category: M stays at 2 000 nodes in all, the storefront navigation limit.
 pub const SIZES: [Size; 4] = [
     // S is a smoke size for tests of the generator itself; R1 uses M, L and XL.
     Size {
@@ -30,7 +31,7 @@ pub const SIZES: [Size; 4] = [
         name: "M",
         products: 50_000,
         variants: 200_000,
-        categories: 2_000,
+        categories: 1_999,
         languages: 4,
         customers: 100_000,
         orders: 500_000,

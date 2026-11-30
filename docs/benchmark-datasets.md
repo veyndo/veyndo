@@ -8,11 +8,18 @@ the commerce server image.
 
 | Size | Products | Variants | Categories | Content languages | Customers | Orders (2 years) | B2B companies |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| M | 50,000 | 200,000 | 2,000 | 4 | 100,000 | 500,000 | 200 |
+| M | 50,000 | 200,000 | 1,999 + root | 4 | 100,000 | 500,000 | 200 |
 | L | 250,000 | 1,000,000 | 10,000 | 5 | 500,000 | 2,000,000 | 500 |
 | XL | 1,000,000 | 5,000,000 | 50,000 | 5 | 2,000,000 | 10,000,000 | 1,000 |
 
 `S` (500 products) exists to test the tool itself.
+
+M keeps the whole category tree at 2,000 nodes including the root. That is the
+storefront's navigation limit: a `categoryId` filter loads and checks the shop's
+whole active tree, and refuses a tree above 2,000 nodes. L and XL exceed it on
+purpose (10,000 and 50,000 categories), so their category-id filters answer
+HTTP 400 until the navigation read is bounded. The tool records that as a limit,
+not as a failed check.
 
 ## What the data looks like
 
@@ -66,8 +73,9 @@ sample ids, on any database.
    and the operator as actor. Revisions and content clocks start at 1.
 4. After the load the tool checks the counts, revisions, exact prices, default
    addresses, the history and lexeme projections and row-security isolation. It
-   reads through the storefront (category, common, rare and translated search)
-   and Studio (product, order and customer lists). A failed check fails the run.
+   reads through the storefront (category, category id, common, rare and
+   translated search) and Studio (product, order and customer lists), and saves
+   the hot SKU unchanged through the product editor. A failed check fails the run.
 
 The product embedding queue is left as the trigger filled it. The embedding
 worker builds the semantic index with the platform's configured provider. On a
@@ -100,8 +108,9 @@ The tool writes `target/datasets/<size>/manifest.json` (counts, sample ids,
 timings, table and index sizes, check results) and `load-dataset.json`, the
 `veyndo-load-dataset/1` manifest of the load harness. `veyndo-dataset manifest
 --size XL` prints the harness manifest without a database. The committed copies
-are in `fixtures/load/datasets/`. `--merchant-key-file` creates a scoped
-seven-day integration key for the harness and writes it with mode 0600.
+are in `fixtures/load/datasets/`. `--merchant-key-file` creates a seven-day
+integration key for the harness (`catalog.read`, `catalog.write`, `orders.read`,
+`customers.pii`, `apps.manage`) and writes it with mode 0600.
 
 ## Seed staging
 
