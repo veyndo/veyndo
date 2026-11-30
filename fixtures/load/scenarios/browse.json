@@ -1,0 +1,12 @@
+{
+  "schema": "veyndo-load-scenario/1",
+  "name": "browse",
+  "description": "Storefront browsing: product list (50 items), category page and product detail",
+  "readOnly": true,
+  "mode": "pick",
+  "steps": [
+    {"endpoint": "product-list", "weight": 4},
+    {"endpoint": "category-page", "weight": 3},
+    {"endpoint": "product-detail", "weight": 5}
+  ]
+}

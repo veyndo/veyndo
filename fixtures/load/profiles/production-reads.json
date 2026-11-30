@@ -1,0 +1,20 @@
+{
+  "schema": "veyndo-load-profile/1",
+  "name": "production-reads",
+  "description": "The only production set: anonymous storefront reads at 4 arrivals/s for two minutes",
+  "durationSeconds": 120,
+  "streams": [
+    {
+      "scenario": "browse",
+      "rate": 2
+    },
+    {
+      "scenario": "search",
+      "rate": 1
+    },
+    {
+      "scenario": "navigation",
+      "rate": 1
+    }
+  ]
+}

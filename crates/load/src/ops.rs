@@ -1,0 +1,381 @@
+//! The HTTP operations: one request per endpoint against the existing Store/Admin APIs, timed and validated.
+use crate::config::{Dataset, Endpoint, Mode, Scenario};
+use crate::schedule::Rng;
+use reqwest::{Method, RequestBuilder, StatusCode};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+/// Latencies (µs) and outcomes of one endpoint.
+#[derive(Default, Debug)]
+pub struct Samples {
+    pub latencies_us: Vec<u32>,
+    pub ok: u64,
+    pub errors: BTreeMap<String, u64>,
+}
+
+/// Everything measured during a run; one lock, held only to push a sample.
+#[derive(Default, Debug)]
+pub struct Recorder {
+    pub endpoints: BTreeMap<Endpoint, Samples>,
+    /// (endpoint label, order id) for every order the server confirmed.
+    pub orders: Vec<(Endpoint, String)>,
+}
+
+/// The target shop and the shared HTTP client.
+pub struct Ctx {
+    pub client: reqwest::Client,
+    pub base: String,
+    pub dataset: Dataset,
+    pub merchant_token: Option<String>,
+    pub imports: Vec<Value>,
+    pub import_next: AtomicUsize,
+    pub recorder: Mutex<Recorder>,
+}
+
+/// One buyer's session state across the steps of a journey.
+pub struct Journey {
+    pub rng: Rng,
+    pub cart_token: Option<String>,
+    pub revision: Option<i64>,
+    pub product: Option<String>,
+}
+
+impl Journey {
+    pub fn new(seed: u64) -> Self {
+        Journey {
+            rng: Rng::new(seed),
+            cart_token: None,
+            revision: None,
+            product: None,
+        }
+    }
+}
+
+/// Error class of a non-2xx status: grouped so results stay comparable across runs.
+pub fn status_class(status: StatusCode) -> String {
+    match status.as_u16() {
+        429 => "rate-limited".into(),
+        408 | 504 => "gateway-timeout".into(),
+        code => format!("http-{code}"),
+    }
+}
+
+impl Ctx {
+    fn request(&self, method: Method, path: &str) -> RequestBuilder {
+        let mut request = self
+            .client
+            .request(method, format!("{}{path}", self.base))
+            .header("x-tenant", &self.dataset.tenant)
+            .header("x-commerce-locale", &self.dataset.locale);
+        if let Some(channel) = &self.dataset.channel {
+            request = request.header("sw-sales-channel-id", channel);
+        }
+        request
+    }
+
+    fn merchant(&self, method: Method, path: &str) -> RequestBuilder {
+        let request = self.request(method, path);
+        match &self.merchant_token {
+            Some(token) => request.bearer_auth(token),
+            None => request,
+        }
+    }
+
+    fn record(&self, endpoint: Endpoint, elapsed: Duration, outcome: Result<(), String>) {
+        let mut recorder = self.recorder.lock().unwrap_or_else(|e| e.into_inner());
+        let samples = recorder.endpoints.entry(endpoint).or_default();
+        samples
+            .latencies_us
+            .push(elapsed.as_micros().min(u32::MAX as u128) as u32);
+        match outcome {
+            Ok(()) => samples.ok += 1,
+            Err(class) => *samples.errors.entry(class).or_default() += 1,
+        }
+    }
+
+    /// Sends, reads the whole body, validates it and records one latency sample.
+    async fn send(
+        &self,
+        endpoint: Endpoint,
+        request: RequestBuilder,
+        valid: impl Fn(&Value) -> bool,
+    ) -> Option<Value> {
+        let started = Instant::now();
+        let outcome = match request.send().await {
+            Err(e) => Err(transport_class(&e)),
+            Ok(response) => {
+                let status = response.status();
+                match response.bytes().await {
+                    Err(e) => Err(transport_class(&e)),
+                    Ok(_) if !status.is_success() => Err(status_class(status)),
+                    Ok(body) => match serde_json::from_slice::<Value>(&body) {
+                        Ok(value) if valid(&value) => Ok(value),
+                        _ => Err("invalid-response".to_owned()),
+                    },
+                }
+            }
+        };
+        let elapsed = started.elapsed();
+        match outcome {
+            Ok(value) => {
+                self.record(endpoint, elapsed, Ok(()));
+                Some(value)
+            }
+            Err(class) => {
+                self.record(endpoint, elapsed, Err(class));
+                None
+            }
+        }
+    }
+
+    pub fn product(&self, rng: &mut Rng) -> String {
+        let products = &self.dataset.products;
+        let pattern_count = products.pattern.as_ref().map_or(0, |p| p.count);
+        let pick = rng.below(pattern_count + products.sample.len() as u64);
+        match &products.pattern {
+            Some(p) if pick < p.count => {
+                format!("{}{:0width$}", p.prefix, p.start + pick, width = p.width)
+            }
+            _ => products.sample[(pick - pattern_count) as usize].clone(),
+        }
+    }
+
+    fn pick<'a>(&self, values: &'a [String], rng: &mut Rng) -> &'a str {
+        &values[rng.below(values.len() as u64) as usize]
+    }
+
+    /// Reads the storefront stock of one product (hot SKU correctness).
+    pub async fn stock(&self, id: &str) -> Result<i64, String> {
+        let response = self
+            .request(Method::GET, &format!("/store-api/product/{id}"))
+            .send()
+            .await
+            .map_err(|e| format!("stock read: {e}"))?;
+        let status = response.status();
+        let body: Value = response
+            .json()
+            .await
+            .map_err(|e| format!("stock read: {e}"))?;
+        body.pointer("/product/stock")
+            .and_then(Value::as_i64)
+            .ok_or(format!("stock read: HTTP {status} without product.stock"))
+    }
+
+    /// Sets the hot SKU to its dataset stock through the merchant editor (aggregate revision CAS).
+    pub async fn reset_stock(&self, id: &str, stock: i64) -> Result<(), String> {
+        let path = format!("/api/merchant/products/{id}");
+        let response = self
+            .merchant(Method::GET, &path)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        if !response.status().is_success() {
+            return Err(format!("product editor read: HTTP {}", response.status()));
+        }
+        let mut editor: Value = response.json().await.map_err(|e| e.to_string())?;
+        let slot = editor
+            .pointer_mut("/commerce/stock")
+            .ok_or("product editor without commerce.stock")?;
+        *slot = json!(stock);
+        let response = self
+            .merchant(Method::PUT, &path)
+            .json(&editor)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        if !response.status().is_success() {
+            return Err(format!("stock reset: HTTP {}", response.status()));
+        }
+        Ok(())
+    }
+
+    /// Runs one arrival of a scenario: a weighted single step or the whole journey.
+    pub async fn arrival(&self, scenario: &Scenario, seed: u64) -> bool {
+        let mut journey = Journey::new(seed);
+        match scenario.mode {
+            Mode::Pick => {
+                let total: u64 = scenario.steps.iter().map(|s| u64::from(s.weight)).sum();
+                let mut pick = journey.rng.below(total);
+                for step in &scenario.steps {
+                    if pick < u64::from(step.weight) {
+                        return self.step(step.endpoint, &mut journey).await;
+                    }
+                    pick -= u64::from(step.weight);
+                }
+                false
+            }
+            Mode::Journey => {
+                for step in &scenario.steps {
+                    if !self.step(step.endpoint, &mut journey).await {
+                        return false;
+                    }
+                }
+                true
+            }
+        }
+    }
+
+    async fn step(&self, endpoint: Endpoint, j: &mut Journey) -> bool {
+        match endpoint {
+            Endpoint::ProductList
+            | Endpoint::CategoryPage
+            | Endpoint::ProductDetail
+            | Endpoint::Search
+            | Endpoint::Navigation => self.read(endpoint, j).await,
+            Endpoint::CartCreate
+            | Endpoint::CartAdd
+            | Endpoint::CartChange
+            | Endpoint::HotSkuAdd => self.cart(endpoint, j).await,
+            Endpoint::OrderPlace | Endpoint::HotSkuOrder => self.order(endpoint, j).await,
+            Endpoint::MerchantProducts | Endpoint::MerchantOrders | Endpoint::ImportBatch => {
+                self.admin(endpoint).await
+            }
+        }
+    }
+
+    async fn read(&self, endpoint: Endpoint, j: &mut Journey) -> bool {
+        let page = |v: &Value| v.get("elements").is_some_and(Value::is_array);
+        let request = match endpoint {
+            Endpoint::ProductList => self
+                .request(Method::POST, "/store-api/product")
+                .json(&json!({"limit": 50})),
+            Endpoint::CategoryPage => {
+                let category = self.pick(&self.dataset.categories, &mut j.rng);
+                self.request(Method::POST, "/store-api/product")
+                    .json(&json!({"categoryId": category, "limit": 24}))
+            }
+            Endpoint::Search => {
+                let term = self.pick(&self.dataset.search_terms, &mut j.rng).to_owned();
+                // Half of the searches narrow by category: the closest existing facet filter.
+                let mut body = json!({"search": term, "limit": 50});
+                if !self.dataset.categories.is_empty() && j.rng.below(2) == 0 {
+                    let category = self.pick(&self.dataset.categories, &mut j.rng);
+                    if let Some(map) = body.as_object_mut() {
+                        map.insert("categoryId".into(), json!(category));
+                    }
+                }
+                self.request(Method::POST, "/store-api/product").json(&body)
+            }
+            Endpoint::Navigation => self.request(Method::GET, "/store-api/navigation"),
+            _ => {
+                let id = self.product(&mut j.rng);
+                let request = self.request(Method::GET, &format!("/store-api/product/{id}"));
+                let found = self
+                    .send(endpoint, request, |v| {
+                        v.pointer("/product/id").and_then(Value::as_str) == Some(id.as_str())
+                    })
+                    .await;
+                return found.is_some();
+            }
+        };
+        self.send(endpoint, request, page).await.is_some()
+    }
+
+    async fn cart(&self, endpoint: Endpoint, j: &mut Journey) -> bool {
+        let cart = |v: &Value| v.get("token").is_some_and(Value::is_string);
+        let request = match (endpoint, &j.cart_token) {
+            (Endpoint::CartCreate, _) => self
+                .request(Method::POST, "/store-api/checkout/cart")
+                .json(&json!({"session": uuid::Uuid::new_v4().simple().to_string()})),
+            (_, None) => return false,
+            (Endpoint::CartChange, Some(token)) => {
+                let id = j
+                    .product
+                    .clone()
+                    .unwrap_or_else(|| self.product(&mut j.rng));
+                self.request(Method::PUT, "/store-api/checkout/cart")
+                    .header("sw-context-token", token)
+                    .json(&json!({"revision": j.revision, "items": [{"id": id, "quantity": 2}]}))
+            }
+            (_, Some(token)) => {
+                let id = match (endpoint, &self.dataset.hot_sku) {
+                    (Endpoint::HotSkuAdd, Some(hot)) => hot.id.clone(),
+                    _ => self.product(&mut j.rng),
+                };
+                j.product = Some(id.clone());
+                self.request(Method::POST, "/store-api/checkout/cart/line-item")
+                    .header("sw-context-token", token)
+                    .json(&json!({"items": [{"referencedId": id, "quantity": 1}]}))
+            }
+        };
+        let Some(value) = self.send(endpoint, request, cart).await else {
+            return false;
+        };
+        j.cart_token = value
+            .get("token")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        j.revision = value.get("revision").and_then(Value::as_i64);
+        true
+    }
+
+    async fn order(&self, endpoint: Endpoint, j: &mut Journey) -> bool {
+        let Some(token) = &j.cart_token else {
+            return false;
+        };
+        let request = self
+            .request(Method::POST, "/store-api/checkout/order")
+            .header("sw-context-token", token)
+            .header(
+                "Idempotency-Key",
+                format!("load-{}", uuid::Uuid::new_v4().simple()),
+            )
+            .json(&json!({}));
+        let placed = |v: &Value| v.get("id").is_some_and(Value::is_string);
+        let Some(order) = self.send(endpoint, request, placed).await else {
+            return false;
+        };
+        let id = order
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let mut recorder = self.recorder.lock().unwrap_or_else(|e| e.into_inner());
+        recorder.orders.push((endpoint, id));
+        true
+    }
+
+    async fn admin(&self, endpoint: Endpoint) -> bool {
+        let object = |v: &Value| v.is_object();
+        let request = match endpoint {
+            Endpoint::MerchantProducts => {
+                self.merchant(Method::GET, "/api/merchant/products?limit=50")
+            }
+            Endpoint::MerchantOrders => self.merchant(Method::GET, "/api/merchant/orders?limit=50"),
+            _ => {
+                if self.imports.is_empty() {
+                    return false;
+                }
+                let next = self.import_next.fetch_add(1, Ordering::Relaxed) % self.imports.len();
+                self.merchant(Method::POST, "/api/merchant/imports")
+                    .json(&self.imports[next])
+            }
+        };
+        self.send(endpoint, request, object).await.is_some()
+    }
+}
+
+fn transport_class(e: &reqwest::Error) -> String {
+    if e.is_timeout() {
+        "timeout".into()
+    } else if e.is_connect() {
+        "connect".into()
+    } else {
+        "transport".into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn status_classes_group_refusals() {
+        assert_eq!(status_class(StatusCode::TOO_MANY_REQUESTS), "rate-limited");
+        assert_eq!(status_class(StatusCode::CONFLICT), "http-409");
+        assert_eq!(status_class(StatusCode::GATEWAY_TIMEOUT), "gateway-timeout");
+    }
+}

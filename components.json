@@ -667,6 +667,7 @@
       "title": "Process entry, route registry, worker roles, migrations and command-line tools",
       "sources": [
         "crates/port-contracts",
+        "crates/load",
         "src/accounts",
         "src/agent.rs",
         "src/agent_host.rs",

@@ -1,0 +1,12 @@
+{
+  "schema": "veyndo-load-scenario/1",
+  "name": "hot-sku",
+  "description": "One buyer racing for the dataset's hot SKU: new cart, add it, place the order",
+  "readOnly": false,
+  "mode": "journey",
+  "steps": [
+    {"endpoint": "cart-create"},
+    {"endpoint": "hot-sku-add"},
+    {"endpoint": "hot-sku-order"}
+  ]
+}

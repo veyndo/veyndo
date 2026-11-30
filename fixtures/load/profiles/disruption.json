@@ -1,0 +1,54 @@
+{
+  "schema": "veyndo-load-profile/1",
+  "name": "disruption",
+  "description": "Normal load while external hooks restart the worker, empty caches, fail over the database and slow an app",
+  "durationSeconds": 900,
+  "streams": [
+    {
+      "scenario": "browse",
+      "rate": 200
+    },
+    {
+      "scenario": "search",
+      "rate": 60
+    },
+    {
+      "scenario": "navigation",
+      "rate": 40
+    },
+    {
+      "scenario": "cart",
+      "rate": 5
+    },
+    {
+      "scenario": "checkout",
+      "rate": 5
+    },
+    {
+      "scenario": "merchant",
+      "rate": 2
+    },
+    {
+      "scenario": "import",
+      "rate": 0.2
+    }
+  ],
+  "hooks": [
+    {
+      "atSeconds": 120,
+      "name": "worker-restart"
+    },
+    {
+      "atSeconds": 300,
+      "name": "cold-cache"
+    },
+    {
+      "atSeconds": 480,
+      "name": "db-failover"
+    },
+    {
+      "atSeconds": 660,
+      "name": "slow-app"
+    }
+  ]
+}

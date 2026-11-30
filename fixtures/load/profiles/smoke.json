@@ -1,0 +1,36 @@
+{
+  "schema": "veyndo-load-profile/1",
+  "name": "smoke",
+  "description": "Local smoke: every scenario at a few arrivals per second for 30 seconds",
+  "durationSeconds": 30,
+  "streams": [
+    {
+      "scenario": "browse",
+      "rate": 20
+    },
+    {
+      "scenario": "search",
+      "rate": 5
+    },
+    {
+      "scenario": "navigation",
+      "rate": 5
+    },
+    {
+      "scenario": "cart",
+      "rate": 2
+    },
+    {
+      "scenario": "checkout",
+      "rate": 2
+    },
+    {
+      "scenario": "merchant",
+      "rate": 2
+    },
+    {
+      "scenario": "import",
+      "rate": 0.2
+    }
+  ]
+}

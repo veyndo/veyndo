@@ -1,0 +1,8 @@
+{
+  "schema": "veyndo-load-scenario/1",
+  "name": "navigation",
+  "description": "Localized category navigation of the sales channel",
+  "readOnly": true,
+  "mode": "pick",
+  "steps": [{"endpoint": "navigation"}]
+}

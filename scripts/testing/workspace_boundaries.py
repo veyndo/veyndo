@@ -47,13 +47,16 @@ OWNERS.update({'veyndo': ROOT, 'veyndo-port-contracts': ROOT / 'crates/port-cont
                'veyndo-provider-vercel': ROOT / 'extensions/apps/vercel',
                'veyndo-provider-stripe': ROOT / 'extensions/apps/stripe',
                # Generated external client: speaks HTTP only, never links a workspace crate.
-               'veyndo-sdk': ROOT / 'sdks/rust'})
+               'veyndo-sdk': ROOT / 'sdks/rust',
+               # Load generator: an HTTP client of the running server, never linked into it.
+               'veyndo-load': ROOT / 'crates/load'})
 ALLOWED = {
     'veyndo-port-contracts': {'veyndo-core', 'veyndo-shop', 'veyndo-pricing', 'veyndo-shipping', 'veyndo-payments', 'veyndo-intelligence', 'veyndo-app-platform', 'veyndo-app-model'},
     'veyndo-app-model': set(),
     # The component catalog contract: pure data and validation, shared by apps, Studio and MCP.
     'veyndo-ui-catalog': set(),
     'veyndo-sdk': set(),
+    'veyndo-load': set(),
     'veyndo-app-runtime': {'veyndo-app-model'},
     'veyndo-app-storage': {'veyndo-app-model'},
     'veyndo-marketplaces': set(),
@@ -112,6 +115,7 @@ EXTERNAL = {
     'veyndo-app-model': {'serde', 'serde_json', 'chrono', 'cron', 'sha2', 'semver', 'url'},
     'veyndo-ui-catalog': {'serde', 'serde_json', 'regex', 'url'},
     'veyndo-sdk': {'reqwest', 'serde', 'serde_json', 'tokio'},
+    'veyndo-load': {'chrono', 'reqwest', 'serde', 'serde_json', 'tokio', 'uuid'},
     'veyndo-app-runtime': {'wasmtime', 'wat', 'sha2', 'serde_json'},
     'veyndo-app-storage': {'sqlx', 'serde_json', 'sha2', 'tokio', 'chrono', 'base64', 'ring', 'zeroize'},
     'veyndo-paypal': {'axum', 'reqwest', 'serde_json', 'sqlx'},

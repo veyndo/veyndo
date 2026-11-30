@@ -1,0 +1,24 @@
+{
+  "schema": "veyndo-load-dataset/1",
+  "id": "builtin-demo-nord-atelier-v1",
+  "size": "demo",
+  "description": "Local stand-in until the r1-data M/L/XL datasets land: the bundled Nord Atelier fashion demo (SEED_DEMO), 12 products, 8 categories, the scarf as hot SKU and the local bootstrap MERCHANT_TOKEN",
+  "localOnly": true,
+  "tenant": "nord-atelier",
+  "locale": "de-DE",
+  "products": {
+    "sample": ["bag", "blazer", "coat", "dress", "jeans", "knit", "shirt", "skirt", "sneakers", "tee", "trousers"]
+  },
+  "categories": [
+    "legacy-26a60fe74755b89115cfd749dcb96f0f",
+    "legacy-3f185a38ff22ccf6f8a3ec1c5430408b",
+    "legacy-464b656ace0f8ba7b077c68256c26730",
+    "legacy-6c799a2cb639cd1ebcdd043dc8ff7058",
+    "legacy-8639d55cf84f85ee1ab492feb743daef",
+    "legacy-b0a8b6f820479900e34d34f6b8a4af73",
+    "legacy-ecb58d2f86004098bba525f15a9bc7f6"
+  ],
+  "searchTerms": ["Mantel", "Hemd", "Jeans", "Kleid", "Tasche", "Sneaker", "Wolle", "Baumwolle", "Strick"],
+  "hotSku": {"id": "scarf", "stock": 100},
+  "merchant": {"tokenEnv": "MERCHANT_TOKEN"}
+}

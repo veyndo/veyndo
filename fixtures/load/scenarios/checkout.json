@@ -1,0 +1,12 @@
+{
+  "schema": "veyndo-load-scenario/1",
+  "name": "checkout",
+  "description": "New cart, add a random product, place the order with the simulated payment and an idempotency key",
+  "readOnly": false,
+  "mode": "journey",
+  "steps": [
+    {"endpoint": "cart-create"},
+    {"endpoint": "cart-add"},
+    {"endpoint": "order-place"}
+  ]
+}

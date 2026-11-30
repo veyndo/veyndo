@@ -1,0 +1,27 @@
+# R1 load generator (crates/load): its own image and job, never part of the commerce server image.
+# No credentials in the image or build; the merchant token arrives as a job secret at run time.
+FROM rust:1.96-bookworm AS rust
+WORKDIR /build
+# The workspace manifest lists every member, so cargo needs their manifests and sources to resolve it.
+COPY Cargo.toml Cargo.lock LICENSE ./
+COPY .cargo/ .cargo/
+COPY src/ src/
+COPY crates/ crates/
+COPY sdks/rust/ sdks/rust/
+COPY components/ components/
+COPY extensions/ extensions/
+COPY fixtures/ fixtures/
+ARG NF_GIT_SHA=
+ARG VEYNDO_BUILD_COMMIT=${NF_GIT_SHA}
+ENV VEYNDO_BUILD_COMMIT=${VEYNDO_BUILD_COMMIT}
+RUN cargo build --release --locked -p veyndo-load
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* && useradd -u 10001 -m load
+WORKDIR /app
+COPY --from=rust /build/target/release/veyndo-load /app/veyndo-load
+COPY fixtures/load/ /app/fixtures/load/
+COPY LICENSE /app/
+ENV VEYNDO_LOAD_FIXTURES=/app/fixtures/load
+USER load
+ENTRYPOINT ["/app/veyndo-load"]
+CMD ["check"]

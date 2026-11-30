@@ -3931,6 +3931,18 @@ name = "veyndo-kernel"
 version = "0.5.0"
 
 [[package]]
+name = "veyndo-load"
+version = "0.5.0"
+dependencies = [
+ "chrono",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "veyndo-marketing"
 version = "0.5.0"
 dependencies = [

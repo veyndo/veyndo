@@ -11,6 +11,116 @@ debug-build comparison and raw report. It does not replace this release-build
 million-product measurement; its six-product improvement percentages have not
 been demonstrated at that scale.
 
+## R1 load harness: open-model runs against SLOs
+
+`veyndo-load` ([crates/load](../crates/load/src/main.rs)) is a separate Rust client that offers
+load at a **fixed arrival rate**. Each stream schedules its arrivals in advance and
+never waits for a response, so a slower server cannot reduce the offered load: it
+shows up as latency, timeouts or errors. Arrivals beyond `--max-in-flight` are
+dropped and reported (`generatorSaturated`), which invalidates the run instead of
+hiding queueing. The binary has no workspace dependency and is never linked into
+the server; it runs locally or as the Northflank job `staging-load`.
+
+Everything is a file under [`fixtures/load`](../fixtures/load/slos.json):
+
+| File | Contents |
+| --- | --- |
+| `scenarios/*.json` | What one arrival does: `browse` (product list, category page, detail), `search` (half with a category filter; the catalog has no facet API yet), `navigation`, `cart` (create, add, change quantity), `checkout` (create, add, place order with the simulated payment and an `Idempotency-Key`), `merchant` (product and order lists), `import` (replays `/api/merchant/imports` bodies), `hot-sku` (one buyer racing for the hot SKU). |
+| `profiles/*.json` | Rates over time: `normal` (300 reads/s, 5 orders/s, cart edits, merchant lists, parallel import), `campaign` (reads ramp 300 → 3,000/s and orders 5 → 50/s within 2 minutes), `hot-sku` (500 buyers for 100 units within 2 s, with background browsing), `disruption` (normal load plus hooks), `soak` (normal for 4 h), `smoke` (local check) and `production-reads`. |
+| `datasets/*.json` | The shop a run targets, named by the r1 dataset generator (`M`, `L`, `XL`): tenant, product id pattern or sample, categories, search terms, hot SKU and the *name* of the environment variable holding the merchant token. `builtin-demo` describes the local Nord Atelier demo and is refused for any non-local target. |
+| `slos.json` | Origin p95/p99 targets per endpoint: list 50/100 ms, detail 60/120, search 120/250, navigation 40/80, cart change 60/120, order placement 150/300, merchant lists 120/250. |
+
+`veyndo-load check` validates all of them (also a unit test). A scenario whose
+dataset lacks something (no categories, no merchant token, no import bodies) is
+listed under `skipped` in the result instead of failing silently.
+
+### Run locally
+
+Build fresh, start a server on a disposable database with the default demo seed,
+then run a profile. `--scale` multiplies every rate and `--duration` shortens it:
+
+```sh
+cargo build --workspace --bins
+MERCHANT_TOKEN=<the server's local bootstrap token> target/debug/veyndo-load run \
+  --base-url http://127.0.0.1:8787 --profile smoke --dataset builtin-demo \
+  --out target/load/smoke.json
+target/debug/veyndo-load run --base-url http://127.0.0.1:8787 --profile hot-sku \
+  --dataset builtin-demo --scale 0.2 --out target/load/hot-sku.json
+```
+
+Measure SLOs only with a release server (`cargo build --release --bin veyndo`); a
+debug server exceeds most targets. Loopback targets are `local`; anything else must
+be declared with `--environment`.
+
+### Result and comparison
+
+The result (`schema: veyndo-load-result/1`) records p50/p95/p99/max/mean per
+endpoint, errors by class (`http-409`, `rate-limited`, `timeout`, `connect`,
+`invalid-response`, …), offered, issued and achieved rates per stream, the start
+lag of the scheduler, the server `commit` and `version` from `/health`, the
+`datasetId`, hook timings and a correctness section. Correctness always checks
+that every confirmed order id is unique; the hot-SKU profile resets the hot SKU to
+its dataset stock through the merchant editor and then requires
+`ordersPlaced == stockBefore − stockAfter`, no oversell and a sold-out SKU when
+enough buyers competed. A run in which fewer buyers reached the race than units
+existed is `conclusive: false` and fails the comparison.
+
+```sh
+target/debug/veyndo-load compare target/load/current.json --baseline target/load/baseline.json
+```
+
+prints the SLO table with the baseline p95 next to each endpoint and exits **1**
+on an SLO breach, a p95/p99 regression above `--threshold` (default 15 % and more
+than 2 ms), an error rate above `--max-error-rate` (default 1 %; hot-SKU refusals
+excluded), a failed or inconclusive correctness check, or a saturated generator.
+Endpoints with fewer than `--min-samples` (20) are shown but not judged. `run
+--baseline … --strict` does the same at the end of a run.
+
+### Disruption hooks
+
+Profiles name hooks (`worker-restart`, `cold-cache`, `db-failover`, `slow-app`)
+and an offset. The command comes from `VEYNDO_LOAD_HOOK_<NAME>` in the job
+environment, for example `VEYNDO_LOAD_HOOK_WORKER_RESTART`, so files never hold
+environment-specific commands. Unset hooks are recorded as skipped; executed hooks
+record their start, duration and exit code next to the latency samples.
+
+### Run on staging
+
+The staging template ([`deploy/northflank/staging.template.json`](../deploy/northflank/staging.template.json))
+defines the manual job `staging-load`: built from `main` with
+[`deploy/Dockerfile.load`](../deploy/Dockerfile.load) (no Python, no server code),
+`nf-compute-200`, beside but separate from `staging-core`, reaching it over the
+private network as `http://staging-core:8787`. Per run, set the command, for
+example
+
+```sh
+run --base-url http://staging-core:8787 --environment staging --profile campaign \
+  --dataset M --print-json --out /tmp/result.json
+```
+
+and `VEYNDO_LOAD_MERCHANT_TOKEN` (the token of the dataset's merchant user) as a
+run variable. The result is the `RESULT_JSON` line in the job log; save it and
+compare it locally. Staging hosts must contain `staging`.
+
+### Production guard
+
+A production target needs `--environment production` **and** `--allow-production`,
+and is then limited to anonymous storefront reads (`production-reads`), at most
+5 arrivals/s and 300 s, without hooks or correctness writes. Hosts of the live
+shop (`veyndo.ai`, `vendune`) are never accepted as staging, and the built-in demo
+dataset only runs locally.
+
+### First local runs (30 November 2026)
+
+Debug build of `784ce70` on a laptop, PostgreSQL 17 in Docker, the built-in demo
+dataset. These check the harness, not the platform's speed.
+
+| Run | Result |
+| --- | --- |
+| `smoke`, 20 s, 36 arrivals/s | 34.5 arrivals/s issued and achieved, no errors; product list p95 27.7 ms, search 29.1 ms, order placement 106.0 ms; cart add/change p95 ~260 ms and navigation/detail p99 above their SLOs |
+| `hot-sku`, scale 0.2 (500 buyers at 50/s) | 100 orders for 100 units, stock 100 → 0, 37 stock refusals (409), no duplicate ids; 243 cart creations refused with `rate-limited` (shop concurrency admission of the debug server) |
+| `hot-sku`, full rate (250 buyers/s) | consistent but inconclusive: 73 % of cart creations refused with `rate-limited`, only 40 units sold |
+
 ## Mixed shop traffic and worker restart
 
 On 10 November 2026, a local debug build of Core ran with PostgreSQL, a separate

@@ -1,0 +1,55 @@
+{
+  "schema": "veyndo-load-slos/1",
+  "endpoints": {
+    "product-list": {
+      "label": "Product list ≤50 items",
+      "p95": 50,
+      "p99": 100
+    },
+    "category-page": {
+      "label": "Category page",
+      "p95": 50,
+      "p99": 100
+    },
+    "product-detail": {
+      "label": "Product detail",
+      "p95": 60,
+      "p99": 120
+    },
+    "search": {
+      "label": "Search with facets",
+      "p95": 120,
+      "p99": 250
+    },
+    "navigation": {
+      "label": "Navigation subtree",
+      "p95": 40,
+      "p99": 80
+    },
+    "cart-add": {
+      "label": "Cart change (add)",
+      "p95": 60,
+      "p99": 120
+    },
+    "cart-change": {
+      "label": "Cart change (quantity)",
+      "p95": 60,
+      "p99": 120
+    },
+    "order-place": {
+      "label": "Order placement, simulated payment",
+      "p95": 150,
+      "p99": 300
+    },
+    "merchant-products": {
+      "label": "Merchant product list",
+      "p95": 120,
+      "p99": 250
+    },
+    "merchant-orders": {
+      "label": "Merchant order list",
+      "p95": 120,
+      "p99": 250
+    }
+  }
+}

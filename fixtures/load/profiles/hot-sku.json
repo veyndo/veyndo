@@ -1,0 +1,21 @@
+{
+  "schema": "veyndo-load-profile/1",
+  "name": "hot-sku",
+  "description": "Hot SKU: 500 buyers race for 100 units within two seconds next to background browsing; units sold must equal the stock decrement",
+  "durationSeconds": 60,
+  "streams": [
+    {
+      "scenario": "hot-sku",
+      "rate": 250,
+      "startSeconds": 5,
+      "total": 500
+    },
+    {
+      "scenario": "browse",
+      "rate": 50
+    }
+  ],
+  "correctness": [
+    "hot-sku"
+  ]
+}
