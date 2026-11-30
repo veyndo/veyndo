@@ -16,6 +16,7 @@ The [source inventory](../../docs/module-inventory.md) is checked in CI. [The be
 - `lifecycle.rs`: reversible active/paused/archived state and request fence; reconciliation remains available.
 - `shop_detail.rs`: bounded business/team/channel dossier and diagnostic traffic.
 - `infrastructure.rs`: database/Qdrant probes, pool/cache/queue and fleet HTTP diagnostics.
+- `route_metrics.rs`: per-process route metrics (JSON or `?format=prometheus`); templates only, see [observability](../../docs/observability.md).
 - `resources.rs`: Linux cgroup v2 CPU/memory; unavailable readings are null, never invented.
 
 New background work is deferred while paused/archived. In-flight work can finish. Restore resumes queued jobs; trash does not physically delete commerce records.

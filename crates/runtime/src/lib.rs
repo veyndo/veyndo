@@ -2,6 +2,7 @@
 pub mod database_scope;
 pub mod http_json;
 pub mod network_policy;
+pub mod request_cost;
 pub mod scoped_pool;
 pub mod store;
 pub mod tenant_scope;

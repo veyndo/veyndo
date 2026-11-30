@@ -265,6 +265,7 @@ export const routeSources = {
   "POST /api/platform/ai/test": "src/platform/mod.rs",
   "GET /api/platform/audit": "src/platform/mod.rs",
   "GET /api/platform/infrastructure": "src/platform/mod.rs",
+  "GET /api/platform/metrics": "src/platform/mod.rs",
   "GET /api/platform/overview": "src/platform/mod.rs",
   "GET /api/platform/session": "src/platform/mod.rs",
   "GET /api/platform/shops": "src/platform/mod.rs",
