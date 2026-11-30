@@ -46,7 +46,8 @@ def failures(repo, run_id):
                  if step.get('conclusion') in ('failure', 'cancelled', 'timed_out')]
         try:
             log = gh('api', f'repos/{repo}/actions/jobs/{job["id"]}/logs')
-        except SystemExit:
+        except SystemExit as error:
+            print(f'::warning::No log for job {job["name"]}: {error}', flush=True)
             log = ''
         found.append({'name': job['name'], 'url': job['html_url'], 'conclusion': job['conclusion'],
                       'steps': steps, 'suites': failed_suites(log)})
@@ -73,15 +74,18 @@ def body(repo, run_url, sha, jobs, server='https://github.com', workflow='verifi
 
 
 def open_issue(repo, label, title):
-    issues = json.loads(gh('issue', 'list', '--repo', repo, '--state', 'open', '--label', label,
-                           '--json', 'number', '--limit', '5'))
-    if not issues:
-        # Adopt the issue the earlier report job opened by title, before the label existed.
-        issues = [issue for issue in json.loads(gh('issue', 'list', '--repo', repo, '--state', 'open',
-                                                   '--search', f'in:title "{title}"',
-                                                   '--json', 'number,title', '--limit', '5'))
-                  if issue['title'] == title]
-    return issues[0]['number'] if issues else None
+    """The open alarm issue by label, or by exact title for the issue opened before the label existed.
+
+    The REST issue list is read directly: search and the GraphQL label filter lag behind a just
+    created issue, which would open a duplicate on the next run."""
+    pages = json.loads(gh('api', '--paginate', '--slurp', f'repos/{repo}/issues?state=open&per_page=100'))
+    issues = [issue for page in pages for issue in page if 'pull_request' not in issue]
+    for match in (lambda issue: label in {item['name'] for item in issue['labels']},
+                  lambda issue: issue['title'] == title):
+        found = sorted(issue['number'] for issue in issues if match(issue))
+        if found:
+            return found[0]
+    return None
 
 
 def report(args):
