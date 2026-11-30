@@ -558,6 +558,49 @@
         ]
       }
     },
+    "/api/platform/metrics": {
+      "get": {
+        "operationId": "getPlatformMetrics",
+        "tags": [
+          "shop"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/platform/mod.rs",
+        "x-veyndo-permission": "platform",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/platform/overview": {
       "get": {
         "operationId": "getPlatformOverview",

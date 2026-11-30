@@ -17,6 +17,7 @@ use veyndo_catalog::types::catalog_page::CatalogCriteria;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::document::{lenient, merge, view};
+use veyndo_core::observability;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::header;
 use veyndo_core::shop_scope::tenant;
@@ -88,9 +89,11 @@ pub(super) async fn track_channels(State(a): State<App>, request: Request, next:
         .unwrap_or_else(|| "<unmatched>".into());
     let method = request.method().clone();
     let response = next.run(request).await;
+    // Client errors: one redacted, rate-limited line with kind and JSON pointer, any channel.
+    let response =
+        observability::diagnostics::inspect(response, t.as_deref(), &method, &route).await;
     if let (Some(channel), Some(t)) = (channel, t) {
-        let failure = response.status().is_client_error() || response.status().is_server_error();
-        if failure {
+        if response.status().is_server_error() {
             eprintln!(
                 "http_response tenant={t} channel={channel} method={method} route={route} status={}",
                 response.status().as_u16()

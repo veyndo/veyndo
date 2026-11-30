@@ -91,6 +91,7 @@ impl ScopedPool {
             })
             .transpose()?
             .unwrap_or_default();
+        crate::request_cost::note_transaction();
         let mut tx = pool
             .begin_with(sqlx::AssertSqlSafe(begin_statement(scope, read_only)?))
             .await?;
@@ -136,6 +137,8 @@ impl<'c> Executor<'c> for &'c ScopedPool {
         E: Execute<'q, Postgres> + 'q,
     {
         if !self.transaction_mode {
+            // An autocommit statement is its own implicit transaction.
+            crate::request_cost::note_transaction();
             return (&self.pool).fetch_many(query);
         }
         Box::pin(async_stream::try_stream! {
@@ -153,6 +156,8 @@ impl<'c> Executor<'c> for &'c ScopedPool {
         E: Execute<'q, Postgres> + 'q,
     {
         if !self.transaction_mode {
+            // An autocommit statement is its own implicit transaction.
+            crate::request_cost::note_transaction();
             return (&self.pool).fetch_optional(query);
         }
         Box::pin(async move {
@@ -171,6 +176,8 @@ impl<'c> Executor<'c> for &'c ScopedPool {
         'c: 'e,
     {
         if !self.transaction_mode {
+            // An autocommit statement is its own implicit transaction.
+            crate::request_cost::note_transaction();
             return (&self.pool).prepare_with(sql, parameters);
         }
         Box::pin(async move {
@@ -185,6 +192,8 @@ impl<'c> Executor<'c> for &'c ScopedPool {
         'c: 'e,
     {
         if !self.transaction_mode {
+            // An autocommit statement is its own implicit transaction.
+            crate::request_cost::note_transaction();
             return (&self.pool).describe(sql);
         }
         Box::pin(async move {

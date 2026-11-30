@@ -265,6 +265,8 @@ check(
 )
 from platform_control import verify
 verify(req, sql, owner, other, seed, empty, oh, h, check, BASE)
+import platform_observability
+platform_observability.verify(req, oh, h, other, BASE, check)
 subprocess.run(
     [
         "python3",
