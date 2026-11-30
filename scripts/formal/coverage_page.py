@@ -1,4 +1,4 @@
-"""Render docs/proof-coverage.md from proof/manifest.json and the kernel sources; --check rejects drift and broken totals."""
+"""Render docs/proof-coverage.md from proof/manifest.json and the kernel sources; --validate rejects broken rules and totals, --check also rejects a stale committed page."""
 from pathlib import Path
 import argparse, json, re, sys
 
@@ -191,6 +191,9 @@ def page(manifest, found):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='fail when the page differs from the manifest')
+    # The page carries repository-wide shares, so every merged change makes it stale in every open
+    # branch. Per-change CI validates the rules and totals; the handbook build regenerates the page.
+    parser.add_argument('--validate', action='store_true', help='validate rules and totals without comparing the committed page')
     args = parser.parse_args(argv)
     manifest = json.loads(MANIFEST.read_text())
     found = rules()
@@ -198,7 +201,9 @@ def main(argv=None):
     if problems:
         raise SystemExit('\n'.join(problems))
     text = page(manifest, found)
-    if args.check:
+    if args.validate:
+        pass
+    elif args.check:
         if not PAGE.exists() or PAGE.read_text() != text:
             raise SystemExit('docs/proof-coverage.md is stale; run python3 scripts/formal/coverage_page.py')
     else:

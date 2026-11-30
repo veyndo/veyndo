@@ -3300,7 +3300,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/fashion_demo.py](../scripts/fashion_demo.py) | Actual default signup, fashion variants/media/localization, isolated checkout and restart; synthetic data only. |
 | [scripts/formal/axioms.py](../scripts/formal/axioms.py) | Audit owned proof sources and transitive Lean dependencies; no extra axioms are allowed. |
 | [scripts/formal/conformance.py](../scripts/formal/conformance.py) | Compare compiled Rust production policies with Lean's extracted executable, |
-| [scripts/formal/coverage_page.py](../scripts/formal/coverage_page.py) | Render docs/proof-coverage.md from proof/manifest.json and the kernel sources; --check rejects drift and broken totals. |
+| [scripts/formal/coverage_page.py](../scripts/formal/coverage_page.py) | Render docs/proof-coverage.md from proof/manifest.json and the kernel sources; --validate rejects broken rules and totals, --check also rejects a stale committed page. |
 | [scripts/formal/domain_inventory.py](../scripts/formal/domain_inventory.py) | Closed proof classification of every function in the commerce `domain/` modules. |
 | [scripts/formal/extract.py](../scripts/formal/extract.py) | Fail-closed typed Rust-to-Lean extraction. Trusted boundary: this translator, |
 | [scripts/formal/layout.py](../scripts/formal/layout.py) | Keep domain proof imports, theorem inventory and module sizes closed and reviewable. |
@@ -3357,6 +3357,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/providers.py](../scripts/providers.py) | Cloud wire-contract tests using local HTTP servers, NOT live cloud inference. |
 | [scripts/query_plans.py](../scripts/query_plans.py) | Query plan regression guard: the plans of the hot-path queries on dataset M must keep their shape. |
 | [scripts/read_performance.py](../scripts/read_performance.py) | Two real Rust replicas test coherent read caches; optional matched local HTTP baseline probe. |
+| [scripts/regenerate.py](../scripts/regenerate.py) | Regenerate every derived file in dependency order; development and docs-build tool only. |
 | [scripts/restart.py](../scripts/restart.py) | Persist an API snapshot, restart server+DB externally, verify exact state. |
 | [scripts/roadmap.py](../scripts/roadmap.py) | Render the one roadmap source into the handbook page, the README line and the website data module; --check rejects drift. |
 | [scripts/rust_connectors.py](../scripts/rust_connectors.py) | Actual Rust/PostgreSQL multi-process notification, OAuth, export and adversarial fixtures; no external accounts. |
