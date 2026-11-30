@@ -1,4 +1,4 @@
-//! Purchase outcomes of the experiment policy, counted inside the transaction that placed or captured the order.
+//! Purchase outcomes of the experiment policy, counted by the cognition outbox lane for a placed order or inside the ledger transaction that captured an external payment.
 use sqlx::PgConnection;
 use veyndo_core::Result;
 

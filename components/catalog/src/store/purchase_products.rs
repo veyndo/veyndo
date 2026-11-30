@@ -1,4 +1,4 @@
-//! The product facts a purchase and the product detail page read from the catalog, on the caller's connection: product locks, channel visibility and selection, and published reviews.
+//! The product facts a purchase and the product detail page read from the catalog, on the caller's connection: the unlocked purchase snapshot, the short stock locks, channel visibility and selection, and published reviews.
 use crate::store::exact::Exact;
 use crate::store::products::ProductRow;
 use sqlx::{Executor, PgConnection, Postgres};
@@ -16,25 +16,28 @@ pub async fn parents(tx: &mut PgConnection, tenant: &str, ids: &[String]) -> Res
     .await?)
 }
 
-/// A product row-locked for a purchase, with whether it is active.
-pub struct LockedProduct {
+/// A product a purchase priced, with whether it is active and the content clock it was priced at.
+pub struct PricedProduct {
     pub active: bool,
+    pub content_revision: i64,
     pub product: Product,
 }
 
-/// The products, row-locked in id order, as the shared product contract reads them.
-pub async fn lock(
+/// The products as the shared product contract reads them, without locks: the purchase prices this
+/// snapshot and later proves under its stock locks that no content changed (`lock_stock`).
+pub async fn snapshot(
     tx: &mut PgConnection,
     tenant: &str,
     ids: &[String],
-) -> Result<Vec<LockedProduct>> {
-    let rows = sqlx::query!(r#"SELECT id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number,active FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id FOR UPDATE"#, tenant, ids)
+) -> Result<Vec<PricedProduct>> {
+    let rows = sqlx::query!(r#"SELECT id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number,active,content_revision FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id"#, tenant, ids)
         .fetch_all(tx)
         .await?;
     Ok(rows
         .into_iter()
-        .map(|r| LockedProduct {
+        .map(|r| PricedProduct {
             active: r.active,
+            content_revision: r.content_revision,
             product: ProductRow {
                 id: r.id,
                 name: r.name,
@@ -62,6 +65,41 @@ pub async fn lock(
             .into(),
         })
         .collect())
+}
+
+/// The stock clock of one product row-locked for its stock decrement.
+pub struct StockLock {
+    pub id: String,
+    pub active: bool,
+    pub content_revision: i64,
+    pub stock: i32,
+    /// The product is hidden in the purchase's sales channel.
+    pub hidden: bool,
+}
+
+/// Row-locks the products in id order and returns only what the stock decision needs, with their
+/// visibility in `channel`; the caller holds these locks until commit, so take them last. `None`
+/// when the transaction's `lock_timeout` expired while other transactions held a row.
+pub async fn lock_stock(
+    tx: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+    channel: &str,
+) -> Result<Option<Vec<StockLock>>> {
+    let locked = sqlx::query_as!(
+        StockLock,
+        r#"SELECT p.id,p.active,p.content_revision,p.stock,EXISTS(SELECT 1 FROM product_channel_visibility v WHERE v.tenant=p.tenant AND v.product_id=p.id AND v.channel_id=$3 AND NOT v.visible) AS "hidden!" FROM products p WHERE p.tenant=$1 AND p.id=ANY($2) ORDER BY p.id FOR UPDATE OF p"#,
+        tenant,
+        ids,
+        channel
+    )
+    .fetch_all(tx)
+    .await;
+    match locked {
+        Ok(rows) => Ok(Some(rows)),
+        Err(sqlx::Error::Database(e)) if e.code().as_deref() == Some("55P03") => Ok(None),
+        Err(e) => Err(e.into()),
+    }
 }
 
 /// Any of the products is hidden in the channel.

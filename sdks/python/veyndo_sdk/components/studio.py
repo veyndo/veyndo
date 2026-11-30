@@ -48,6 +48,11 @@ class StudioApi:
         """`GET /api/runtime`. Permission `settings.read`."""
         return self._transport.request("GET", "/api/runtime", {}, body=body, query=query, headers=headers)
 
+    def get_runtime_outbox_quarantine(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/runtime/outbox/quarantine`. Permission `settings.read`."""
+        return self._transport.request("GET", "/api/runtime/outbox/quarantine", {}, body=body, query=query, headers=headers)
+
     def get_studio_work(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/studio/work`. Permission `read`."""

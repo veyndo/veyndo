@@ -1079,6 +1079,49 @@
         ]
       }
     },
+    "/api/runtime/outbox/quarantine": {
+      "get": {
+        "operationId": "getRuntimeOutboxQuarantine",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/routes.rs",
+        "x-veyndo-permission": "settings.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/runtime/outbox/{id}/retry": {
       "post": {
         "operationId": "postRuntimeOutboxByIdRetry",

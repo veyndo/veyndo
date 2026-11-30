@@ -22,6 +22,7 @@
     "checkout_handoff",
     "checkout_review",
     "payments",
+    "checkout_failures",
     "payment_providers",
     "payment_merchant",
     "agent_payments",

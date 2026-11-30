@@ -89,6 +89,7 @@ pub async fn project(
             &config,
             revision,
         )?,
+        veyndo_marketing::store::promotions::Pricing::Preview,
     )
     .await?;
     let mut result = enrich(q, &preview, &ps, &config, revision)?;

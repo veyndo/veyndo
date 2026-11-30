@@ -1,4 +1,4 @@
-//! The transactional outbox consumer: each subscriber lane acknowledges an event and commits its effects in one transaction.
+//! The transactional outbox consumer: each subscriber lane acknowledges an event and commits its effects in one transaction; lanes lock their batch without waiting for each other, in event order.
 use crate::{Result, State, bad};
 use serde_json::Value;
 use sqlx::{Postgres, Row, Transaction};
@@ -55,6 +55,24 @@ pub async fn consume(a: &State, subscriber: &str, projector: &dyn Projector) -> 
         .await?;
     sqlx::query!("UPDATE outbox_checkpoints SET served_order=nextval('public.outbox_dispatch_sequence') WHERE tenant=$1 AND subscriber=$2", &t, subscriber).execute(&mut *tx).await?;
     let worked = !rows.is_empty();
+    // The four lanes acknowledge on the same event rows. Lock this batch without waiting and keep
+    // only its in-order prefix: a lane never queues behind another lane's open batch (holding a
+    // pooled connection), and never skips ahead of an event it could not lock, so each lane still
+    // projects in event order. The rest stays for the next pass (`worked` keeps polling fast).
+    let ids: Vec<i64> = rows.iter().map(|r| r.get::<i64, _>("id")).collect();
+    let free: std::collections::HashSet<i64> = sqlx::query_scalar!(
+        "SELECT id FROM outbox WHERE tenant=$1 AND id=ANY($2) FOR NO KEY UPDATE SKIP LOCKED",
+        &t,
+        &ids
+    )
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .collect();
+    let rows: Vec<_> = rows
+        .into_iter()
+        .take_while(|r| free.contains(&r.get::<i64, _>("id")))
+        .collect();
     for r in rows {
         let id = r.get::<i64, _>("id");
         let kind = r.get::<String, _>("kind");

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"held!\" FROM (SELECT 1 FROM outbox WHERE delivered_at IS NULL AND payload_retired_at IS NULL AND dispatch_requires_retry LIMIT $1) x",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "held!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9a7637916dd22a0a599263a7c0240453d9c003ba0d33fb1763bd5dff9bed54c9"
+}

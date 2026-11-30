@@ -1,4 +1,4 @@
-//! The order rows the purchase transaction places and replays, written on the purchase connection. Columns checked at compile time.
+//! The order rows the purchase transaction places and replays, written on the purchase connection, and the cart an order was placed from. Columns checked at compile time.
 use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_core::Result;
@@ -59,4 +59,15 @@ pub async fn session_order(
     Ok(sqlx::query_scalar!("SELECT data FROM orders WHERE tenant=$1 AND idempotency_key=$2 AND cart_id=$3 AND data->>'salesChannelId'=$4", tenant, key, cart, channel)
         .fetch_optional(tx)
         .await?)
+}
+
+/// The cart the shop's order was placed from.
+pub async fn cart_of(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT cart_id FROM orders WHERE tenant=$1 AND id=$2",
+        tenant,
+        order
+    )
+    .fetch_optional(conn)
+    .await?)
 }

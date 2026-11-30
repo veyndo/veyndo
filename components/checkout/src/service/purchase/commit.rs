@@ -1,4 +1,4 @@
-//! Final admission and one atomic order, stock, cart, payment-attempt and outbox commit; no external provider call.
+//! Final admission and one atomic order, cart, payment-attempt, outbox and stock commit; the product stock locks are taken last so they are held only for the stock statements and the commit; no external provider call.
 use super::{Locked, Placed, Priced};
 use crate::domain::admin_order::{admit_payment, order as admin_order};
 use crate::domain::quote_view::{OrderRef, quote_view};
@@ -15,11 +15,12 @@ use veyndo_b2b::service::quote_contract::consume as consume_quote;
 use veyndo_b2b::store::purchase::{Purchase as CompanyPurchase, check_locked, record};
 use veyndo_catalog::store::categories::of_products;
 use veyndo_catalog::store::order_downloads::grant;
+use veyndo_catalog::store::purchase_products as product_locks;
 use veyndo_core::document::{merge, view};
 use veyndo_core::document_slot::field;
-use veyndo_core::shop_scope::header;
+use veyndo_core::shop_scope::{channel, header};
 use veyndo_core::store::environments::live_parent;
-use veyndo_core::{RequestContext, Result, bad, process_config, uid};
+use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, process_config, uid};
 use veyndo_inventory::InventoryLines;
 use veyndo_inventory::store::reservations::{allocate, consume};
 use veyndo_marketing::store::promotions::record_uses;
@@ -208,6 +209,57 @@ impl<'a> OrderCompany<'a> {
     }
 }
 
+/// How long a purchase waits for the stock locks of a product other purchases hold; a hot SKU
+/// answers 503 "retry" (nothing was placed; the same idempotency key may repeat) instead of
+/// parking every pooled connection behind one row.
+const STOCK_LOCK_WAIT: &str = "3s";
+
+/// Locks the priced products and parents in id order, proves that none changed its content since
+/// it was priced, that each is still active and visible, and that the locked stock covers every
+/// line; then allocates and takes the stock. Called last, so the row locks cover only the stock
+/// statements and the commit.
+async fn take_stock(
+    tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
+    h: &RequestContext,
+    c: &StoredCart,
+    clocks: &[(String, i64)],
+    order: &str,
+) -> Result<()> {
+    let ids: Vec<String> = clocks.iter().map(|(id, _)| id.clone()).collect();
+    purchase::stock_lock_wait(tx, STOCK_LOCK_WAIT).await?;
+    let locked = product_locks::lock_stock(tx, &c.tenant, &ids, channel(h))
+        .await?
+        .ok_or(Error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "This product is in high demand; retry the purchase".into(),
+        ))?;
+    if locked.iter().any(|r| !r.active) || locked.len() != clocks.len() {
+        return Err(Error(StatusCode::NOT_FOUND, "Product unavailable".into()));
+    }
+    if locked
+        .iter()
+        .zip(clocks)
+        .any(|(r, (id, clock))| r.id != *id || r.content_revision != *clock)
+    {
+        return Err(conflict("Product changed during checkout; review again"));
+    }
+    if locked.iter().any(|r| r.hidden) {
+        return Err(Error(
+            StatusCode::NOT_FOUND,
+            "Product hidden in this sales channel".into(),
+        ));
+    }
+    super::price::check_stock(c, |id| {
+        locked
+            .iter()
+            .find(|r| r.id == id)
+            .map(|r| i64::from(r.stock))
+    })?;
+    let inventory = InventoryLines::new(c.data.items.iter().map(|i| (i.id.as_str(), i.quantity)))?;
+    allocate(tx, &c.tenant, &inventory, order).await?;
+    consume(tx, &c.tenant, &inventory).await
+}
+
 /// Commits the order with its stock, company budget, promotion uses, downloads, payment and outbox event.
 pub(super) async fn run<P: Purchase>(
     port: &P,
@@ -283,8 +335,6 @@ pub(super) async fn run<P: Purchase>(
     .await?;
     record(&mut tx, &c, &id, procurement.as_ref()).await?;
     consume_quote(&mut tx, &c, &id).await?;
-    let inventory = InventoryLines::new(c.data.items.iter().map(|i| (i.id.as_str(), i.quantity)))?;
-    allocate(&mut tx, &c.tenant, &inventory, &id).await?;
     record_uses(&mut tx, &c.tenant, &id, &priced.q).await?;
     let products: Vec<String> = c.data.items.iter().map(|i| i.id.clone()).collect();
     grant(&mut tx, &c.tenant, &products, &id).await?;
@@ -303,14 +353,11 @@ pub(super) async fn run<P: Purchase>(
         )
         .await?;
     }
-    consume(&mut tx, &c.tenant, &inventory).await?;
     c.data.order = Some(order.clone());
     purchase::complete_cart(&mut tx, &c.id, &json!(c.data)).await?;
-    if !external
-        && let Some(variant) =
-            purchase::reward_exposure(&mut tx, &c.tenant, &c.data.session).await?
-    {
-        port.count_purchase(&mut tx, &c.tenant, &variant).await?;
+    if !external {
+        // The variant's purchase counter is an outbox projection (cognition lane), not a hot row here.
+        purchase::reward_exposure(&mut tx, &c.tenant, &c.data.session, &id).await?;
     }
     let placed = OrderPlaced {
         order_id: &id,
@@ -318,6 +365,7 @@ pub(super) async fn run<P: Purchase>(
     };
     veyndo_core::events::emit(&mut *tx, &c.tenant, &placed).await?;
     port.fence(&mut tx).await?;
+    take_stock(&mut tx, h, &c, &priced.clocks, &id).await?;
     tx.commit().await?;
     Ok(Placed {
         order,

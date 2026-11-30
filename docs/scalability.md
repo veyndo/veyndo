@@ -141,13 +141,24 @@ idempotency and a durable outbox. [Payment workers](../src/payments/worker.rs)
 already use leases, generation checks and external calls outside their claim
 transaction. Preserve these foundations.
 
-Move reward/statistical counter updates from the purchase transaction into
-idempotent projections. Keep app compilation and slow external work outside
-inventory locks. Separate inventory storage from catalog content and keep the
-stock-changing transaction short. All payment methods now persist order allocations;
-release uses those quantities once, and verified payment states have central
-transition admission. Continue testing expiration/failover and multi-location
-inventory before claiming complete production inventory behavior.
+**Delivered (R3, short purchase transaction):** the purchase prices an unlocked product
+snapshot and records each product's and parent's `content_revision`. A sold-out SKU is refused
+before any lock. The product row locks come last: one statement locks the products in id order
+and reads stock, content clock and channel visibility; the purchase then proves that no content
+changed since pricing (otherwise 409 "review again"), allocates and takes the stock and commits.
+The lock therefore covers only the stock statements and the commit instead of the whole
+pricing, app-hook, order and payment preparation. The rest of the transaction waits at most
+3 s for a held lock (`lock_timeout`); a hot SKU then answers 503 "retry" with the same
+idempotency key instead of parking every pooled connection behind one row. The experiment
+reward counter (`policy.purchases`) is no longer a hot row in the purchase: checkout records
+which order rewarded the exposure and the cognition outbox lane counts it exactly once. App
+compilation, provider calls and other slow work were already outside the transaction.
+All payment methods persist order allocations; release uses those quantities once, and
+verified payment states have central transition admission. The `checkout_failures` suite kills
+the server mid-purchase, drops every database connection during a race and lets an outbox lane
+die holding its batch; the payment provider suite expires a provider attempt. Each run checks
+no oversell, one order per idempotency key, one allocation and event per order and exactly-once
+projection. Multi-location inventory is not covered.
 
 A flash sale for one SKU remains a single-inventory contention problem, even
 after shops are distributed across cells. First measure contention with short
@@ -184,9 +195,13 @@ experiment with a relevance acceptance criterion, not a free capacity claim.
 AI conversations and recommendations need bounded retrieval contexts and durable
 cancellable jobs; model calls must not monopolize serving database connections.
 
-Keep the existing outbox with `SKIP LOCKED` initially. Add fair scheduling, retry
-backoff, poison-event quarantine and replay support. Change queue technology only
-when measured requirements exceed this design.
+The outbox keeps `SKIP LOCKED` scheduling. **Delivered:** fair scheduling per shop and lane
+(round-robin `served_order`, at most 50 events per pass), exponential retry backoff per lane
+(2 s up to 300 s), quarantine after the eighth attempt, explicit replay by the merchant or an
+audited operator, and backlog metrics per lane (`/api/platform/outbox`, also as Prometheus
+gauges; see [observability](observability.md)). Lanes lock their batch without waiting for
+each other and keep event order; only a new event wakes the workers. Change queue technology
+only when measured requirements exceed this design.
 
 ## 7. Add the SaaS operating contract
 

@@ -36,6 +36,10 @@ export class StudioApi {
   getRuntime(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/runtime", {}, options);
   }
+  /** `GET /api/runtime/outbox/quarantine` · permission `settings.read` */
+  getRuntimeOutboxQuarantine(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/runtime/outbox/quarantine", {}, options);
+  }
   /** `GET /api/studio/work` · permission `read` */
   getStudioWork(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/studio/work", {}, options);

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id FROM commerce_promotions WHERE tenant=$1 AND jsonb_typeof(data->'maxUses')='number' AND (data->>'active') IS DISTINCT FROM 'false' AND (jsonb_typeof(data->'code') IS DISTINCT FROM 'string' OR data->>'code'=ANY($2)) ORDER BY id FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commerce_promotions",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0bae29e294b0fb1d1cd979781690f0682b2aa0882f7dafec65336b2e2c4be025"
+}

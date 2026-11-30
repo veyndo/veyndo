@@ -83,6 +83,15 @@ impl StudioApi<'_> {
             .request(Method::GET, "/api/runtime", &[], options)
             .await
     }
+    /// `GET /api/runtime/outbox/quarantine` · permission `settings.read`
+    pub async fn get_runtime_outbox_quarantine(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/runtime/outbox/quarantine", &[], options)
+            .await
+    }
     /// `GET /api/studio/work` · permission `read`
     pub async fn get_studio_work(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
