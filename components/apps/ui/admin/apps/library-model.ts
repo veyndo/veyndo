@@ -32,6 +32,7 @@ export const builtIns = [
     icon: "spark",
   },
   { id: "paypal", name: "PayPal", category: "payment", icon: "card" },
+  { id: "stripe", name: "Stripe", category: "payment", icon: "card" },
   {
     id: "shopware_payments",
     name: "Shopware Payments",

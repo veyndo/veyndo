@@ -260,3 +260,32 @@ the exact image they tested; implementation coverage alone does not certify a ne
 public deployment or physical receipt printer.
 
 [Hosted punctuation follow-up](evidence/receipt-pdf-hosted-2026-10-17.md) verifies the actual original invoice after the corrected encoder was deployed; invoice identity, issue time, issuer and amounts are preserved.
+
+## Card terminals
+
+A register can take card payments on a physical reader when its provider account
+offers a method with the `terminal` capability (for example Stripe Terminal through
+its provider service). The terminal method is offered only on POS channels, never in
+a storefront checkout.
+
+1. Connect the provider account for the POS channel (**Apps → provider → account**, or
+   App Studio → Payments) and activate the reader method in the channel's payment
+   settings.
+2. Complete a sale with the reader method. The receipt shows **Card reader**.
+3. Members with `payments.manage` pair a reader once: enter the pairing code the reader
+   shows and a name, then **Pair reader**.
+4. Choose the reader and **Collect on reader**; the customer taps, inserts or swipes the
+   card. **Cancel on reader** withdraws the amount from the reader.
+5. **Check payment** (or the provider's webhook) reconciles the payment. Once captured,
+   the sale completes exactly once (`pos.sale_completed`), like every provider payment.
+
+Refunds and voids use the ordinary payment controls of the order. Readers are stored in
+`payment_terminal_readers` (one provider reader belongs to one shop and account); the
+reader list refreshes its online status from the provider. HTTP operations on
+`/api/pos/{channel}/{operation}` (`pos.use`): `readers` (`refresh`), `reader_register`
+and `reader_remove` (also `payments.manage`), `terminal_collect` and `terminal_cancel`
+(`cartToken`, `readerId`, `requestKey`). They are not yet MCP tools.
+
+The `payment_merchant` suite pairs a fixture reader, completes a terminal sale,
+collects on the reader, captures, refunds and checks the single completion event. A
+physical reader and real card-present settlement are provider acceptance.

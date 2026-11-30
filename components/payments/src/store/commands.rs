@@ -2,7 +2,7 @@
 use crate::domain::settlements;
 use crate::store::attempts;
 use crate::store::jobs::enqueue_tx;
-use crate::store::{capture_admission, refund_allocation};
+use crate::store::{capture_admission, disputes, refund_allocation};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
@@ -56,6 +56,8 @@ pub async fn enqueue(
                 .filter(|v| *v > 0)
                 .ok_or(bad("Positive amountMinor required"))?;
             let reserved: i64 = sqlx::query_scalar!(r#"SELECT coalesce(sum((request->>'amountMinor')::bigint),0)::bigint AS "reserved!" FROM payment_jobs WHERE tenant=$1 AND attempt_id=$2 AND operation='refund' AND state IN ('queued','running','uncertain')"#, t, id).fetch_one(&mut *tx).await?;
+            // Money a dispute holds back is no longer the merchant's to refund.
+            let reserved = reserved.saturating_add(disputes::held_minor(&mut tx, &t, id).await?);
             if ![
                 "captured",
                 "captured_late",
@@ -79,6 +81,14 @@ pub async fn enqueue(
                 return Err(conflict("Refund exceeds the remaining captured amount"));
             }
             refund_allocation::validate(&mut tx, &p, v).await?;
+        } else if crate::service::terminal::OPERATIONS.contains(&op) {
+            if !p.ctx().can("terminal") || !["pending", "ready"].contains(&p.state.as_str()) {
+                return Err(conflict("Payment is not waiting for a card terminal"));
+            }
+        } else if crate::service::disputes::OPERATIONS.contains(&op) {
+            if !p.ctx().can("disputes") {
+                return Err(bad("Method does not declare disputes"));
+            }
         } else if op == "void" && settlements::multi(&p) && !settlements::closed(&p) {
             // Voiding the uncaptured remainder never releases already sold inventory.
         } else if !["pending", "ready", "approved", "authorized"].contains(&p.state.as_str())

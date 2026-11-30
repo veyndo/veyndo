@@ -44,6 +44,7 @@ explains how the handbook is built and which pages are generated.
 | Topic | Owner page |
 | --- | --- |
 | Shopping agents, cart transfer, signed offers | [Agentic commerce](agentic-commerce.md), [let an agent buy](agent-purchase.md) |
+| Agents paying with their own credential (ACP, UCP/AP2, Visa TAP, limits) | [Agent payments](agent-payments.md) |
 | Chat clients and MCP | [Connectors](connectors.md) |
 | Storefront and Studio experience | [UI experience](ui-experience.md) |
 | Checkout and the payment boundary | [Checkout](checkout.md) |
@@ -80,7 +81,7 @@ explains how the handbook is built and which pages are generated.
 | App library and ownership | [App library](app-library.md), [plugin ownership](plugin-ownership.md) |
 | App isolation | [App security](app-security.md) |
 | Business capabilities and the operation registry | [Business capabilities](business-capabilities.md), [furniture configurator](furniture-configurator.md) |
-| Provider apps and services | [Connected apps](connected-apps.md), [service integrations](service-integrations.md), [email delivery](email-delivery.md), [payment provider API](payment-provider-api.md) |
+| Provider apps and services | [Connected apps](connected-apps.md), [service integrations](service-integrations.md), [email delivery](email-delivery.md), [payment provider API](payment-provider-api.md), [Stripe](stripe.md) |
 | Product editing API and integration keys | [Studio API and channels](studio-api-and-channels.md) |
 | Where to contribute | [Early contributors](early-contributors.md) |
 

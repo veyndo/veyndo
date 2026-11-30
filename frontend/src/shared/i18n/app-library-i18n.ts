@@ -152,6 +152,12 @@ export const libraryWords = {
     "Connectez PayPal. Le compte et l’environnement déterminent la disponibilité au paiement.",
     "Conecta PayPal. La cuenta y el entorno determinan su disponibilidad en el checkout.",
   ],
+  stripe: [
+    "Connect a Stripe account for cards, wallets and local payment methods. The operator runs the Stripe service.",
+    "Verbinde ein Stripe-Konto für Karten, Wallets und lokale Zahlarten. Der Betreiber stellt den Stripe-Dienst bereit.",
+    "Connectez un compte Stripe pour les cartes, portefeuilles et moyens de paiement locaux. L’opérateur fournit le service Stripe.",
+    "Conecta una cuenta de Stripe para tarjetas, monederos y métodos de pago locales. El operador proporciona el servicio de Stripe.",
+  ],
   shopware_payments: [
     "Integration contract for Shopware Payments. The official connector is still required.",
     "Integrationsvertrag für Shopware Payments. Der offizielle Anschluss wird weiterhin benötigt.",

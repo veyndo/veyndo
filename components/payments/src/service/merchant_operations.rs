@@ -9,13 +9,14 @@ use veyndo_core::{RequestContext, Result, State, bad};
 use veyndo_identity::{merchant, permit};
 
 /// Merchant operations a model or a durable caller may request; every effect needs explicit approval.
-pub const OPERATIONS: [&str; 6] = [
+pub const OPERATIONS: [&str; 7] = [
     "capture",
     "authorize",
     "void",
     "refund",
     "reconcile",
     "cancel",
+    "dispute_sync",
 ];
 
 /// The merchant payment transaction projection after the native read right.

@@ -1194,6 +1194,291 @@
         "state"
       ]
     },
+    "payment.dispute.created.v1.json": {
+      "properties": {
+        "amountMinor": {
+          "type": "integer"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "disputeId": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "evidenceDueBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "heldMinor": {
+          "type": "integer"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "amountMinor",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "disputeId",
+        "environment",
+        "evidenceDueBy",
+        "heldMinor",
+        "orderId",
+        "provider",
+        "reason",
+        "status"
+      ]
+    },
+    "payment.dispute.evidence_submitted.v1.json": {
+      "properties": {
+        "amountMinor": {
+          "type": "integer"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "disputeId": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "evidenceDueBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "heldMinor": {
+          "type": "integer"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "amountMinor",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "disputeId",
+        "environment",
+        "evidenceDueBy",
+        "heldMinor",
+        "orderId",
+        "provider",
+        "reason",
+        "status"
+      ]
+    },
+    "payment.dispute.lost.v1.json": {
+      "properties": {
+        "amountMinor": {
+          "type": "integer"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "disputeId": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "evidenceDueBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "heldMinor": {
+          "type": "integer"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "amountMinor",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "disputeId",
+        "environment",
+        "evidenceDueBy",
+        "heldMinor",
+        "orderId",
+        "provider",
+        "reason",
+        "status"
+      ]
+    },
+    "payment.dispute.updated.v1.json": {
+      "properties": {
+        "amountMinor": {
+          "type": "integer"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "disputeId": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "evidenceDueBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "heldMinor": {
+          "type": "integer"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "amountMinor",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "disputeId",
+        "environment",
+        "evidenceDueBy",
+        "heldMinor",
+        "orderId",
+        "provider",
+        "reason",
+        "status"
+      ]
+    },
+    "payment.dispute.won.v1.json": {
+      "properties": {
+        "amountMinor": {
+          "type": "integer"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "disputeId": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "evidenceDueBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "heldMinor": {
+          "type": "integer"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "amountMinor",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "disputeId",
+        "environment",
+        "evidenceDueBy",
+        "heldMinor",
+        "orderId",
+        "provider",
+        "reason",
+        "status"
+      ]
+    },
     "payment.instructions.available.v1.json": {
       "properties": {
         "attemptId": {
@@ -1556,6 +1841,391 @@
       "required": [
         "releaseId",
         "selections"
+      ]
+    },
+    "subscription.action_required.v1.json": {
+      "properties": {
+        "actionUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currentPeriodEnd": {
+          "type": "string"
+        },
+        "customerId": {
+          "type": "string"
+        },
+        "declineCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "subscriptionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actionUrl",
+        "amountMinor",
+        "currency",
+        "currentPeriodEnd",
+        "customerId",
+        "declineCode",
+        "orderId",
+        "sequence",
+        "status",
+        "subscriptionId"
+      ]
+    },
+    "subscription.cancelled.v1.json": {
+      "properties": {
+        "actionUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currentPeriodEnd": {
+          "type": "string"
+        },
+        "customerId": {
+          "type": "string"
+        },
+        "declineCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "subscriptionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actionUrl",
+        "amountMinor",
+        "currency",
+        "currentPeriodEnd",
+        "customerId",
+        "declineCode",
+        "orderId",
+        "sequence",
+        "status",
+        "subscriptionId"
+      ]
+    },
+    "subscription.created.v1.json": {
+      "properties": {
+        "actionUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currentPeriodEnd": {
+          "type": "string"
+        },
+        "customerId": {
+          "type": "string"
+        },
+        "declineCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "subscriptionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actionUrl",
+        "amountMinor",
+        "currency",
+        "currentPeriodEnd",
+        "customerId",
+        "declineCode",
+        "orderId",
+        "sequence",
+        "status",
+        "subscriptionId"
+      ]
+    },
+    "subscription.paused.v1.json": {
+      "properties": {
+        "actionUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currentPeriodEnd": {
+          "type": "string"
+        },
+        "customerId": {
+          "type": "string"
+        },
+        "declineCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "subscriptionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actionUrl",
+        "amountMinor",
+        "currency",
+        "currentPeriodEnd",
+        "customerId",
+        "declineCode",
+        "orderId",
+        "sequence",
+        "status",
+        "subscriptionId"
+      ]
+    },
+    "subscription.payment_failed.v1.json": {
+      "properties": {
+        "actionUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currentPeriodEnd": {
+          "type": "string"
+        },
+        "customerId": {
+          "type": "string"
+        },
+        "declineCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "subscriptionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actionUrl",
+        "amountMinor",
+        "currency",
+        "currentPeriodEnd",
+        "customerId",
+        "declineCode",
+        "orderId",
+        "sequence",
+        "status",
+        "subscriptionId"
+      ]
+    },
+    "subscription.renewed.v1.json": {
+      "properties": {
+        "actionUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currentPeriodEnd": {
+          "type": "string"
+        },
+        "customerId": {
+          "type": "string"
+        },
+        "declineCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "subscriptionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actionUrl",
+        "amountMinor",
+        "currency",
+        "currentPeriodEnd",
+        "customerId",
+        "declineCode",
+        "orderId",
+        "sequence",
+        "status",
+        "subscriptionId"
+      ]
+    },
+    "subscription.resumed.v1.json": {
+      "properties": {
+        "actionUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currentPeriodEnd": {
+          "type": "string"
+        },
+        "customerId": {
+          "type": "string"
+        },
+        "declineCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orderId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "subscriptionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actionUrl",
+        "amountMinor",
+        "currency",
+        "currentPeriodEnd",
+        "customerId",
+        "declineCode",
+        "orderId",
+        "sequence",
+        "status",
+        "subscriptionId"
       ]
     },
     "supply.reorder.approved.v1.json": {

@@ -1,4 +1,4 @@
-//! What the payment ledger needs from the server: adapter service configuration, the cart and experiment records of an order's payment, the buyer account of a funding choice, the payment history of an order and the shop's sales channels, and the effects other components attach to a captured order.
+//! What the payment ledger needs from the server: adapter service configuration, the cart and experiment records of an order's payment, the buyer account of a funding choice, the payment history of an order and the shop's sales channels, the effects other components attach to a captured order, and the placement of subscription renewal orders.
 use crate::domain::attempt::Attempt;
 use serde_json::Value;
 use veyndo_app_model::manifest::Manifest;
@@ -108,4 +108,17 @@ pub trait Gateway: MerchantRecords + Send + Sync {
     fn package<'a>(&'a self, tenant: &'a str, id: &'a str) -> PortFuture<'a, Manifest>;
     /// The status entry of the built-in provider for this tenant: environment, configuration and API contract.
     fn builtin(&self, tenant: &str) -> Value;
+}
+
+/// Places the order of a subscription renewal: a completed cart (owned by checkout) and the order row.
+pub trait Renewals: Send + Sync {
+    /// Inserts the renewal order with a completed copy of the signup order's cart.
+    fn place<'a>(
+        &'a self,
+        tx: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        signup_cart: &'a str,
+        key: &'a str,
+        order: &'a Value,
+    ) -> PortFuture<'a, ()>;
 }

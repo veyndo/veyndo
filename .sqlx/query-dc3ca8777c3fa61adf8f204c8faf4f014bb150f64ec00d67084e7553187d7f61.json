@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_disputes SET status=$3,reason=$4,amount_minor=$5,capture_id=coalesce($6,capture_id),withdrawn_minor=GREATEST(withdrawn_minor,$7),reinstated_minor=GREATEST(reinstated_minor,$8),fees=$9,evidence_due_by=coalesce($10::text::timestamptz,evidence_due_by),network_reason_code=coalesce($11,network_reason_code),evidence_submitted_at=coalesce(evidence_submitted_at,$12::text::timestamptz),closed_at=CASE WHEN $13 THEN coalesce(closed_at,now()) END,updated_at=now() WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text",
+        "Int8",
+        "Int8",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dc3ca8777c3fa61adf8f204c8faf4f014bb150f64ec00d67084e7553187d7f61"
+}

@@ -10,6 +10,7 @@ use axum::extract::Path;
 use axum::extract::State;
 use axum::routing::get;
 use axum::routing::post;
+use axum::routing::put;
 use serde::Deserialize;
 use serde_json::Value;
 use veyndo_core::Result;
@@ -49,12 +50,101 @@ pub(crate) fn payment_router() -> Router<App> {
             &[("POST", "payments.manage")],
             post(onboarding_route),
         )
+        .route(
+            "/store-api/account/subscriptions",
+            get(super::subscriptions::customer_list),
+        )
+        .route(
+            "/store-api/account/subscriptions/{id}/{operation}",
+            post(super::subscriptions::customer_command),
+        )
+        .secure_route(
+            "/api/payments/subscriptions",
+            &[("GET", "payments.read")],
+            get(super::subscriptions::merchant_list),
+        )
+        .secure_route(
+            "/api/payments/subscriptions/{id}/{operation}",
+            &[("POST", "payments.manage")],
+            post(super::subscriptions::merchant_command),
+        )
+        .secure_route(
+            "/api/payments/subscription-plans",
+            &[("GET", "payments.read")],
+            get(super::subscriptions::plans),
+        )
+        .secure_route(
+            "/api/payments/subscription-plans/{id}",
+            &[("PUT", "payments.manage")],
+            put(super::subscriptions::save_plan),
+        )
+        .secure_route(
+            "/api/payments/balances",
+            &[("GET", "payments.read")],
+            get(super::payouts::balances),
+        )
+        .secure_route(
+            "/api/payments/payouts",
+            &[("GET", "payments.read")],
+            get(super::payouts::list),
+        )
+        .secure_route(
+            "/api/payments/payouts/{id}",
+            &[("GET", "payments.read")],
+            get(super::payouts::detail),
+        )
+        .secure_route(
+            "/api/payments/payouts/{id}/export",
+            &[("GET", "payments.read")],
+            get(super::payouts::export),
+        )
+        .secure_route(
+            "/api/payments/disputes",
+            &[("GET", "payments.read")],
+            get(super::disputes::list),
+        )
+        .secure_route(
+            "/api/payments/disputes/{id}",
+            &[("GET", "payments.read")],
+            get(super::disputes::read),
+        )
+        .secure_route(
+            "/api/payments/disputes/{id}/evidence",
+            &[("PUT", "payments.manage")],
+            put(super::disputes::save),
+        )
+        .secure_route(
+            "/api/payments/disputes/{id}/{operation}",
+            &[("POST", "payments.manage")],
+            post(super::disputes::command),
+        )
         .secure_route(
             "/api/payments/{id}/details",
             &[("GET", "payments.read")],
             get(super::details::route),
         )
         .secure_route("/api/payments", &[("GET", "payments.read")], get(status))
+        .secure_route(
+            "/api/agent-payments",
+            &[("GET", "payments.read")],
+            get(veyndo_payments::http::agent_payments::overview),
+        )
+        .secure_route(
+            "/api/agent-payments/policies/{agent}",
+            &[("PUT", "payments.manage"), ("DELETE", "payments.manage")],
+            axum::routing::put(veyndo_payments::http::agent_payments::save_policy)
+                .delete(veyndo_payments::http::agent_payments::delete_policy),
+        )
+        .secure_route(
+            "/api/agent-payments/agents",
+            &[("PUT", "payments.manage")],
+            axum::routing::put(veyndo_payments::http::agent_payments::save_agent),
+        )
+        .secure_route(
+            "/api/agent-payments/approvals/{id}",
+            &[("POST", "payments.manage")],
+            post(veyndo_payments::http::agent_payments::decide),
+        )
         .secure_route(
             "/api/payments/jobs/{id}",
             &[("GET", "payments.read")],

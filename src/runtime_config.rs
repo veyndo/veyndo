@@ -120,6 +120,7 @@ pub(crate) fn get() -> &'static Config {
                 );
             }),
             trusted_proxies,
+            agent_identity_keys: json_object("AGENT_IDENTITY_KEYS", None),
         }
     })
 }

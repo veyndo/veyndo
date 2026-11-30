@@ -6,6 +6,7 @@ license-file.workspace = true
 description = "Payments: the attempt ledger, its state machine, settlements, refunds and receipt admission"
 
 [dependencies]
+base64.workspace = true
 chrono.workspace = true
 hmac.workspace = true
 sha2.workspace = true
@@ -24,4 +25,5 @@ axum.workspace = true
 veyndo-identity = { path = "../identity" }
 
 [dev-dependencies]
+ring.workspace = true
 proptest.workspace = true

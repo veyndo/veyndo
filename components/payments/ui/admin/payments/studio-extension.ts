@@ -1,4 +1,4 @@
-/** Studio extension of payments: the payment ledger panel on the order page. */
+/** Studio extension of payments: the payments area (payouts, disputes, subscriptions), the agent payments area and the payment ledger panel on the order page. */
 import { lazy } from "react";
 import {
   contribute,
@@ -7,6 +7,24 @@ import {
 
 export default defineStudioExtension({
   id: "payments",
+  routes: [
+    {
+      id: "payments",
+      icon: "card",
+      group: "commerce",
+      position: 3,
+      rights: { any: ["payments.read"] },
+      component: lazy(() => import("./PaymentsRoute")),
+    },
+    {
+      id: "agentPayments",
+      icon: "card",
+      group: "commerce",
+      requires: "data",
+      rights: { any: ["payments.read"] },
+      component: lazy(() => import("./AgentPaymentsRoute")),
+    },
+  ],
   contributions: [
     contribute({
       id: "payments.order",

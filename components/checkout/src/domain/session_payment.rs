@@ -143,6 +143,7 @@ mod tests {
                 FundingChoice {
                     save: false,
                     id: None,
+                    off_session: false,
                 },
                 false,
             ),
@@ -150,6 +151,7 @@ mod tests {
                 FundingChoice {
                     save: true,
                     id: None,
+                    off_session: false,
                 },
                 true,
             ),
@@ -157,6 +159,7 @@ mod tests {
                 FundingChoice {
                     save: false,
                     id: Some("method-1".into()),
+                    off_session: false,
                 },
                 true,
             ),

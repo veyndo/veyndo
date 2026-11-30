@@ -45,6 +45,8 @@
         "components/identity"
       ],
       "tables": [
+        "agent_identity_keys",
+        "agent_signature_nonces",
         "auth_attempt_buckets",
         "identity_inference_daily",
         "identity_nonces",
@@ -312,13 +314,22 @@
         "components/payments"
       ],
       "tables": [
+        "agent_payment_approvals",
+        "agent_payment_policies",
+        "agent_payments",
         "payment_attempts",
         "payment_inbox",
         "payment_instruments",
         "payment_jobs",
         "payment_provider_accounts",
         "payment_receipt_claims",
-        "payment_refunds"
+        "payment_refunds",
+        "payment_consents",
+        "payment_disputes",
+        "payment_subscription_cycles",
+        "payment_subscription_plans",
+        "payment_subscriptions",
+        "payment_terminal_readers"
       ],
       "uses": [
         "core",
@@ -331,7 +342,10 @@
       "foreign_tables": {
         "app_packages": "read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)",
         "carts": "write: payment commands and the ledger update the cart payment state under its lock (commands.rs, order_ledger.rs)",
-        "orders": "write: the payment ledger updates the order payment state (commands.rs, instructions.rs, order_ledger.rs, remote.rs)"
+        "customers": "read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)",
+        "orders": "write: the payment ledger updates the order payment state (commands.rs, instructions.rs, order_ledger.rs, remote.rs)",
+        "products": "read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)",
+        "sales_channels": "read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
@@ -627,10 +641,13 @@
         "src/mcp",
         "src/ucp",
         "src/capabilities.rs",
-        "src/capabilities"
+        "src/capabilities",
+        "src/acp",
+        "src/agent_checkout.rs"
       ],
       "tables": [],
       "uses": [
+        "apps",
         "catalog",
         "checkout",
         "core",
@@ -638,8 +655,7 @@
         "inference",
         "intelligence",
         "pricing",
-        "shop",
-        "apps"
+        "shop"
       ],
       "foreign_tables": {},
       "glob_imports": 0,
@@ -800,7 +816,12 @@
         "connector_jobs",
         "connector_limits",
         "connector_oauth",
-        "connector_sources"
+        "connector_sources",
+        "connector_stripe_accounts",
+        "connector_stripe_events",
+        "connector_stripe_instruments",
+        "connector_stripe_intents",
+        "connector_stripe_operations"
       ],
       "uses": [],
       "foreign_tables": {},

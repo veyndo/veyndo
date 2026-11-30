@@ -88,4 +88,20 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "apps/0003-named-versions",
         include_str!("../../components/apps/migrations/0003-named-versions.sql"),
     ),
+    (
+        "connectors/0004-stripe-payments",
+        include_str!("../../extensions/services/connectors/migrations/0004-stripe-payments.sql"),
+    ),
+    (
+        "identity/0004-agent-identity",
+        include_str!("../../components/identity/migrations/0004-agent-identity.sql"),
+    ),
+    (
+        "payments/0004-merchant-payments",
+        include_str!("../../components/payments/migrations/0004-merchant-payments.sql"),
+    ),
+    (
+        "payments/0005-agent-payments",
+        include_str!("../../components/payments/migrations/0005-agent-payments.sql"),
+    ),
 ];

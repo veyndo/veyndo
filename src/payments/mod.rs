@@ -20,6 +20,8 @@ pub(crate) use veyndo_payments::service::instructions::{
 };
 mod details;
 mod diagnostics;
+mod disputes;
+mod payouts;
 pub(crate) mod registry;
 pub(crate) use registry::*;
 pub(crate) mod capture_configuration;
@@ -31,6 +33,7 @@ pub(crate) mod remote;
 mod routes;
 pub(crate) mod sessions;
 mod storage;
+mod subscriptions;
 mod worker;
 pub(crate) use operations::*;
 pub(crate) use provider::*;

@@ -918,6 +918,91 @@
       "consumers": [
         "audit",
         "apps",
+        "flows"
+      ],
+      "description": "A provider dispute of a payment was recorded or changed; `heldMinor` is what all disputes of the payment hold back. No customer or evidence content is published.",
+      "file": "payment.dispute.created.v1.json",
+      "kind": "payment.dispute.created",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A provider dispute of a payment was recorded or changed; `heldMinor` is what all disputes of the payment hold back. No customer or evidence content is published.",
+      "file": "payment.dispute.evidence_submitted.v1.json",
+      "kind": "payment.dispute.evidence_submitted",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A provider dispute of a payment was recorded or changed; `heldMinor` is what all disputes of the payment hold back. No customer or evidence content is published.",
+      "file": "payment.dispute.lost.v1.json",
+      "kind": "payment.dispute.lost",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A provider dispute of a payment was recorded or changed; `heldMinor` is what all disputes of the payment hold back. No customer or evidence content is published.",
+      "file": "payment.dispute.updated.v1.json",
+      "kind": "payment.dispute.updated",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A provider dispute of a payment was recorded or changed; `heldMinor` is what all disputes of the payment hold back. No customer or evidence content is published.",
+      "file": "payment.dispute.won.v1.json",
+      "kind": "payment.dispute.won",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
         "flows",
         "app:email"
       ],
@@ -1148,6 +1233,125 @@
       "kind": "shop.release.published",
       "producers": [
         "studio"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A subscription changed its state: created, renewed, a renewal failed or needs the customer, paused, resumed or cancelled. `actionUrl` is the provider page where the customer authenticates a renewal that needs it.",
+      "file": "subscription.action_required.v1.json",
+      "kind": "subscription.action_required",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A subscription changed its state: created, renewed, a renewal failed or needs the customer, paused, resumed or cancelled. `actionUrl` is the provider page where the customer authenticates a renewal that needs it.",
+      "file": "subscription.cancelled.v1.json",
+      "kind": "subscription.cancelled",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A subscription changed its state: created, renewed, a renewal failed or needs the customer, paused, resumed or cancelled. `actionUrl` is the provider page where the customer authenticates a renewal that needs it.",
+      "file": "subscription.created.v1.json",
+      "kind": "subscription.created",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A subscription changed its state: created, renewed, a renewal failed or needs the customer, paused, resumed or cancelled. `actionUrl` is the provider page where the customer authenticates a renewal that needs it.",
+      "file": "subscription.paused.v1.json",
+      "kind": "subscription.paused",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A subscription changed its state: created, renewed, a renewal failed or needs the customer, paused, resumed or cancelled. `actionUrl` is the provider page where the customer authenticates a renewal that needs it.",
+      "file": "subscription.payment_failed.v1.json",
+      "kind": "subscription.payment_failed",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A subscription changed its state: created, renewed, a renewal failed or needs the customer, paused, resumed or cancelled. `actionUrl` is the provider page where the customer authenticates a renewal that needs it.",
+      "file": "subscription.renewed.v1.json",
+      "kind": "subscription.renewed",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A subscription changed its state: created, renewed, a renewal failed or needs the customer, paused, resumed or cancelled. `actionUrl` is the provider page where the customer authenticates a renewal that needs it.",
+      "file": "subscription.resumed.v1.json",
+      "kind": "subscription.resumed",
+      "producers": [
+        "payments"
       ],
       "sources": [
         "rust"

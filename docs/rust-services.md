@@ -93,7 +93,8 @@ An accepted external mail cannot be recalled. The service drains active work on 
 
 For production, provision a dedicated connector login (no superuser/bypass/owner
 membership). Grant schema usage; SELECT on `commerce_migrations`;
-SELECT/INSERT/UPDATE/DELETE on the six `connector_*` tables; and USAGE/SELECT/UPDATE
+SELECT/INSERT/UPDATE/DELETE on the six `connector_*` tables and the five `connector_stripe_*`
+tables ([Stripe payments](stripe.md#4-database-role)); and USAGE/SELECT/UPDATE
 on `connector_changes_seq_seq`. Set its URL as `CONNECTOR_DATABASE_URL` and enable
 `DB_RLS_REQUIRED=true`. Trusted workers still use transaction-local system scope;
 ordinary tenant actions use tenant scope. The gateway key is therefore server-only authority.
@@ -192,8 +193,10 @@ Production went live on 27 November 2026 from the baselines and holds real data.
 schema change since is a forward migration that upgrades the live database:
 
 - **File and number.** `components/<name>/migrations/NNNN-lowercase-words.sql` in the
-  component that owns the changed tables (`0002` after the baseline, no gaps or
-  duplicates within a component). `src/migrations/schema.rs` lists every file ordered by
+  component that owns the changed tables (`0002` or later after the baseline, no
+  duplicates within a component). The number is a release slot shared by every
+  component: a component's first forward migration takes the next number above
+  every applied migration, so it may skip numbers other components already used. `src/migrations/schema.rs` lists every file ordered by
   number, then by the global component order; `scripts/components.py` refuses another
   order, a numbering gap, a badly named file and a forward migration that creates,
   alters, drops, indexes, triggers, writes or adds a policy to another component's table.

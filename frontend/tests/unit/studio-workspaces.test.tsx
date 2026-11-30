@@ -24,6 +24,13 @@ function api(path: string) {
       catalogue: { elements: [], hasMore: false, nextCursor: null },
     },
     "/api/pos/channels": { channels: [], mainLocale: "en-GB" },
+    "/api/agent-payments": {
+      policies: [],
+      agents: [],
+      payments: [],
+      approvals: [],
+      credentialMethods: [],
+    },
     "/api/b2b/companies": { companies: [] },
     "/api/b2b/quotes": { quotes: [] },
     "/api/b2b/configuration": {
@@ -146,7 +153,7 @@ it("navigates every merchant workspace without duplicating registry requests", a
   // The B2B group is collapsed until opened; its entries are part of the navigation too.
   await user.click(navigation.querySelector("summary")!);
   const buttons = within(navigation).getAllByRole("button");
-  expect(buttons.length).toBe(20);
+  expect(buttons.length).toBe(22);
   for (const button of buttons) {
     await user.click(button);
     await waitFor(() => expect(button).toHaveAttribute("aria-current", "page"));

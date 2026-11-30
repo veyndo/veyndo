@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agent_payment_approvals SET state=CASE WHEN $3 THEN 'approved' ELSE 'denied' END,decided_by=$4,decided_at=now() WHERE tenant=$1 AND id=$2 AND state='pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "916ef0ad14880542ee095ab8616d1e81e6d131d9d70649fe186b7aabdd0abe8e"
+}

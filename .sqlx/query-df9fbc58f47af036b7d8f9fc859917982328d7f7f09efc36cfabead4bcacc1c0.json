@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO agent_signature_nonces(tenant,scheme,key_id,nonce,expires_at) VALUES($1,$2,$3,$4,to_timestamp($5)) ON CONFLICT DO NOTHING RETURNING 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "?column?",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "df9fbc58f47af036b7d8f9fc859917982328d7f7f09efc36cfabead4bcacc1c0"
+}

@@ -1,0 +1,78 @@
+{
+  "$id": "subscription.resumed.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A subscription changed its state: created, renewed, a renewal failed or needs the customer, paused, resumed or cancelled. `actionUrl` is the provider page where the customer authenticates a renewal that needs it.",
+  "properties": {
+    "actionUrl": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "amountMinor": {
+      "type": "integer"
+    },
+    "currency": {
+      "type": "string"
+    },
+    "currentPeriodEnd": {
+      "type": "string"
+    },
+    "customerId": {
+      "type": "string"
+    },
+    "declineCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "orderId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sequence": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string"
+    },
+    "subscriptionId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "actionUrl",
+    "amountMinor",
+    "currency",
+    "currentPeriodEnd",
+    "customerId",
+    "declineCode",
+    "orderId",
+    "sequence",
+    "status",
+    "subscriptionId"
+  ],
+  "title": "subscription.resumed",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps",
+      "flows"
+    ],
+    "kind": "subscription.resumed",
+    "producers": [
+      {
+        "component": "payments",
+        "crate": "veyndo-payments",
+        "source": "rust",
+        "type": "SubscriptionChanged"
+      }
+    ],
+    "version": 1
+  }
+}

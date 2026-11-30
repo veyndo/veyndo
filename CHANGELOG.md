@@ -1,5 +1,37 @@
 # Changelog
 
+## Merchant payments: disputes, payouts, subscriptions, card terminals
+
+- Record provider disputes with deadlines, reasons and fees; hold withdrawn money out of
+  the refundable balance; prefill evidence from the order, its shipments and frozen legal
+  texts; submit or accept through provider jobs; emit `payment.dispute.*`
+  ([disputes](docs/disputes.md)).
+- Read payouts, balances per currency and exact fee breakdowns from any provider with the
+  `payouts` capability; export a payout as an accounting CSV ([payouts](docs/payouts.md)).
+- Record off-session consent for saved methods; run subscriptions in the core (plans per
+  product, renewal orders, off-session MIT charges, SCA hand-off, dunning, pause and
+  cancel, customer self-service); emit `subscription.*` ([subscriptions](docs/subscriptions.md)).
+- Add a provider-neutral card-terminal contract to POS: pair readers, collect and cancel
+  on a reader, capture and refund through the ledger ([point of sale](docs/pos.md#card-terminals)).
+- Studio **Payments** area (payouts, disputes, subscriptions and plans); forward migration
+  `payments/0004-merchant-payments`; the `payment_merchant` suite against a contract fixture.
+
+## Stripe payments
+
+- Add the Stripe payment provider (`extensions/apps/stripe`, bundled app `stripe`), hosted by the
+  connector service under `/payments/stripe`. It uses Connect onboarding (Express, Standard or OAuth),
+  direct charges with an optional platform fee, and PaymentIntents with the Payment Element in the
+  embedded checkout frame, confirmed on the server through ConfirmationTokens.
+- Map captures (including multicapture), voids, refunds, transaction details and bank transfer
+  instructions to the provider-neutral receipts, with exact amounts per currency scale and stable
+  idempotency keys.
+- Verify Stripe webhooks, deduplicate them and forward them as signed core notifications; record
+  account, payout and mandate events.
+- Implement the Stripe side of the agent-payment (Shared Payment Tokens) and merchant contracts
+  (disputes, payouts, off-session saved methods, Terminal).
+- Add the forward migration `connectors/0004-stripe-payments`, the `stripe_payments` suite against a
+  deterministic Stripe fixture and an opt-in test-mode check. See [Stripe payments](docs/stripe.md).
+
 ## Component architecture (release candidate)
 
 - Split the commerce server into 22 components declared in `components.json`, each

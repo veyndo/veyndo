@@ -48,6 +48,10 @@ pub struct ProviderReceipt {
     pub capture_closed: Option<bool>,
     #[serde(deserialize_with = "lenient")]
     pub refund: Raw<RefundReceipt>,
+    #[serde(deserialize_with = "lenient")]
+    pub authentication_required: Option<bool>,
+    #[serde(deserialize_with = "lenient")]
+    pub decline_code: Option<String>,
 }
 
 /// The refund a receipt confirms.

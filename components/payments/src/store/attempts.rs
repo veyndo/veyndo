@@ -295,3 +295,20 @@ pub async fn record_receipt(tx: &mut PgConnection, p: &Attempt, r: Receipt<'_>) 
     sqlx::query!("UPDATE payment_attempts SET state=$1,provider_order=$2,approval_url=coalesce($3,approval_url),capture_id=$4,refunded_minor=$5,provider_context=$6,revision=revision+1 WHERE tenant=$7 AND id=$8", r.state, r.provider_order, r.approval_url, r.capture, r.refunded, r.context, p.tenant, p.id).execute(tx).await?;
     Ok(())
 }
+
+/// Replaces the provider context of an attempt inside the ledger transaction (a declined off-session charge keeps its decline code).
+pub async fn set_context(
+    tx: &mut sqlx::PgConnection,
+    p: &crate::domain::attempt::Attempt,
+    context: &serde_json::Value,
+) -> veyndo_core::Result<()> {
+    sqlx::query!(
+        "UPDATE payment_attempts SET provider_context=$3 WHERE tenant=$1 AND id=$2",
+        p.tenant,
+        p.id,
+        context
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
+}

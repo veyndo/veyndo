@@ -1,5 +1,6 @@
 /** Responsive customer workspace separates authentication, address care and protected purchase details. */
 import SavedPaymentMethods from "./SavedPaymentMethods";
+import CustomerSubscriptions from "./CustomerSubscriptions";
 import { useEffect, useRef, useState } from "react";
 import type { Cart } from "../../../../../frontend/src/shared/api/shop-api";
 import { AppSurfaceSlot } from "../../../../../frontend/src/shared/apps/AppSurfaces";
@@ -216,7 +217,12 @@ export default function CustomerAccount({
                       />
                     )}
                     {page === "overview" && (
-                      <SavedPaymentMethods customerId={account.profile.id} />
+                      <>
+                        <CustomerSubscriptions
+                          customerId={account.profile.id}
+                        />
+                        <SavedPaymentMethods customerId={account.profile.id} />
+                      </>
                     )}
                     {page === "profile" && (
                       <>

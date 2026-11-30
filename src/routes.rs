@@ -353,6 +353,7 @@ fn assistant_routes() -> Router<App> {
             post(crate::mcp::mcp).get(|| async { StatusCode::METHOD_NOT_ALLOWED }),
         )
         .merge(ucp::ucp_router())
+        .merge(crate::acp::router())
 }
 pub(crate) fn router(a: App) -> Router {
     Router::new()

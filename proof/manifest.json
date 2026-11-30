@@ -792,18 +792,18 @@
     },
     "components/apps/src/domain/approval.rs": {
       "status": "reviewed-binding",
-      "sha256": "f388ac2eea966c693745f929ff5f0d6109cb4c932686bc3273d28e7221d1602a",
-      "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
+      "sha256": "536040da8c719345950c48c7f4cdd476f8c6eea52cee501b85a5e1f9028e7774",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/apps/src/domain/build_admission.rs": {
       "status": "unproved",
-      "sha256": "fcc935478c0b1c49bb331629d622b3cf8a2df5bc51efe2682313773ebb378a6e",
-      "review": "App Studio builds, autosaves, archive and staging moved into the apps component; behaviour unchanged"
+      "sha256": "896dab087454a10d8334a1cba1afa306acf8a9fd2851438da20f813eefaf0d40",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/apps/src/domain/bundled_contract_tests.rs": {
       "status": "unproved",
-      "sha256": "0534d5e73654c84d79043beaa2f5ec476b38dbfa69c24669d968d6e8b057d037",
-      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
+      "sha256": "22bf59d00dd031aa9c44e5a7a344783474bfef3e7469a7d542d2d0b249daa8c1",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/apps/src/domain/business_capability_tests.rs": {
       "status": "unproved",
@@ -2002,8 +2002,8 @@
     },
     "components/catalog/src/store/categories.rs": {
       "status": "unproved",
-      "sha256": "b8f3188a4c61596e2351cd7490d69bcc3203e9efdb49406781bf9bccf1d83ed6",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "3c1132f9c0ccf234b60c9caaf207fcd7f60b5bb107fb5053ece7eca79bfc510f",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/catalog/src/store/channels.rs": {
       "status": "unproved",
@@ -2212,13 +2212,13 @@
     },
     "components/checkout/src/domain/session_payment.rs": {
       "status": "unproved",
-      "sha256": "9fa007fa1d38251025c2f31b63dd3e44ec86a8fae7e033c2aa06eb05761176d9",
-      "review": "F35 typed inputs and views: proof bindings unchanged"
+      "sha256": "b9d97182fa3dbf15437b16850850e4f01025e2ba5787aa42a985cc0058013007",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/checkout/src/domain/session_review.rs": {
       "status": "unproved",
-      "sha256": "6affb4f9cf9b38cc2fb5ea40bc1e62ed4d609e2678c66cd91f60a1e31e0a94e5",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "df81cf2e73985db4a6971fdefb7acafeaeb03bad3afe40e76e4e1bb9a0d6ac5e",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/checkout/src/domain/tax_lines.rs": {
       "status": "unproved",
@@ -2292,8 +2292,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "44b7504011ffe7bff74da3fc2af0db61df528cc2bb44bf6e1bd1a391d5843cc4",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "c3a91f64a9d9829db0368260ee3360f474b8e36fd2a33ceecd38b013bfb53628",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -2362,8 +2362,8 @@
     },
     "components/checkout/src/store/carts.rs": {
       "status": "unproved",
-      "sha256": "3948ef3953e0756d048906e82cc2b92d869f2d9605f51cae8c66af76b6ddc39d",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "f7fcf9f9697b25e58347dc7fc449e809d46f2f154b3c08efd1f05655d040cc35",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/checkout/src/store/customer_carts.rs": {
       "status": "unproved",
@@ -2490,6 +2490,11 @@
       "sha256": "deb8fb2aabbcfcba85ca757ece8d33ec015ca0e57ad71622404c942d2192b7a3",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "components/core/src/agent_purchase.rs": {
+      "status": "unproved",
+      "sha256": "01eb9efd1116ba20d6e052d90877383c7b2e0a3830bc0afb0515ed56443f39e0",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
     "components/core/src/cache.rs": {
       "status": "unproved",
       "sha256": "fb35078b203bcf65b7a161999f0a9b8468649eebf19218c40fef5c6f8aa25406",
@@ -2537,8 +2542,8 @@
     },
     "components/core/src/lib.rs": {
       "status": "reviewed-binding",
-      "sha256": "74c358747003cfeac3ae1c5d7aa1f4b0a29d1086180cdb9ae37cb7c5ea21bd2a",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "e87c308301661fc0d1b25efee00dd7c51a9acee4906924241f1170dfb7d4cacc",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/core/src/localized/languages.rs": {
       "status": "unproved",
@@ -2572,13 +2577,13 @@
     },
     "components/core/src/process_config.rs": {
       "status": "unproved",
-      "sha256": "eb0a82feacd8e7deb625b33c5b45cd45e199feb9be7d9ecafa6afc0dc61b00a6",
-      "review": "Process configuration moved into core; browser session transports, Checkout buyer grants, the private Checkout relay, trusted geography and provider startup validation moved into their components without behaviour change"
+      "sha256": "02c772870b42edf3c070f86118abfdfebf41b8ee491576e953aab3907ad97daa",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/core/src/request_context.rs": {
       "status": "unproved",
-      "sha256": "52eca6e77dc750a5807d31db4c745b97ac0ccbfb1c1af145e9f0f0c7ff2df848",
-      "review": "Request context, principal, POS admission, host shop and the access snapshot data types moved unchanged into components/core; loading the snapshot and matching it to a request stay in the server as free functions with the same queries. Core unit tests (identity headers cannot be forged) pass. SQL, HTTP and provider behaviour is not formally proved."
+      "sha256": "2b2236068dd519ee56ab2dde5b9007ae8b616df711992f3c0d7053d34ffb9f90",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/core/src/shop_scope.rs": {
       "status": "unproved",
@@ -2915,6 +2920,11 @@
       "sha256": "d327aa1d4cd0533d5626cfcbdf44ced9c40056a586075be1c8ea84ef99ba68eb",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/identity/src/domain/agent_signature.rs": {
+      "status": "unproved",
+      "sha256": "c1ab45b05142b80a64d4cba816dce6a147ce882589baefd520e335c9d3f926c7",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
     "components/identity/src/domain/clock.rs": {
       "status": "unproved",
       "sha256": "5230157621d8e503c0830f40d7e95adca2b22ce1619bdb6401fb064d7eaf3346",
@@ -2924,6 +2934,11 @@
       "status": "unproved",
       "sha256": "d18e95853793c968fcb52be1f2a15b8032a7e709968bd49c628e14452f97602a",
       "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
+    },
+    "components/identity/src/domain/jwk.rs": {
+      "status": "unproved",
+      "sha256": "4f194ff266937f647af4c3bdba2133237128ab6917ba3ce1e42d827bae2cc59a",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/identity/src/domain/permissions.rs": {
       "status": "reviewed-binding",
@@ -2937,8 +2952,8 @@
     },
     "components/identity/src/domain.rs": {
       "status": "unproved",
-      "sha256": "73b053220d894f29887eaf67a7da6f77f4f27d0f2945c9761087c4f2dc344fed",
-      "review": "Sessions, invitations, MFA, integration keys and broker assertions moved into the identity component without behaviour change"
+      "sha256": "fb900e9f0de79d75bb176958d23076f433983c362230dac994c45d463bda55ed",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/identity/src/http/abuse.rs": {
       "status": "unproved",
@@ -3010,6 +3025,11 @@
       "sha256": "5e7aa39b24a5d51ebd41a9c115adf496790236d0bfe39376e71f1366b708c47c",
       "review": "The route permission registry moved unchanged into components/identity and is generic over the server state"
     },
+    "components/identity/src/service/agent_identity.rs": {
+      "status": "unproved",
+      "sha256": "6001f9bf716ef09a6f56234b43f7b1c5f8cfa47af9af7097d65b8a66e820573f",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
     "components/identity/src/service/bootstrap.rs": {
       "status": "unproved",
       "sha256": "61a39b1e46c5a1f39d5d86058e8955f81ae8b8a650e63b993f8cb096ec3860f8",
@@ -3022,8 +3042,8 @@
     },
     "components/identity/src/service.rs": {
       "status": "unproved",
-      "sha256": "fde828201255b70d9fb8118e0d5b663c66ff61c978706374886cc00eacba022f",
-      "review": "F18: server state composed of component-owned state"
+      "sha256": "d24d1c8593d1cb1f5ceeed39c7defcba015df2407be218e65c8e838683e19e1e",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/identity/src/store/agent_authority.rs": {
       "status": "reviewed-binding",
@@ -3034,6 +3054,11 @@
       "status": "unproved",
       "sha256": "2f37f055dfc0eef9dc64c469c299a8eaa08ec8259c8345162ec26931f701a884",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/identity/src/store/agent_identities.rs": {
+      "status": "unproved",
+      "sha256": "b834c4343d1ac278b4987043bfadb97e60efb39b19cfae20e7bcee3eac7a1ebf",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/identity/src/store/agent_keys.rs": {
       "status": "unproved",
@@ -3122,8 +3147,13 @@
     },
     "components/identity/src/store.rs": {
       "status": "unproved",
-      "sha256": "a3a26c215a991a46e517c651a133aa54c4d2344c3dd6f9ec8edf0b49e55930d7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "09a8ee5641867bf61db8790b8a3a7c95083942243ee7acd74c700496fe62d3d4",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "components/identity/src/types/agent_identity.rs": {
+      "status": "unproved",
+      "sha256": "95723cf4348a58f383763571096d20dc75f07d238076416f246156b6422a38af",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/identity/src/types/envelopes.rs": {
       "status": "unproved",
@@ -3137,8 +3167,8 @@
     },
     "components/identity/src/types.rs": {
       "status": "unproved",
-      "sha256": "be0c3d2c4dcfb1c6271377a5909d733a183eeb95bb5014b63699c1e026a3d30e",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "d29e50e7c7487e82686dcd86a42bc9fdc8de205a114ac6db7c1315719188a1da",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/identity/tests/port_adapters.rs": {
       "status": "unproved",
@@ -3202,8 +3232,8 @@
     },
     "components/intelligence/src/domain/trusted_geography.rs": {
       "status": "unproved",
-      "sha256": "65547b117d050b8fe6dab67af60cf596bc0ca41ff15740defda41f1b497177fc",
-      "review": "Unit tests for every public domain function of the components; no production code changed"
+      "sha256": "98e3533e9e6d6e192a3e1c386b0a4cbde65b536eea719b86b0bbab99f05ff36f",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/intelligence/src/domain.rs": {
       "status": "unproved",
@@ -3412,8 +3442,8 @@
     },
     "components/intelligence/src/service/fact_signing.rs": {
       "status": "unproved",
-      "sha256": "bb612d34b6f1a3874161325fef79fe1fd4a839e255a2b68dbc6013f0f5f9f0a8",
-      "review": "Signed offers and fact signing moved into the intelligence component behind the cart port"
+      "sha256": "03c286acccde3851c3f83094babbdbee623f0c1d61b3f3dd0101c100d0827111",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/intelligence/src/service/flow_proposals.rs": {
       "status": "unproved",
@@ -4450,6 +4480,11 @@
       "sha256": "ccc9465df8122bf96359540fc1e8f6c7237187f4e04196809c921a0ba261f795",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/payments/src/domain/agent_policy.rs": {
+      "status": "unproved",
+      "sha256": "55df34abcd62d00ce47d29ef1ee3806a503db969cfd5d59bb1bcebb64457a0c4",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
     "components/payments/src/domain/amounts.rs": {
       "status": "unproved",
       "sha256": "a139e3a81c433023be0157bc285cd9aaf99f33fddae5a2d84a8141bd4af854a9",
@@ -4457,8 +4492,8 @@
     },
     "components/payments/src/domain/attempt.rs": {
       "status": "unproved",
-      "sha256": "47ec5873767d88facbcce02bfed15089145e79eeb4fad82f5a873dd7e0682999",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "036253eabae0cbb75578859a8958dbbd0414fb0a7ed892b550494f8074ac76a4",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/payments/src/domain/capture_intent.rs": {
       "status": "unproved",
@@ -4469,6 +4504,11 @@
       "status": "unproved",
       "sha256": "5d93df4c2be4dcf15d17c5314f7bbb2340ffc8a5ef50cd89a5e470b66574a479",
       "review": "Payment ledger rules moved into components/payments; kernel call sites unchanged"
+    },
+    "components/payments/src/domain/delegated.rs": {
+      "status": "unproved",
+      "sha256": "1e367e050f43deb8d09089498d7bb590eac1d3e0b5851709eb4a5899ebb91d45",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/payments/src/domain/details_model/model_tests.rs": {
       "status": "unproved",
@@ -4485,10 +4525,30 @@
       "sha256": "da19c32d247d671325cbbea8d09319df8e0d134b41c51dd25af72d2dab5f7992",
       "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
     },
+    "components/payments/src/domain/dispute_evidence.rs": {
+      "status": "unproved",
+      "sha256": "3c3ce5d76044c40f9ad6550dee5b6b802cb7582659a80368be6b60253e6b0227",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/domain/disputes.rs": {
+      "status": "unproved",
+      "sha256": "7397ea4a37122fcff1d008a9714ead0bf843ea4184f8938f9a4d2103bdfba0cc",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/domain/instructions.rs": {
       "status": "unproved",
       "sha256": "4d0849a2ccb0d0a6fae89dd87db2f55c2703a9484a897876d512973c758ec198",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/payments/src/domain/mandate.rs": {
+      "status": "unproved",
+      "sha256": "434aebc083ba30d69b0c6da79d91aa62d3ba8bd6225834987593d2380675669c",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "components/payments/src/domain/payouts.rs": {
+      "status": "unproved",
+      "sha256": "c79ca5811459aef0ffd2b462e7d0a9807a3bb06f322f64e3db82da998fa87ca4",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/domain/receipt_guard.rs": {
       "status": "reviewed-binding",
@@ -4497,13 +4557,18 @@
     },
     "components/payments/src/domain/receipt_ref.rs": {
       "status": "unproved",
-      "sha256": "ee5cc9b89fdd5fddc124bb7527304d6f4b6b7d20b35a4982d46fc38c4a9b8b71",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "60d5d1c1797330fd6fd92f47b742a7930c55e6c6b690c5b984f227e2a682c103",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/domain/refunds.rs": {
       "status": "reviewed-binding",
       "sha256": "d9138b9369903fc43c32811c53c3beac5bf5032c9c32e9a4371d84602a3f0c6c",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "components/payments/src/domain/renewals.rs": {
+      "status": "unproved",
+      "sha256": "7750e2dd49f0bcc860b96d997157ae591257c3e0c4106d61d31ad8c6ca428733",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/domain/return_urls.rs": {
       "status": "unproved",
@@ -4525,10 +4590,20 @@
       "sha256": "4e229a510931845cd21dfb4cbb1bb986e3ed925292fb8be7b5bdeae770ec4b52",
       "review": "Payment ledger rules moved into components/payments; kernel call sites unchanged"
     },
+    "components/payments/src/domain/subscriptions.rs": {
+      "status": "unproved",
+      "sha256": "2b75cb125a87ddaa4486f97853780065bd44f42e1d8183a549e705eda142ea54",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/domain.rs": {
       "status": "unproved",
-      "sha256": "e8c13cc5c8c4e59103b0c8453630f3e000029e3ceee3499682871bef9091593b",
-      "review": "AI price guardrails moved into the intelligence component and capture configuration into payments; behaviour unchanged"
+      "sha256": "2f14492d52a9e82691710a0207ff2750b37ce21236492558ed1ec514d49ad534",
+      "review": "Batch Q release merge: module order formatting in payments domain; no rule change"
+    },
+    "components/payments/src/http/agent_payments.rs": {
+      "status": "unproved",
+      "sha256": "a5c1019ab26a78e03a8b22b628699f790203f799275797a14c2decd3ed04caa4",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/payments/src/http/status.rs": {
       "status": "unproved",
@@ -4537,8 +4612,8 @@
     },
     "components/payments/src/http.rs": {
       "status": "unproved",
-      "sha256": "2a57ab8eef4883ca06c5896d64ea9083b9d57d257b94756614a74f7f244bbeea",
-      "review": "Batch E: payment status reads into payments, the image provider adapter into cognition"
+      "sha256": "bc92355d7adb75523dd8e322abc2aad661d3da32138b5278e8d730bfd1690458",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/payments/src/lib.rs": {
       "status": "unproved",
@@ -4547,8 +4622,18 @@
     },
     "components/payments/src/ports.rs": {
       "status": "unproved",
-      "sha256": "3549647cc8b3f9d4c18daaefb3fc074c5d3bc4373976988a23a54db8e718943a",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b933aea72ba70109f3a6be2ee8daaf9edb5ecb7d56552e50c9f324569acc42dc",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/service/account_rpc.rs": {
+      "status": "unproved",
+      "sha256": "9ab33db02a4d8e16a0a25c20af6eb9fcdac544f47828d56c5bf249e553035b22",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/service/agent_payments.rs": {
+      "status": "unproved",
+      "sha256": "4430b69fe2a149d8d9959ff3c93f02527bd0d77957dced490311806e363266a8",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/payments/src/service/commands.rs": {
       "status": "unproved",
@@ -4560,10 +4645,15 @@
       "sha256": "ad9894ec62244b381d9a1280a3c76596a76d19abf35788515ebc167637fea96b",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/payments/src/service/disputes.rs": {
+      "status": "unproved",
+      "sha256": "496a8139cc1def316dcd2481678645cf64b27a34521e9e30ffa3bc06522265b0",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/service/funding.rs": {
       "status": "unproved",
-      "sha256": "30843c52d276bf3ae212dd0e53d52dc68a009fb333a8f4bb28e1caf4d5957118",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "e6592b867a3e51d23957722623202ba303f9068de8679a5006a5786aa3cf1962",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/service/instructions.rs": {
       "status": "unproved",
@@ -4572,13 +4662,18 @@
     },
     "components/payments/src/service/merchant_operations.rs": {
       "status": "unproved",
-      "sha256": "61eee10440d79d6798551df3c5379df4b623e8fbe779c5b0fc9ffeb5467c408d",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b28e9f3e27651594b7895f59acaa8981adfc2cbbef96986314fbe00123c9f563",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/service/notifications.rs": {
       "status": "unproved",
-      "sha256": "8b46e27fe82e312ac9e242c0ada3c7ab5f6303bc52a48f048a7074cc98908cea",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "eb0c7b9995b43a150d9ae0a2faa7548cbbf17ef5c07717879418c7eb6819f917",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/service/payouts.rs": {
+      "status": "unproved",
+      "sha256": "e57bd58d28f6c941b9af2046f2a61110a6c8485aa6ecaeb065190548f76d8273",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/service/provider_configuration.rs": {
       "status": "unproved",
@@ -4592,33 +4687,48 @@
     },
     "components/payments/src/service/receipts.rs": {
       "status": "unproved",
-      "sha256": "477c70d925096f318afb9b9ff6e752be918b6c8f3612448348bf35a047a98dd2",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "31905500608b4b81e538f4b8df21961bf10d15c937112aca794da6c702122afd",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/payments/src/service/remote.rs": {
       "status": "unproved",
-      "sha256": "c0290ebe1980e9c914c00ee151524f09cafe80deaaec48aacd0d1dd966935ce6",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "52d4a05c3bfb8252e8de6f28a3df38853fb26265cf0e290fdaf3c6c44b1aae2a",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/payments/src/service/sessions.rs": {
       "status": "unproved",
       "sha256": "7619f583cda89a17e089ce9c46db2ff8e83219378e9982c51fdc86a77963ac49",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/payments/src/service/subscriptions.rs": {
+      "status": "unproved",
+      "sha256": "796d3c805f108836380e7e15c4d5863c3ac093d399819a97dbcfb8aa0901d0d6",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/service/terminal.rs": {
+      "status": "unproved",
+      "sha256": "a33783b8182d3726da7f3558a6c24947f6666ec12ee4e72e3edf2923431830be",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/service/worker.rs": {
       "status": "unproved",
-      "sha256": "501cd470928e59fc24809b7dd9b9d4dc81f4ce480f4adae8b705b14cfc5e22fa",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "3f5b56455e8193e426fa1562a30b9658190d70a0df11bc55331925bc02efb819",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/service.rs": {
       "status": "unproved",
-      "sha256": "0ee1a935bd29b36addb3782d8d72444a09d6910de33f0a3b57770c1dec85034e",
-      "review": "F8: payment providers, POS register and B2B commands moved into their components"
+      "sha256": "6ec27fec11a9e7cd29378c1275627c0650710efaee527e7b145c8649f5509bbf",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "components/payments/src/store/agent_payments.rs": {
+      "status": "unproved",
+      "sha256": "e2d21722773f3f7936088da1d78f0a7901c6906e18f80c36e90b6370e7832c69",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/payments/src/store/attempts.rs": {
       "status": "unproved",
-      "sha256": "c87e5e17a01c42d6f49ef9e1cae53a1390de02a8975818b37949d1feee2d58e0",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "d2f4c54e17cd86780d9fc04eb7d50ef46baa46ff05d399a39c8a04e74b05bce2",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/store/capture_admission.rs": {
       "status": "reviewed-binding",
@@ -4632,8 +4742,13 @@
     },
     "components/payments/src/store/commands.rs": {
       "status": "reviewed-binding",
-      "sha256": "a54d6167912d85c9321b1b51109f246355ba5b65a115fc25a7d9fd1b012e3250",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "0f54890062ecdd3f6ad21b1d4268934c622131d7a56e14a7dea65740f95a9642",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/store/disputes.rs": {
+      "status": "unproved",
+      "sha256": "95fd70fb29cddc3b6fe1c371f931cad7f1e1f83162765b39c3d5c85ce926cee6",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/store/funding.rs": {
       "status": "unproved",
@@ -4647,8 +4762,8 @@
     },
     "components/payments/src/store/instruments.rs": {
       "status": "unproved",
-      "sha256": "15a2ea0baaacf5841ab399773ac42e22da44dad91a99f0be2907ee045d6b731d",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "42a93f508a0f43fdb64b47f8f3b552d85894f4e28da648155c0e201e64cd76a0",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/store/jobs.rs": {
       "status": "unproved",
@@ -4660,6 +4775,11 @@
       "sha256": "0fc3d3c36d18158c199634201ec47d7c75c63d88a5ff06f62b64d5c7ac3140d5",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/payments/src/store/payout_orders.rs": {
+      "status": "unproved",
+      "sha256": "214626b9df3e8a1f0c98466793107ec2fc0a65ecea7721d58e1357bd9562118e",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/store/provider_accounts.rs": {
       "status": "unproved",
       "sha256": "28231167419d5a0dd0b8bb55cbcda86272158dfbbdf3f1aaaabca4dd54a9ed63",
@@ -4667,8 +4787,8 @@
     },
     "components/payments/src/store/provider_registry.rs": {
       "status": "unproved",
-      "sha256": "4c9a93104f74b4b80eeaca2a91735aa6bc9a9596f10ae8349a8d3eead60312f7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "5ea33673fa1a395219f556bd9e6e6dd00c3750e4151a7fcac2fdb8a27e64d9b9",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/payments/src/store/receipt_claims.rs": {
       "status": "unproved",
@@ -4687,33 +4807,53 @@
     },
     "components/payments/src/store/saved_instruments.rs": {
       "status": "unproved",
-      "sha256": "b5b7ce06403150cace65655663e0838d4f45eed0e2b63c3634bdf75f1fca48e4",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "763a993835f86db9b2d6a45dcb2e22dc8dda31f4d2f6b8c7924a2c172722fa8c",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/store/settlements.rs": {
       "status": "unproved",
       "sha256": "23e16095aad2495a90c683b93607d682bcacbf3fcad967276dc0b10f43430d2f",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/payments/src/store/subscriptions.rs": {
+      "status": "unproved",
+      "sha256": "951a4b08774146c8e9a3a924dcc370417a50dc555c603a2f5da6ae7b5328c5b6",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/src/store/terminal_readers.rs": {
+      "status": "unproved",
+      "sha256": "75b0b7f0d5a1cb92137d0336e6138c9fea865c37d46f8654b3b6d4f31d20727a",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/payments/src/store.rs": {
       "status": "unproved",
-      "sha256": "a081c7f14024d47aa1beb32692e38e8fa868342dc8f51f8b17d83cc43aca4943",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8517d1c91aca157fc140057fad26be42abf3e8d66a24ee4b3d29b908321599b3",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "components/payments/src/types/agent_payments.rs": {
+      "status": "unproved",
+      "sha256": "ddd25d14ba75205f06e6dbcacd028be72153dfcdfb045ef4f2923915822bef75",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/payments/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "03818df9dd441630df9899f0ccb16287c5bdcb1f8b0eefabc7857449df013c62",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "e372b4036a5ebfa3085454ab5b448c79c9a4d6bc066904801ba5e1d8833d8081",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/src/types.rs": {
       "status": "unproved",
-      "sha256": "6765b03b1908872461bde1f363e37877dbe63146013bc9a10c3e4115c7e61171",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "31f445b0fa805535b11fedf3c2c7ee6a18b43a713c393ee06c860e747e75891d",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/payments/tests/domain_mutants.rs": {
       "status": "unproved",
       "sha256": "87feee3487a5ddb3d2dbdead67bc71b0d2130ca45c8596a9c4eb1efe8d477500",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/payments/tests/merchant_properties.rs": {
+      "status": "unproved",
+      "sha256": "b54e6243884833362d1f22dc7f589acb11e8fb2ada6e85c355724fa7663855fe",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/payments/tests/port_adapters.rs": {
       "status": "unproved",
@@ -4727,8 +4867,8 @@
     },
     "components/pos/src/domain/input.rs": {
       "status": "unproved",
-      "sha256": "4620eeb6f84fbdb4878168cf98c62df642a0eab0d540bff08718a89a972a9618",
-      "review": "Identity credentials, B2B and POS contracts and checkout tax lines moved into components; kernel call sites unchanged"
+      "sha256": "7121a5878c70684f7834cd946aa1dc521d1b7a7d1f74aff66d3efd8a49342194",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/pos/src/domain/schema.rs": {
       "status": "unproved",
@@ -4747,8 +4887,8 @@
     },
     "components/pos/src/ports.rs": {
       "status": "unproved",
-      "sha256": "ce05cd24a244f6d0100022d52ae6756576c6c45f71871a5f3e9b41a932cad6ab",
-      "review": "F10: manual orders, the merchant operation catalogue and catalogue intake moved into components"
+      "sha256": "2382318ea981413803b5a6ef727d06b5bff2e71cac5d8da4e7ebdc973e5ebeb8",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/pos/src/service/customer.rs": {
       "status": "unproved",
@@ -4767,18 +4907,23 @@
     },
     "components/pos/src/service/register.rs": {
       "status": "unproved",
-      "sha256": "48c90ef894672178e788922f6216694cdd335dc3c30e6706a795ac32e1a95e14",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "bf90dbaeb370b62778bfd836ae7bf9da87f1a49d949a63fae508501ccfff8efd",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/pos/src/service/settlement.rs": {
       "status": "reviewed-binding",
       "sha256": "a65feffb3a1950fd615ab4b0f5a8cabae2e91f124624b65fa6778ab3c611df8b",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/pos/src/service/terminal.rs": {
+      "status": "unproved",
+      "sha256": "7877e7471eb6b04302ab5bd51eaf529a622f503e4c264120ab99c761384df8e2",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "components/pos/src/service.rs": {
       "status": "unproved",
-      "sha256": "319fd6d0d2093d6f231c396f157c5279a648fcb4d4d997bc735ba85126b4dd09",
-      "review": "F8: payment providers, POS register and B2B commands moved into their components"
+      "sha256": "23114e0e6e887133993a62b5b493d9d9306cc8e0c17cc229ac13acb2e2e5e451",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/pos/src/store/channel_setup.rs": {
       "status": "unproved",
@@ -5377,8 +5522,8 @@
     },
     "components/shop/src/types/settings.rs": {
       "status": "unproved",
-      "sha256": "9f8443a74c287d73d6e2125e046d00eb43abf913a29a55f4674146bd70d34a58",
-      "review": "shop component crate created; settings types moved; no kernel binding changed"
+      "sha256": "b2cc6704954699f54fc303601b57d18483af06bcfa500a1f9cb6f57c356845c2",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "components/shop/src/types.rs": {
       "status": "unproved",
@@ -5967,8 +6112,8 @@
     },
     "crates/flow-graph/src/catalog.rs": {
       "status": "unproved",
-      "sha256": "4033755910e992d22f276d2cca074edeb33dc1ea943e4bd61f7db4d26a65be04",
-      "review": "Moved the exact built-in Flow identifier arrays to the shared catalog, kept tenant app resolution and native grants in Core, and exposed additive discovery metadata. Unknown stored action now fails rather than falling into inference. Graph and kernel decisions are unchanged."
+      "sha256": "403012cacb9b53314ed33119f6602951e37b73f4c63d14fbeeebb14482032d71",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "crates/flow-graph/src/execution.rs": {
       "status": "unproved",
@@ -6695,6 +6840,111 @@
       "sha256": "a3f24b37cc64953ac5adf4f783c153fcba357f3b103589e12fca1701d17a62a5",
       "review": "F21: connector service split into runtime, provider crates and service; catalogue import crate"
     },
+    "extensions/apps/stripe/src/account.rs": {
+      "status": "unproved",
+      "sha256": "8f1cea853aae756d9515f37c6073ce8f1ca3ea119afcac2b0d8efc4e084c1314",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/client.rs": {
+      "status": "unproved",
+      "sha256": "c33dcf80c57434b963beebf13319e9928695f80fd6a2f971eafa38b1cbd65e62",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/config.rs": {
+      "status": "unproved",
+      "sha256": "28f63e0fe90b47b31a15ff4bdc752670d73262df19866a124edb91b0d76dde3c",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/delegated.rs": {
+      "status": "unproved",
+      "sha256": "1ef6739405c0686ff1b616ef87a71732f4692d0283e325ecdda57f847deae32e",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/disputes.rs": {
+      "status": "unproved",
+      "sha256": "4ba2ecd32af1c432f197fbdb4362ca1aa15c184974187c6a99be2d344d7087b0",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/failure.rs": {
+      "status": "unproved",
+      "sha256": "af9781ae54f3f9f68a4117c2cd7ccf3deb9ad013bd51c17823c0ad1e05b7023a",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/form.rs": {
+      "status": "unproved",
+      "sha256": "c4b8519dfe1bd15d2b58dd0f9962657fab8917bc5e9ecf47b59b7b612e4e403b",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/intents.rs": {
+      "status": "unproved",
+      "sha256": "6ad6866c5c57123ee04ddfbc602318d9e549f26be34c3a33d9ccf1672220f4db",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/lib.rs": {
+      "status": "unproved",
+      "sha256": "60b6493c30911e5eb9980afbc2886c1ee587506c3c28b44389b3e48ffa35434e",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/methods.rs": {
+      "status": "unproved",
+      "sha256": "7f38ef757989747121462292360db70471c748943a7703b3a6c61b1935787789",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/money.rs": {
+      "status": "unproved",
+      "sha256": "97772cd39e94071a4747a9103e4eaf43f7d06335ef6370eb516c1e8ea93c868e",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/onboarding.rs": {
+      "status": "unproved",
+      "sha256": "4ce16151122b8d26d630e0b2dcb756a2bf17f18d52206fcd7d926324d1f47ff0",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/operations.rs": {
+      "status": "unproved",
+      "sha256": "2d2b6d461739a163ab952f5cfd8f7724ff0b2cbb2693023bd24e370ac56b5474",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/receipts.rs": {
+      "status": "unproved",
+      "sha256": "da7d6d6c10898b067831eed680a521c336414c638cb65268616b528f350b81da",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/rpc.rs": {
+      "status": "unproved",
+      "sha256": "e089585c078d583452b9f60094827ec23b8d3f55ad062892009724c20b1ef460",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/store.rs": {
+      "status": "unproved",
+      "sha256": "2b339c2e2907305c2d728abb67e07455beb2ed4fcb7edf1d18d95a0521c51273",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/terminal.rs": {
+      "status": "unproved",
+      "sha256": "238eaa7fa95c37cee25f6fffd125f6af12662eb111890194c2c628be0679904a",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/test_mode.rs": {
+      "status": "unproved",
+      "sha256": "d457df43a6b26848b85c855a77a22385db89af594ba96dba4ad09d200e6ffb55",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/tokens.rs": {
+      "status": "unproved",
+      "sha256": "518e8f13635304534a7d99ac443c9941d99ab88ba0dd1aabf648134bc238dc6e",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/ui.rs": {
+      "status": "unproved",
+      "sha256": "5cb98c5a855fe31fbfd856f18a74549d21c8449b6ba6d8c5e434b3e433633f1a",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "extensions/apps/stripe/src/webhooks.rs": {
+      "status": "unproved",
+      "sha256": "100b83ce11ed959625f1a832cca1f0ecf6548888b1d0a25272b160b674f3cd20",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
     "extensions/apps/vercel/src/lib.rs": {
       "status": "unproved",
       "sha256": "60ab3243b53eef329b32aad0867699f1b9d8f059ca60afcd6d2806ac96847512",
@@ -7072,8 +7322,8 @@
     },
     "extensions/services/app-storage/model/src/payment_provider.rs": {
       "status": "unproved",
-      "sha256": "c68456dc2b1e94394c6e85038c6d37fb95e5805a0070ad69025a57e32ab274ea",
-      "review": "Reviewed Apps 0.15/model 0.11 complete strict Manifest and remaining domain contract extraction. Core aliases the same wire, common projection, canonical fingerprints and signature message; recursive key ordering preserves original 34 package digests under default and preserve_order JSON builds. Native Ed25519 current operator keys, original metadata/signature/dependency order and native 400/403 kinds, unsigned namespace/service pins, tenant-scoped locks and financial effects stay attached. Shared dependency version/cycle/active-dependant checks retain behavior, malformed ranges fail closed. Independent 116 model plus eight ordered-JSON cases, actual synthetic Ed25519 example, 19 runtime and PostgreSQL contract pass; 74 native app and two provider contract units, current native fingerprints and actual install/schema/preview/release/tenant/signed-dependency fixtures pass. Kernel unchanged; shared model, crypto adapters and SQL/host effects remain unproved."
+      "sha256": "d1f3bb5079619cf04ac14d0550c7644f227a2893e14c45b68359cce343b23b84",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "extensions/services/app-storage/model/src/presentation.rs": {
       "status": "unproved",
@@ -7237,8 +7487,8 @@
     },
     "extensions/services/app-storage/model/tests/package_domains.rs": {
       "status": "unproved",
-      "sha256": "715609bdc67525d0ac86229e9b0398427455fab3bc40ddb20560374d506dcbe6",
-      "review": "Reviewed Apps 0.15/model 0.11 complete strict Manifest and remaining domain contract extraction. Core aliases the same wire, common projection, canonical fingerprints and signature message; recursive key ordering preserves original 34 package digests under default and preserve_order JSON builds. Native Ed25519 current operator keys, original metadata/signature/dependency order and native 400/403 kinds, unsigned namespace/service pins, tenant-scoped locks and financial effects stay attached. Shared dependency version/cycle/active-dependant checks retain behavior, malformed ranges fail closed. Independent 116 model plus eight ordered-JSON cases, actual synthetic Ed25519 example, 19 runtime and PostgreSQL contract pass; 74 native app and two provider contract units, current native fingerprints and actual install/schema/preview/release/tenant/signed-dependency fixtures pass. Kernel unchanged; shared model, crypto adapters and SQL/host effects remain unproved."
+      "sha256": "2defb13be45b7a8effb5353d124c039c977b1154cf054beea1431b9906b2bc1d",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "extensions/services/app-storage/model/tests/query_contract.rs": {
       "status": "unproved",
@@ -7712,8 +7962,8 @@
     },
     "extensions/services/connectors/src/server.rs": {
       "status": "unproved",
-      "sha256": "8e60e7f80f1e3627ee16b6cae46e06a100add922d9083251dbdc43255e2fae88",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c2e60173a1fc2b875f597a14c07ee6ff0dc14979fbc7e31689fd44c9a2d32c30",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "extensions/services/connectors/src/tests.rs": {
       "status": "unproved",
@@ -7755,10 +8005,25 @@
       "sha256": "c2dd09f96d3cf3a71f0809d95aea910d0f98a141d3662b39452825483f81e346",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/acp/mod.rs": {
+      "status": "unproved",
+      "sha256": "e85ac71323de5deeee0526a46791aed515065b2dfbf0234f8cb1dbbf22dc1bc1",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "src/acp/session.rs": {
+      "status": "unproved",
+      "sha256": "fef24098a99291d9a44a38d2e5c862fbec4e9c6efe557f30d9db7b83203d504b",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
     "src/agent.rs": {
       "status": "unproved",
       "sha256": "fa91f715e61473fbab47869b61cd512eb9ecb2cf74167bf3bab97264b881fcad",
       "review": "F41 typed server and extension inputs: proof bindings unchanged"
+    },
+    "src/agent_checkout.rs": {
+      "status": "unproved",
+      "sha256": "73e0878b8f6c2cab6b9117b06981f3e6bf2ab59bacc4a0f793a34754e1f56c2a",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/agent_host.rs": {
       "status": "unproved",
@@ -7997,8 +8262,8 @@
     },
     "src/apps/routes.rs": {
       "status": "unproved",
-      "sha256": "21da026c2c370f68a9306540b725c400c42ce6e084b82deb6da8cf689f7b9c2c",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "de59a6e317ba818720863ebcfa050d1334fac5e8988e7c6451ca5f0572769645",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/apps/schedules.rs": {
       "status": "unproved",
@@ -8377,8 +8642,8 @@
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
-      "sha256": "ef6daccc662cf6a562c5f1ddc01c31c3cc71742e8ec25231583a4d63984d588c",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "fe3303914b8ec41ee757237821c3bfc90e2dcf7674427c9b3f6e1f57b41d5676",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
@@ -8392,13 +8657,13 @@
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
-      "sha256": "7fb0591e14dd0ce3219b036c88efb06557b8304301f4d4f88fbcc4b18146941b",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "648692b1a7d9da657c1c2b7d5b2605df28ae2e978991f8ac7b8385fa37946cb9",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/capabilities.rs": {
       "status": "unproved",
-      "sha256": "8273bda84fca01d60755b5fb355db0fcdcf3ecc8a18745613c3bcdb78aa9d1b9",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "b7fdd7930e7f21366349ab4a527c6ff91a5fffd403b62a6215cbc4ac6e302b2c",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
@@ -8907,8 +9172,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "27577f0772a5921673ddd571347f6df3ede349dfa137fc86509c52e7c8000036",
-      "review": "p-docs: src/browser_reads.rs adds anonymous CORS for the 11 Store API reads listed in contracts/browser-reads.json (no credentials, cookies or cart tokens; preflight only for listed headers; MCP origin policy unchanged), wired as the outermost layer after logging in src/routes.rs, module in src/main.rs, contract copied into the Rust image by deploy/Dockerfile. Evidence: 3 unit tests, curl preflight/negative checks and a cross-origin browser call against a local server."
+      "sha256": "089183574f6a82159a2163373a9eff4cd4bca9b5593db6aac9b69a992f2031c9",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -9062,8 +9327,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "5caac1963b3aa7b60c8dd8c18a056b10357e91582b4aa7c9fb37191bb087ac67",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "8e132069566e86f3629cc63d22798ba8b088207e3ecf2470021659295e52b510",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -9220,6 +9485,11 @@
       "sha256": "cdd986caec62d2e5421f469c8e8fcf58a66fd3266a29ce441a4b491a586e0c0f",
       "review": "Payment ledger rules moved into components/payments; kernel call sites unchanged"
     },
+    "src/payments/disputes.rs": {
+      "status": "unproved",
+      "sha256": "c45fa19bc735941c9f4a0e0c8bbf7989aa96df5de5f9a2db9ffa001e8f9aca00",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "src/payments/generic_receipts.rs": {
       "status": "unproved",
       "sha256": "be8a3a69d50b96d29c5410a42eafe689d859c38ed1ecfd3264ef192693ab24d0",
@@ -9252,13 +9522,18 @@
     },
     "src/payments/mod.rs": {
       "status": "unproved",
-      "sha256": "0bca4a7d90934c7a98c3f7acf3bd0bf1f8ac589c6068b6b6ae9ea2da7344a7d5",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "1926831c58f944948551476a444dc21d971517fd8061768918480f96fdebf61e",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "src/payments/operations.rs": {
       "status": "unproved",
       "sha256": "275795542969f12de2869fe355778fc3bf64c71530319030a711bf61e47314e0",
       "review": "F19: PayPal adapter as its own crate over the payments ledger"
+    },
+    "src/payments/payouts.rs": {
+      "status": "unproved",
+      "sha256": "e724d63ec06893feee6754142bde5b02648c0ee53a344a3e6cf672c79b030a62",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "src/payments/provider.rs": {
       "status": "unproved",
@@ -9282,8 +9557,8 @@
     },
     "src/payments/routes.rs": {
       "status": "unproved",
-      "sha256": "0974d4cb5e64bf5959ed223894e166dd8a7615601a18eac0fd72d1e841958f22",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "55ca8d1dc9a7bded09f56589ba31cd23fcbd8b0607588aff3d720a8757d867f5",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/payments/sessions.rs": {
       "status": "unproved",
@@ -9295,10 +9570,15 @@
       "sha256": "2208a19a7e7bf19e506e99065b80d64e25bbf257ef366a41256d3555be61cf8a",
       "review": "F19: PayPal adapter as its own crate over the payments ledger"
     },
+    "src/payments/subscriptions.rs": {
+      "status": "unproved",
+      "sha256": "7be87e3a6b3a6ab03b395d58bd9f3ccc30ceeda4ef8191981636fb78b9ca3e84",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
     "src/payments/worker.rs": {
       "status": "unproved",
-      "sha256": "9bc08114e091de7ca0f4d906022e7867957c555c35685bb7e2ed83a39c73d1cf",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "7b19fc5568e7bfb1a47e425141ad2f2c03206b580ca355d77c79b7dd091217cd",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "src/performance/access_snapshot.rs": {
       "status": "unproved",
@@ -9462,8 +9742,8 @@
     },
     "src/pos/register_host.rs": {
       "status": "unproved",
-      "sha256": "3587d042f9e952ecab5db2d0d110c576c38ac85b5b359be4c430cab4f4895f8e",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "9484d44b3ae4a480833409f61bb664e9bec0a89965621567a83b21dbe692c9d9",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
     },
     "src/pos/schema.rs": {
       "status": "unproved",
@@ -9497,13 +9777,13 @@
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "6c586080645ccda4e01d4f2370b1292fdb3d4703a43b2f126c43c07713ecd575",
-      "review": "p-docs: src/browser_reads.rs adds anonymous CORS for the 11 Store API reads listed in contracts/browser-reads.json (no credentials, cookies or cart tokens; preflight only for listed headers; MCP origin policy unchanged), wired as the outermost layer after logging in src/routes.rs, module in src/main.rs, contract copied into the Rust image by deploy/Dockerfile. Evidence: 3 unit tests, curl preflight/negative checks and a cross-origin browser call against a local server."
+      "sha256": "f43dc3bd5792b0f0abb2beaf3315bc1d1ca8750cbaf5187454dede7ea60b00bb",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/runtime_config.rs": {
       "status": "unproved",
-      "sha256": "02125ad3950b1746bf7f82badfd369572a8169a62d47c90612fc0f456274d0c9",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "0acdaaaf524bcbae5d31a59e6a4133b5a9f24e22136499b78fe66a156840d27b",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/sandbox_cache.rs": {
       "status": "unproved",
@@ -9640,6 +9920,11 @@
       "sha256": "91b1c98de67d50240a92f67c1203bcdf1fb60ec2eee395973d3ec2626f56fe5a",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/ucp/ap2.rs": {
+      "status": "unproved",
+      "sha256": "026250d2aec860c12c23eec20b94cbf9ea67cf6f1c521ce966228b81bff700d4",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
     "src/ucp/cart.rs": {
       "status": "unproved",
       "sha256": "6dd65fdab9665ea3fbb0967939eed5cd823d31db40d5e44fcaedbd2b40c7f44b",
@@ -9652,8 +9937,8 @@
     },
     "src/ucp/document.rs": {
       "status": "unproved",
-      "sha256": "9feff371f13fb8570497132c8893869e26eafd58ecf89e681e720bb085f5786c",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "cc21504faf149632065a91af636906ee68f879db361836858bb45046dba23603",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/ucp/messages.rs": {
       "status": "unproved",
@@ -9662,18 +9947,18 @@
     },
     "src/ucp/mod.rs": {
       "status": "unproved",
-      "sha256": "89bcd9e9670772155ef2bc6f3e7a37fce086f4142a89962f3845f82f9ea5c96b",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "5f21b440e597380f0059a03a0fb7b3cc05697dfd67b4b13bcdaf6e8a13fbfaa6",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/ucp/negotiation.rs": {
       "status": "unproved",
-      "sha256": "829625ec8dd893a6bfbc7d30c1f7f5205104f301de7ee8980af6235a7f7a383e",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "58ef0da06aef19728f9a9eca7138db8246c57e0417cfb681f0fe43d8fcf8fc2a",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/ucp/profile.rs": {
       "status": "unproved",
-      "sha256": "3336fbe80bd3e8857f8f0a3d45e11fba8bedfa2cae76df1152738fce3ab898e6",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "d9f9f8885310f765a65867df7c4a384509b2382be9db95a4c3f8b5590138fc95",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "src/ucp/readiness.rs": {
       "status": "unproved",
@@ -9707,12 +9992,12 @@
       "review": "Batch P CLI: verify.yml also formats, lints, tests and builds the separate veyndo CLI workspace (sdks/cli) uninstrumented into its own target directory; no change to extracted policies, bindings or the server build"
     },
     "Cargo.lock": {
-      "sha256": "395bd9d3624bd9a7853c24f0db920b3397b07b76166f0a48e6e3342af8b27889",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "cd35b2ffeccc89ccdd34149d0b289edfb7c9f7f89a5958dd27446a2616203722",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "Cargo.toml": {
-      "sha256": "f2dad1f793c0a1aa0ecb7852e649243cd99a1a9690e776a8fce2631921047a57",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "240492c84073b65ca6f442b9f8e4a508a310689d8e8b94f5a9b151adec21ffb6",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -9762,6 +10047,10 @@
       "sha256": "c66ccb54f7f39c1f42dc273a69fe758e58ac535299cebc1ab858fef516048dd7",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/identity/migrations/0004-agent-identity.sql": {
+      "sha256": "435786e2f9a47ebef6adabcca8c6b0c5102ef12f3baa2b2fd09496efe424bbf0",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
     "components/intelligence/migrations/0001-baseline.sql": {
       "sha256": "a00941d2e1a0b0319b98d074bcd9fbaef4801c97d1805d7b21a8e931d066282f",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -9782,6 +10071,14 @@
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/payments/migrations/0004-merchant-payments.sql": {
+      "sha256": "bfd687d622d5ba19ebe545ce187502028998ccfc5918c3870ab9acb10dde2ecc",
+      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+    },
+    "components/payments/migrations/0005-agent-payments.sql": {
+      "sha256": "04300fef466eced6c07b58b2f600f896f025564ac7e190f5d6999c590af43ffa",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
     "components/pricing/migrations/0001-baseline.sql": {
       "sha256": "a8f0efd0d6ce7d769c3859fcaca39b8aaac8897cf37095950599441321a928db",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -9795,8 +10092,8 @@
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
     "components.lock.json": {
-      "sha256": "7b4a931ad81c6665d5d95e6b42b8ef4d09ebe8971ac24998d8f94bb6a737ff53",
-      "review": "Reviewed App model 0.14.0 exact source import from veyndo/apps and native tool metadata adapter: generic list schemas expose only existing indexed nontranslated scalar fields, labels and choices; explicit app schemas and runtime identity/query admission remain unchanged. Independent model, SQL storage, image/service tests and native HTTP/MCP plus JavaScript SDK audience/filter regressions passed. No new schema, indexes, permission grants or commerce writes."
+      "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "crates/apps/Cargo.toml": {
       "sha256": "2ae7f58d24c0cdbc04851b9108d3e945762e6b423be77131454fd119d60b06f4",
@@ -9982,6 +10279,10 @@
       "sha256": "ddb4fe6875eabf2a5d5a82c9f63366ec9ee2c64c9fd5685be5a1aa33fc63a10e",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "extensions/services/connectors/migrations/0004-stripe-payments.sql": {
+      "sha256": "a7a460b00e9c4e583d959d2a27a663d38491db4e031f5781d038de5bbc94aa7f",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
     "fixtures/app-studio-schema.json": {
       "sha256": "706f86aeb5ca2c8458c7a1d05be8dd03a7785bddca6b09c025337f2f5a308341",
       "review": "Reviewed description-led native app compilation, typed handler generation, preserved surface restrictions, SDK asset contract and scoped draft UI; new compiler remains unproved Rust."
@@ -10055,8 +10356,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "961aeaebfd0dd6770262a2195414ad01f19575d834a9d8fd45e2af6914c41f39",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "7e757e0f2dd86e0a23280b1441c86799ddb6d194a012f62758f501c3dd4756d4",
+      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",

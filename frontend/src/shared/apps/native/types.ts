@@ -144,7 +144,7 @@ export type Manifest = {
       currencies: string[];
       countries: string[];
       capabilities: string[];
-      checkout: "redirect" | "embedded";
+      checkout: "redirect" | "embedded" | "terminal";
       intent: "capture" | "authorize";
     }[];
   };

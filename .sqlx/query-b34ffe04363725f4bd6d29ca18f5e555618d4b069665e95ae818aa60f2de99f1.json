@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_terminal_readers SET status=$6,updated_at=now() WHERE tenant=$1 AND provider=$2 AND environment=$3 AND account_ref=$4 AND reader_ref=$5",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b34ffe04363725f4bd6d29ca18f5e555618d4b069665e95ae818aa60f2de99f1"
+}

@@ -82,7 +82,11 @@ export type Product = {
   };
 };
 export type Selection = {
-  paymentFunding?: { save: boolean; id?: string | null } | null;
+  paymentFunding?: {
+    save: boolean;
+    id?: string | null;
+    offSession?: boolean;
+  } | null;
   country: string;
   shippingMethodId: string;
   paymentMethodId: string;

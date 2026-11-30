@@ -24,7 +24,17 @@ pub async fn execute(
     input: &Value,
 ) -> Result<Value> {
     crate::service::funding::dispatch_check(a, p, op).await?;
-    let mut order: Value = if ["inspect", "instructions", "vault_revoke"].contains(&op) {
+    let mut order: Value = if [
+        "inspect",
+        "instructions",
+        "vault_revoke",
+        "dispute_sync",
+        "dispute_evidence",
+        "dispute_accept",
+        "terminal_cancel",
+    ]
+    .contains(&op)
+    {
         Value::Null
     } else {
         order_document(&a.db, &p.tenant, &p.order).await?
@@ -51,12 +61,23 @@ pub async fn execute(
     if let Some(context) = context.as_object_mut() {
         context.remove("providerRefunds");
         context.remove("captureReceipts");
+        // The credential travels once, as operation input; the context echo never carries the token.
+        context.remove("delegatedCredential");
+    }
+    let mut input = input.clone();
+    if let Some(credential) = crate::service::agent_payments::for_operation(&p.context, op) {
+        if !input.is_object() {
+            input = json!({});
+        }
+        if let Some(i) = input.as_object_mut() {
+            i.insert("delegatedCredential".into(), credential);
+        }
     }
     let capture_id = input
         .get("captureId")
         .cloned()
         .unwrap_or_else(|| json!(p.capture));
-    let mut body = json!({"apiVersion":"1","provider":p.provider,"adapterVersion":p.adapter_version,"tenant":p.tenant,"attemptId":p.id,"orderId":p.order,"environment":p.environment,"accountRef":ctx.account_ref,"method":ctx.method,"intent":ctx.intent,"amountMinor":p.amount,"currency":p.currency,"currencyScale":p.currency_scale,"reference":p.provider_order,"captureId":capture_id,"context":context,"operation":op,"requestKey":key,"input":input,"order":order,"returnUrl":return_url,"cancelUrl":cancel_url});
+    let mut body = json!({"apiVersion":"1","provider":p.provider,"adapterVersion":p.adapter_version,"tenant":p.tenant,"attemptId":p.id,"orderId":p.order,"environment":p.environment,"accountRef":ctx.account_ref,"method":ctx.method,"intent":ctx.intent,"amountMinor":p.amount,"currency":p.currency,"currencyScale":p.currency_scale,"reference":p.provider_order,"captureId":capture_id,"context":context,"operation":op,"requestKey":key,"input":&input,"order":order,"returnUrl":return_url,"cancelUrl":cancel_url});
     if let Some(funding) = p.context.get("funding") {
         merge(&mut body, Funded { funding })?;
     }

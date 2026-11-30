@@ -1,4 +1,31 @@
-# Veyndo Apps: independent runtime and data services
+<p align="center">
+  <img src="https://github.com/veyndo/veyndo/raw/main/docs/brand/veyndo-readme.svg" alt="Veyndo Commerce: commerce that thinks and acts." width="100%">
+</p>
+
+# Veyndo Apps
+
+**Apps that are products, not frontend tweaks.** A Veyndo app brings its own data,
+screens, settings, background jobs and actions, packaged in one versioned
+definition and run as sandboxed Wasm with declared capabilities. This repository
+holds the Rust building blocks behind that: the isolated runtime, the data model,
+scoped storage and the standalone services, usable inside
+[Veyndo Commerce](https://github.com/veyndo/veyndo) or in your own Rust host.
+
+| | |
+| --- | --- |
+| 🧱 **Isolated Wasm runtime** | [`runtime/`](runtime/): core-Wasm/WIT hooks with bounded fuel, memory and host calls, isolated stores and required host admission. |
+| 🗂️ **Typed app data** | [`model/`](model/) declares entities, fields, actions and localized choices; storage enforces tenant scope, CAS, history and quotas on PostgreSQL. |
+| 🔐 **Secure by construction** | Encrypted settings and credentials, signed row-level security, read-only logins, immutable versions and private staging. |
+| ⏱️ **Durable jobs** | Claims, progress, cancellation fences, idempotency and atomic job/outbox handoff. |
+| 🔌 **HTTP, OpenAPI and MCP** | [`service/`](service/) and [`data-service/`](data-service/) expose the same engine to agents and the [JavaScript SDK](https://github.com/veyndo/sdk), with your own OAuth provider. |
+
+Want to build an app rather than the platform? Start with
+[five app tutorials](https://www.veyndo.ai/docs/app-tutorials/README.html) and
+[the app platform guide](https://www.veyndo.ai/docs/app-platform.html). To verify this
+repository on its own, see [Verify without Veyndo](#verify-without-veyndo).
+
+## How the pieces fit
+
 
 The native Veyndo app record and job storage now has an independent Rust package.
 `veyndo-app-storage` accepts an existing PostgreSQL connection and explicit
@@ -20,6 +47,14 @@ approved package-bound CAS changes, original states, retained history and atomic
 outbox for portable private records. Full installation/native-policy/jobs hosting
 and storage cutover remain on the [component task list](https://github.com/veyndo/veyndo/blob/main/docs/commerce-components.md).
 The storage library is a trusted host port, not a browser authentication boundary.
+
+## Current status
+
+Apps 0.29.1 and model 0.14.0 derive filters from indexed, nontranslated scalar fields and localized choices. The hosted Product Guide uses those contracts for a public care card and a private merchant table. A shopper reviewed and confirmed a cart addition. Studio applied a product proposal after approval in a sandbox.
+
+[Component guide](https://www.veyndo.ai/docs/product-guide-mcp-app.html) · [Hosted status](https://www.veyndo.ai/docs/status.html) · [Versions](https://www.veyndo.ai/docs/components.json)
+
+[![Studio applies a reviewed product proposal alongside a private App table](https://raw.githubusercontent.com/veyndo/veyndo/1d824485a47d6c23eb46260c651f42c5d5df492f/docs/assets/apps/product-guide-sandbox-applied-20261111.jpg)](https://www.veyndo.ai/docs/product-guide-mcp-app.html)
 
 ## Independent Wasm runtime
 

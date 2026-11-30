@@ -38,6 +38,9 @@ export default function SavedPaymentMethods({
                 {x("cardEnding")} {m.metadata.last4}
               </small>
             )}
+            {m.metadata.usage === "off_session" && (
+              <small>{x("usageOffSession")}</small>
+            )}
           </span>
           <button
             type="button"

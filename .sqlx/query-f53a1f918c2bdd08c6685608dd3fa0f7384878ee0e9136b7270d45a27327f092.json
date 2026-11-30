@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(sum(withdrawn_minor-reinstated_minor),0)::bigint AS \"held!\" FROM payment_disputes WHERE tenant=$1 AND attempt_id=$2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "held!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f53a1f918c2bdd08c6685608dd3fa0f7384878ee0e9136b7270d45a27327f092"
+}

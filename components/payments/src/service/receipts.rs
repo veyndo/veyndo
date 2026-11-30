@@ -1,9 +1,11 @@
 //! Provider-neutral receipt admission and atomic allocation; verified evidence owns ledger transitions.
 use crate::domain::attempt::{Attempt, context_of};
+use crate::domain::delegated::Outcome;
 use crate::domain::receipt_ref::{ProviderReceipt, identity, is, reference};
 use crate::domain::service_config::approval_url;
 use crate::domain::{instructions, refunds, settlements, state};
 use crate::ports::Host;
+use crate::service::agent_payments;
 use crate::store::attempts::{Receipt, record_receipt};
 use crate::store::jobs::enqueue_tx;
 use crate::store::order_ledger::{release_stock, update_order};
@@ -25,6 +27,20 @@ struct PersistInput {
     ledger_job_key: Option<String>,
     #[serde(deserialize_with = "lenient")]
     expiry: Option<bool>,
+}
+
+/// The decline code of a declined off-session charge.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Declined<'a> {
+    decline_code: &'a str,
+}
+
+/// An off-session charge waits for the customer's authentication.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Authentication {
+    authentication_required: bool,
 }
 
 /// The authorization a provider confirmed for the attempt.
@@ -57,6 +73,7 @@ pub async fn persist(
     let mut capture = p.capture.clone();
     let mut refunded = p.refunded;
     let mut context = p.context.clone();
+    let credential = agent_payments::observe(tx, &p.tenant, &p.id, &mut context, v, status).await?;
     let instructions_changed = instructions::admit(p, &mut context, v)?;
     let url = approval_url(host, p, &r.approval_url)?;
     if op == "refund" {
@@ -113,7 +130,8 @@ pub async fn persist(
             state = "authorized".into();
         }
     } else if ["cancelled", "voided"].contains(&status) {
-        if !r.confirmed() || !["cancel", "void", "reconcile"].contains(&op) {
+        let refused = matches!(credential, Outcome::Refused { .. });
+        if !r.confirmed() || !(["cancel", "void", "reconcile"].contains(&op) || refused) {
             return Err(bad("Cancellation requires verified provider confirmation"));
         }
         if p.state == "authorized" && status != "voided" {
@@ -131,10 +149,13 @@ pub async fn persist(
             status == "voided" && r.confirmed(),
         )
         .await;
+    } else if status == "failed" {
+        return declined(host, tx, p, op, &r, context).await;
     } else if ["pending", "ready", "approved"].contains(&status) {
         if status == "approved" && !r.confirmed() {
             return Err(bad("Approval must be server verified"));
         }
+        authentication(p, status, &r, &mut context)?;
         if ["pending", "ready", "approved"].contains(&p.state.as_str()) {
             let ranks = ["pending", "ready", "approved"];
             if ranks.iter().position(|v| *v == status) >= ranks.iter().position(|v| *v == p.state) {
@@ -183,6 +204,49 @@ pub async fn persist(
     instruments::observe(tx, p, v).await?;
     if instructions_changed {
         store_instructions::publish(tx, p, &context).await?;
+    }
+    Ok(())
+}
+
+/// An off-session (merchant-initiated) charge the provider declined: no funds, the renewal's stock is released.
+async fn declined(
+    host: &dyn Host,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    p: &Attempt,
+    op: &str,
+    r: &ProviderReceipt,
+    mut context: Value,
+) -> Result<()> {
+    if op != "create" || p.ctx().funding.off_session != true || !r.confirmed() {
+        return Err(bad("Only a confirmed off-session charge can be declined"));
+    }
+    merge(
+        &mut context,
+        Declined {
+            decline_code: crate::domain::subscriptions::decline(r.decline_code.as_deref()),
+        },
+    )?;
+    crate::store::attempts::set_context(tx, p, &context).await?;
+    release_stock(host, tx, p, "cancelled", false).await
+}
+
+/// Marks a merchant-initiated charge the customer must authenticate at the provider (SCA).
+fn authentication(
+    p: &Attempt,
+    status: &str,
+    r: &ProviderReceipt,
+    context: &mut Value,
+) -> Result<()> {
+    if status == "ready"
+        && r.authentication_required == Some(true)
+        && p.ctx().funding.off_session == true
+    {
+        merge(
+            context,
+            Authentication {
+                authentication_required: true,
+            },
+        )?;
     }
     Ok(())
 }

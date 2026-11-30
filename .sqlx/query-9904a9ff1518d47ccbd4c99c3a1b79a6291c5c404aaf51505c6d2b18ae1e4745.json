@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO payment_subscriptions(tenant,id,customer_id,instrument_id,consent_id,initial_order_id,initial_attempt_id,product_id,plan,status,amount_minor,currency,currency_scale,interval_unit,interval_count,current_period_start,current_period_end,trial_end) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::text::timestamptz,$17::text::timestamptz,$18::text::timestamptz) ON CONFLICT (tenant,initial_attempt_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Int8",
+        "Text",
+        "Int2",
+        "Text",
+        "Int4",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9904a9ff1518d47ccbd4c99c3a1b79a6291c5c404aaf51505c6d2b18ae1e4745"
+}

@@ -368,6 +368,7 @@ mod tests {
             payment_funding: Some(FundingChoice {
                 save: true,
                 id: None,
+                off_session: false,
             }),
             ..CheckoutSelection::defaults()
         });

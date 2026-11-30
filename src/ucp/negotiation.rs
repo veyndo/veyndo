@@ -100,6 +100,18 @@ pub(super) async fn response(
     c: &StoredCart,
     selected: profile::Selection,
 ) -> Result<UcpDocument> {
+    let mut doc = negotiated(a, h, c, selected).await?;
+    if selected.ap2 {
+        super::ap2::authorize(&mut doc)?;
+    }
+    Ok(doc)
+}
+async fn negotiated(
+    a: &App,
+    h: &RequestContext,
+    c: &StoredCart,
+    selected: profile::Selection,
+) -> Result<UcpDocument> {
     let mut quote = cart_json(a, c).await?;
     // Completed price snapshots stay immutable; purchasing metadata describes current policy.
     if selected.b2b && c.data.b2b.is_some() && view::<PricedCart>(&quote).b2b.is_null() {

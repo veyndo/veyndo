@@ -1,0 +1,333 @@
+//! Provider-neutral payouts, balances and fee breakdowns: the typed observations a provider account answers with, their money checks, and the reconciliation CSV for accounting.
+use serde::{Deserialize, Serialize};
+use veyndo_core::{Result, bad};
+
+/// The balance of one currency at the provider account.
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Balance {
+    pub currency: String,
+    pub currency_scale: i16,
+    pub available_minor: i64,
+    pub pending_minor: i64,
+    #[serde(default)]
+    pub reserved_minor: i64,
+}
+
+/// One payout to the merchant's bank account (or a debit from it when negative).
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Payout {
+    pub id: String,
+    pub amount_minor: i64,
+    pub currency: String,
+    pub currency_scale: i16,
+    pub status: String,
+    pub created_at: String,
+    pub arrival_date: String,
+    #[serde(default = "standard")]
+    pub method: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure_code: Option<String>,
+    #[serde(default)]
+    pub automatic: bool,
+}
+
+fn standard() -> String {
+    "standard".into()
+}
+
+/// One fee within a transaction.
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Fee {
+    pub category: String,
+    pub amount_minor: i64,
+    pub currency: String,
+}
+
+/// One balance transaction a payout contains.
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Transaction {
+    pub id: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub amount_minor: i64,
+    pub fee_minor: i64,
+    pub net_minor: i64,
+    pub currency: String,
+    pub created_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_ref: Option<String>,
+    #[serde(default)]
+    pub fees: Vec<Fee>,
+}
+
+pub const PAYOUT_STATES: [&str; 5] = ["pending", "in_transit", "paid", "failed", "cancelled"];
+pub const TRANSACTION_KINDS: [&str; 8] = [
+    "charge",
+    "refund",
+    "dispute",
+    "dispute_reversal",
+    "fee",
+    "adjustment",
+    "payout",
+    "other",
+];
+
+/// A currency code and the scale every amount of it uses.
+fn currency(code: &str, scale: i16) -> bool {
+    code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase()) && (0..=4).contains(&scale)
+}
+
+fn time(value: &str) -> bool {
+    chrono::DateTime::parse_from_rfc3339(value).is_ok()
+}
+
+impl Balance {
+    pub fn validate(&self) -> Result<()> {
+        if !currency(&self.currency, self.currency_scale)
+            || self.pending_minor < 0
+            || self.reserved_minor < 0
+        {
+            return Err(bad("Invalid provider balance"));
+        }
+        Ok(())
+    }
+}
+
+impl Payout {
+    pub fn validate(&self) -> Result<()> {
+        if !crate::domain::disputes::opaque(&self.id)
+            || !currency(&self.currency, self.currency_scale)
+            || !PAYOUT_STATES.contains(&self.status.as_str())
+            || !time(&self.created_at)
+            || chrono::NaiveDate::parse_from_str(&self.arrival_date, "%Y-%m-%d").is_err()
+            || !["standard", "instant"].contains(&self.method.as_str())
+            || self
+                .failure_code
+                .as_ref()
+                .is_some_and(|c| c.is_empty() || c.len() > 64)
+            || (self.status == "failed") != self.failure_code.is_some()
+        {
+            return Err(bad("Invalid provider payout"));
+        }
+        Ok(())
+    }
+}
+
+impl Transaction {
+    /// Checks the fee breakdown and the net amount exactly, in the payout's currency.
+    pub fn validate(&self, payout: &Payout) -> Result<()> {
+        let fees: Option<i64> = self
+            .fees
+            .iter()
+            .try_fold(0i64, |sum, f| sum.checked_add(f.amount_minor));
+        if !crate::domain::disputes::opaque(&self.id)
+            || !TRANSACTION_KINDS.contains(&self.kind.as_str())
+            || self.currency != payout.currency
+            || self.fee_minor < 0
+            || self.amount_minor.checked_sub(self.fee_minor) != Some(self.net_minor)
+            || fees != Some(self.fee_minor)
+            || self.fees.len() > 8
+            || self.fees.iter().any(|f| {
+                !["provider", "platform", "tax"].contains(&f.category.as_str())
+                    || f.amount_minor < 0
+                    || f.currency != payout.currency
+            })
+            || !time(&self.created_at)
+            || self
+                .attempt_id
+                .as_ref()
+                .is_some_and(|v| !crate::domain::disputes::opaque(v))
+            || self
+                .source_ref
+                .as_ref()
+                .is_some_and(|v| !crate::domain::disputes::opaque(v))
+        {
+            return Err(bad("Invalid provider payout transaction"));
+        }
+        Ok(())
+    }
+}
+
+/// The totals of a set of transactions: gross, fees and net, with the fee split by category.
+#[derive(Serialize, Default, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Totals {
+    pub gross_minor: i64,
+    pub fee_minor: i64,
+    pub net_minor: i64,
+    pub provider_fee_minor: i64,
+    pub platform_fee_minor: i64,
+    pub tax_fee_minor: i64,
+    pub count: usize,
+}
+
+pub fn totals(rows: &[Transaction]) -> Totals {
+    let mut t = Totals::default();
+    for r in rows {
+        t.gross_minor = t.gross_minor.saturating_add(r.amount_minor);
+        t.fee_minor = t.fee_minor.saturating_add(r.fee_minor);
+        t.net_minor = t.net_minor.saturating_add(r.net_minor);
+        for f in &r.fees {
+            let slot = match f.category.as_str() {
+                "provider" => &mut t.provider_fee_minor,
+                "platform" => &mut t.platform_fee_minor,
+                _ => &mut t.tax_fee_minor,
+            };
+            *slot = slot.saturating_add(f.amount_minor);
+        }
+        t.count += 1;
+    }
+    t
+}
+
+/// An exact minor amount as a decimal string with the currency's scale (`-1234`, 2 → `-12.34`).
+pub fn decimal(minor: i64, scale: i16) -> String {
+    let scale = scale.clamp(0, 4) as u32;
+    if scale == 0 {
+        return minor.to_string();
+    }
+    let unit = 10u64.pow(scale);
+    let magnitude = minor.unsigned_abs();
+    format!(
+        "{}{}.{:0width$}",
+        if minor < 0 { "-" } else { "" },
+        magnitude / unit,
+        magnitude % unit,
+        width = scale as usize
+    )
+}
+
+/// One CSV field: quoted when needed, and a leading formula character is neutralized for spreadsheets.
+fn field(value: &str) -> String {
+    let safe =
+        if value.starts_with(['=', '+', '-', '@', '\t', '\r']) && value.parse::<f64>().is_err() {
+            format!("'{value}")
+        } else {
+            value.to_owned()
+        };
+    if safe.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", safe.replace('"', "\"\""))
+    } else {
+        safe
+    }
+}
+
+/// The header of the reconciliation export.
+pub const CSV_HEADER: &str = "payout_id,payout_status,payout_arrival_date,transaction_id,type,created_at,currency,gross,fee,net,provider_fee,platform_fee,tax_fee,order_number,attempt_id,source_ref";
+
+/// The reconciliation CSV of one payout; `order` names the order number of a known attempt.
+pub fn csv(
+    payout: &Payout,
+    rows: &[Transaction],
+    order: &dyn Fn(&str) -> Option<String>,
+) -> String {
+    let mut out = String::from(CSV_HEADER);
+    out.push('\n');
+    let s = payout.currency_scale;
+    for r in rows {
+        let part = |category: &str| {
+            r.fees
+                .iter()
+                .filter(|f| f.category == category)
+                .map(|f| f.amount_minor)
+                .sum::<i64>()
+        };
+        let number = r.attempt_id.as_deref().and_then(order).unwrap_or_default();
+        let cells = [
+            payout.id.clone(),
+            payout.status.clone(),
+            payout.arrival_date.clone(),
+            r.id.clone(),
+            r.kind.clone(),
+            r.created_at.clone(),
+            r.currency.clone(),
+            decimal(r.amount_minor, s),
+            decimal(r.fee_minor, s),
+            decimal(r.net_minor, s),
+            decimal(part("provider"), s),
+            decimal(part("platform"), s),
+            decimal(part("tax"), s),
+            number,
+            r.attempt_id.clone().unwrap_or_default(),
+            r.source_ref.clone().unwrap_or_default(),
+        ];
+        out.push_str(&cells.iter().map(|c| field(c)).collect::<Vec<_>>().join(","));
+        out.push('\n');
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn payout() -> Payout {
+        serde_json::from_value(json!({"id":"po_1","amountMinor":9420,"currency":"EUR","currencyScale":2,"status":"paid","createdAt":"2026-11-28T00:00:00Z","arrivalDate":"2026-11-30"})).unwrap()
+    }
+
+    fn charge(amount: i64, fee: i64) -> Transaction {
+        serde_json::from_value(json!({"id":"txn_1","type":"charge","amountMinor":amount,"feeMinor":fee,"netMinor":amount-fee,"currency":"EUR","createdAt":"2026-11-27T10:00:00Z","attemptId":"att-1","fees":[{"category":"provider","amountMinor":fee,"currency":"EUR"}]})).unwrap()
+    }
+
+    #[test]
+    fn fees_and_net_amounts_are_exact() {
+        let p = payout();
+        p.validate().unwrap();
+        charge(10000, 290).validate(&p).unwrap();
+        let mut wrong = charge(10000, 290);
+        wrong.net_minor += 1;
+        assert!(wrong.validate(&p).is_err());
+        let mut split = charge(10000, 290);
+        split.fees[0].amount_minor = 200;
+        assert!(split.validate(&p).is_err());
+        let mut foreign = charge(10000, 290);
+        foreign.currency = "USD".into();
+        assert!(foreign.validate(&p).is_err());
+        let mut failed = p.clone();
+        failed.status = "failed".into();
+        assert!(failed.validate().is_err());
+        failed.failure_code = Some("account_closed".into());
+        failed.validate().unwrap();
+        assert!(serde_json::from_value::<Payout>(json!({"id":"po","amountMinor":1,"currency":"EUR","currencyScale":2,"status":"paid","createdAt":"2026-11-28T00:00:00Z","arrivalDate":"2026-11-30","iban":"DE00"})).is_err());
+    }
+
+    #[test]
+    fn decimals_follow_the_currency_scale() {
+        assert_eq!(decimal(-1234, 2), "-12.34");
+        assert_eq!(decimal(7123, 3), "7.123");
+        assert_eq!(decimal(7123, 0), "7123");
+        assert_eq!(decimal(5, 2), "0.05");
+        assert_eq!(decimal(i64::MIN, 2), "-92233720368547758.08");
+    }
+
+    #[test]
+    fn the_export_is_safe_for_spreadsheets_and_names_orders() {
+        let p = payout();
+        let mut c = charge(10000, 290);
+        c.source_ref = Some("ch_1".into());
+        let mut adjustment = charge(-80, 0);
+        adjustment.id = "txn_2".into();
+        adjustment.kind = "adjustment".into();
+        adjustment.attempt_id = None;
+        adjustment.fees.clear();
+        let text = csv(&p, &[c.clone(), adjustment.clone()], &|id| {
+            (id == "att-1").then(|| "=HYPERLINK(1)".into())
+        });
+        let lines: Vec<_> = text.lines().collect();
+        assert_eq!(lines[0], CSV_HEADER);
+        assert!(lines[1].contains(",100.00,2.90,97.10,2.90,0.00,0.00,'=HYPERLINK(1),att-1,ch_1"));
+        assert!(lines[2].contains(",-0.80,0.00,-0.80,"));
+        let t = totals(&[c, adjustment]);
+        assert_eq!(
+            (t.gross_minor, t.fee_minor, t.net_minor, t.count),
+            (9920, 290, 9630, 2)
+        );
+    }
+}

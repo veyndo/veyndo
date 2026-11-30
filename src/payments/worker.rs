@@ -1,12 +1,14 @@
-//! Leased payment jobs; the component owns the claim, the fence and the receipt, this file binds the server ports.
+//! Leased payment jobs and subscription renewals; the component owns the claim, the fence, the receipt and the schedule, this file binds the server ports.
 use crate::foundation::App;
 use veyndo_core::Result;
 
 pub(crate) async fn payment_once(a: &App) -> Result<bool> {
-    veyndo_payments::service::worker::payment_once(
+    let worked = veyndo_payments::service::worker::payment_once(
         &super::host::PaymentHost,
         &super::host::Gateway(a),
         a,
     )
-    .await
+    .await?;
+    // Subscription renewals and their outcomes share the payment worker lane.
+    Ok(worked || super::subscriptions::once(a).await?)
 }

@@ -13,6 +13,16 @@ class PaymentsApi:
     def __init__(self, transport: Transport):
         self._transport = transport
 
+    def delete_agent_payments_policies_by_agent(self, agent: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`DELETE /api/agent-payments/policies/{agent}`. Permission `payments.manage`."""
+        return self._transport.request("DELETE", "/api/agent-payments/policies/{agent}", {"agent": agent}, body=body, query=query, headers=headers)
+
+    def get_agent_payments(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/agent-payments`. Permission `payments.read`."""
+        return self._transport.request("GET", "/api/agent-payments", {}, body=body, query=query, headers=headers)
+
     def get_payment_providers(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/payment-providers`. Permission `payments.read`."""
@@ -22,6 +32,11 @@ class PaymentsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/payments`. Permission `payments.read`."""
         return self._transport.request("GET", "/api/payments", {}, body=body, query=query, headers=headers)
+
+    def get_payments_balances(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/payments/balances`. Permission `payments.read`."""
+        return self._transport.request("GET", "/api/payments/balances", {}, body=body, query=query, headers=headers)
 
     def get_payments_by_id_details(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -33,15 +48,55 @@ class PaymentsApi:
         """`GET /api/payments/{id}/instructions`. Permission `payments.read`."""
         return self._transport.request("GET", "/api/payments/{id}/instructions", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_payments_disputes(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/payments/disputes`. Permission `payments.read`."""
+        return self._transport.request("GET", "/api/payments/disputes", {}, body=body, query=query, headers=headers)
+
+    def get_payments_disputes_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/payments/disputes/{id}`. Permission `payments.read`."""
+        return self._transport.request("GET", "/api/payments/disputes/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def get_payments_jobs_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/payments/jobs/{id}`. Permission `payments.read`."""
         return self._transport.request("GET", "/api/payments/jobs/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_payments_payouts(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/payments/payouts`. Permission `payments.read`."""
+        return self._transport.request("GET", "/api/payments/payouts", {}, body=body, query=query, headers=headers)
+
+    def get_payments_payouts_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/payments/payouts/{id}`. Permission `payments.read`."""
+        return self._transport.request("GET", "/api/payments/payouts/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_payments_payouts_by_id_export(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/payments/payouts/{id}/export`. Permission `payments.read`."""
+        return self._transport.request("GET", "/api/payments/payouts/{id}/export", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_payments_subscription_plans(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/payments/subscription-plans`. Permission `payments.read`."""
+        return self._transport.request("GET", "/api/payments/subscription-plans", {}, body=body, query=query, headers=headers)
+
+    def get_payments_subscriptions(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/payments/subscriptions`. Permission `payments.read`."""
+        return self._transport.request("GET", "/api/payments/subscriptions", {}, body=body, query=query, headers=headers)
+
     def get_store_account_payment_methods(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/account/payment-methods`."""
         return self._transport.request("GET", "/store-api/account/payment-methods", {}, body=body, query=query, headers=headers)
+
+    def get_store_account_subscriptions(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/account/subscriptions`."""
+        return self._transport.request("GET", "/store-api/account/subscriptions", {}, body=body, query=query, headers=headers)
 
     def get_store_payments_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -58,6 +113,11 @@ class PaymentsApi:
         """`GET /store-api/payments/{id}/session`."""
         return self._transport.request("GET", "/store-api/payments/{id}/session", {"id": id}, body=body, query=query, headers=headers)
 
+    def post_agent_payments_approvals_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/agent-payments/approvals/{id}`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/agent-payments/approvals/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def post_payment_providers_by_id_onboarding(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/payment-providers/{id}/onboarding`. Permission `payments.manage`."""
@@ -68,10 +128,25 @@ class PaymentsApi:
         """`POST /api/payments/{id}/{operation}`. Permission `payments.manage`."""
         return self._transport.request("POST", "/api/payments/{id}/{operation}", {"id": id, "operation": operation}, body=body, query=query, headers=headers)
 
+    def post_payments_disputes_by_id_by_operation(self, id: str, operation: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/payments/disputes/{id}/{operation}`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/payments/disputes/{id}/{operation}", {"id": id, "operation": operation}, body=body, query=query, headers=headers)
+
+    def post_payments_subscriptions_by_id_by_operation(self, id: str, operation: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/payments/subscriptions/{id}/{operation}`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/payments/subscriptions/{id}/{operation}", {"id": id, "operation": operation}, body=body, query=query, headers=headers)
+
     def post_store_account_payment_methods_by_id_revoke(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /store-api/account/payment-methods/{id}/revoke`."""
         return self._transport.request("POST", "/store-api/account/payment-methods/{id}/revoke", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_store_account_subscriptions_by_id_by_operation(self, id: str, operation: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/account/subscriptions/{id}/{operation}`."""
+        return self._transport.request("POST", "/store-api/account/subscriptions/{id}/{operation}", {"id": id, "operation": operation}, body=body, query=query, headers=headers)
 
     def post_store_payment_providers_by_id_webhooks(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -87,3 +162,23 @@ class PaymentsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /store-api/payments/paypal/webhooks`."""
         return self._transport.request("POST", "/store-api/payments/paypal/webhooks", {}, body=body, query=query, headers=headers)
+
+    def put_agent_payments_agents(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/agent-payments/agents`. Permission `payments.manage`."""
+        return self._transport.request("PUT", "/api/agent-payments/agents", {}, body=body, query=query, headers=headers)
+
+    def put_agent_payments_policies_by_agent(self, agent: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/agent-payments/policies/{agent}`. Permission `payments.manage`."""
+        return self._transport.request("PUT", "/api/agent-payments/policies/{agent}", {"agent": agent}, body=body, query=query, headers=headers)
+
+    def put_payments_disputes_by_id_evidence(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/payments/disputes/{id}/evidence`. Permission `payments.manage`."""
+        return self._transport.request("PUT", "/api/payments/disputes/{id}/evidence", {"id": id}, body=body, query=query, headers=headers)
+
+    def put_payments_subscription_plans_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/payments/subscription-plans/{id}`. Permission `payments.manage`."""
+        return self._transport.request("PUT", "/api/payments/subscription-plans/{id}", {"id": id}, body=body, query=query, headers=headers)

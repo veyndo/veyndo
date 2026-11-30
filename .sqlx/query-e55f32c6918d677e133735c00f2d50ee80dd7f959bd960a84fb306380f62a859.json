@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_subscription_plans SET interval_unit=$3,interval_count=$4,trial_days=$5,retry_days=$6,final_status=$7,active=$8,revision=revision+1,updated_at=now() WHERE tenant=$1 AND product_id=$2 AND revision=$9 RETURNING revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_subscription_plans",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Int4",
+        "Int4Array",
+        "Text",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e55f32c6918d677e133735c00f2d50ee80dd7f959bd960a84fb306380f62a859"
+}

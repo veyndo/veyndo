@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO agent_identity_keys(tenant,scheme,key_id,name,jwk,active,created_by) SELECT $1,$2,$3,$4,$5,$6,$7 WHERE $8::bigint=0 OR EXISTS(SELECT 1 FROM agent_identity_keys WHERE tenant=$1 AND scheme=$2 AND key_id=$3) ON CONFLICT (tenant,scheme,key_id) DO UPDATE SET name=EXCLUDED.name,jwk=EXCLUDED.jwk,active=EXCLUDED.active,revision=agent_identity_keys.revision+1,updated_at=now() WHERE agent_identity_keys.revision=$8::bigint RETURNING revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_identity_keys",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Bool",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b8d85f2334c116be1f621b477b7329f9a845ace81e0ff6959bce29c02dcb6595"
+}

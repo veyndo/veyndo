@@ -8,13 +8,14 @@ export type SavedMethod = {
   provider: string;
   method: string;
   environment: string;
-  metadata: { brand?: string; last4?: string };
+  metadata: { brand?: string; last4?: string; usage?: string };
 };
 export function useSavedPaymentMethods(customerId?: string | null) {
   const scope = shopScope(),
     generation = customerSessionGeneration(scope);
   const [methods, setMethods] = useState<SavedMethod[]>([]),
-    [supported, setSupported] = useState<string[]>([]);
+    [supported, setSupported] = useState<string[]>([]),
+    [recurring, setRecurring] = useState<string[]>([]);
   const [loading, setLoading] = useState(false),
     [busy, setBusy] = useState(false),
     [failed, setFailed] = useState(false);
@@ -23,17 +24,21 @@ export function useSavedPaymentMethods(customerId?: string | null) {
     let current = true;
     setMethods([]);
     setSupported([]);
+    setRecurring([]);
     setFailed(false);
     setLoading(false);
     if (!customerId) return;
     setLoading(true);
-    shopApi<{ elements: SavedMethod[]; supportedMethods: string[] }>(
-      "/store-api/account/payment-methods",
-    )
+    shopApi<{
+      elements: SavedMethod[];
+      supportedMethods: string[];
+      recurringMethods?: string[];
+    }>("/store-api/account/payment-methods")
       .then((v) => {
         if (current && customerSessionGeneration(scope) === generation) {
           setMethods(v.elements);
           setSupported(v.supportedMethods);
+          setRecurring(v.recurringMethods ?? []);
         }
       })
       .catch(() => {
@@ -66,6 +71,7 @@ export function useSavedPaymentMethods(customerId?: string | null) {
   return {
     methods,
     supported,
+    recurring,
     loading,
     busy,
     failed,

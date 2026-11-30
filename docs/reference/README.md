@@ -27,14 +27,14 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Checkout](checkout.md) | 23 | 8 | 0 |
 | [Customers](customers.md) | 20 | 9 | 0 |
 | [Orders](orders.md) | 26 | 13 | 0 |
-| [Payments](payments.md) | 15 | 8 | 0 |
+| [Payments](payments.md) | 34 | 8 | 0 |
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 64 | 9 | 1 |
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
 | [Studio](studio.md) | 26 | 16 | 0 |
-| [Protocols](protocols.md) | 13 | 2 | 1 |
+| [Protocols](protocols.md) | 18 | 2 | 1 |
 | [Host](host.md) | 1 | 0 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
