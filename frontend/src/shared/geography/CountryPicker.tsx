@@ -24,6 +24,7 @@ export default function CountryPicker({
         code: c.code,
         label: displayName(c.name, locale, mainLocale),
         search: [c.alpha3, c.numeric, ...Object.values(c.name)].join(" "),
+        aliases: [c.alpha3, ...Object.values(c.name)],
         group: c.continent,
         subtitle: `${c.alpha3} · ${c.numeric}`,
       }))}

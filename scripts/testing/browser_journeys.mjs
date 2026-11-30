@@ -102,14 +102,18 @@ async function signIn(page, shop, area = "") {
   await page.goto(`${base}/?shop=${shop.id}#merchant`);
   await page.getByRole("textbox", { name: "E-Mail" }).fill(shop.email);
   await page.getByRole("textbox", { name: /^Passwort/ }).fill(shop.password);
-  await page.getByRole("button", { name: "Anmelden", exact: true }).last().click();
+  await page
+    .getByRole("button", { name: "Anmelden", exact: true })
+    .last()
+    .click();
   await page.getByRole("button", { name: "Abmelden" }).waitFor();
   if (area) await page.goto(`${base}/?shop=${shop.id}&studio=${area}#merchant`);
 }
 
 async function openOnlyOrder(page) {
   await page.getByRole("button", { name: "Details öffnen" }).first().click();
-  await page.getByRole("heading", { name: /^RAC-/ }).waitFor();
+  // Order numbers carry the shop's prefix (the first six letters of a journey shop: JOURNE).
+  await page.getByRole("heading", { name: /^JOURNE-/ }).waitFor();
 }
 
 // 1. A guest buys in the storefront; the order arrives in Studio.
@@ -132,9 +136,14 @@ await journey("purchase", "de-DE", async (page) => {
   await checkout
     .getByRole("button", { name: /^Zahlungspflichtig bestellen · 249,00 €/ })
     .click();
-  await page.getByRole("heading", { name: "Vorfreude steht dir gut." }).waitFor();
+  await page
+    .getByRole("heading", { name: "Vorfreude steht dir gut." })
+    .waitFor();
   const number = (
-    await page.getByText(/^RAC-[0-9a-f]+$/).first().textContent()
+    await page
+      .getByText(/^JOURNE-[0-9a-f]+$/)
+      .first()
+      .textContent()
   ).trim();
   await signIn(page, shop, "orders");
   await page.getByRole("button", { name: new RegExp(number) }).waitFor();
@@ -156,7 +165,9 @@ await journey("refund", "de-DE", async (page) => {
   await page.getByRole("heading", { name: number }).waitFor();
   const amount = (amountMinor / 100).toFixed(2).replace(".", ",");
   await page.getByRole("textbox", { name: /^Betrag erstatten/ }).fill(amount);
-  await page.getByRole("button", { name: "Betrag erstatten", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Betrag erstatten", exact: true })
+    .click();
   let payment;
   for (let i = 0; i < 60; i++) {
     const response = await page.request.get(
@@ -210,8 +221,12 @@ await journey("app-installation", "de-DE", async (page) => {
     })
     .last();
   await card.getByRole("button", { name: "Installieren" }).click();
-  const review = page.getByRole("dialog", { name: "App-Berechtigungen prüfen" });
-  await review.getByRole("heading", { name: "Bereit zur Installation" }).waitFor();
+  const review = page.getByRole("dialog", {
+    name: "App-Berechtigungen prüfen",
+  });
+  await review
+    .getByRole("heading", { name: "Bereit zur Installation" })
+    .waitFor();
   await review.getByRole("button", { name: "Installieren" }).click();
   // Studio opens the installed app's details.
   await review.waitFor({ state: "hidden" });
@@ -260,5 +275,54 @@ await journey("non-english-main-language", "de-DE", async (page) => {
     await shopper.close();
   }
 });
+
+// 6. First-run setup: the merchant enters the company details of a new shop. A country
+//    typed or autofilled as text is never shown as chosen while the save omits it.
+await journey("first-run-company-details", "de-DE", async (page) => {
+  const shop = shops.setup;
+  await signIn(page, shop);
+  await page.getByRole("button", { name: "Los geht’s" }).click();
+  const form = page.locator("form.setup-basics");
+  for (const [label, value] of [
+    ["Name", "Journey Owner"],
+    ["E-Mail", "owner@example.test"],
+    ["Straße", "Kronenweg"],
+    ["Hausnummer", "16"],
+    ["Postleitzahl", "48683"],
+    ["Ort", "Ahaus"],
+  ])
+    await form.getByLabel(label, { exact: true }).fill(value);
+  const country = form.getByRole("combobox");
+  const save = form.getByRole("button", { name: /speichern/ });
+  // Unfinished text that names no country is cleared, and the error names the field.
+  await country.fill("Deutsch");
+  await form.getByLabel("Postleitzahl", { exact: true }).click();
+  assert.equal(await country.inputValue(), "");
+  await save.click();
+  await form.getByText("Wähle das Land aus der Liste").waitFor();
+  // The full name, typed or autofilled in any language, is the country.
+  await country.fill("Germany");
+  await form.getByLabel("Postleitzahl", { exact: true }).click();
+  await form.getByText("Deutschland", { exact: true }).waitFor();
+  await save.click();
+  await page
+    .getByText("Wähle das Land aus der Liste")
+    .waitFor({ state: "hidden" });
+  await expectSaved(page, shop);
+});
+
+/** Waits until the company basis holds the journey's address. */
+async function expectSaved(page, shop) {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const saved = await api(page, shop, "/api/settings/master-data");
+    if (saved.revision > 0) {
+      assert.equal(saved.data.country, "DE");
+      assert.equal(saved.data.city, "Ahaus");
+      return;
+    }
+    await page.waitForTimeout(250);
+  }
+  assert.fail("The company details were never saved");
+}
 
 await browser.close();
