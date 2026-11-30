@@ -379,6 +379,22 @@ ALTER TABLE ONLY public.carts
 
 ALTER TABLE ONLY public.carts FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.catalog_import_rows
+    ADD CONSTRAINT catalog_import_rows_import_fkey FOREIGN KEY (tenant, import_id) REFERENCES public.catalog_imports(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.catalog_import_rows
+    ADD CONSTRAINT catalog_import_rows_pkey PRIMARY KEY (tenant, import_id, row_no);
+
+ALTER TABLE ONLY public.catalog_import_rows FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.catalog_imports
+    ADD CONSTRAINT catalog_imports_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.catalog_imports
+    ADD CONSTRAINT catalog_imports_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.catalog_imports FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.categories
     ADD CONSTRAINT categories_pkey PRIMARY KEY (tenant, id);
 
@@ -696,6 +712,14 @@ ALTER TABLE ONLY public.embedding_jobs
 
 ALTER TABLE ONLY public.embedding_jobs FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.embedding_turns
+    ADD CONSTRAINT embedding_turns_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.embedding_turns
+    ADD CONSTRAINT embedding_turns_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.embedding_turns FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.entity_history
     ADD CONSTRAINT entity_history_pkey PRIMARY KEY (id);
 
@@ -842,6 +866,14 @@ ALTER TABLE ONLY public.knowledge_hypotheses
     ADD CONSTRAINT knowledge_hypotheses_pkey PRIMARY KEY (tenant, id);
 
 ALTER TABLE ONLY public.knowledge_hypotheses FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.knowledge_index_deltas
+    ADD CONSTRAINT knowledge_index_deltas_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.knowledge_index_deltas
+    ADD CONSTRAINT knowledge_index_deltas_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.knowledge_index_deltas FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.knowledge_index_status
     ADD CONSTRAINT knowledge_index_status_pkey PRIMARY KEY (tenant);
@@ -1708,6 +1740,10 @@ ALTER TABLE public.b2b_units ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.catalog_import_rows ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.catalog_imports ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.category_tree ENABLE ROW LEVEL SECURITY;
@@ -1789,6 +1825,8 @@ ALTER TABLE public.embedding_generations ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.embedding_jobs ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.embedding_turns ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.entity_history ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.experiences ENABLE ROW LEVEL SECURITY;
@@ -1816,6 +1854,17 @@ ALTER TABLE public.knowledge_chunks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.knowledge_documents ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.knowledge_hypotheses ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.knowledge_index_deltas ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.knowledge_index_deltas_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+ALTER TABLE public.knowledge_index_deltas ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.knowledge_index_status ENABLE ROW LEVEL SECURITY;
 
@@ -2143,22 +2192,49 @@ END $_$;
 CREATE FUNCTION public.capture_entity_history() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
-DECLARE rowdata jsonb;t text;k text;s jsonb;kind text;
+DECLARE rowdata jsonb;t text;k text;s jsonb;a jsonb;p jsonb;kind text;h record;relative integer;
 BEGIN
  rowdata:=CASE WHEN TG_OP='DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
  t:=rowdata->>'tenant';kind:=TG_ARGV[0];k:=CASE WHEN TG_ARGV[1]='tenant' THEN 'base' ELSE rowdata->>TG_ARGV[1] END;
  IF TG_WHEN='BEFORE' THEN
   IF NOT EXISTS(SELECT 1 FROM entity_history WHERE tenant=t AND entity=kind AND entity_id=k AND transaction_id=txid_current()) THEN
    s:=entity_history_snapshot(kind,t,k);
-   INSERT INTO entity_history(tenant,entity,entity_id,transaction_id,actor,source,reason,before_state)
-   VALUES(t,kind,k,txid_current(),nullif(current_setting('veyndo.actor',true),''),coalesce(nullif(current_setting('veyndo.source',true),''),'system'),nullif(current_setting('veyndo.reason',true),''),s);
+   -- A creation needs nothing at commit: its after state is derived.
+   INSERT INTO entity_history(tenant,entity,entity_id,transaction_id,actor,source,reason,before_state,compact,finalized,batch_id)
+   VALUES(t,kind,k,txid_current(),nullif(current_setting('veyndo.actor',true),''),coalesce(nullif(current_setting('veyndo.source',true),''),'system'),nullif(current_setting('veyndo.reason',true),''),s,true,s IS NULL,nullif(current_setting('veyndo.history_batch',true),''));
   END IF;
- ELSIF EXISTS(SELECT 1 FROM entity_history WHERE tenant=t AND entity=kind AND entity_id=k AND transaction_id=txid_current() AND NOT finalized) THEN
-  s:=entity_history_snapshot(kind,t,k);
-  UPDATE entity_history SET after_state=s,finalized=true WHERE tenant=t AND entity=kind AND entity_id=k AND transaction_id=txid_current();
+ ELSE
+  SELECT id,before_state,compact INTO h FROM entity_history WHERE tenant=t AND entity=kind AND entity_id=k AND transaction_id=txid_current() AND NOT finalized;
+  IF NOT FOUND THEN RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END; END IF;
+  a:=entity_history_snapshot(kind,t,k);
+  IF NOT h.compact THEN
+   UPDATE entity_history SET after_state=a,finalized=true WHERE id=h.id;
+  ELSIF a IS NOT DISTINCT FROM h.before_state THEN
+   UPDATE entity_history SET before_state=NULL,before_patch='{}',finalized=true WHERE id=h.id;
+  ELSIF a IS NULL THEN
+   UPDATE entity_history SET finalized=true WHERE id=h.id;
+  ELSE
+   SELECT count(*) FILTER (WHERE x.compact AND x.before_patch IS NOT NULL) INTO relative
+   FROM (SELECT e.compact,e.before_patch FROM entity_history e WHERE e.tenant=t AND e.entity=kind AND e.entity_id=k AND e.id<h.id ORDER BY e.id DESC LIMIT 15) x
+   HAVING count(*)=15;
+   p:=entity_history_diff(a,h.before_state);
+   IF coalesce(relative,0)>=15 OR pg_column_size(p)>=pg_column_size(h.before_state) THEN
+    UPDATE entity_history SET finalized=true WHERE id=h.id;
+   ELSE
+    UPDATE entity_history SET before_state=NULL,before_patch=p,finalized=true WHERE id=h.id;
+   END IF;
+  END IF;
  END IF;
  RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
 END $$;
+
+CREATE FUNCTION public.cart_document(p_tenant text, p_status text, p_data jsonb) RETURNS jsonb
+    LANGUAGE sql STABLE
+    AS $$
+SELECT CASE WHEN p_status='completed' AND p_data->'order'->>'compact'='true'
+ THEN jsonb_set(p_data,'{order}',coalesce((SELECT o.data FROM public.orders o WHERE o.tenant=p_tenant AND o.id=p_data->'order'->>'id'),p_data->'order'))
+ ELSE p_data END
+$$;
 
 CREATE FUNCTION public.category_tree_count(p_tenant text, p_id text) RETURNS void
     LANGUAGE sql
@@ -2249,6 +2325,24 @@ BEGIN
  RETURN NULL;
 END $$;
 
+CREATE FUNCTION public.cognitive_products_changed() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF TG_OP='INSERT' THEN
+  INSERT INTO embedding_jobs(tenant,kind,object_id)
+  SELECT DISTINCT n.tenant,'product',n.id FROM changed_new n ORDER BY 1,3
+  ON CONFLICT(tenant,kind,object_id) DO UPDATE SET revision=embedding_jobs.revision+1,attempts=0,available_at=now(),lease=NULL,lease_until=NULL,error_code=NULL;
+ ELSE
+  INSERT INTO embedding_jobs(tenant,kind,object_id)
+  SELECT DISTINCT n.tenant,'product',n.id FROM changed_new n JOIN changed_old o ON o.tenant=n.tenant AND o.id=n.id
+  WHERE n.name IS DISTINCT FROM o.name OR n.description IS DISTINCT FROM o.description OR n.category IS DISTINCT FROM o.category
+  ORDER BY 1,3
+  ON CONFLICT(tenant,kind,object_id) DO UPDATE SET revision=embedding_jobs.revision+1,attempts=0,available_at=now(),lease=NULL,lease_until=NULL,error_code=NULL;
+ END IF;
+ RETURN NULL;
+END $$;
+
 CREATE FUNCTION public.cognitive_relation_write() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -2282,6 +2376,19 @@ BEGIN
  INSERT INTO embedding_jobs(tenant,kind,object_id) VALUES(NEW.tenant,TG_ARGV[0],object_key)
  ON CONFLICT(tenant,kind,object_id) DO UPDATE SET revision=embedding_jobs.revision+1,attempts=0,available_at=now(),lease=NULL,lease_until=NULL,error_code=NULL;
  RETURN NEW;
+END $$;
+
+CREATE FUNCTION public.cognitive_status_batch() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE sign integer := CASE WHEN TG_OP='DELETE' THEN -1 ELSE 1 END;
+BEGIN
+ INSERT INTO knowledge_index_deltas(tenant,indexed_products,pending_jobs)
+ SELECT tenant,
+  CASE WHEN TG_TABLE_NAME='semantic_products' THEN sign*count(*) ELSE 0 END,
+  CASE WHEN TG_TABLE_NAME='embedding_jobs' THEN sign*count(*) ELSE 0 END
+ FROM changed GROUP BY tenant;
+ RETURN NULL;
 END $$;
 
 CREATE FUNCTION public.cognitive_status_delta() RETURNS trigger
@@ -2323,6 +2430,49 @@ BEGIN
  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
  INSERT INTO outbox(tenant,kind,data) VALUES(NEW.tenant,'cache.invalidate',jsonb_build_object('namespace',TG_TABLE_NAME));
  RETURN NEW;
+END $$;
+
+CREATE FUNCTION public.entity_history_apply(base jsonb, patch jsonb) RETURNS jsonb
+    LANGUAGE plpgsql IMMUTABLE
+    AS $$
+DECLARE result jsonb; k text; v jsonb;
+BEGIN
+ IF patch IS NULL THEN RETURN base; END IF;
+ IF patch ? 'n' THEN RETURN NULL; END IF;
+ IF patch ? 'v' THEN RETURN patch->'v'; END IF;
+ IF NOT (patch ? 'o' OR patch ? 'd') THEN RETURN base; END IF;
+ result:=CASE WHEN jsonb_typeof(base)='object' THEN base ELSE '{}' END;
+ FOR k,v IN SELECT * FROM jsonb_each(coalesce(patch->'o','{}')) LOOP
+  result:=jsonb_set(result,ARRAY[k],coalesce(public.entity_history_apply(result->k,v),'null'),true);
+  IF v ? 'n' THEN result:=result-k; END IF;
+ END LOOP;
+ FOR k IN SELECT * FROM jsonb_array_elements_text(coalesce(patch->'d','[]')) LOOP
+  result:=result-k;
+ END LOOP;
+ RETURN result;
+END $$;
+
+CREATE FUNCTION public.entity_history_diff(source jsonb, target jsonb) RETURNS jsonb
+    LANGUAGE plpgsql IMMUTABLE
+    AS $$
+DECLARE changed jsonb := '{}'; removed jsonb := '[]'; k text; v jsonb; result jsonb := '{}';
+BEGIN
+ IF target IS NULL THEN RETURN '{"n":true}'; END IF;
+ IF source IS NOT DISTINCT FROM target THEN RETURN '{}'; END IF;
+ IF source IS NULL OR jsonb_typeof(source)<>'object' OR jsonb_typeof(target)<>'object' THEN
+  RETURN jsonb_build_object('v',target);
+ END IF;
+ FOR k,v IN SELECT * FROM jsonb_each(target) LOOP
+  IF NOT source ? k OR source->k IS DISTINCT FROM v THEN
+   changed:=changed||jsonb_build_object(k,public.entity_history_diff(source->k,v));
+  END IF;
+ END LOOP;
+ FOR k IN SELECT * FROM jsonb_object_keys(source) LOOP
+  IF NOT target ? k THEN removed:=removed||to_jsonb(k); END IF;
+ END LOOP;
+ IF changed<>'{}' THEN result:=result||jsonb_build_object('o',changed); END IF;
+ IF removed<>'[]' THEN result:=result||jsonb_build_object('d',removed); END IF;
+ RETURN result;
 END $$;
 
 CREATE FUNCTION public.entity_history_snapshot(kind text, t text, k text) RETURNS jsonb
@@ -2397,6 +2547,40 @@ BEGIN
  EXECUTE format('SELECT to_jsonb(r)-''tenant'' FROM %I r WHERE tenant=$1 AND %I=$2',tab,keycol) INTO state USING t,CASE WHEN keycol='tenant' THEN t ELSE k END;
  RETURN state;
 END $_$;
+
+CREATE FUNCTION public.entity_history_states(p_tenant text, p_entity text, p_id text, upper bigint, wanted integer, changes_only boolean) RETURNS TABLE(id bigint, actor text, source text, reason text, created_at timestamp with time zone, batch_id text, before_state jsonb, after_state jsonb)
+    LANGUAGE plpgsql STABLE
+    AS $$
+DECLARE anchor_id bigint; anchor_state jsonb; r record; cur jsonb; b jsonb; a jsonb; emitted integer := 0; started boolean := false;
+BEGIN
+ -- The nearest version above the window whose before state is stored in full.
+ SELECT e.id,e.before_state INTO anchor_id,anchor_state FROM entity_history e
+ WHERE e.tenant=p_tenant AND e.entity=p_entity AND e.entity_id=p_id AND e.id>=upper
+   AND (NOT e.compact OR e.before_patch IS NULL)
+ ORDER BY e.id LIMIT 1;
+ IF anchor_id IS NOT NULL THEN cur:=anchor_state; started:=true; END IF;
+ FOR r IN SELECT e.id,e.actor,e.source,e.reason,e.created_at,e.batch_id,e.compact,e.before_state,e.before_patch,e.after_state
+  FROM entity_history e
+  WHERE e.tenant=p_tenant AND e.entity=p_entity AND e.entity_id=p_id AND e.id<coalesce(anchor_id,9223372036854775807)
+  ORDER BY e.id DESC
+ LOOP
+  IF NOT started THEN cur:=entity_history_snapshot(p_entity,p_tenant,p_id); started:=true; END IF;
+  IF r.compact THEN
+   a:=cur;
+   b:=CASE WHEN r.before_patch IS NULL THEN r.before_state ELSE entity_history_apply(a,r.before_patch) END;
+  ELSE
+   a:=r.after_state; b:=r.before_state;
+  END IF;
+  cur:=b;
+  CONTINUE WHEN r.id>=upper;
+  CONTINUE WHEN changes_only AND b IS NOT DISTINCT FROM a;
+  id:=r.id; actor:=r.actor; source:=r.source; reason:=r.reason; created_at:=r.created_at; batch_id:=r.batch_id;
+  before_state:=b; after_state:=a;
+  RETURN NEXT;
+  emitted:=emitted+1;
+  EXIT WHEN emitted>=wanted;
+ END LOOP;
+END $$;
 
 CREATE FUNCTION public.initialize_workspace_roles() RETURNS trigger
     LANGUAGE plpgsql
@@ -2931,7 +3115,17 @@ CREATE INDEX behavior_journey ON public.session_signal_events USING btree (tenan
 
 CREATE INDEX behavior_window ON public.session_signal_events USING btree (tenant, purpose, created_at DESC) WHERE (purpose = 'analytics'::text);
 
+CREATE INDEX carts_completed_with_order ON public.carts USING btree (created_at) WHERE ((status = 'completed'::text) AND ((data -> 'order'::text) ? 'cart'::text));
+
 CREATE INDEX carts_sales_channel_lookup ON public.carts USING btree (tenant, sales_channel_id);
+
+CREATE INDEX catalog_import_rows_number ON public.catalog_import_rows USING btree (tenant, import_id, product_number);
+
+CREATE INDEX catalog_import_rows_product ON public.catalog_import_rows USING btree (tenant, import_id, product_id);
+
+CREATE INDEX catalog_import_rows_work ON public.catalog_import_rows USING btree (tenant, import_id, state, ((parent_id IS NOT NULL)), row_no);
+
+CREATE INDEX catalog_imports_runnable ON public.catalog_imports USING btree (updated_at) WHERE (state = ANY (ARRAY['validating'::text, 'publishing'::text]));
 
 CREATE INDEX category_children ON public.categories USING btree (tenant, parent_id, "position", id);
 
@@ -2985,6 +3179,8 @@ CREATE INDEX embedding_jobs_diagnostics ON public.embedding_jobs USING btree (te
 
 CREATE INDEX embedding_jobs_ready ON public.embedding_jobs USING btree (available_at, tenant) WHERE (attempts < 8);
 
+CREATE INDEX embedding_jobs_tenant_ready ON public.embedding_jobs USING btree (tenant, available_at) WHERE (attempts < 8);
+
 CREATE INDEX entity_history_lookup ON public.entity_history USING btree (tenant, entity, entity_id, id DESC);
 
 CREATE INDEX environments_live ON public.shop_environments USING btree (live_tenant);
@@ -3022,6 +3218,8 @@ CREATE INDEX knowledge_confirmed_query_text ON public.knowledge_relations USING 
 CREATE INDEX knowledge_confirmed_query_type ON public.knowledge_relations USING btree (tenant, target_kind, confidence) WHERE ((kind = 'CLAIMS'::text) AND (state = 'confirmed'::text));
 
 CREATE INDEX knowledge_documents_workspace ON public.knowledge_documents USING btree (tenant, archived, id);
+
+CREATE INDEX knowledge_index_deltas_tenant ON public.knowledge_index_deltas USING btree (tenant, id);
 
 CREATE INDEX knowledge_product_lexemes_source ON public.knowledge_product_lexemes USING btree (tenant, product_id);
 
@@ -3243,6 +3441,10 @@ CREATE POLICY authenticated_scope ON public.b2b_units AS RESTRICTIVE USING ((COA
 
 CREATE POLICY authenticated_scope ON public.carts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.catalog_import_rows AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.catalog_imports AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.categories AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.category_tree AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -3293,6 +3495,8 @@ CREATE POLICY authenticated_scope ON public.embedding_generations AS RESTRICTIVE
 
 CREATE POLICY authenticated_scope ON public.embedding_jobs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.embedding_turns AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.entity_history AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.experiences AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -3320,6 +3524,8 @@ CREATE POLICY authenticated_scope ON public.knowledge_chunks AS RESTRICTIVE USIN
 CREATE POLICY authenticated_scope ON public.knowledge_documents AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.knowledge_hypotheses AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.knowledge_index_deltas AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.knowledge_index_status AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -3539,6 +3745,10 @@ CREATE POLICY core_tenant_scope ON public.b2b_units USING (((current_setting('ra
 
 CREATE POLICY core_tenant_scope ON public.carts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.catalog_import_rows USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.catalog_imports USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.categories USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.category_tree USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -3583,6 +3793,8 @@ CREATE POLICY core_tenant_scope ON public.embedding_generations USING (((current
 
 CREATE POLICY core_tenant_scope ON public.embedding_jobs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.embedding_turns USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.entity_history USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.experiences USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -3610,6 +3822,8 @@ CREATE POLICY core_tenant_scope ON public.knowledge_chunks USING (((current_sett
 CREATE POLICY core_tenant_scope ON public.knowledge_documents USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.knowledge_hypotheses USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.knowledge_index_deltas USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.knowledge_index_status USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -4288,6 +4502,42 @@ CREATE TABLE public.carts (
     sales_channel_id text GENERATED ALWAYS AS (COALESCE((data ->> 'sales_channel'::text), 'default'::text)) STORED
 );
 
+CREATE TABLE public.catalog_import_rows (
+    tenant text NOT NULL,
+    import_id text NOT NULL,
+    row_no integer NOT NULL,
+    product_id text,
+    product_number text,
+    parent_id text,
+    payload jsonb NOT NULL,
+    state text DEFAULT 'staged'::text NOT NULL,
+    errors jsonb,
+    CONSTRAINT catalog_import_rows_row_check CHECK ((row_no >= 0)),
+    CONSTRAINT catalog_import_rows_state_check CHECK ((state = ANY (ARRAY['staged'::text, 'valid'::text, 'invalid'::text])))
+);
+
+CREATE TABLE public.catalog_imports (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    state text DEFAULT 'uploading'::text NOT NULL,
+    source text,
+    actor text,
+    approved_by text,
+    rows_total integer DEFAULT 0 NOT NULL,
+    rows_valid integer DEFAULT 0 NOT NULL,
+    rows_invalid integer DEFAULT 0 NOT NULL,
+    rows_published integer DEFAULT 0 NOT NULL,
+    reported_percent integer DEFAULT 0 NOT NULL,
+    lease text,
+    lease_until timestamp with time zone,
+    error text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    finished_at timestamp with time zone,
+    CONSTRAINT catalog_imports_counts_check CHECK (((rows_total >= 0) AND (rows_valid >= 0) AND (rows_invalid >= 0) AND (rows_published >= 0))),
+    CONSTRAINT catalog_imports_state_check CHECK ((state = ANY (ARRAY['uploading'::text, 'validating'::text, 'prepared'::text, 'publishing'::text, 'published'::text, 'failed'::text, 'cancelled'::text])))
+);
+
 CREATE TABLE public.categories (
     tenant text NOT NULL,
     id text NOT NULL,
@@ -4686,6 +4936,11 @@ CREATE TABLE public.embedding_jobs (
     CONSTRAINT embedding_jobs_kind_check CHECK ((kind = ANY (ARRAY['product'::text, 'document'::text])))
 );
 
+CREATE TABLE public.embedding_turns (
+    tenant text NOT NULL,
+    claimed_at timestamp with time zone NOT NULL
+);
+
 CREATE TABLE public.entity_history (
     id bigint NOT NULL,
     tenant text NOT NULL,
@@ -4698,7 +4953,10 @@ CREATE TABLE public.entity_history (
     before_state jsonb,
     after_state jsonb,
     created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
-    finalized boolean DEFAULT false NOT NULL
+    finalized boolean DEFAULT false NOT NULL,
+    compact boolean DEFAULT false NOT NULL,
+    before_patch jsonb,
+    batch_id text
 );
 
 CREATE TABLE public.experiences (
@@ -4875,6 +5133,13 @@ CREATE TABLE public.knowledge_hypotheses (
     revision bigint DEFAULT 1 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT knowledge_hypotheses_state_check CHECK ((state = ANY (ARRAY['proposed'::text, 'dismissed'::text, 'experiment'::text, 'published'::text])))
+);
+
+CREATE TABLE public.knowledge_index_deltas (
+    id bigint NOT NULL,
+    tenant text NOT NULL,
+    indexed_products bigint DEFAULT 0 NOT NULL,
+    pending_jobs bigint DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE public.knowledge_index_status (
@@ -5854,15 +6119,21 @@ CREATE TRIGGER category_tree_sync AFTER INSERT OR DELETE OR UPDATE ON public.cat
 
 CREATE TRIGGER cognitive_document_intake AFTER INSERT OR UPDATE ON public.knowledge_chunks FOR EACH ROW EXECUTE FUNCTION public.cognitive_source_changed('document');
 
-CREATE TRIGGER cognitive_product_intake AFTER INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.cognitive_source_changed('product');
+CREATE TRIGGER cognitive_product_insert AFTER INSERT ON public.products REFERENCING NEW TABLE AS changed_new FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_products_changed();
+
+CREATE TRIGGER cognitive_product_update AFTER UPDATE ON public.products REFERENCING OLD TABLE AS changed_old NEW TABLE AS changed_new FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_products_changed();
 
 CREATE TRIGGER cognitive_relation_write BEFORE INSERT OR DELETE OR UPDATE ON public.knowledge_relations FOR EACH ROW EXECUTE FUNCTION public.cognitive_relation_write();
 
 CREATE TRIGGER cognitive_status_errors AFTER INSERT OR DELETE OR UPDATE OF error_code, tenant ON public.embedding_jobs FOR EACH ROW EXECUTE FUNCTION public.cognitive_error_delta();
 
-CREATE TRIGGER cognitive_status_index AFTER INSERT OR DELETE ON public.semantic_products FOR EACH ROW EXECUTE FUNCTION public.cognitive_status_delta();
+CREATE TRIGGER cognitive_status_index_delete AFTER DELETE ON public.semantic_products REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_status_batch();
 
-CREATE TRIGGER cognitive_status_pending AFTER INSERT OR DELETE ON public.embedding_jobs FOR EACH ROW EXECUTE FUNCTION public.cognitive_status_delta();
+CREATE TRIGGER cognitive_status_index_insert AFTER INSERT ON public.semantic_products REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_status_batch();
+
+CREATE TRIGGER cognitive_status_pending_delete AFTER DELETE ON public.embedding_jobs REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_status_batch();
+
+CREATE TRIGGER cognitive_status_pending_insert AFTER INSERT ON public.embedding_jobs REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_status_batch();
 
 CREATE TRIGGER cognitive_vector_digest BEFORE INSERT OR UPDATE OF embedding ON public.semantic_products FOR EACH ROW EXECUTE FUNCTION public.cognitive_vector_digest();
 
@@ -6153,6 +6424,12 @@ COPY public.b2b_units (tenant, id, company_id, parent_id, data, revision) FROM s
 COPY public.carts (id, tenant, token, data, revision, status, created_at) FROM stdin;
 
 
+COPY public.catalog_import_rows (tenant, import_id, row_no, product_id, product_number, parent_id, payload, state, errors) FROM stdin;
+
+
+COPY public.catalog_imports (tenant, id, state, source, actor, approved_by, rows_total, rows_valid, rows_invalid, rows_published, reported_percent, lease, lease_until, error, created_at, updated_at, finished_at) FROM stdin;
+
+
 COPY public.categories (tenant, id, parent_id, "position", data, revision) FROM stdin;
 
 
@@ -6261,7 +6538,10 @@ COPY public.embedding_generations (tenant, model, phase, cursor, updated_at, mod
 COPY public.embedding_jobs (tenant, kind, object_id, revision, attempts, available_at, lease, lease_until, error_code) FROM stdin;
 
 
-COPY public.entity_history (id, tenant, entity, entity_id, transaction_id, actor, source, reason, before_state, after_state, created_at, finalized) FROM stdin;
+COPY public.embedding_turns (tenant, claimed_at) FROM stdin;
+
+
+COPY public.entity_history (id, tenant, entity, entity_id, transaction_id, actor, source, reason, before_state, after_state, created_at, finalized, compact, before_patch, batch_id) FROM stdin;
 
 
 COPY public.experiences (tenant, data, revision) FROM stdin;
@@ -6310,6 +6590,9 @@ COPY public.knowledge_documents (tenant, id, product_id, title, content_hash, co
 
 
 COPY public.knowledge_hypotheses (tenant, id, kind, evidence, state, revision, updated_at) FROM stdin;
+
+
+COPY public.knowledge_index_deltas (id, tenant, indexed_products, pending_jobs) FROM stdin;
 
 
 COPY public.knowledge_index_status (tenant, indexed_products, pending_jobs, errors) FROM stdin;

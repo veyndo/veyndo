@@ -100,9 +100,10 @@ pub async fn index_status(
     e: impl PgExecutor<'_>,
     tenant: &str,
 ) -> veyndo_core::Result<Option<IndexStatus>> {
+    // The folded base row plus the deltas statements appended since the last fold.
     Ok(sqlx::query_as!(
         IndexStatus,
-        "SELECT indexed_products,pending_jobs FROM knowledge_index_status WHERE tenant=$1",
+        r#"SELECT (coalesce(max(b.indexed_products),0)+coalesce(sum(d.indexed_products),0))::bigint AS "indexed_products!",(coalesce(max(b.pending_jobs),0)+coalesce(sum(d.pending_jobs),0))::bigint AS "pending_jobs!" FROM (SELECT $1::text AS tenant) k LEFT JOIN knowledge_index_status b ON b.tenant=k.tenant LEFT JOIN knowledge_index_deltas d ON d.tenant=k.tenant HAVING count(b.tenant)+count(d.tenant)>0"#,
         tenant
     )
     .fetch_optional(e)

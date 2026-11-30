@@ -78,6 +78,22 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
             }
         });
     }
+    if ["all", "translation-worker"].contains(&role) {
+        // Staged catalogue imports share the catalogue lane: one bounded batch per step, shops in turn.
+        for _ in 0..2 {
+            let worker = a.clone();
+            veyndo::tenant_scope::spawn(async move {
+                let mut ticks = work_signal::subscribe();
+                loop {
+                    ticks.tick().await;
+                    match veyndo_studio::service::catalog_import::once(&worker).await {
+                        Ok(worked) => ticks.worked(worked),
+                        Err(e) => eprintln!("catalog import worker: {}", e.1),
+                    }
+                }
+            });
+        }
+    }
     if ["all", "media-worker"].contains(&role) {
         let worker = a.clone();
         veyndo::tenant_scope::spawn(async move {
@@ -110,6 +126,23 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
                 match cognition::indexing::index_once(&indexer).await {
                     Ok(worked) => ticks.worked(worked),
                     Err(e) => eprintln!("embedding worker status={}", e.0.as_u16()),
+                }
+            }
+        });
+        // Completed carts drop their order copy in bounded batches (the order row keeps it).
+        let compactor = a.clone();
+        veyndo::tenant_scope::spawn(async move {
+            loop {
+                let full =
+                    match veyndo_checkout::store::carts::compact_completed(&compactor, 500).await {
+                        Ok(n) => n == 500,
+                        Err(e) => {
+                            eprintln!("cart compaction status={}", e.0.as_u16());
+                            false
+                        }
+                    };
+                if !full {
+                    tokio::time::sleep(std::time::Duration::from_secs(60)).await;
                 }
             }
         });

@@ -198,7 +198,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/commerce/method_usage.rs](../src/commerce/method_usage.rs) | Authoritative deletion guards for methods; the reference counts are owned by the shipping component. |
 | [src/commerce/mod.rs](../src/commerce/mod.rs) | Native catalogue and checkout domains; pricing ports remain in the library. |
 | [src/commerce/order_machine.rs](../src/commerce/order_machine.rs) | The order state machine is owned by the orders component. |
-| [src/commerce/product_admin.rs](../src/commerce/product_admin.rs) | The merchant product list lives in the studio component; the server registers it with product creation. |
+| [src/commerce/product_admin.rs](../src/commerce/product_admin.rs) | The merchant product list and staged catalogue imports live in the studio component; the server registers them with product creation. |
 | [src/commerce/selection.rs](../src/commerce/selection.rs) | Recover a quote after configuration changes without losing items or silently committing new choices. |
 | [src/commerce/settings_guards.rs](../src/commerce/settings_guards.rs) | The server side of the settings port: rule conditions, payment capture configuration, the marketing configuration lock and app lifecycle locales. |
 | [src/commerce/settings_patch.rs](../src/commerce/settings_patch.rs) | Sparse settings overrides are owned by the shop component. |
@@ -864,6 +864,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/migrations/0002-exact-product-prices.sql](../components/catalog/migrations/0002-exact-product-prices.sql) | veyndo:no-transaction |
 | [components/catalog/migrations/0003-page-media.sql](../components/catalog/migrations/0003-page-media.sql) | Page media (expand): images merchants upload for shop pages in the designer. Owned by the |
 | [components/catalog/migrations/0006-category-tree.sql](../components/catalog/migrations/0006-category-tree.sql) | veyndo:no-transaction |
+| [components/catalog/migrations/0008-product-embedding-intake.sql](../components/catalog/migrations/0008-product-embedding-intake.sql) | Product embedding intake per statement (expand, R3 bulk writes). |
 | [components/catalog/src/domain/asset_file.rs](../components/catalog/src/domain/asset_file.rs) | File admission by content: a declared type is only accepted when the bytes carry its signature. |
 | [components/catalog/src/domain/content.rs](../components/catalog/src/domain/content.rs) | Field-level content fallback: a missing or `null` translation inherits the main language, an empty one stays empty. |
 | [components/catalog/src/domain/csv_rows.rs](../components/catalog/src/domain/csv_rows.rs) | Bounded UTF-8 CSV reader: quoted delimiters, escaped quotes and multiline fields; no formula evaluation or silent row loss. |
@@ -926,6 +927,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/src/store/media_jobs.rs](../components/catalog/src/store/media_jobs.rs) | Image jobs: admission counts, the queue, private results and their publication. |
 | [components/catalog/src/store/order_downloads.rs](../components/catalog/src/store/order_downloads.rs) | Order downloads: a purchased digital product (or its parent) grants its published download assets to the order. |
 | [components/catalog/src/store/page_media.rs](../components/catalog/src/store/page_media.rs) | Stored page media: shop-bound images for designed pages, listed without their bytes. |
+| [components/catalog/src/store/product_bulk.rs](../components/catalog/src/store/product_bulk.rs) | Set-based creation of a batch of validated products: one statement each for the rows, texts, categories and channel visibility, instead of the editor's per-product statements. Checked against the schema at compile time. |
 | [components/catalog/src/store/product_edit.rs](../components/catalog/src/store/product_edit.rs) | Writes of one product edit inside its transaction: allocation lock, creation, clocks, identity, content and translations. |
 | [components/catalog/src/store/product_fields.rs](../components/catalog/src/store/product_fields.rs) | Writes and reads of the commerce fields of a product; stock is only written when a quantity is given. |
 | [components/catalog/src/store/product_list.rs](../components/catalog/src/store/product_list.rs) | The keyset-paged merchant product list with its filters; one extra row tells whether more follow. |
@@ -1045,6 +1047,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/ui/storefront/catalog/option-order.ts](../components/catalog/ui/storefront/catalog/option-order.ts) | Display order of variant option values: apparel sizes small to large, numbers ascending, other values as returned. |
 | [components/catalog/ui/storefront/catalog/product-url.ts](../components/catalog/ui/storefront/catalog/product-url.ts) | Stable, collision-free product addresses: SKU identity plus the inherited localized SEO slug. |
 | [components/checkout/migrations/0001-baseline.sql](../components/checkout/migrations/0001-baseline.sql) | Baseline schema of the checkout component (Cart, quote, checkout transaction and order placement): its tables, sequences, functions, |
+| [components/checkout/migrations/0007-completed-cart-compaction.sql](../components/checkout/migrations/0007-completed-cart-compaction.sql) | veyndo:no-transaction |
 | [components/checkout/src/domain/admin_order.rs](../components/checkout/src/domain/admin_order.rs) | Orders a merchant places for a customer: only manual or simulated payment, and the actor is kept on the record. |
 | [components/checkout/src/domain/cart_quote.rs](../components/checkout/src/domain/cart_quote.rs) | The authoritative cart quote: quantity pricing, app configuration fees and localized totals. Totals are added as whole minor units. |
 | [components/checkout/src/domain/quote_view.rs](../components/checkout/src/domain/quote_view.rs) | Typed read views of the cart quote, the placed order and product extras that checkout reads back; every field keeps the JSON value indexing returned. |
@@ -1321,6 +1324,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/identity/ui/admin/team/team-workspace.css](../components/identity/ui/admin/team/team-workspace.css) | Account, shop creation and team access share a clear action and form hierarchy. |
 | [components/identity/ui/admin/team/workspace-create-i18n.ts](../components/identity/ui/admin/team/workspace-create-i18n.ts) | Shop creation guidance uses the current Studio interface language. |
 | [components/intelligence/migrations/0001-baseline.sql](../components/intelligence/migrations/0001-baseline.sql) | Baseline schema of the intelligence component (Shop memory, knowledge retrieval, agents, proposals and model inference): its tables, sequences, functions, |
+| [components/intelligence/migrations/0007-index-status-deltas.sql](../components/intelligence/migrations/0007-index-status-deltas.sql) | Knowledge index progress without a per-shop hot row (expand, R3 bulk writes). |
 | [components/intelligence/src/domain/behavior_input.rs](../components/intelligence/src/domain/behavior_input.rs) | Minimal behavioral envelope: no URLs, search text, raw user agents, IPs or caller customer identities. |
 | [components/intelligence/src/domain/claim_batch.rs](../components/intelligence/src/domain/claim_batch.rs) | Bounded claim batches: a compilation certifies only statements that are exact current confirmed public claims. |
 | [components/intelligence/src/domain/experiment_model.rs](../components/intelligence/src/domain/experiment_model.rs) | Preregistered fixed-horizon experiment parameters and conservative bounded-outcome inference. |
@@ -1413,7 +1417,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/intelligence/src/store/conversations.rs](../components/intelligence/src/store/conversations.rs) | Merchant conversations in storage: the caller's list, message history with approval state and owner/rights admission. Columns checked at compile time. |
 | [components/intelligence/src/store/documents.rs](../components/intelligence/src/store/documents.rs) | Knowledge sources: hash-bound chunks, revision-checked edits, archive and publication, written atomically with their graph relations. |
 | [components/intelligence/src/store/embedding_generations.rs](../components/intelligence/src/store/embedding_generations.rs) | Restart-safe model-change intake: short locked cursor batches reuse the canonical embedding queue. |
-| [components/intelligence/src/store/embedding_job_claim.sql](../components/intelligence/src/store/embedding_job_claim.sql) | One ready tenant per batch; expired claims are retried, live claims never stolen. |
+| [components/intelligence/src/store/embedding_job_claim.sql](../components/intelligence/src/store/embedding_job_claim.sql) | One ready tenant per batch, in turns: the shop whose last claim is oldest goes first, so one |
 | [components/intelligence/src/store/embedding_jobs.rs](../components/intelligence/src/store/embedding_jobs.rs) | Durable bounded embedding jobs: short claims and revision fences keep provider latency outside PostgreSQL. Checked against the schema at compile time. |
 | [components/intelligence/src/store/evidence.rs](../components/intelligence/src/store/evidence.rs) | Source-bound claim lifecycle on the knowledge relation ledger; no model text becomes a confirmed fact automatically. |
 | [components/intelligence/src/store/evidence_read.sql](../components/intelligence/src/store/evidence_read.sql) | Current source/language and visibility remain authoritative, even after a claim was reviewed. |
@@ -2030,6 +2034,8 @@ This lists every checked-in source module in these roots, including files with n
 | [components/shop/ui/storefront/legal/LegalDocument.tsx](../components/shop/ui/storefront/legal/LegalDocument.tsx) | Published legal text uses selected content language/main-language inheritance; empty content is visible as missing. |
 | [components/shop/ui/storefront/legal/PrivacyProvider.tsx](../components/shop/ui/storefront/legal/PrivacyProvider.tsx) | Unified affirmative consent: server-validated receipt, channel boundaries, expiry and policy revalidation. |
 | [components/studio/migrations/0001-baseline.sql](../components/studio/migrations/0001-baseline.sql) | Baseline schema of the studio component (Merchant overview, reports, private staging shops and history): its tables, sequences, functions, |
+| [components/studio/migrations/0007-compact-history.sql](../components/studio/migrations/0007-compact-history.sql) | Compact entity history (expand, R3 bulk writes and storage). |
+| [components/studio/migrations/0008-catalog-imports.sql](../components/studio/migrations/0008-catalog-imports.sql) | Staged catalogue imports (expand, R3 bulk writes). |
 | [components/studio/src/domain/grid_criteria.rs](../components/studio/src/domain/grid_criteria.rs) | One allowlisted list-filter schema for model plans and MCP; no model-supplied SQL or tenant identity. |
 | [components/studio/src/domain/history_access.rs](../components/studio/src/domain/history_access.rs) | Which entities keep a history, the rights their versions need, and what a restoration request must state. |
 | [components/studio/src/domain/merchant_operations.rs](../components/studio/src/domain/merchant_operations.rs) | The merchant operation catalogue shared by HTTP and MCP: the native right of each operation, compound manual-order admission and the operations that touch personal data. |
@@ -2044,6 +2050,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/studio/src/domain/workspace.rs](../components/studio/src/domain/workspace.rs) | Bounded personal layouts contain references, never delegated rights or executable agent instructions. |
 | [components/studio/src/domain/workspace_document.rs](../components/studio/src/domain/workspace_document.rs) | The working view the Studio agent assembles, as a validated A2UI v1.0 document of the native workspace controls. |
 | [components/studio/src/domain.rs](../components/studio/src/domain.rs) | domain of this component. |
+| [components/studio/src/http/catalog_imports.rs](../components/studio/src/http/catalog_imports.rs) | Staged catalogue import transport: create a job, upload rows in chunks, start validation, approve publication, cancel, and read progress and the error report of the owning shop. |
 | [components/studio/src/http/customers.rs](../components/studio/src/http/customers.rs) | Tenant-scoped paged CRM with admitted app filters and revision-checked merchant changes; credentials never leave storage. |
 | [components/studio/src/http/history.rs](../components/studio/src/http/history.rs) | History transport: bounded, permission-filtered version listings and single versions of the owning shop. |
 | [components/studio/src/http/orders.rs](../components/studio/src/http/orders.rs) | Merchant order search with admitted app filters, token-redacted detail with the effective workflow, and append-only operational notes. |
@@ -2057,6 +2064,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/studio/src/http.rs](../components/studio/src/http.rs) | HTTP handlers of the studio component; the server registers them with their route rights. |
 | [components/studio/src/lib.rs](../components/studio/src/lib.rs) | Studio component: report periods and configuration. |
 | [components/studio/src/ports.rs](../components/studio/src/ports.rs) | What reviewed work and proposal approval need from the server: the native operation registry, the app gateway's managed saves and the catalogue state. |
+| [components/studio/src/service/catalog_import.rs](../components/studio/src/service/catalog_import.rs) | Staged catalogue imports: the worker validates uploaded rows with the product editor's own rules in bounded batches, then publishes approved rows set-based through the catalogue owner, resumable after a crash and taking turns with other shops' imports. |
 | [components/studio/src/service/flow_templates.rs](../components/studio/src/service/flow_templates.rs) | Flow work templates: bounded copies of reviewed native work whose event values replace explicit scalar fields, never executable text. |
 | [components/studio/src/service/grid_plan.rs](../components/studio/src/service/grid_plan.rs) | Read-only filter planning through the central provider and fleet leases; execution remains native list APIs. |
 | [components/studio/src/service/imports/assets.rs](../components/studio/src/service/imports/assets.rs) | Reviewed source image intake resolves its native product and delegates immutable binary storage and media edits to their existing owners. |
@@ -2088,10 +2096,11 @@ This lists every checked-in source module in these roots, including files with n
 | [components/studio/src/service/work_plan.rs](../components/studio/src/service/work_plan.rs) | Reviewed work binds bounded native configuration commands and managed app saves before any worker effect; approval re-binds and queues it. |
 | [components/studio/src/service.rs](../components/studio/src/service.rs) | Operations of the studio component. |
 | [components/studio/src/store/app_previews.rs](../components/studio/src/store/app_previews.rs) | The expiry of personal preview environments that app previews keep alive. |
+| [components/studio/src/store/catalog_imports.rs](../components/studio/src/store/catalog_imports.rs) | Staged catalogue import jobs and their rows: chunked upload, worker leases, row verdicts and the error report. Checked against the schema at compile time. |
 | [components/studio/src/store/customer_directory.rs](../components/studio/src/store/customer_directory.rs) | SQL of the merchant CRM directory: one keyset page of customer contacts with optional filters and app extension predicates. |
 | [components/studio/src/store/customer_directory.sql](../components/studio/src/store/customer_directory.sql) | One tenant-scoped CRM entry per email, including historical guest checkouts. |
 | [components/studio/src/store/customer_directory_default.sql](../components/studio/src/store/customer_directory_default.sql) | One tenant-scoped CRM entry per email, including historical guest checkouts. |
-| [components/studio/src/store/history.rs](../components/studio/src/store/history.rs) | Reads the recorded versions of one entity of a shop. |
+| [components/studio/src/store/history.rs](../components/studio/src/store/history.rs) | Reads the recorded versions of one entity of a shop; compact versions are reconstructed by `entity_history_states`. |
 | [components/studio/src/store/imports.rs](../components/studio/src/store/imports.rs) | SQL of reviewed migration imports: idempotent replays of already imported records, the native state inspections compare against and historical order inserts. |
 | [components/studio/src/store/manual_orders.rs](../components/studio/src/store/manual_orders.rs) | SQL of merchant manual orders: the active customer a draft is for, its admin cart context and the selectable sales channels. |
 | [components/studio/src/store/order_workflow.rs](../components/studio/src/store/order_workflow.rs) | SQL of the merchant order workflow: its write lock, revision, source app and the check that no active order is stranded. |
@@ -3271,6 +3280,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/build_app_ui.py](../scripts/build_app_ui.py) | Export deterministic example HTML and its operator uiDigests entry; never fetch remote resources. |
 | [scripts/build_site.py](../scripts/build_site.py) | Build marketing pages and the complete Markdown documentation for GitHub Pages. |
 | [scripts/business_capability.py](../scripts/business_capability.py) | Run the app-owned furniture purchasing workflow through the registered HTTP suite. |
+| [scripts/catalog_import.py](../scripts/catalog_import.py) | Staged catalogue import over real HTTP/PostgreSQL: chunked upload, worker validation with an error |
 | [scripts/catalog_management.py](../scripts/catalog_management.py) | Real HTTP/PostgreSQL catalog creation, categories, multilingual editor, visibility and staging regressions. Synthetic isolated shops only. |
 | [scripts/channel_management.py](../scripts/channel_management.py) | Isolated HTTP regressions for revisioned channels, domain aliases and session-bound private previews; no providers. |
 | [scripts/check_site.py](../scripts/check_site.py) | Check the generated documentation's links and discovery metadata. |

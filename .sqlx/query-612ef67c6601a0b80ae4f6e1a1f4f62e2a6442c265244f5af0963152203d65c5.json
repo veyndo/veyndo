@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.row_no AS \"row_no!\" FROM jsonb_to_recordset($3::jsonb) AS r(row_no integer,product_id text,product_number text)\nWHERE EXISTS(SELECT 1 FROM catalog_import_rows o WHERE o.tenant=$1 AND o.import_id=$2 AND o.product_id=r.product_id AND o.row_no<r.row_no)\n   OR EXISTS(SELECT 1 FROM catalog_import_rows o WHERE o.tenant=$1 AND o.import_id=$2 AND o.product_number=r.product_number AND o.row_no<r.row_no)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "row_no!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "612ef67c6601a0b80ae4f6e1a1f4f62e2a6442c265244f5af0963152203d65c5"
+}

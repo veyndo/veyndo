@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,tenant,token,data,revision,status FROM carts WHERE id=$1",
+  "query": "SELECT id,tenant,token,cart_document(tenant,status,data) AS \"data!\",revision,status FROM carts WHERE tenant=$1 AND id=$2 FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -38,14 +38,9 @@
       },
       {
         "ordinal": 3,
-        "name": "data",
+        "name": "data!",
         "type_info": "Jsonb",
-        "origin": {
-          "Table": {
-            "table": "carts",
-            "name": "data"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 4,
@@ -72,6 +67,7 @@
     ],
     "parameters": {
       "Left": [
+        "Text",
         "Text"
       ]
     },
@@ -79,10 +75,10 @@
       false,
       false,
       false,
-      false,
+      null,
       false,
       false
     ]
   },
-  "hash": "c18954bb73f4348eeb72f491a3dc73f32a7b0d095d4e8065ddca11d825340bbe"
+  "hash": "3658f77b776f9dc5af105ae33ceac6942ff12260f17e97d8877d6e234a85ba39"
 }

@@ -33,7 +33,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 64 | 9 | 1 |
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
-| [Studio](studio.md) | 26 | 16 | 0 |
+| [Studio](studio.md) | 34 | 16 | 0 |
 | [Protocols](protocols.md) | 18 | 2 | 1 |
 | [Host](host.md) | 1 | 0 | 1 |
 

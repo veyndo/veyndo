@@ -155,6 +155,19 @@ export const routeSources = {
   "GET /api/knowledge/workspace": "src/documents/mod.rs",
   "GET /api/merchant/assets/{id}": "src/assets/mod.rs",
   "PUT /api/merchant/assets/{id}": "src/assets/mod.rs",
+  "GET /api/merchant/catalog-imports": "src/commerce/product_admin.rs",
+  "POST /api/merchant/catalog-imports": "src/commerce/product_admin.rs",
+  "GET /api/merchant/catalog-imports/{id}": "src/commerce/product_admin.rs",
+  "POST /api/merchant/catalog-imports/{id}/cancel":
+    "src/commerce/product_admin.rs",
+  "GET /api/merchant/catalog-imports/{id}/errors":
+    "src/commerce/product_admin.rs",
+  "POST /api/merchant/catalog-imports/{id}/publish":
+    "src/commerce/product_admin.rs",
+  "POST /api/merchant/catalog-imports/{id}/rows":
+    "src/commerce/product_admin.rs",
+  "POST /api/merchant/catalog-imports/{id}/validate":
+    "src/commerce/product_admin.rs",
   "GET /api/merchant/catalog/intake": "src/commerce/catalog_intake/mod.rs",
   "POST /api/merchant/catalog/intake": "src/commerce/catalog_intake/mod.rs",
   "POST /api/merchant/catalog/intake/save":

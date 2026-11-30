@@ -8,7 +8,7 @@ use veyndo_shop::types::cart::{CartRow, StoredCart};
 pub async fn lock_by_token(conn: &mut PgConnection, t: &str, token: &str) -> Result<StoredCart> {
     sqlx::query_as!(
         CartRow,
-        "SELECT id,tenant,token,data,revision,status FROM carts WHERE tenant=$1 AND token=$2 FOR UPDATE",
+        r#"SELECT id,tenant,token,cart_document(tenant,status,data) AS "data!",revision,status FROM carts WHERE tenant=$1 AND token=$2 FOR UPDATE"#,
         t,
         token
     )

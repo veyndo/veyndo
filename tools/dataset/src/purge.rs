@@ -86,7 +86,7 @@ async fn tables(c: &mut PgConnection) -> Result<Vec<Table>, Failure> {
     // History rows written by the deletes themselves are removed after everything else.
     // Derived counters go after the rows whose delete triggers update them.
     ordered.sort_by_key(|t| match t.name.as_str() {
-        "knowledge_index_status" => 1,
+        "knowledge_index_status" | "knowledge_index_deltas" => 1,
         "entity_history" => 2,
         _ => 0,
     });
@@ -137,10 +137,6 @@ pub async fn purge(url: &str, shop: &str) -> Result<Vec<(String, u64)>, Failure>
                 if system {
                     tx.execute("SET LOCAL rac.system='on'").await?;
                 }
-                // The pending counter is derived from the embedding jobs, but other writers (the embedding worker re-enqueueing
-                // jobs) currently add rows without counting them, so a batch can delete more rows than the counter holds.
-                // The counter row of a shop being dropped is deleted at the end; until then it gets head-room per batch.
-                sqlx::query("INSERT INTO knowledge_index_status(tenant,pending_jobs) SELECT $1,count(*)+100000 FROM embedding_jobs WHERE tenant=$1 AND $2::boolean HAVING count(*)>0 ON CONFLICT(tenant) DO UPDATE SET pending_jobs=excluded.pending_jobs").bind(shop).bind(name != "knowledge_index_status").execute(&mut *tx).await?;
                 let n = sqlx::query(AssertSqlSafe(sql.clone()))
                     .bind(shop)
                     .execute(&mut *tx)

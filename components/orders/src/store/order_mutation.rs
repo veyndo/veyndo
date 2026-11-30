@@ -96,7 +96,7 @@ pub async fn persist<E: Event>(
     )
     .execute(&mut **tx)
     .await?;
-    sqlx::query!("UPDATE carts SET data=jsonb_set(carts.data,'{order}',$1) FROM orders o WHERE carts.tenant=$2 AND carts.id=o.cart_id AND o.tenant=$2 AND o.id=$3", &*o, t, id).execute(&mut **tx).await?;
+    sqlx::query!("UPDATE carts SET data=jsonb_set(carts.data,'{order}',$1) FROM orders o WHERE carts.tenant=$2 AND carts.id=o.cart_id AND o.tenant=$2 AND o.id=$3 AND carts.data->'order'->>'compact' IS DISTINCT FROM 'true'", &*o, t, id).execute(&mut **tx).await?;
     let fields: AuditFields = view(&audit.data);
     let updated = OrderUpdated {
         order_id: id,

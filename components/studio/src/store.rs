@@ -1,5 +1,6 @@
 //! SQL of the studio component.
 pub mod app_previews;
+pub mod catalog_imports;
 pub mod customer_directory;
 pub mod history;
 pub mod imports;

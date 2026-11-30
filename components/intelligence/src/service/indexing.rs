@@ -33,6 +33,8 @@ pub async fn index_once(m: Models<'_>) -> Result<bool> {
     let model = model();
     let revision = model_revision();
     let advanced = advance(m.core, &model, revision).await?;
+    // Status deltas are appended by statement triggers; folding keeps them few.
+    store::fold_status(m.core).await?;
     let jobs = store::claim(m.core, &model, revision).await?;
     if jobs.is_empty() {
         return Ok(advanced);

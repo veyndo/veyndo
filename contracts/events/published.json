@@ -400,6 +400,58 @@
         "namespace"
       ]
     },
+    "catalog.import.completed.v1.json": {
+      "properties": {
+        "importId": {
+          "type": "string"
+        },
+        "rowsInvalid": {
+          "type": "integer"
+        },
+        "rowsPublished": {
+          "type": "integer"
+        },
+        "rowsTotal": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "importId",
+        "rowsInvalid",
+        "rowsPublished",
+        "rowsTotal",
+        "state"
+      ]
+    },
+    "catalog.import.progressed.v1.json": {
+      "properties": {
+        "importId": {
+          "type": "string"
+        },
+        "rowsInvalid": {
+          "type": "integer"
+        },
+        "rowsPublished": {
+          "type": "integer"
+        },
+        "rowsTotal": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "importId",
+        "rowsInvalid",
+        "rowsPublished",
+        "rowsTotal",
+        "state"
+      ]
+    },
     "commerce.configured.v1.json": {
       "properties": {
         "channelId": {

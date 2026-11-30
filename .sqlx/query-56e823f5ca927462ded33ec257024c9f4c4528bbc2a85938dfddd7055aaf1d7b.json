@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE catalog_imports SET lease=NULL,lease_until=CASE WHEN $4::text IS NULL THEN NULL ELSE now()+interval '30 seconds' END,error=coalesce($4,error) WHERE tenant=$1 AND id=$2 AND lease=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "56e823f5ca927462ded33ec257024c9f4c4528bbc2a85938dfddd7055aaf1d7b"
+}

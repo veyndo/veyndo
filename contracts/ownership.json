@@ -22,6 +22,7 @@
     "/api/knowledge": "intelligence",
     "/api/merchant/assets": "catalog",
     "/api/merchant/catalog": "catalog",
+    "/api/merchant/catalog-imports": "studio",
     "/api/merchant/categories": "catalog",
     "/api/merchant/commerce": "shop",
     "/api/merchant/currencies": "pricing",

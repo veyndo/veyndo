@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO products(tenant,id,parent_id,name,category,description,price_decimal,tax_rate_decimal,list_price_decimal,regulation_price_decimal,reference_price,stock,advanced_prices,min_purchase,purchase_steps,max_purchase,options,media,properties,delivery_days,extra,active,product_number,revision,content_revision)\nSELECT $1,r.id,r.parent_id,r.name,'objects',r.description,r.price,r.tax_rate,r.list_price,r.regulation_price,r.reference_price,r.stock,r.advanced_prices,r.min_purchase,r.purchase_steps,r.max_purchase,r.options,r.media,r.properties,r.delivery_days,r.extra,r.active,r.product_number,1,1\nFROM jsonb_to_recordset($2::jsonb) AS r(id text,parent_id text,name text,description text,price numeric,tax_rate numeric,list_price numeric,regulation_price numeric,reference_price jsonb,stock integer,advanced_prices jsonb,min_purchase integer,purchase_steps integer,max_purchase integer,options jsonb,media jsonb,properties jsonb,delivery_days integer,extra jsonb,active boolean,product_number text)\nORDER BY r.id\nON CONFLICT(tenant,id) DO NOTHING RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4de0c26f5adf5c5a52a3ce63c42168f71ed68c37f204e3cb63edb8066617cf63"
+}

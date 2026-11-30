@@ -345,6 +345,38 @@
         "audit",
         "apps"
       ],
+      "description": "A staged catalogue import changed state or published another five percent of its rows (`catalog.import.progressed`), or finished publishing (`catalog.import.completed`).",
+      "file": "catalog.import.completed.v1.json",
+      "kind": "catalog.import.completed",
+      "producers": [
+        "studio"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "A staged catalogue import changed state or published another five percent of its rows (`catalog.import.progressed`), or finished publishing (`catalog.import.completed`).",
+      "file": "catalog.import.progressed.v1.json",
+      "kind": "catalog.import.progressed",
+      "producers": [
+        "studio"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
       "description": "The shop-wide commerce settings were saved at a new revision. | The settings overrides of one sales channel were saved. | A currency rate refresh saved new exchange rates (`reason`: `currency_rates`).",
       "file": "commerce.configured.v1.json",
       "kind": "commerce.configured",

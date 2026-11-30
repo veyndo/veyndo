@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT row_no,product_id,product_number,errors FROM catalog_import_rows WHERE tenant=$1 AND import_id=$2 AND state='invalid' AND row_no>$3 ORDER BY row_no LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "row_no",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "catalog_import_rows",
+            "name": "row_no"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_import_rows",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "product_number",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_import_rows",
+            "name": "product_number"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "errors",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "catalog_import_rows",
+            "name": "errors"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "d4675224dbb700595d03bba79fdd9eab4f9815e231b1a34bc1602ee347101cd9"
+}

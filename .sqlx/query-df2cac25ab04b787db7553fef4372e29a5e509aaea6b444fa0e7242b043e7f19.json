@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT jsonb_build_object('id',id,'before',before_state,'after',after_state) AS \"record!\" FROM entity_history WHERE tenant=$1 AND entity=$2 AND entity_id=$3 AND id=$4",
+  "query": "SELECT jsonb_build_object('id',s.id,'before',s.before_state,'after',s.after_state) AS \"record!\" FROM entity_history_states($1,$2,$3,$4::bigint+1,1,false) s WHERE s.id=$4::bigint",
   "describe": {
     "columns": [
       {
@@ -22,5 +22,5 @@
       null
     ]
   },
-  "hash": "b9ca45e4250e33e42e93f2bff0f83fbef4a22c0859e95a9ea804d3ff0cd586e6"
+  "hash": "df2cac25ab04b787db7553fef4372e29a5e509aaea6b444fa0e7242b043e7f19"
 }

@@ -38,7 +38,7 @@ pub async fn lock_by_token(
 ) -> Result<Option<CartRow>> {
     Ok(sqlx::query_as!(
         CartRow,
-        "SELECT id,tenant,token,data,revision,status FROM carts WHERE tenant=$1 AND token=$2 FOR UPDATE",
+        r#"SELECT id,tenant,token,cart_document(tenant,status,data) AS "data!",revision,status FROM carts WHERE tenant=$1 AND token=$2 FOR UPDATE"#,
         tenant,
         token
     )
@@ -73,7 +73,7 @@ pub async fn rotate_token_returning(
 ) -> Result<CartRow> {
     Ok(sqlx::query_as!(
         CartRow,
-        "UPDATE carts SET token=$1,revision=revision+1 WHERE tenant=$2 AND id=$3 RETURNING id,tenant,token,data,revision,status",
+        r#"UPDATE carts SET token=$1,revision=revision+1 WHERE tenant=$2 AND id=$3 RETURNING id,tenant,token,cart_document(tenant,status,data) AS "data!",revision,status"#,
         token,
         tenant,
         id
@@ -100,10 +100,24 @@ pub async fn completed_data(
     id: &str,
 ) -> Result<Option<Value>> {
     Ok(sqlx::query_scalar!(
-        "SELECT data FROM carts WHERE tenant=$1 AND id=$2 AND status='completed'",
+        r#"SELECT cart_document(tenant,status,data) AS "data!" FROM carts WHERE tenant=$1 AND id=$2 AND status='completed'"#,
         tenant,
         id
     )
     .fetch_optional(tx)
     .await?)
+}
+
+/// Replaces the order copy of up to `limit` completed carts older than a day with a reference to
+/// the order row (`{"id":…,"compact":true}`); `cart_document` restores it on every read. Only carts
+/// whose order row exists are compacted, so the batch is idempotent and resumable.
+pub async fn compact_completed(a: &veyndo_core::State, limit: i64) -> Result<u64> {
+    Ok(sqlx::query!(
+        r#"WITH picked AS (SELECT c.tenant,c.id FROM carts c WHERE c.status='completed' AND (c.data->'order') ? 'cart' AND c.created_at<now()-interval '1 day' AND EXISTS(SELECT 1 FROM orders o WHERE o.tenant=c.tenant AND o.id=c.data->'order'->>'id') ORDER BY c.created_at LIMIT $1 FOR UPDATE OF c SKIP LOCKED)
+UPDATE carts c SET data=jsonb_set(c.data,'{order}',jsonb_build_object('id',c.data->'order'->'id','compact',true)) FROM picked p WHERE c.tenant=p.tenant AND c.id=p.id"#,
+        limit
+    )
+    .execute(&a.db)
+    .await?
+    .rows_affected())
 }

@@ -8,7 +8,7 @@ use veyndo_core::{Result, State};
 pub async fn by_token(a: &State, tenant: &str, token: &str) -> Result<Option<CartRow>> {
     Ok(sqlx::query_as!(
         CartRow,
-        "SELECT id,tenant,token,data,revision,status FROM carts WHERE tenant=$1 AND token=$2",
+        r#"SELECT id,tenant,token,cart_document(tenant,status,data) AS "data!",revision,status FROM carts WHERE tenant=$1 AND token=$2"#,
         tenant,
         token
     )
@@ -22,7 +22,7 @@ pub async fn lock_by_id(
     tenant: &str,
     id: &str,
 ) -> Result<Option<CartRow>> {
-    Ok(sqlx::query_as!(CartRow, "SELECT id,tenant,token,data,revision,status FROM carts WHERE tenant=$1 AND id=$2 FOR UPDATE", tenant, id)
+    Ok(sqlx::query_as!(CartRow, r#"SELECT id,tenant,token,cart_document(tenant,status,data) AS "data!",revision,status FROM carts WHERE tenant=$1 AND id=$2 FOR UPDATE"#, tenant, id)
         .fetch_optional(conn)
         .await?)
 }

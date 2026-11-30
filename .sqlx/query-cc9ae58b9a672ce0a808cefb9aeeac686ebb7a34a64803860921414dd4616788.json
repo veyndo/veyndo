@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE carts SET data=jsonb_set(carts.data,'{order}',o.data) FROM orders o WHERE carts.id=o.cart_id AND o.tenant=$1 AND o.id=$2 AND carts.data->'order'->>'compact' IS DISTINCT FROM 'true'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cc9ae58b9a672ce0a808cefb9aeeac686ebb7a34a64803860921414dd4616788"
+}

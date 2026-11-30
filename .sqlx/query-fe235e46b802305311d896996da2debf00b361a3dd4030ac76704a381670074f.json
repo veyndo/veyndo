@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id,c.tenant,c.token,c.data,c.revision,c.status FROM carts c JOIN checkout_handoffs h ON h.cart_id=c.id AND h.tenant=c.tenant WHERE h.tenant=$1 AND h.digest=$2 AND h.expires_at>now() AND h.consumed_at IS NULL FOR UPDATE OF c",
+  "query": "SELECT id,tenant,token,cart_document(tenant,status,data) AS \"data!\",revision,status FROM carts WHERE id=$1",
   "describe": {
     "columns": [
       {
@@ -38,14 +38,9 @@
       },
       {
         "ordinal": 3,
-        "name": "data",
+        "name": "data!",
         "type_info": "Jsonb",
-        "origin": {
-          "Table": {
-            "table": "carts",
-            "name": "data"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 4,
@@ -72,7 +67,6 @@
     ],
     "parameters": {
       "Left": [
-        "Text",
         "Text"
       ]
     },
@@ -80,10 +74,10 @@
       false,
       false,
       false,
-      false,
+      null,
       false,
       false
     ]
   },
-  "hash": "f36c8f67a5e75ce9f057804a4d9f6da562719a40460f9e31b6d79c81881c01f6"
+  "hash": "fe235e46b802305311d896996da2debf00b361a3dd4030ac76704a381670074f"
 }

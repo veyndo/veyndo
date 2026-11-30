@@ -193,6 +193,7 @@
       "sources": [
         "docs/admin-workflows.md",
         "docs/product-management.md",
+        "docs/catalog-imports.md",
         "docs/merchant-operations.md",
         "docs/shipping-workflows.md",
         "docs/payments.md",

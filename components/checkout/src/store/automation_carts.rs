@@ -26,7 +26,7 @@ pub async fn save_next_revision(
 pub async fn by_id(conn: &mut PgConnection, id: &str) -> Result<Option<CartRow>> {
     Ok(sqlx::query_as!(
         CartRow,
-        "SELECT id,tenant,token,data,revision,status FROM carts WHERE id=$1",
+        r#"SELECT id,tenant,token,cart_document(tenant,status,data) AS "data!",revision,status FROM carts WHERE id=$1"#,
         id
     )
     .fetch_optional(conn)

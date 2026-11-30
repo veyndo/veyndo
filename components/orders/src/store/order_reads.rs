@@ -96,7 +96,7 @@ pub async fn note(a: &State, h: &RequestContext, t: &str, id: &str, v: &Value) -
     )
     .execute(&mut *tx)
     .await?;
-    sqlx::query!("UPDATE carts SET data=jsonb_set(carts.data,'{order}',o.data) FROM orders o WHERE carts.id=o.cart_id AND o.tenant=$1 AND o.id=$2", t, id).execute(&mut *tx).await?;
+    sqlx::query!("UPDATE carts SET data=jsonb_set(carts.data,'{order}',o.data) FROM orders o WHERE carts.id=o.cart_id AND o.tenant=$1 AND o.id=$2 AND carts.data->'order'->>'compact' IS DISTINCT FROM 'true'", t, id).execute(&mut *tx).await?;
     tx.commit().await?;
     Ok(())
 }
