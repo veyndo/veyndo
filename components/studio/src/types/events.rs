@@ -57,6 +57,18 @@ event! {
     }
 }
 
+event! {
+    /// A staged catalogue import changed state or published another five percent of its rows (`catalog.import.progressed`), or finished publishing (`catalog.import.completed`).
+    #[event(kinds = ["catalog.import.progressed", "catalog.import.completed"], version = 1)]
+    pub struct CatalogImportProgressed<'a> {
+        import_id: &'a str => "importId",
+        state: &'a str => "state",
+        rows_total: i64 => "rowsTotal",
+        rows_published: i64 => "rowsPublished",
+        rows_invalid: i64 => "rowsInvalid",
+    }
+}
+
 /// The registry entries of this component.
 pub const EVENTS: &[veyndo_core::events::Spec] = {
     use veyndo_core::events::Event;
@@ -67,6 +79,7 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         RecordImported::SPEC,
         ChangeApplied::SPEC,
         ReleasePublished::SPEC,
+        CatalogImportProgressed::SPEC,
     ]
 };
 

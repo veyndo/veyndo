@@ -90,7 +90,7 @@ explains how the handbook is built and which pages are generated.
 | Topic | Owner page |
 | --- | --- |
 | Setup, customers and admin orders | [Shop setup](shop-setup.md), [admin workflows](admin-workflows.md) |
-| Products, categories, media, 3D | [Product management](product-management.md), [settings and media](settings-media.md), [3D models](product-3d-models.md) |
+| Products, categories, media, 3D | [Product management](product-management.md), [catalogue imports](catalog-imports.md), [settings and media](settings-media.md), [3D models](product-3d-models.md) |
 | Accounts, orders, documents | [Merchant operations](merchant-operations.md) |
 | Shipping | [Shipping workflows](shipping-workflows.md) |
 | Payments after checkout | [Payments](payments.md), [provider acceptance](shopware-payments-acceptance.md) |

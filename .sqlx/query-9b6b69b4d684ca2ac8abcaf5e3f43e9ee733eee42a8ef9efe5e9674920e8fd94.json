@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id,c.tenant,c.token,c.data,c.revision,c.status FROM carts c JOIN checkout_handoffs h ON h.cart_id=c.id AND h.tenant=c.tenant WHERE c.tenant=$1 AND c.id=$2 AND h.recovery_digest=$3 AND h.recovery_origin=$4 AND h.recovery_expires_at>clock_timestamp()",
+  "query": "UPDATE carts SET token=$1,revision=revision+1 WHERE tenant=$2 AND id=$3 RETURNING id,tenant,token,cart_document(tenant,status,data) AS \"data!\",revision,status",
   "describe": {
     "columns": [
       {
@@ -38,14 +38,9 @@
       },
       {
         "ordinal": 3,
-        "name": "data",
+        "name": "data!",
         "type_info": "Jsonb",
-        "origin": {
-          "Table": {
-            "table": "carts",
-            "name": "data"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 4,
@@ -74,7 +69,6 @@
       "Left": [
         "Text",
         "Text",
-        "Text",
         "Text"
       ]
     },
@@ -82,10 +76,10 @@
       false,
       false,
       false,
-      false,
+      null,
       false,
       false
     ]
   },
-  "hash": "ea0ea1a36b966e716f02a989041fc660bfa83f3d7f9fdb1f4779efd59bfd6744"
+  "hash": "9b6b69b4d684ca2ac8abcaf5e3f43e9ee733eee42a8ef9efe5e9674920e8fd94"
 }

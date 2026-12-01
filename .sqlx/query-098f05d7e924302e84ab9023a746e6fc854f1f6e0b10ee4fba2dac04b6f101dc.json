@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE catalog_imports SET state=$4,approved_by=coalesce($5,approved_by),lease=NULL,lease_until=NULL,updated_at=now(),finished_at=CASE WHEN $4 IN ('published','cancelled','failed') THEN now() END WHERE tenant=$1 AND id=$2 AND state=ANY($3) AND ($4<>'validating' OR rows_total>0)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "098f05d7e924302e84ab9023a746e6fc854f1f6e0b10ee4fba2dac04b6f101dc"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO product_translations(tenant,product_id,language_id,name,description) SELECT $1,t.product_id,t.language_id,t.name,t.description FROM jsonb_to_recordset($2::jsonb) AS t(product_id text,language_id text,name text,description text) ON CONFLICT(tenant,product_id,language_id) DO UPDATE SET name=EXCLUDED.name,description=EXCLUDED.description",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "68a2293158dbb1664bb70c7cafb313b9cd19b4829f85e5f3daeb8d881a131802"
+}

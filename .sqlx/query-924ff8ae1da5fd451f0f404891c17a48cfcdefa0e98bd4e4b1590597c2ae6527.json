@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO product_channel_visibility(tenant,product_id,channel_id,visible) SELECT $1,v.product_id,c.channel,c.channel=ANY(v.ids) FROM jsonb_to_recordset($2::jsonb) AS v(product_id text,ids text[]) CROSS JOIN unnest($3::text[]) AS c(channel) ON CONFLICT(tenant,product_id,channel_id) DO UPDATE SET visible=EXCLUDED.visible",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Jsonb",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "924ff8ae1da5fd451f0f404891c17a48cfcdefa0e98bd4e4b1590597c2ae6527"
+}

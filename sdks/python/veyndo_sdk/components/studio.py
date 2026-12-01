@@ -33,6 +33,21 @@ class StudioApi:
         """`GET /api/history/{entity}/{id}/{version}`. Permission `read`."""
         return self._transport.request("GET", "/api/history/{entity}/{id}/{version}", {"entity": entity, "id": id, "version": version}, body=body, query=query, headers=headers)
 
+    def get_merchant_catalog_imports(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/catalog-imports`. Permission `catalog.read`."""
+        return self._transport.request("GET", "/api/merchant/catalog-imports", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_catalog_imports_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/catalog-imports/{id}`. Permission `catalog.read`."""
+        return self._transport.request("GET", "/api/merchant/catalog-imports/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_catalog_imports_by_id_errors(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/catalog-imports/{id}/errors`. Permission `catalog.read`."""
+        return self._transport.request("GET", "/api/merchant/catalog-imports/{id}/errors", {"id": id}, body=body, query=query, headers=headers)
+
     def get_merchant_overview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/overview`. Permission `read`."""
@@ -72,6 +87,31 @@ class StudioApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/history/{entity}/{id}/{version}/restore`. Permission `read`."""
         return self._transport.request("POST", "/api/history/{entity}/{id}/{version}/restore", {"entity": entity, "id": id, "version": version}, body=body, query=query, headers=headers)
+
+    def post_merchant_catalog_imports(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/catalog-imports`. Permission `catalog.write`."""
+        return self._transport.request("POST", "/api/merchant/catalog-imports", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_catalog_imports_by_id_cancel(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/catalog-imports/{id}/cancel`. Permission `catalog.write`."""
+        return self._transport.request("POST", "/api/merchant/catalog-imports/{id}/cancel", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_merchant_catalog_imports_by_id_publish(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/catalog-imports/{id}/publish`. Permission `catalog.write`."""
+        return self._transport.request("POST", "/api/merchant/catalog-imports/{id}/publish", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_merchant_catalog_imports_by_id_rows(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/catalog-imports/{id}/rows`. Permission `catalog.write`."""
+        return self._transport.request("POST", "/api/merchant/catalog-imports/{id}/rows", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_merchant_catalog_imports_by_id_validate(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/catalog-imports/{id}/validate`. Permission `catalog.write`."""
+        return self._transport.request("POST", "/api/merchant/catalog-imports/{id}/validate", {"id": id}, body=body, query=query, headers=headers)
 
     def post_merchant_grid_plan(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

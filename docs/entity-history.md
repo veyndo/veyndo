@@ -41,11 +41,32 @@ limited to 30 entries. Client actor/reason headers are stripped at authenticatio
 internal actor attribution is transaction-local. Unattributed legacy/system
 writers are explicitly displayed as system/unknown, not a fabricated person.
 
+### Compact storage
+
+Since `studio/0007-compact-history` a version stores what cannot be derived:
+
+- **Creation**: actor, source, reason and time only. Its after state is the before state of the
+  entity's next version, or the live state for the newest version.
+- **Change**: the before state as a reverse patch against the state at commit
+  (`entity_history_diff`), or in full when the patch is not smaller, when the version deletes the
+  entity, or every 16th consecutive version (a checkpoint, so reading one version applies at
+  most 15 extra patches).
+- **No change**: the empty patch; listings skip it as before.
+- **Bulk import**: one history row per product as above, with `batch_id` set to the catalogue
+  import job, which is the import's one batch entry (who started and approved it, file, counts).
+
+`entity_history_states` rebuilds before/after documents newest first in one statement, so the
+listing, a single version, the payment timeline and restore read the same documents as before.
+Rows written before the migration keep both full snapshots. The derivation assumes every change
+went through the triggers; a change made with triggers disabled shows up only in the after state
+of the newest version. Measured on dataset L (250,000 products, 1,000,000 variants), see
+[benchmark datasets](benchmark-datasets.md#history-and-storage-after-r3).
+
 History starts when the migrations are installed. Existing changes cannot be
 reconstructed. App packages keep their separate immutable version/release system;
 this change does not claim automatic history coverage for every database table.
-Snapshots increase storage and currently have no automatic retention or erasure
-policy. History is tenant-private and not a customer-facing export.
+History has no automatic retention or erasure policy. It is tenant-private and not a
+customer-facing export.
 
 ## Restoration boundary
 

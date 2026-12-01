@@ -1,0 +1,181 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT tenant,id,state,source,actor,approved_by,rows_total,rows_valid,rows_invalid,rows_published,reported_percent,error,created_at::text AS \"created_at!\",updated_at::text AS \"updated_at!\",finished_at::text AS finished_at FROM catalog_imports WHERE tenant=$1 ORDER BY created_at DESC,id LIMIT 20",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "source",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "source"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "actor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "actor"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "approved_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "approved_by"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "rows_total",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "rows_total"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "rows_valid",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "rows_valid"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "rows_invalid",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "rows_invalid"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "rows_published",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "rows_published"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "reported_percent",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "reported_percent"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "updated_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "finished_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a82bfcf7a646e7c8356b22de336feab0249981967672d07ea588ae8f9c1949a3"
+}

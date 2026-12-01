@@ -1,0 +1,48 @@
+{
+  "$id": "catalog.import.completed.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A staged catalogue import changed state or published another five percent of its rows (`catalog.import.progressed`), or finished publishing (`catalog.import.completed`).",
+  "properties": {
+    "importId": {
+      "type": "string"
+    },
+    "rowsInvalid": {
+      "type": "integer"
+    },
+    "rowsPublished": {
+      "type": "integer"
+    },
+    "rowsTotal": {
+      "type": "integer"
+    },
+    "state": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "importId",
+    "rowsInvalid",
+    "rowsPublished",
+    "rowsTotal",
+    "state"
+  ],
+  "title": "catalog.import.completed",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps"
+    ],
+    "kind": "catalog.import.completed",
+    "producers": [
+      {
+        "component": "studio",
+        "crate": "veyndo-studio",
+        "source": "rust",
+        "type": "CatalogImportProgressed"
+      }
+    ],
+    "version": 1
+  }
+}

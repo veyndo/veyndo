@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH d AS (DELETE FROM knowledge_index_deltas WHERE id IN (SELECT id FROM knowledge_index_deltas ORDER BY id LIMIT 10000 FOR UPDATE SKIP LOCKED) RETURNING tenant,indexed_products,pending_jobs), s AS (SELECT tenant,sum(indexed_products)::bigint AS i,sum(pending_jobs)::bigint AS p FROM d GROUP BY tenant) INSERT INTO knowledge_index_status AS k(tenant,indexed_products,pending_jobs) SELECT tenant,greatest(i,0),greatest(p,0) FROM s ON CONFLICT(tenant) DO UPDATE SET indexed_products=greatest(k.indexed_products+(SELECT s.i FROM s WHERE s.tenant=k.tenant),0),pending_jobs=greatest(k.pending_jobs+(SELECT s.p FROM s WHERE s.tenant=k.tenant),0)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "aeda3151acac5b6b720929e5a80b87161a23b2bafeab76f0ca3b1e2b6ad03ca3"
+}

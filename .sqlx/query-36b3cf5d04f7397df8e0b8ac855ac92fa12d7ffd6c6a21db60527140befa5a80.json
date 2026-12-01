@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH gone AS (DELETE FROM catalog_import_rows WHERE tenant=$1 AND import_id=$2 AND row_no=ANY($3) AND state='valid' RETURNING row_no),\nbad AS (UPDATE catalog_import_rows c SET state='invalid',errors=v.errors FROM jsonb_to_recordset($4::jsonb) AS v(row_no integer,errors jsonb) WHERE c.tenant=$1 AND c.import_id=$2 AND c.row_no=ANY($5) AND c.row_no=v.row_no AND c.state='valid' RETURNING c.row_no)\nUPDATE catalog_imports SET rows_published=rows_published+(SELECT count(*) FROM gone)::integer,rows_valid=rows_valid-(SELECT count(*) FROM bad)::integer,rows_invalid=rows_invalid+(SELECT count(*) FROM bad)::integer,updated_at=now() WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int4Array",
+        "Jsonb",
+        "Int4Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "36b3cf5d04f7397df8e0b8ac855ac92fa12d7ffd6c6a21db60527140befa5a80"
+}

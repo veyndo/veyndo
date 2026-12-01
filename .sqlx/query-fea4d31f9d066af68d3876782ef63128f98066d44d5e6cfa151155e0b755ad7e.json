@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH picked AS (SELECT c.tenant,c.id,c.created_at FROM carts c WHERE c.status='completed' AND (c.data->'order') ? 'cart' AND c.created_at<now()-interval '1 day' AND c.created_at>=coalesce($1::text::timestamptz,'-infinity') AND EXISTS(SELECT 1 FROM orders o WHERE o.tenant=c.tenant AND o.id=c.data->'order'->>'id') ORDER BY c.created_at LIMIT $2 FOR UPDATE OF c SKIP LOCKED),\ndone AS (UPDATE carts c SET data=jsonb_set(c.data,'{order}',jsonb_build_object('id',c.data->'order'->'id','compact',true)) FROM picked p WHERE c.tenant=p.tenant AND c.id=p.id RETURNING p.created_at)\nSELECT count(*) AS \"compacted!\",max(created_at)::text AS last FROM done",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "compacted!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "last",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "fea4d31f9d066af68d3876782ef63128f98066d44d5e6cfa151155e0b755ad7e"
+}

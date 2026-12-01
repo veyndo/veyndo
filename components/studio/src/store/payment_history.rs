@@ -20,7 +20,7 @@ pub async fn changes(
 ) -> Result<Vec<PaymentChange>> {
     Ok(sqlx::query_as!(
         PaymentChange,
-        r#"SELECT id,to_jsonb(created_at)#>>'{}' AS "created_at!",after_state#>>'{payment,state}' AS state,after_state#>'{payment,capturedMinor}' AS captured,after_state#>'{payment,refundedMinor}' AS refunded FROM entity_history WHERE tenant=$1 AND entity='order' AND entity_id=$2 AND finalized AND (before_state->'payment') IS DISTINCT FROM (after_state->'payment') ORDER BY id DESC LIMIT 100"#,
+        r#"SELECT s.id AS "id!",to_jsonb(s.created_at)#>>'{}' AS "created_at!",s.after_state#>>'{payment,state}' AS state,s.after_state#>'{payment,capturedMinor}' AS captured,s.after_state#>'{payment,refundedMinor}' AS refunded FROM entity_history_states($1,'order',$2,9223372036854775807,1000,true) s WHERE (s.before_state->'payment') IS DISTINCT FROM (s.after_state->'payment') ORDER BY s.id DESC LIMIT 100"#,
         tenant,
         order
     )
