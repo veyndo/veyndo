@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT linking,revision FROM agent_gateway_settings WHERE tenant=$1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "linking",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "agent_gateway_settings",
+            "name": "linking"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_gateway_settings",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "f4ced2f1fe5fd12306685138c4b9af0c0a900739f0c23cdc0708102bcb8fda31"
+}

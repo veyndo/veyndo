@@ -9,6 +9,7 @@ import {
   Notice,
   Spinner,
   Stack,
+  Switch,
   TextArea,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
@@ -39,7 +40,11 @@ type Link = {
   currency: string | null;
   lastUsedAt: number | null;
 };
-type Overview = { agents: Agent[]; links: Link[] };
+type Overview = {
+  linking: { enabled: boolean; revision: number };
+  agents: Agent[];
+  links: Link[];
+};
 const blank = {
   id: "",
   name: "",
@@ -118,6 +123,23 @@ export default function PersonalAgentsRoute() {
       {!manage && <Notice>{t("readOnly")}</Notice>}
       {error && <Notice tone="danger">{error}</Notice>}
       {status && <Notice tone="positive">{status}</Notice>}
+      <Card title={t("linking")}>
+        <p>{t("linkingHint")}</p>
+        <Switch
+          label={t("linkingSwitch")}
+          checked={data?.linking.enabled ?? false}
+          disabled={!manage || busy || !data}
+          onChange={(enabled) =>
+            void run(() =>
+              request(
+                "/api/personal-agents/settings",
+                { enabled, revision: data?.linking.revision ?? 0 },
+                "PUT",
+              ),
+            )
+          }
+        />
+      </Card>
       <Card title={t("agents")}>
         {data?.agents.length ? (
           <Stack as="ul" gap="2" className="personal-agents__list">

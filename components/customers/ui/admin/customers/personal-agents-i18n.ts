@@ -14,6 +14,24 @@ export const personalAgentWords = {
     "Les clients peuvent lier un agent personnel enregistré à leur compte. Chaque lien ne détient que les permissions accordées, avec leurs propres limites et mode de validation. Vos règles de paiement des agents s'appliquent toujours.",
     "Los clientes pueden vincular un agente personal registrado a su cuenta. Cada vínculo solo tiene los permisos concedidos, con sus propios límites y modo de aprobación. Tus reglas de pagos de agentes siguen aplicándose.",
   ],
+  linking: [
+    "Account linking",
+    "Kontoverknüpfung",
+    "Liaison de compte",
+    "Vinculación de cuentas",
+  ],
+  linkingHint: [
+    "Off by default. While it is off, agents cannot start a link and existing links stop working until you switch it on again.",
+    "Standardmäßig aus. Solange sie aus ist, können Agenten keine Verbindung starten und bestehende Verbindungen ruhen, bis du sie wieder einschaltest.",
+    "Désactivée par défaut. Tant qu'elle est désactivée, les agents ne peuvent pas créer de lien et les liens existants sont suspendus jusqu'à sa réactivation.",
+    "Desactivada por defecto. Mientras esté desactivada, los agentes no pueden iniciar un vínculo y los existentes quedan en pausa hasta que la vuelvas a activar.",
+  ],
+  linkingSwitch: [
+    "Let shoppers link personal agents",
+    "Kunden dürfen persönliche Agenten verbinden",
+    "Autoriser les clients à lier des agents personnels",
+    "Permitir que los clientes vinculen agentes personales",
+  ],
   agents: [
     "Registered agents",
     "Registrierte Agenten",

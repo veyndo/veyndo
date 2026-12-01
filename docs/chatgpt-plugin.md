@@ -2,9 +2,10 @@
 
 Veyndo's shop MCP endpoint can serve as a headless ChatGPT commerce plugin and as
 the gateway for personal agents that a shopper links to their account (the
-pattern Walmart's Agent Gateway introduced for Meta's Muse). This page describes
-what is implemented, how to set it up and which parts of the published guidance
-are not covered.
+pattern Walmart's Agent Gateway introduced for Meta's Muse). This page is for
+developers: what is implemented, how to connect and which parts of the published
+guidance are not covered. Merchants, shoppers and operators start with
+[Personal agents](personal-agents.md).
 
 Sources checked on 1 December 2026:
 
@@ -67,8 +68,12 @@ destructive.
 A personal agent is an OAuth 2.1 public client the merchant registers. The
 shopper links it to their account with explicit consent per scope.
 
-**Register an agent** in Studio → Commerce → **Personal agents** (`customers.read`
-to view, `customers.write` to change):
+**Switch it on and register an agent** in Studio → Commerce → **Personal agents**
+(`customers.read` to view, `customers.write` to change). Account linking is off
+per shop until the merchant switches it on (`PUT /api/personal-agents/settings`
+with `{"enabled":true,"revision":…}`); while it is off, `/oauth/agent/authorize`
+answers `access_denied` and every link token gets HTTP 403
+`agent_linking_disabled`. Register each agent with:
 
 - **Agent ID** and **name** (the name the shopper sees).
 - **OAuth client ID** the agent sends, for ChatGPT for example
@@ -151,7 +156,12 @@ Auth profile of draft-ietf-webbotauth-httpsig-protocol-01:
   agent URLs count.
 - Key lookup: a key you registered (Studio → Agent payments, scheme
   `web_bot_auth`, key ID = thumbprint), an operator key in
-  `AGENT_IDENTITY_KEYS`, else the JWK Set at the covered `Signature-Agent` URL.
+  `AGENT_IDENTITY_KEYS`, else the JWK Set at the covered `Signature-Agent` URL
+  (operator switch `WEB_BOT_AUTH_DIRECTORIES=on|off`, default `on`).
+- Outcomes follow the draft: a valid signature is **verified**; a malformed,
+  tampered, expired or replayed one is **refused** (HTTP 401 with its code); a
+  key that no registry or reachable directory knows leaves the request
+  **unverified**, like an unsigned one, so guest shopping keeps working.
   The directory is fetched through the server's public egress (HTTPS, public
   addresses, no redirects, 64 KB, 3 seconds, at most 32 keys), cached by
   `max-age` (one minute to one day, one hour by default); a failure is cached for

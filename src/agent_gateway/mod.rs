@@ -1,5 +1,6 @@
 //! Personal-agent gateway glue: verifies agent signatures (Visa TAP, Web Bot Auth with key directories) and link tokens on MCP requests, binds a linked agent to its shopper's account only within the granted scopes, routes the gateway's MCP operations and puts purchases under a link through the shopper's spending gate, the merchant's agent policy and the native checkout. Linking rules live in the customers component; no business rule lives here.
 pub(crate) mod directories;
+pub(crate) mod metrics;
 pub(crate) mod oauth;
 mod tools;
 
@@ -10,6 +11,7 @@ use axum::Router;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
+use metrics::{Event, record};
 use serde_json::Value;
 #[cfg(test)]
 pub(crate) use tools::link_scoped;
@@ -62,6 +64,11 @@ pub(crate) fn router() -> Router<App> {
             get(account::merchant_overview),
         )
         .secure_route(
+            "/api/personal-agents/settings",
+            &[("PUT", "customers.write")],
+            put(account::save_settings),
+        )
+        .secure_route(
             "/api/personal-agents/{id}",
             &[("PUT", "customers.write")],
             put(account::save_agent),
@@ -104,14 +111,28 @@ pub(crate) async fn identify(
     path: &str,
     method: &str,
 ) -> Result<Option<AgentIdentity>> {
-    veyndo_identity::service::agent_identity::identify(
+    let signed =
+        read_header(h, "signature-input").is_some() || read_header(h, "signature").is_some();
+    let verdict = veyndo_identity::service::agent_identity::identify(
         &a.core,
         h,
         path,
         method,
         &directories::Directories,
     )
-    .await
+    .await;
+    match &verdict {
+        Ok(Some(i)) if i.scheme == "visa_tap" => record(Event::SignatureVerifiedVisaTap),
+        Ok(Some(_)) => record(Event::SignatureVerifiedWebBotAuth),
+        Ok(None) if signed => record(Event::SignatureUnverified),
+        Ok(None) => {}
+        Err(e) => {
+            record(Event::SignatureRefused);
+            // The refusal code only; never the signature, key or agent.
+            tracing::info!(event = "agent_signature_refused", code = %e.1.split(':').next().unwrap_or_default(), path = %path);
+        }
+    }
+    verdict
 }
 
 fn unauthorized(h: &RequestContext, error: &str, message: &str) -> Response {
@@ -141,13 +162,19 @@ pub(crate) async fn admit(
     let grant = match links::admit(&a.core, &t, &token).await {
         Ok(Some(grant)) => grant,
         Ok(None) => {
+            record(Event::LinkInvalid);
             return Err(Box::new(unauthorized(
                 &h,
                 "invalid_token",
                 "agent_link_invalid: the link token is unknown, expired or revoked",
             )));
         }
-        Err(e) => return Err(Box::new(e.into_response())),
+        Err(e) => {
+            if e.0 == StatusCode::FORBIDDEN {
+                record(Event::LinkDisabled);
+            }
+            return Err(Box::new(e.into_response()));
+        }
     };
     if let Some(bound) = &grant.agent_identity
         && !h
@@ -155,6 +182,7 @@ pub(crate) async fn admit(
             .as_ref()
             .is_some_and(|i| i.verified && &i.agent_id == bound)
     {
+        record(Event::LinkIdentityRequired);
         return Err(Box::new(unauthorized(
             &h,
             "invalid_token",
@@ -177,6 +205,7 @@ pub(crate) async fn admit(
         });
     }
     h.agent_link = Some(link);
+    record(Event::LinkAdmitted);
     Ok(h)
 }
 
@@ -300,8 +329,12 @@ pub(crate) async fn purchase(a: &App, h: &RequestContext, key: &str) -> Result<V
     )
     .await?;
     let reserved = match gate {
-        links::Gate::Admit(id) => id,
+        links::Gate::Admit(id) => {
+            record(Event::PurchaseAdmitted);
+            id
+        }
         links::Gate::Approval { id, reason } => {
+            record(Event::PurchaseApprovalRequired);
             return Err(Error(
                 StatusCode::CONFLICT,
                 format!(
@@ -310,6 +343,7 @@ pub(crate) async fn purchase(a: &App, h: &RequestContext, key: &str) -> Result<V
             ));
         }
         links::Gate::Refuse(code) => {
+            record(Event::PurchaseRefused);
             return Err(Error(
                 StatusCode::FORBIDDEN,
                 format!("{code}: the shopper's limits for this agent refuse the purchase"),
@@ -327,6 +361,11 @@ pub(crate) async fn purchase(a: &App, h: &RequestContext, key: &str) -> Result<V
         // A refusal before any order is definitive; a server failure may still have placed one.
         Err(e) => Err(!e.0.is_server_error()),
     };
+    record(match &outcome {
+        Ok(_) => Event::PurchasePlaced,
+        Err(true) => Event::PurchaseReleased,
+        Err(false) => Event::PurchaseUncertain,
+    });
     match &outcome {
         Ok(order) => links::settle(&a.core, &t, &reserved, Ok(order)).await?,
         Err(definitive) => links::settle(&a.core, &t, &reserved, Err(*definitive)).await?,

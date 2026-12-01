@@ -1,4 +1,5 @@
 //! OAuth 2.1 endpoints of the personal-agent gateway on the shop host: authorization-server and protected-resource metadata, the authorization redirect to the storefront consent page, the token endpoint (code with PKCE, refresh rotation) and RFC 7009 revocation. The account-linking rules belong to the customers component.
+use super::metrics::{Event, record};
 use crate::foundation::App;
 use axum::extract::State;
 use axum::http::{StatusCode, header};
@@ -118,8 +119,14 @@ pub(crate) async fn authorize(
         Err(e) => return oauth(e),
     };
     match links::authorize(&a.core, &t, &q).await {
-        Ok(id) => Redirect::to(&format!("/?shop={t}&agent_link={id}")).into_response(),
-        Err(e) => oauth(e),
+        Ok(id) => {
+            record(Event::OauthAuthorized);
+            Redirect::to(&format!("/?shop={t}&agent_link={id}")).into_response()
+        }
+        Err(e) => {
+            record(Event::OauthRefused);
+            oauth(e)
+        }
     }
 }
 
@@ -134,8 +141,14 @@ pub(crate) async fn token(
         Err(e) => return oauth(e),
     };
     match links::token(&a.core, &t, &r).await {
-        Ok(v) => no_store(v),
-        Err(e) => oauth(e),
+        Ok(v) => {
+            record(Event::TokenIssued);
+            no_store(v)
+        }
+        Err(e) => {
+            record(Event::TokenRefused);
+            oauth(e)
+        }
     }
 }
 
@@ -157,7 +170,10 @@ pub(crate) async fn revoke(
         Err(e) => return oauth(e),
     };
     match links::revoke_token(&a.core, &t, &r.token).await {
-        Ok(()) => no_store(json!({})),
+        Ok(()) => {
+            record(Event::TokenRevoked);
+            no_store(json!({}))
+        }
         Err(e) => oauth(e),
     }
 }

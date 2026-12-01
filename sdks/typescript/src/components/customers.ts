@@ -116,6 +116,10 @@ export class CustomersApi {
   putPersonalAgentsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/api/personal-agents/{id}", params, options);
   }
+  /** `PUT /api/personal-agents/settings` · permission `customers.write` */
+  putPersonalAgentsSettings(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/personal-agents/settings", {}, options);
+  }
   /** `PUT /store-api/account/addresses/{id}` */
   putStoreAccountAddressesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/store-api/account/addresses/{id}", params, options);

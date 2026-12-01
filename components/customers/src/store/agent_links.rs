@@ -5,6 +5,39 @@ use serde_json::Value;
 use sqlx::{Executor, PgConnection, Postgres};
 use veyndo_core::Result;
 
+/// Whether the shop lets shoppers link personal agents (off until the merchant turns it on) and the setting's revision.
+pub async fn linking<'e>(
+    db: impl Executor<'e, Database = Postgres>,
+    t: &str,
+) -> Result<(bool, i64)> {
+    Ok(sqlx::query!(
+        "SELECT linking,revision FROM agent_gateway_settings WHERE tenant=$1",
+        t
+    )
+    .fetch_optional(db)
+    .await?
+    .map_or((false, 0), |r| (r.linking, r.revision)))
+}
+
+/// Switches account linking at the expected revision (0 creates); the new revision, or none on a stale write.
+pub async fn save_linking(
+    tx: &mut PgConnection,
+    t: &str,
+    enabled: bool,
+    expected: i64,
+    actor: &str,
+) -> Result<Option<i64>> {
+    Ok(sqlx::query_scalar!(
+        "INSERT INTO agent_gateway_settings(tenant,linking,updated_by) SELECT $1,$2,$3 WHERE $4::bigint=0 OR EXISTS(SELECT 1 FROM agent_gateway_settings WHERE tenant=$1) ON CONFLICT (tenant) DO UPDATE SET linking=EXCLUDED.linking,updated_by=EXCLUDED.updated_by,revision=agent_gateway_settings.revision+1,updated_at=now() WHERE agent_gateway_settings.revision=$4::bigint RETURNING revision",
+        t,
+        enabled,
+        actor,
+        expected
+    )
+    .fetch_optional(tx)
+    .await?)
+}
+
 /// A personal agent a shop registered (an OAuth client).
 #[derive(Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]

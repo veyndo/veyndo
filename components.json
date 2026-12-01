@@ -260,6 +260,7 @@
         "components/customers"
       ],
       "tables": [
+        "agent_gateway_settings",
         "agent_link_purchases",
         "agent_links",
         "customer_addresses",

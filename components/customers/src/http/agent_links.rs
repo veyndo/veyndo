@@ -138,6 +138,31 @@ pub async fn save_agent(
     Ok(Json(links::save_agent(&a, &t, &input, &actor).await?))
 }
 
+/// The merchant's account-linking switch.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Linking {
+    #[serde(deserialize_with = "lenient")]
+    enabled: bool,
+    #[serde(deserialize_with = "lenient")]
+    revision: i64,
+}
+
+/// `PUT /api/personal-agents/settings`: switches account linking for the shop (off by default).
+pub async fn save_settings(
+    Shared(a): Shared<State>,
+    h: RequestContext,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    permit(&h, "customers.write")?;
+    let t = merchant(&h)?;
+    let s: Linking = view(&v);
+    let actor = h.principal.user.clone().unwrap_or_default();
+    Ok(Json(
+        links::save_linking(&a, &t, s.enabled, s.revision, &actor).await?,
+    ))
+}
+
 /// `POST /api/personal-agents/links/{id}/revoke`: the merchant ends a link (for example after abuse).
 pub async fn merchant_revoke(
     Shared(a): Shared<State>,

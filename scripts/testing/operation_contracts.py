@@ -89,8 +89,9 @@ def outputs():
     envelopes=[];w=Wit();functions=[];chunks=[]
     for index in range(0,len(ops),12):
         group=ops[index:index+12];part=str(index//12)
-        text=prefix+'/** Native input DTOs; opaque JSON fields remain explicit. */\nimport type { JsonValue } from "./value";\n'
-        text+='export interface Inputs'+part+' {\n'+''.join('  '+json.dumps(o['name'])+': '+ts(o['inputSchema'])+';\n' for o in group)+'}\n'
+        body='export interface Inputs'+part+' {\n'+''.join('  '+json.dumps(o['name'])+': '+ts(o['inputSchema'])+';\n' for o in group)+'}\n'
+        # A chunk without open JSON fields imports nothing, so the type check sees no unused import.
+        text=prefix+'/** Native input DTOs; opaque JSON fields remain explicit. */\n'+('import type { JsonValue } from "./value";\n' if 'JsonValue' in body else '')+body
         out['frontend/src/kit/api/generated/operations/inputs-'+part+'.ts']=text;chunks.append(part)
     out['frontend/src/kit/api/generated/operations/value.ts']=prefix+'/** JSON values for deliberately open operation fields. */\nexport type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };\n'
     out['frontend/src/kit/api/generated/operations/index.ts']=prefix+'/** The registry determines operation names, requests and declared results. */\n'+''.join('import type { Inputs'+n+' } from "./inputs-'+n+'";\n' for n in chunks)+'export type OperationInputs = '+' & '.join('Inputs'+n for n in chunks)+';\nexport type OperationName = keyof OperationInputs;\nexport type OperationCall<N extends OperationName> = { name: N; arguments: OperationInputs[N] };\n'

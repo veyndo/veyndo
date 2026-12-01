@@ -275,6 +275,7 @@ export const routeSources = {
   "POST /api/payments/{id}/{operation}": "src/payments/routes.rs",
   "GET /api/personal-agents": "src/agent_gateway/mod.rs",
   "POST /api/personal-agents/links/{id}/revoke": "src/agent_gateway/mod.rs",
+  "PUT /api/personal-agents/settings": "src/agent_gateway/mod.rs",
   "PUT /api/personal-agents/{id}": "src/agent_gateway/mod.rs",
   "GET /api/platform/ai": "src/platform/mod.rs",
   "PUT /api/platform/ai": "src/platform/mod.rs",

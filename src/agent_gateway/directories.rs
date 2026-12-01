@@ -1,4 +1,5 @@
 //! Web Bot Auth key directories: the server fetches a covered `Signature-Agent` JWK Set through its pinned public egress (HTTPS, public addresses, no redirects) with a size limit, a short timeout and a bounded cache; a failed fetch never evicts a cached key set.
+use super::metrics::{Event, record};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
@@ -71,19 +72,43 @@ async fn fetch(url: &str) -> Option<(Duration, Value)> {
     Some((fresh, key_set(&body)?))
 }
 
+/// Operator switch `WEB_BOT_AUTH_DIRECTORIES`: `on` (default) fetches covered key directories, `off` verifies only shop-registered and operator keys. Anything else stops the process at startup.
+pub(crate) fn enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(
+        || match std::env::var("WEB_BOT_AUTH_DIRECTORIES").as_deref() {
+            Err(_) | Ok("on") => true,
+            Ok("off") => false,
+            Ok(other) => panic!("Invalid WEB_BOT_AUTH_DIRECTORIES {other}: use on or off"),
+        },
+    )
+}
+
 /// The server's key directories: cached JWK Sets, fetched on a miss.
 pub(crate) struct Directories;
 
 impl KeyDirectories for Directories {
     fn keys<'a>(&'a self, url: &'a str) -> PortFuture<'a, Option<Value>> {
         Box::pin(async move {
+            if !enabled() {
+                record(Event::DirectoryDisabled);
+                return Ok(None);
+            }
             if let Ok(entries) = cache().lock()
                 && let Some((until, keys)) = entries.get(url)
                 && *until > Instant::now()
             {
+                record(Event::DirectoryCached);
                 return Ok(keys.clone());
             }
             let fetched = fetch(url).await;
+            match &fetched {
+                Some(_) => record(Event::DirectoryFetched),
+                None => {
+                    record(Event::DirectoryFailed);
+                    tracing::info!(event = "agent_key_directory_failed", host = %reqwest::Url::parse(url).ok().and_then(|u| u.host_str().map(str::to_owned)).unwrap_or_default(), "Web Bot Auth key directory unavailable");
+                }
+            }
             if let Ok(mut entries) = cache().lock() {
                 entries.retain(|_, (until, _)| *until > Instant::now());
                 if entries.len() >= MAX_ENTRIES
@@ -125,6 +150,9 @@ mod tests {
         assert!(key_set(br#"{"keys":[{"kty":"OKP"}]}"#).is_some());
         assert!(key_set(br#"{"keys":[]}"#).is_none());
         assert!(key_set(b"not json").is_none());
+        // A directory response in the draft's format: a JWK Set whose keys carry their thumbprint as kid and extra members.
+        let directory = br#"{"keys":[{"kty":"OKP","crv":"Ed25519","kid":"poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U","x":"JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs","nbf":1735689600,"use":"sig"}]}"#;
+        assert_eq!(key_set(directory).unwrap()["keys"][0]["crv"], "Ed25519");
         let many = format!(r#"{{"keys":[{}]}}"#, vec![r#"{"kty":"OKP"}"#; 33].join(","));
         assert!(key_set(many.as_bytes()).is_none());
     }

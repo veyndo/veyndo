@@ -148,6 +148,11 @@ class CustomersApi:
         """`PUT /api/personal-agents/{id}`. Permission `customers.write`."""
         return self._transport.request("PUT", "/api/personal-agents/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def put_personal_agents_settings(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/personal-agents/settings`. Permission `customers.write`."""
+        return self._transport.request("PUT", "/api/personal-agents/settings", {}, body=body, query=query, headers=headers)
+
     def put_store_account_addresses_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`PUT /store-api/account/addresses/{id}`."""

@@ -25,7 +25,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Pricing](pricing.md) | 7 | 7 | 1 |
 | [Shipping](shipping.md) | 1 | 1 | 1 |
 | [Checkout](checkout.md) | 23 | 9 | 0 |
-| [Customers](customers.md) | 30 | 12 | 0 |
+| [Customers](customers.md) | 31 | 12 | 0 |
 | [Orders](orders.md) | 26 | 13 | 0 |
 | [Payments](payments.md) | 34 | 8 | 0 |
 | [Marketing](marketing.md) | 14 | 9 | 0 |

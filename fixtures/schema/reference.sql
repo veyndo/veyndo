@@ -17,6 +17,11 @@ ALTER SEQUENCE public.outbox_id_seq OWNED BY public.outbox.id;
 
 ALTER SEQUENCE public.platform_audit_id_seq OWNED BY public.platform_audit.id;
 
+ALTER TABLE ONLY public.agent_gateway_settings
+    ADD CONSTRAINT agent_gateway_settings_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.agent_gateway_settings FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.agent_identity_keys
     ADD CONSTRAINT agent_identity_keys_pkey PRIMARY KEY (tenant, scheme, key_id);
 
@@ -1766,6 +1771,8 @@ ALTER TABLE ONLY veyndo_authority.configuration
 
 ALTER TABLE ONLY veyndo_authority.keys
     ADD CONSTRAINT keys_pkey PRIMARY KEY (id);
+
+ALTER TABLE public.agent_gateway_settings ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.agent_identity_keys ENABLE ROW LEVEL SECURITY;
 
@@ -3780,6 +3787,8 @@ CREATE POLICY authenticated_member ON public.merchant_users USING ((COALESCE(( S
    FROM public.memberships m
   WHERE ((m.user_id = merchant_users.id) AND (m.tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))))))) WITH CHECK (COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false));
 
+CREATE POLICY authenticated_scope ON public.agent_gateway_settings AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.agent_identity_keys AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.agent_link_purchases AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -4129,6 +4138,8 @@ CREATE POLICY connector_scope ON public.connector_stripe_instruments USING (((cu
 CREATE POLICY connector_scope ON public.connector_stripe_intents USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY connector_scope ON public.connector_stripe_operations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.agent_gateway_settings USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.agent_identity_keys USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -4532,6 +4543,14 @@ CREATE SEQUENCE public.platform_audit_id_seq
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
+
+CREATE TABLE public.agent_gateway_settings (
+    tenant text NOT NULL,
+    linking boolean DEFAULT false NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    updated_by text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
 
 CREATE TABLE public.agent_identity_keys (
     tenant text NOT NULL,
@@ -7030,6 +7049,9 @@ REVOKE ALL ON FUNCTION public.app_record_prepare() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.app_record_project() FROM PUBLIC;
 
 -- rows
+COPY public.agent_gateway_settings (tenant, linking, revision, updated_by, updated_at) FROM stdin;
+
+
 COPY public.agent_identity_keys (tenant, scheme, key_id, name, jwk, active, revision, created_by, created_at, updated_at) FROM stdin;
 
 

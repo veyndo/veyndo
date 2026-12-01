@@ -14,15 +14,15 @@ run SQL without being in a `store` folder; "Runtime SQL" counts queries the comp
 
 | Component | Lines of Rust | Glob imports | Untyped accesses | SQL outside store | Runtime SQL | Tables | Uses | Foreign tables |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
-| core | 11302 | 0 | 0 | 0 | 2 | 14 | none | 7 |
-| identity | 5533 | 0 | 0 | 0 | 0 | 15 | core (124), inference (2) | 4 |
+| core | 11306 | 0 | 0 | 0 | 2 | 14 | none | 7 |
+| identity | 5531 | 0 | 0 | 0 | 0 | 15 | core (124), inference (2) | 4 |
 | shop | 6047 | 0 | 0 | 0 | 0 | 12 | catalog (7), core (135), identity (7), inventory (1), pricing (26), shipping (11) | 6 |
 | catalog | 11594 | 0 | 0 | 0 | 2 | 19 | core (131), identity (11), pricing (31) | 7 |
 | inventory | 719 | 0 | 0 | 0 | 0 | 2 | catalog (4), core (15), pricing (5) | 0 |
 | pricing | 5236 | 0 | 0 | 0 | 0 | 2 | core (32), identity (1) | 0 |
 | shipping | 639 | 0 | 0 | 0 | 0 | 0 | core (11), identity (1), pricing (2) | 0 |
 | checkout | 7522 | 0 | 0 | 0 | 0 | 3 | b2b (13), catalog (16), core (113), customers (6), identity (2), inventory (2), marketing (14), orders (6), payments (5), pricing (60), shipping (3), shop (94) | 5 |
-| customers | 4540 | 0 | 0 | 0 | 0 | 6 | core (69), identity (8), marketing (3), pricing (6), shipping (3), shop (10) | 2 |
+| customers | 4650 | 0 | 0 | 0 | 0 | 7 | core (69), identity (8), marketing (3), pricing (6), shipping (3), shop (10) | 2 |
 | orders | 7585 | 0 | 0 | 0 | 0 | 14 | b2b (1), catalog (6), core (108), customers (6), identity (8), inventory (1), pricing (3), shipping (2), shop (10) | 4 |
 | payments | 13409 | 0 | 0 | 0 | 0 | 16 | core (138), identity (14), inventory (4), orders (8), pricing (10), shop (10) | 6 |
 | marketing | 8547 | 0 | 4 | 0 | 0 | 8 | automation (20), b2b (3), catalog (10), core (131), identity (17), inference (1), pricing (20), shop (29) | 3 |
@@ -33,8 +33,8 @@ run SQL without being in a `store` folder; "Runtime SQL" counts queries the comp
 | inference | 2944 | 0 | 0 | 0 | 0 | 0 | core (36) | 0 |
 | intelligence | 17566 | 0 | 0 | 0 | 16 | 29 | catalog (18), checkout (15), core (283), customers (1), identity (30), inference (11), inventory (1), marketing (20), pricing (27), shipping (3), shop (57) | 18 |
 | studio | 11851 | 0 | 0 | 0 | 3 | 6 | apps (41), b2b (3), catalog (73), checkout (3), core (190), customers (14), identity (42), inference (4), intelligence (63), marketing (24), orders (35), pos (2), pricing (20), shop (49) | 7 |
-| protocols | 11001 | 0 | 0 | 0 | 0 | 0 | apps (6), catalog (1), checkout (3), core (404), customers (7), host (265), identity (1), inference (1), intelligence (1), pricing (8), shop (16) | 0 |
-| host | 25833 | 0 | 0 | 0 | 0 | 1 | apps (49), b2b (3), catalog (55), checkout (9), core (1252), customers (2), identity (8), inference (7), intelligence (18), inventory (4), marketing (14), orders (2), payments (16), pricing (36), shipping (15), shop (67), studio (39) | 0 |
+| protocols | 11229 | 0 | 0 | 0 | 0 | 0 | apps (6), catalog (1), checkout (3), core (404), customers (7), host (265), identity (1), inference (1), intelligence (1), pricing (8), shop (16) | 0 |
+| host | 25837 | 0 | 0 | 0 | 0 | 1 | apps (49), b2b (3), catalog (55), checkout (9), core (1252), customers (2), identity (8), inference (7), intelligence (18), inventory (4), marketing (14), orders (2), payments (16), pricing (36), shipping (15), shop (67), studio (39) | 0 |
 | connectors | 0 | 0 | 0 | 0 | 0 | 11 | none | 0 |
 
 ## Cycles

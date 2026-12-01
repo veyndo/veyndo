@@ -327,6 +327,15 @@ impl CustomersApi<'_> {
             )
             .await
     }
+    /// `PUT /api/personal-agents/settings` · permission `customers.write`
+    pub async fn put_personal_agents_settings(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::PUT, "/api/personal-agents/settings", &[], options)
+            .await
+    }
     /// `PUT /store-api/account/addresses/{id}`
     pub async fn put_store_account_addresses_by_id(
         &self,

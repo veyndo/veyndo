@@ -31,8 +31,31 @@ pub struct AuthorizeRequest {
     pub code_challenge_method: String,
 }
 
+/// The refusal while the shop has account linking switched off.
+fn switched_off() -> Error {
+    Error(
+        StatusCode::FORBIDDEN,
+        "agent_linking_disabled: this shop does not accept personal-agent links".into(),
+    )
+}
+
+/// Refuses every gateway step while the shop has account linking switched off.
+async fn require_linking(a: &State, t: &str) -> Result<()> {
+    if store::linking(&a.db, t).await?.0 {
+        Ok(())
+    } else {
+        Err(switched_off())
+    }
+}
+
 /// Validates an authorization request of a registered, active agent and records it; the ID the storefront consent page answers.
 pub async fn authorize(a: &State, t: &str, q: &AuthorizeRequest) -> Result<String> {
+    require_linking(a, t).await.map_err(|_| {
+        oauth_error(
+            "access_denied",
+            "This shop does not accept personal-agent links",
+        )
+    })?;
     let agent = store::agent_by_client(&a.db, t, &q.client_id)
         .await?
         .filter(|agent| agent.active)
@@ -206,6 +229,12 @@ async fn tokens(
 
 /// Exchanges a code (with its PKCE verifier and the same redirect URI and client) or rotates a refresh token.
 pub async fn token(a: &State, t: &str, r: &TokenRequest) -> Result<Value> {
+    require_linking(a, t).await.map_err(|_| {
+        oauth_error(
+            "invalid_grant",
+            "This shop does not accept personal-agent links",
+        )
+    })?;
     let agent = store::agent_by_client(&a.db, t, &r.client_id)
         .await?
         .filter(|agent| agent.active)
@@ -274,6 +303,7 @@ pub async fn admit(a: &State, t: &str, token: &str) -> Result<Option<Grant>> {
     if !token.starts_with(ACCESS_PREFIX) || token.len() > 200 {
         return Ok(None);
     }
+    require_linking(a, t).await?;
     let grant = store::grant(&a.db, t, &hash(token)).await?;
     if let Some(g) = &grant {
         store::touch(&a.db, t, &g.id).await?;
@@ -503,6 +533,7 @@ pub struct AgentInput {
 /// Registers or revises a personal agent; redirect URIs must be exact HTTPS (or loopback) URLs and a bound identity names a scheme.
 pub async fn save_agent(a: &State, t: &str, input: &AgentInput, actor: &str) -> Result<Value> {
     let id_ok = !input.id.is_empty()
+        && input.id != "settings"
         && input.id.len() <= 64
         && input
             .id
@@ -559,6 +590,25 @@ pub async fn save_agent(a: &State, t: &str, input: &AgentInput, actor: &str) -> 
     Ok(json!({"revision":revision}))
 }
 
+/// The merchant switches account linking for the shop; existing links stop working while it is off.
+pub async fn save_linking(
+    a: &State,
+    t: &str,
+    enabled: bool,
+    expected: i64,
+    actor: &str,
+) -> Result<Value> {
+    let mut tx = a.db.begin().await?;
+    let revision = store::save_linking(&mut tx, t, enabled, expected, actor)
+        .await?
+        .ok_or(Error(
+            StatusCode::CONFLICT,
+            "Setting changed meanwhile".into(),
+        ))?;
+    tx.commit().await?;
+    Ok(json!({"enabled":enabled,"revision":revision}))
+}
+
 /// Every link of the shop; the customer email only for a reader with PII permission.
 pub async fn merchant_links(a: &State, t: &str, pii: bool) -> Result<Value> {
     let mut links = store::merchant_links(&a.db, t).await?;
@@ -567,7 +617,9 @@ pub async fn merchant_links(a: &State, t: &str, pii: bool) -> Result<Value> {
             l.customer_email = None;
         }
     }
-    Ok(json!({"agents":store::agents(&a.db,t).await?,"links":links}))
+    let (enabled, revision) = store::linking(&a.db, t).await?;
+    Ok(json!({"linking":{"enabled":enabled,"revision":revision},
+        "agents":store::agents(&a.db,t).await?,"links":links}))
 }
 
 /// The ID of a signed-in customer.

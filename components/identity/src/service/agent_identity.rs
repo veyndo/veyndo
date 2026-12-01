@@ -77,7 +77,7 @@ fn operator_key(scheme: &str, key_id: &str) -> Option<(Jwk, Option<String>)> {
     })
 }
 
-/// Verifies the request's agent signature. No signature is `None`; a present but invalid one is a refusal the agent sees.
+/// Verifies the request's agent signature. No signature, or a Web Bot Auth key no registry or covered directory knows, is `None` (unverified); a present but invalid one is a refusal the agent sees.
 pub async fn identify(
     a: &State,
     h: &RequestContext,
@@ -115,14 +115,12 @@ pub async fn identify(
             Some((jwk, name)) => (jwk, name, None),
             None => {
                 let url = directory.as_deref().ok_or(refuse(Refusal::UnknownKey))?;
-                // An unreachable directory is an unknown key, never a server error the agent could probe.
-                let jwks = directories
-                    .keys(url)
-                    .await
-                    .ok()
-                    .flatten()
-                    .ok_or(refuse(Refusal::UnknownKey))?;
-                let jwk = directory_key(&jwks, &s.key_id).ok_or(refuse(Refusal::UnknownKey))?;
+                // An unreachable directory or a key it does not publish leaves a Web Bot Auth agent
+                // unverified (the draft's third outcome), never a server error the agent could probe.
+                let jwks = directories.keys(url).await.ok().flatten();
+                let Some(jwk) = jwks.and_then(|jwks| directory_key(&jwks, &s.key_id)) else {
+                    return Ok(None);
+                };
                 let host = reqwest::Url::parse(url)
                     .ok()
                     .and_then(|u| u.host_str().map(str::to_ascii_lowercase))

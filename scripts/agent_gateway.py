@@ -164,6 +164,16 @@ call('/api/personal-agents/fixture-agent', agent, ah, 'PUT', expected=409)
 call('/api/personal-agents/fixture-agent', agent, {'x-tenant': 'workshop'}, 'PUT', expected=401)
 ok('Merchants register a personal agent with exact HTTPS redirects and a bound Web Bot Auth identity at its revision')
 
+# ---------- the per-shop switch is off by default ----------------------------------------------
+assert get('/api/personal-agents', ah)['linking'] == {'enabled': False, 'revision': 0}
+_, off_challenge = pkce()
+assert authorize('catalog', off_challenge, expected=400)['error'] == 'access_denied'
+call('/api/personal-agents/settings', {'enabled': True, 'revision': 0}, {'x-tenant': 'workshop'}, 'PUT', expected=401)
+call('/api/personal-agents/settings', {'enabled': True, 'revision': 0}, ah, 'PUT')
+call('/api/personal-agents/settings', {'enabled': True, 'revision': 0}, ah, 'PUT', expected=409)
+assert get('/api/personal-agents', ah)['linking'] == {'enabled': True, 'revision': 1}
+ok('Account linking is off by default per shop; only a merchant with customers.write switches it on at its revision')
+
 # ---------- authorization request validation --------------------------------------------------
 _, challenge = pkce()
 assert authorize('catalog', challenge, expected=401, client_id='https://unknown.example.test')['error'] == 'invalid_client'
@@ -215,16 +225,18 @@ for label, signed, code in [
     ('uncovered agent', bot(cover_agent=False), 'agent_signature_component_unsupported'),
     ('expired', bot(created=int(time.time()) - 600, window=60), 'agent_signature_expired'),
     ('window too long', bot(window=7200), 'agent_signature_window_too_long'),
-    ('unknown key', bot(signer=Ed25519PrivateKey.generate(), keyid='unknown-' + suffix), 'agent_key_unknown'),
+    ('unknown key', bot(signer=Ed25519PrivateKey.generate(), keyid='unknown-' + suffix), 'agent_identity_required'),
     ('http signature agent', bot(agent='http://agent.example.test/keys'), 'agent_signature_agent_invalid'),
 ]:
     v = rpc('tools/list', h={'Authorization': 'Bearer ' + access, **signed}, expected=401)
     assert code in json.dumps(v), (label, v)
+# A Web Bot Auth key no registry or directory knows leaves a guest unverified, not refused.
+assert rpc('ping', h=bot(signer=Ed25519PrivateKey.generate(), keyid='unknown-' + suffix))['result'] == {}
 replayed = bot()
 rpc('ping', h={'Authorization': 'Bearer ' + access, **replayed})
 assert 'agent_signature_replayed' in json.dumps(rpc('ping', h={'Authorization': 'Bearer ' + access, **replayed}, expected=401))
 assert 'agent_link_invalid' in json.dumps(rpc('ping', h=agent_headers('val_' + 'x' * 64), expected=401))
-ok('A link bound to a Web Bot Auth identity needs its valid signature; tampered, uncovered, expired, overlong, unknown, non-HTTPS and replayed signatures are refused')
+ok('A link bound to a Web Bot Auth identity needs its valid signature; tampered, uncovered, expired, overlong, non-HTTPS and replayed signatures are refused, an unknown key stays unverified')
 
 # ---------- tool parity and privacy scopes ----------------------------------------------------
 ah_agent = lambda: agent_headers(access)
@@ -361,6 +373,15 @@ assert rpc('ping', h=hh())['result'] == {}
 call('/oauth/agent/revoke', {'token': rotated['refresh_token']}, shop, form=True)
 assert 'agent_link_invalid' in json.dumps(rpc('ping', h=hh(), expected=401))
 ok('Revocation by the shopper or the agent (RFC 7009) ends tokens, refresh and the link session at once; refresh rotates the access token')
+
+# Switching linking off pauses every link at once; switching it on again resumes active ones.
+paused = link(customer, 'catalog', ['catalog'])['access_token']
+settings = get('/api/personal-agents', ah)['linking']
+call('/api/personal-agents/settings', {'enabled': False, 'revision': settings['revision']}, ah, 'PUT')
+assert 'agent_linking_disabled' in json.dumps(rpc('ping', h=agent_headers(paused), expected=403))
+call('/api/personal-agents/settings', {'enabled': True, 'revision': settings['revision'] + 1}, ah, 'PUT')
+assert rpc('ping', h=agent_headers(paused))['result'] == {}
+ok('Switching account linking off pauses existing links immediately; switching it on resumes them')
 
 links_before = get('/store-api/account/agent-links', customer)['links']
 for l in links_before:

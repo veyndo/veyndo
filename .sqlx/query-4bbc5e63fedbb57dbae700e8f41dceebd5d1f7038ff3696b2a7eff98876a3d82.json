@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO agent_gateway_settings(tenant,linking,updated_by) SELECT $1,$2,$3 WHERE $4::bigint=0 OR EXISTS(SELECT 1 FROM agent_gateway_settings WHERE tenant=$1) ON CONFLICT (tenant) DO UPDATE SET linking=EXCLUDED.linking,updated_by=EXCLUDED.updated_by,revision=agent_gateway_settings.revision+1,updated_at=now() WHERE agent_gateway_settings.revision=$4::bigint RETURNING revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_gateway_settings",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Bool",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4bbc5e63fedbb57dbae700e8f41dceebd5d1f7038ff3696b2a7eff98876a3d82"
+}

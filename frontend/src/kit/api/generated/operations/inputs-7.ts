@@ -1,6 +1,5 @@
 /** Generated native operation input contracts; do not edit. */
 /** Native input DTOs; opaque JSON fields remain explicit. */
-import type { JsonValue } from "./value";
 export interface Inputs7 {
   "cart.offer": { cartToken?: string };
   "offer.verify": { payloadBase64: string; signature: string };

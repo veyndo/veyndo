@@ -13,6 +13,7 @@ fn rules(rate: f64, burst: f64, client_rate: f64, client_burst: f64) -> [Rule; 3
 fn surfaces_cover_store_admin_and_mcp_but_not_sign_in_or_operators() {
     assert_eq!(Surface::of("/store-api/product"), Some(Surface::Store));
     assert_eq!(Surface::of("/ucp/checkout-sessions"), Some(Surface::Store));
+    assert_eq!(Surface::of("/oauth/agent/token"), Some(Surface::Store));
     assert_eq!(Surface::of("/api/merchant/products"), Some(Surface::Admin));
     assert_eq!(Surface::of("/mcp"), Some(Surface::Mcp));
     for path in [

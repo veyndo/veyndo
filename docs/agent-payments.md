@@ -164,7 +164,8 @@ thumbprint (register it under scheme `web_bot_auth` with that key ID), the
 nonce is optional and the window may be up to an hour. When no registered or
 operator key matches, the key is looked up in the JWK Set at the covered
 `Signature-Agent` URL, and the agent is identified as
-`web_bot_auth:<host of that URL>`.
+`web_bot_auth:<host of that URL>`. A Web Bot Auth key that neither a registry nor
+that directory knows leaves the agent unverified instead of refusing the request.
 
 The verdict (`visa_tap:<keyid>`, `web_bot_auth:<host or thumbprint>`, name, tag)
 travels with the purchase: your rules key on it, the provider receives it with
