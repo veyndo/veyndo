@@ -5,7 +5,7 @@ use crate::domain::receipt_ref::{ProviderReceipt, identity, is, reference};
 use crate::domain::service_config::approval_url;
 use crate::domain::{instructions, refunds, settlements, state};
 use crate::ports::Host;
-use crate::service::agent_payments;
+use crate::service::{agent_payments, risk};
 use crate::store::attempts::{Receipt, record_receipt};
 use crate::store::jobs::enqueue_tx;
 use crate::store::order_ledger::{release_stock, update_order};
@@ -199,7 +199,7 @@ pub async fn persist(
         || context_of(&context).captured_amount_minor != p.ctx().captured_amount_minor
         || context_of(&context).capture_closed != p.ctx().capture_closed
     {
-        follow(host, tx, p, &state).await?;
+        follow(host, tx, (p, v), &state).await?;
     }
     instruments::observe(tx, p, v).await?;
     if instructions_changed {
@@ -251,13 +251,15 @@ fn authentication(
     Ok(())
 }
 
-/// A changed ledger state queues the capture or authorization an approval asks for and moves the order along.
+/// A changed ledger state queues the capture or authorization an approval asks for (after the risk gate) and moves the order along.
 async fn follow(
     host: &dyn Host,
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
-    p: &Attempt,
+    (p, receipt): (&Attempt, &Value),
     state: &str,
 ) -> Result<()> {
+    // Receipt risk signals (for example Stripe Radar) reach the pending assessment before the gate reads it.
+    risk::observe(tx, p, receipt).await?;
     let intent = p.ctx().intent;
     if state == "approved" || (state == "authorized" && intent == "capture") {
         let op = if intent == "authorize" {
@@ -265,15 +267,21 @@ async fn follow(
         } else {
             "capture"
         };
-        enqueue_tx(
-            tx,
-            &p.tenant,
-            &p.id,
-            op,
-            &format!("approved:{}", p.id),
-            &json!({}),
-        )
-        .await?;
+        // The risk gate holds the capture or authorization until its assessment approves.
+        if risk::gate(tx, p, state, Some(op)).await? {
+            enqueue_tx(
+                tx,
+                &p.tenant,
+                &p.id,
+                op,
+                &format!("approved:{}", p.id),
+                &json!({}),
+            )
+            .await?;
+        }
+    } else {
+        // Money the provider settled without Core's capture is assessed afterwards; a decline refunds it.
+        risk::gate(tx, p, state, None).await?;
     }
     update_order(host, tx, p, state).await
 }

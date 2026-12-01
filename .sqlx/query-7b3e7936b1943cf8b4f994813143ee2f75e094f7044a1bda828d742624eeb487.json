@@ -1,0 +1,91 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n (SELECT count(*) FROM payment_risk_assessments WHERE decided_at>now()-interval '24 hours' AND decision='approve') AS \"approved_24h!\",\n (SELECT count(*) FROM payment_risk_assessments WHERE decided_at>now()-interval '24 hours' AND decision='review') AS \"reviewed_24h!\",\n (SELECT count(*) FROM payment_risk_assessments WHERE decided_at>now()-interval '24 hours' AND decision='decline') AS \"declined_24h!\",\n (SELECT count(*) FROM payment_risk_assessments WHERE review='open') AS \"open_reviews!\",\n (SELECT extract(epoch FROM now()-min(decided_at))::float8 FROM payment_risk_assessments WHERE review='open') AS oldest_open_review_seconds,\n (SELECT count(*) FROM payment_risk_assessments WHERE status='pending' AND held_operation IS NOT NULL) AS \"held_pending!\",\n (SELECT extract(epoch FROM now()-min(updated_at))::float8 FROM payment_risk_assessments WHERE status='pending' AND held_operation IS NOT NULL) AS oldest_held_pending_seconds,\n (SELECT count(*) FROM payment_risk_assessments WHERE decided_at>now()-interval '24 hours' AND sources @> '[{\"failed\":true}]'::jsonb) AS \"failed_sources_24h!\",\n (SELECT count(*) FROM payment_jobs WHERE operation IN ('risk_assess','risk_feedback','risk_claim') AND state IN ('queued','running')) AS \"jobs_queued!\",\n (SELECT count(*) FROM payment_jobs WHERE operation IN ('risk_assess','risk_feedback','risk_claim') AND state='uncertain') AS \"jobs_uncertain!\",\n (SELECT count(*) FROM payment_jobs WHERE operation IN ('risk_assess','risk_feedback','risk_claim') AND state='failed') AS \"jobs_failed!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "approved_24h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "reviewed_24h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "declined_24h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "open_reviews!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "oldest_open_review_seconds",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "held_pending!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "oldest_held_pending_seconds",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "failed_sources_24h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "jobs_queued!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "jobs_uncertain!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "jobs_failed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "7b3e7936b1943cf8b4f994813143ee2f75e094f7044a1bda828d742624eeb487"
+}

@@ -199,6 +199,10 @@ request for exactly this cart, revision, agent and amount. You approve or deny
 it under **Purchases waiting for you**; the agent then retries the same cart,
 and the approval is used once.
 
+These rules refuse a purchase before it is placed. To judge placed agent orders together
+with fraud providers, velocity and chargeback history, and to hold them for a person, use
+[risk rules](risk.md#rules) (`risk_agent_verified`, `risk_mandate_present`, …).
+
 Credential refusals (HTTP 402): `credential_expired`,
 `credential_amount_exceeded`, `credential_seller_mismatch`,
 `credential_currency_mismatch`, `credential_session_mismatch`,

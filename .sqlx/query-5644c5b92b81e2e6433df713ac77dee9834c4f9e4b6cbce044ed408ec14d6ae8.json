@@ -1,0 +1,49 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) FILTER (WHERE $3::text IS NOT NULL AND agent_key=$3 AND created_at>now()-make_interval(hours=>$6)) AS \"agent!\",count(*) FILTER (WHERE $4::text IS NOT NULL AND instrument_key=$4 AND created_at>now()-make_interval(hours=>$6)) AS \"instrument!\",count(*) FILTER (WHERE $5::text IS NOT NULL AND customer_key=$5 AND created_at>now()-make_interval(hours=>$6)) AS \"customer!\",count(*) FILTER (WHERE outcome IN ('chargeback','chargeback_lost') AND (customer_key=$5 OR instrument_key=$4)) AS \"chargebacks!\"\n           FROM payment_risk_assessments WHERE tenant=$1 AND id<>$2 AND (agent_key=$3 OR instrument_key=$4 OR customer_key=$5)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "agent!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "instrument!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "customer!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "chargebacks!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5644c5b92b81e2e6433df713ac77dee9834c4f9e4b6cbce044ed408ec14d6ae8"
+}

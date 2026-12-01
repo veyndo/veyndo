@@ -1169,6 +1169,106 @@
     "components/payments/src/domain/mandate.rs::verify_merchant_authorization": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/order_transitions.rs::fulfillment_blocker": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/risk.rs::Decision::as_str": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/payments/src/domain/risk.rs::Decision::parse": {
+      "status": "unproved",
+      "reason": "validation-of-strings"
+    },
+    "components/payments/src/domain/risk.rs::Policy::default": {
+      "status": "unproved",
+      "reason": "catalogue-data"
+    },
+    "components/payments/src/domain/risk.rs::Policy::validate": {
+      "status": "unproved",
+      "reason": "validation-of-strings"
+    },
+    "components/payments/src/domain/risk.rs::Thresholds::default": {
+      "status": "unproved",
+      "reason": "catalogue-data"
+    },
+    "components/payments/src/domain/risk.rs::app_id": {
+      "status": "unproved",
+      "reason": "validation-of-strings"
+    },
+    "components/payments/src/domain/risk.rs::code": {
+      "status": "unproved",
+      "reason": "validation-of-strings"
+    },
+    "components/payments/src/domain/risk.rs::combine": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/risk.rs::condition": {
+      "status": "unproved",
+      "reason": "validation-of-strings"
+    },
+    "components/payments/src/domain/risk.rs::day": {
+      "status": "unproved",
+      "reason": "catalogue-data"
+    },
+    "components/payments/src/domain/risk.rs::decline_action": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/risk.rs::facts": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/payments/src/domain/risk.rs::failed": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/payments/src/domain/risk.rs::hits": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/risk.rs::holds": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/risk.rs::provider_decision": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/risk.rs::reasons": {
+      "status": "unproved",
+      "reason": "validation-of-strings"
+    },
+    "components/payments/src/domain/risk.rs::receipt_signals": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/payments/src/domain/risk.rs::reference": {
+      "status": "unproved",
+      "reason": "validation-of-strings"
+    },
+    "components/payments/src/domain/risk.rs::review": {
+      "status": "unproved",
+      "reason": "catalogue-data"
+    },
+    "components/payments/src/domain/risk.rs::score": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/risk.rs::score_of": {
+      "status": "unproved",
+      "reason": "validation-of-strings"
+    },
+    "components/payments/src/domain/risk.rs::verdict": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/risk.rs::yes": {
+      "status": "unproved",
+      "reason": "catalogue-data"
     }
   }
 }

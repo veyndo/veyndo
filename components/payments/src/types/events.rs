@@ -75,6 +75,27 @@ event! {
     }
 }
 
+event! {
+    /// A risk assessment of a payment changed: decided automatically, waiting for the merchant's review, approved or declined by the merchant, or taught by a chargeback (`outcome`) and a guarantee claim.
+    /// `action` is what Core did with the payment (`proceed`, `hold`, `cancel`, `void`, `refund`, `none`). No customer data is published.
+    #[event(kinds = ["risk.assessed", "risk.review_required", "risk.approved", "risk.declined", "risk.chargeback", "risk.claim_submitted"], version = 1)]
+    pub struct RiskChanged<'a> {
+        assessment_id: &'a str => "assessmentId",
+        attempt_id: &'a str => "attemptId",
+        order_id: &'a str => "orderId",
+        decision: Option<&'a str> => "decision",
+        review: Option<&'a str> => "review",
+        action: Option<&'a str> => "action",
+        score: Option<i16> => "score",
+        reasons: Value => "reasons",
+        guaranteed: bool => "guaranteed",
+        outcome: Option<&'a str> => "outcome",
+        amount_minor: i64 => "amountMinor",
+        currency: &'a str => "currency",
+        currency_scale: i16 => "currencyScale",
+    }
+}
+
 /// The registry entries of this component.
 pub const EVENTS: &[veyndo_core::events::Spec] = {
     use veyndo_core::events::Event;
@@ -84,6 +105,7 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         InstrumentRevoked::SPEC,
         DisputeRecorded::SPEC,
         SubscriptionChanged::SPEC,
+        RiskChanged::SPEC,
     ]
 };
 

@@ -101,6 +101,7 @@ release. The main records:
 | Catalogue, stock and categories | [Product management](product-management.md) | Bounded category navigation; no product streams or CMS layouts |
 | Cart, checkout and orders | [Checkout](checkout.md), [merchant operations](merchant-operations.md) | One payment transaction per order |
 | Payments | [Payments](payments.md), [provider API](payment-provider-api.md) | Real PSP acceptance only for the recorded Sandbox journeys; no recurring payments |
+| Fraud and risk | [Fraud and risk](risk.md) | Local contract fixtures only; no bundled fraud service; digital downloads not held |
 | Currencies, taxes and countries | [Currencies](currencies.md), [international commerce](international-commerce.md) | Merchant-entered tax configuration; no external tax services |
 | B2B, EDI, POS, marketplaces | [B2B](b2b-commerce.md), [EDI](edi.md), [POS](pos.md), [marketplaces](marketplaces.md) | Live seller accounts and EDI networks are not certified |
 | Order exchange (onX) | [onX](onx.md) | onX 1.0.0 draft; four tools answer "not implemented", events are a Veyndo extension, no push delivery |

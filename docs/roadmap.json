@@ -241,6 +241,25 @@
       "buildsOn": "Store API handlers, native operation registry, public response cache",
       "guide": "docs/graphql.md",
       "evidence": "docs/evidence/graphql-2026-12-01.md"
+      },
+      {
+      "id": "fraud-risk",
+      "status": "local",
+      "title": {
+        "en": "Fraud checks that understand agents",
+        "de": "Betrugsprüfung, die Agenten versteht",
+        "fr": "Contrôle de fraude qui comprend les agents",
+        "es": "Control de fraude que entiende a los agentes"
+      },
+      "summary": {
+        "en": "Every payment is assessed before it is captured: fraud services, the payment provider's own signals and the shop's rules about agents, velocity and earlier chargebacks. Doubtful orders wait for a person with their money uncaptured and their shipment on hold; declined ones are cancelled or refunded.",
+        "de": "Jede Zahlung wird bewertet, bevor sie eingezogen wird: Betrugsdienste, die Signale des Zahlungsanbieters und die Regeln des Shops zu Agenten, Häufigkeit und früheren Rückbuchungen. Zweifelhafte Bestellungen warten mit uneingezogenem Geld und angehaltenem Versand auf einen Menschen; abgelehnte werden storniert oder erstattet.",
+        "fr": "Chaque paiement est évalué avant sa capture : services antifraude, signaux du prestataire de paiement et règles de la boutique sur les agents, la fréquence et les rétrofacturations passées. Les commandes douteuses attendent une personne, sans capture ni expédition ; les refusées sont annulées ou remboursées.",
+        "es": "Cada pago se evalúa antes de cobrarse: servicios antifraude, las señales del proveedor de pago y las reglas de la tienda sobre agentes, frecuencia y contracargos anteriores. Los pedidos dudosos esperan a una persona sin cobro ni envío; los rechazados se cancelan o reembolsan."
+      },
+      "buildsOn": "The payment ledger and its jobs, agent payments, disputes and the native Rule Builder",
+      "guide": "docs/risk.md",
+      "evidence": "docs/evidence/fraud-risk-2026-12-01.md"
     }
   ]
 }

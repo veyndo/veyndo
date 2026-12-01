@@ -52,6 +52,10 @@ export class ShopApi {
   getPlatformOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/overview", {}, options);
   }
+  /** `GET /api/platform/risk` · permission `platform` */
+  getPlatformRisk(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/risk", {}, options);
+  }
   /** `GET /api/platform/session` · permission `platform` */
   getPlatformSession(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/session", {}, options);

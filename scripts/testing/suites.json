@@ -30,6 +30,7 @@
     "payment_merchant",
     "agent_payments",
     "agent_gateway",
+    "risk",
     "startup_recovery",
     "extensions",
     "staging",

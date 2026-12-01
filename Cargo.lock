@@ -4400,6 +4400,7 @@ dependencies = [
  "sha2 0.10.9",
  "sqlx",
  "veyndo-app-model",
+ "veyndo-automation",
  "veyndo-core",
  "veyndo-identity",
  "veyndo-inventory",

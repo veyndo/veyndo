@@ -354,6 +354,13 @@ A signed webhook notice with `"topic":"dispute"` queues `dispute_sync` instead o
 `dispute` (status `under_review`, `evidenceSubmittedAt` set). `dispute_accept` receives
 `{disputeId}` and answers with `dispute` in `lost`. Both carry the usual receipt identity.
 
+## Risk signals and risk providers
+
+Any receipt may carry an optional `risk` object (`score`, `decision`, `reasons`,
+`reference`, `instrumentFingerprint`) that takes part in the shop's risk decision; a
+private service app can also answer `POST /v1/risk/assess` as a risk provider. See
+[fraud and risk](risk.md#provider-contract).
+
 ## Payouts, balances and fees
 
 A method declaring `payouts` makes its account answer `POST /v1/payments/account` with

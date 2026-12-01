@@ -13,6 +13,7 @@ pub mod provider_configuration;
 pub mod providers;
 pub mod receipts;
 pub mod remote;
+pub mod risk;
 pub mod sessions;
 pub mod subscriptions;
 pub mod terminal;
