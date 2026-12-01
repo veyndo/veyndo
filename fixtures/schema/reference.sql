@@ -4783,6 +4783,13 @@ CREATE SEQUENCE public.platform_audit_id_seq
     NO MAXVALUE
     CACHE 1;
 
+CREATE SEQUENCE public.product_feed_item_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
 CREATE TABLE public.agent_gateway_settings (
     tenant text NOT NULL,
     linking boolean DEFAULT false NOT NULL,

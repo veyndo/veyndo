@@ -19,8 +19,8 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | Component | HTTP | MCP tools | Try it |
 | --- | ---: | ---: | ---: |
 | [Identity](identity.md) | 35 | 4 | 0 |
-| [Shop](shop.md) | 35 | 9 | 2 |
-| [Catalog](catalog.md) | 43 | 27 | 4 |
+| [Shop](shop.md) | 37 | 9 | 2 |
+| [Catalog](catalog.md) | 58 | 27 | 4 |
 | [Inventory](inventory.md) | 2 | 0 | 0 |
 | [Pricing](pricing.md) | 7 | 7 | 1 |
 | [Shipping](shipping.md) | 1 | 1 | 1 |
@@ -34,7 +34,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Apps](apps.md) | 70 | 9 | 1 |
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
 | [Studio](studio.md) | 35 | 16 | 0 |
-| [Protocols](protocols.md) | 24 | 2 | 1 |
+| [Protocols](protocols.md) | 26 | 2 | 1 |
 | [Host](host.md) | 1 | 0 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.

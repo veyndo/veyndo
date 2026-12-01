@@ -25,8 +25,7 @@ use crate::{
     accounts, agent_gateway, agent_runs, apps, assets, auth, b2b, brand_redirect, categories,
     checkout, checkout_handoff, cognition, commerce, currencies, developer, documents, feeds,
     graphql, history, legal, marketing, mcp, operations, payments, performance, platform, pos,
-    security_headers,
-    shop_domains, staging, storefront_pages, studio, translations, ucp,
+    security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
 };
 use axum::Router;
 use axum::http::StatusCode;
