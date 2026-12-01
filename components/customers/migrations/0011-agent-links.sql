@@ -1,9 +1,20 @@
--- Personal-agent links (expand): the personal agents a shop registers (OAuth clients such as a
--- shopping assistant), the shopper's link of one of them to their account with its explicitly
+-- Personal-agent links (expand): the shop's switch for account linking (off until the merchant
+-- turns it on), the personal agents a shop registers (OAuth clients such as a shopping assistant), the shopper's link of one of them to their account with its explicitly
 -- granted scopes, spending limits and approval mode, and the purchases made under a link with the
 -- approvals they wait for. Only digests of codes and tokens are stored; the link's customer session
--- is keyed by the digest of a discarded random value, so no client can present it as a customer token. New tables only; the
--- previous release never reads them. Forced row security with the tenant column.
+-- is keyed by the digest of a discarded random value, so no client can present it as a customer
+-- token. New tables only; the previous release never reads them. Forced row security with the tenant column.
+CREATE TABLE public.agent_gateway_settings (
+    tenant text NOT NULL,
+    linking boolean DEFAULT false NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    updated_by text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT agent_gateway_settings_pkey PRIMARY KEY (tenant)
+);
+
+ALTER TABLE ONLY public.agent_gateway_settings FORCE ROW LEVEL SECURITY;
+
 CREATE TABLE public.personal_agents (
     tenant text NOT NULL,
     id text NOT NULL,
@@ -119,3 +130,9 @@ CREATE POLICY authenticated_scope ON public.agent_link_purchases AS RESTRICTIVE 
 CREATE POLICY core_tenant_scope ON public.agent_link_purchases USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 ALTER TABLE public.agent_link_purchases ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY authenticated_scope ON public.agent_gateway_settings AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY core_tenant_scope ON public.agent_gateway_settings USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+ALTER TABLE public.agent_gateway_settings ENABLE ROW LEVEL SECURITY;
