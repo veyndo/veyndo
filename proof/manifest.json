@@ -1820,6 +1820,11 @@
       "sha256": "079e7f88296449536d17599c6827db115fa007acda91815fe713a565b910bb15",
       "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
     },
+    "components/catalog/src/domain/object_signature.rs": {
+      "status": "unproved",
+      "sha256": "93d79da49db45225d079908e4f12858609f05c153d36cbb1f8a766bae1cfac6e",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
     "components/catalog/src/domain/option_values.rs": {
       "status": "unproved",
       "sha256": "b55aee7abb921fd323cde766931d2a90bfee4f21638c6697091296f229e44045",
@@ -1857,8 +1862,8 @@
     },
     "components/catalog/src/domain.rs": {
       "status": "unproved",
-      "sha256": "1a5bdcd3571a0f198f238c8deecd0834f5082f1742031edb8ee1fd658d1c1ef1",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "a91ab5e23fbb9ccc232a18b63cad12ba0b19c85e7ae81dbf6f85de41021ad10d",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/http/assets.rs": {
       "status": "unproved",
@@ -1872,8 +1877,8 @@
     },
     "components/catalog/src/http/downloads.rs": {
       "status": "unproved",
-      "sha256": "f4256a2e39318cdb5dca0e589df214455027972c18eff33d41c697accd3f138d",
-      "review": "Storefront catalogue reads and public attachments moved into components/catalog; no rule changed"
+      "sha256": "702524f7f79ebad7165e2b7ba01f53e9dd9c7f157407c87aef3a826814fc48c2",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/http/image_jobs.rs": {
       "status": "unproved",
@@ -1887,8 +1892,8 @@
     },
     "components/catalog/src/http/page_media.rs": {
       "status": "unproved",
-      "sha256": "0e2a2fc69038584d09380b98cb4ce6383bbfe0b037a6243d16ec30247d5c630b",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "e7a0fab24c03e04fff9cd12ac8cef6911dfb32f852e2149ec4f5e40ac23d5f98",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/http/reviews.rs": {
       "status": "unproved",
@@ -1927,8 +1932,8 @@
     },
     "components/catalog/src/service/assets.rs": {
       "status": "unproved",
-      "sha256": "5cd233db052dde213b710828e6ce32e59badffc1f52d736f7bddc0565afe36d7",
-      "review": "Asset upload, listing and publishing moved into components/catalog; no rule changed"
+      "sha256": "b0d9f5814cfdfdf1c2ae3a15fab94b1e7edc5a163b3ac0b1e9c883fb803034cc",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/service/catalog_reads.rs": {
       "status": "unproved",
@@ -1947,8 +1952,13 @@
     },
     "components/catalog/src/service/listing.rs": {
       "status": "unproved",
-      "sha256": "1e10ea202e0e50e93c858839ebdaf35f69aa53f777b1faac7bc191f5c19cf76d",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "71c8b8135988ecc8fe86f9e988789415ac1f3c63d7cb19905e8932b4ce6c1361",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/catalog/src/service/media_objects.rs": {
+      "status": "unproved",
+      "sha256": "be1dbf8d7a70287011979e4df802a7227bb8fe164aa976db2a676aab77e57e52",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/service/model_media.rs": {
       "status": "unproved",
@@ -1987,8 +1997,8 @@
     },
     "components/catalog/src/service.rs": {
       "status": "unproved",
-      "sha256": "6e6e34c39789fe42d74aa2b483a4620870cf465076c599a0762b97e2900fdb33",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "54f2acd11afcc8e92613f9d7017d04366f526d98a2453259bfbacd9346a24403",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/store/app_references.rs": {
       "status": "unproved",
@@ -1997,8 +2007,8 @@
     },
     "components/catalog/src/store/assets.rs": {
       "status": "unproved",
-      "sha256": "cbb2da8d6d76da60537fa52b5330346e422e1b268ced8587ff6f2617e1488722",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "80eb079606d177337e21818b8e2fc55d753878a713da65499bf8f2b98ebfba7c",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/store/barcodes.rs": {
       "status": "unproved",
@@ -2007,8 +2017,8 @@
     },
     "components/catalog/src/store/catalog_reads.rs": {
       "status": "unproved",
-      "sha256": "799d30aa1ee5f9047d10baeed86a358a88c14818b3057379460054266e962ac0",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "f05cfe5e0720d823cde8b3a5b47dd551cf7e5e1da0c26be3eb9b7e6250d41f4d",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/store/categories.rs": {
       "status": "unproved",
@@ -2062,8 +2072,13 @@
     },
     "components/catalog/src/store/page_media.rs": {
       "status": "unproved",
-      "sha256": "7e163e3caa4480cf2e93dc19d5c040cc2a2fb39b7b6c8937e6e164e3423a2282",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "56cd61a1f923aec05d7de8321ac69e531617c09af20dee520ec28fe17878c069",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/catalog/src/store/product_bulk.rs": {
+      "status": "unproved",
+      "sha256": "3119c02b2c03c88ea9d97e220e3e85edf6f01de13c46eeef0e88c303b3bc9cc8",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/store/product_edit.rs": {
       "status": "unproved",
@@ -2087,8 +2102,8 @@
     },
     "components/catalog/src/store/purchase_products.rs": {
       "status": "unproved",
-      "sha256": "2af6c82165b0c61d23b6d2c0ed21bc549b405d97b703a0d5280b8cc95d6a467d",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "b3560bf4f814abc3d7ec17fcd24e991ce8d3094bb1a7d88ed238e2b8937c9b80",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/store/references.rs": {
       "status": "unproved",
@@ -2147,13 +2162,13 @@
     },
     "components/catalog/src/store.rs": {
       "status": "unproved",
-      "sha256": "c7b1c08d4e60db85a755eae54ae4aa96594cd531c5879fb72f405ae4eccb5e45",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "8d30f26ae9cbef5c6e0e8b8a3700067fe88d017e8ec8d3bdc29aab27ed9daab1",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/types/asset.rs": {
       "status": "unproved",
-      "sha256": "31d838e41de23fff6b709da15fd679cf2d084ec1fdd1afec254be3dd78524d14",
-      "review": "Storefront catalogue reads and public attachments moved into components/catalog; no rule changed"
+      "sha256": "9260772179d6916012d0b47cd075a19976764ddde68927bfaebb728ce506c292",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/catalog/src/types/catalog_page.rs": {
       "status": "unproved",
@@ -2267,8 +2282,8 @@
     },
     "components/checkout/src/http/product_detail.rs": {
       "status": "unproved",
-      "sha256": "4143c75bb04260f79d54997baf23e6475a366c480b97bfd90f591635be085331",
-      "review": "Localized variant option value names: new pure catalog module option_values (validation, per-locale resolution into extra.optionLabels, display); hydration, cart line labels, product detail variant label and storefront search read it; numbering, pricing and stock unchanged"
+      "sha256": "d3e419329ccb25b3ec8e12df90ad7604874dfec402ee1c7d7c399db0f9edf739",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/http.rs": {
       "status": "unproved",
@@ -2282,8 +2297,8 @@
     },
     "components/checkout/src/ports.rs": {
       "status": "unproved",
-      "sha256": "70456adaad9c89852f3dd0a44cca6c180991155251ea4b5315639ca5e018c291",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "7904a78088f933b0b7a8af2f302a5ae8fbf8e46632c93feeb1ea2c9728548784",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/service/app_adjustments.rs": {
       "status": "unproved",
@@ -2292,8 +2307,8 @@
     },
     "components/checkout/src/service/cart_projection.rs": {
       "status": "unproved",
-      "sha256": "89edbd2f5382a44ef84d7263d04ea2d71c42a4d53bad4ca834d6b7f054d45cbf",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "e5623e0639903e69629343ed47fa0b848caa9a6793d7a33cb46f29d20b47263c",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/service/checkout_options.rs": {
       "status": "unproved",
@@ -2312,8 +2327,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "c3a91f64a9d9829db0368260ee3360f474b8e36fd2a33ceecd38b013bfb53628",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "8afaa64085d3782474c1b2dbf3fe97c95b9024ec5c792d29cdffa9e28e30fbaa",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -2322,13 +2337,13 @@
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "ca50bb701c4fec1d6ca8f7ea699c6330f4d749fcf1dd9fb81447af9621bccac9",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "2cd063086c3d3a0c223ff62bd1fad4d7bddcbb6cdf6a2639c5973fb7902d94f6",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
-      "sha256": "c95c1f01f6ed1813d2516b5a05d43b004bcbc7c9d47dbb0514e82cecc420b893",
-      "review": "The purchase transaction moves into checkout behind the purchase port"
+      "sha256": "0001a8c7fa5e9341a8c7506b28ff24e30543d00e1563c9617cf0d1f01f33fe38",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/service.rs": {
       "status": "unproved",
@@ -2347,8 +2362,8 @@
     },
     "components/checkout/src/store/automation_carts.rs": {
       "status": "unproved",
-      "sha256": "9704339d42fced1e8ffcb22edfa47241bf7adf489e9d185172b38aa5c59de4e9",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "61802ef469d6754b98b9617a6a5288c9e9f5fe9735893f7c03101beb8f192519",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/store/buyer_sessions.rs": {
       "status": "unproved",
@@ -2367,8 +2382,8 @@
     },
     "components/checkout/src/store/cart_load.rs": {
       "status": "unproved",
-      "sha256": "b60cfd93f60eb9e9ea61f603a3488f3e3b1b5ab2779ba31c86487df20e4a17ea",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "4d369849f2f776a7213baee0e962056fed7df0e9c2f2c62f5be5f632800c56f8",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/store/cart_selection.rs": {
       "status": "unproved",
@@ -2382,13 +2397,13 @@
     },
     "components/checkout/src/store/carts.rs": {
       "status": "unproved",
-      "sha256": "f7fcf9f9697b25e58347dc7fc449e809d46f2f154b3c08efd1f05655d040cc35",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "a1cec7b06d33677bdac5351452af0f03a8405c73fdc7295be2575d6e7e7fcf5d",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/store/customer_carts.rs": {
       "status": "unproved",
-      "sha256": "719c5d6946bfc770cf4520b893ae874a54d98e0d15b6806c4d2382037cf0f2b8",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "375e710e5561b95e899187bdb3cb50a748212d33e5f1f01a8a693510e66950e7",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/store/customer_snapshot.rs": {
       "status": "unproved",
@@ -2397,8 +2412,8 @@
     },
     "components/checkout/src/store/handoffs.rs": {
       "status": "unproved",
-      "sha256": "6c13ec9e93fab651f32771a8cd9b14d0f929a016e77bb437e68e0ee24caaddcd",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "a0f41917fd578e26ef326c899e64caaa9d7bec1274bbae7dd78aea69eff576d4",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/store/hosted_parent.rs": {
       "status": "unproved",
@@ -2422,8 +2437,8 @@
     },
     "components/checkout/src/store/procurement_carts.rs": {
       "status": "unproved",
-      "sha256": "83bc139df4357e3ced489fadc15fdeecb89dd83cf169ea882ca8865b97bec667",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "48f70cf458c06f8167707b47ceacfbd18b0fb97c549750a66d8035ddf515b6ce",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/store/product_snapshot.rs": {
       "status": "unproved",
@@ -2432,8 +2447,8 @@
     },
     "components/checkout/src/store/purchase.rs": {
       "status": "unproved",
-      "sha256": "70bb64a3978b13addcc3a19478b2146c983220b062e28dcc907eb5b835e2716b",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "9bebc134b7792753b0a42049bef2a4773b16bbfb0b79d8bc69ba6ce70d9d278f",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/src/store/references.rs": {
       "status": "unproved",
@@ -2482,8 +2497,8 @@
     },
     "components/checkout/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "c9eee981aea2d05ead5bbf68c1541632ccdf6148241982ce1aa2c0a5897510ee",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "5b4c8c104e892c2c06b050b58bb8e43796750993ee329af423989b1de2daf38f",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/checkout/tests/properties.rs": {
       "status": "unproved",
@@ -2507,8 +2522,8 @@
     },
     "components/core/src/admission.rs": {
       "status": "unproved",
-      "sha256": "deb8fb2aabbcfcba85ca757ece8d33ec015ca0e57ad71622404c942d2192b7a3",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "edb12b617a8548829c0a8774f06de6cb6e2308198a7a8c52955691ad01ee0e44",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/core/src/agent_purchase.rs": {
       "status": "unproved",
@@ -2562,8 +2577,8 @@
     },
     "components/core/src/lib.rs": {
       "status": "reviewed-binding",
-      "sha256": "3f887f063e5b14997791b9f913347fd33456a3d41fffd3f66c7bf8d9bf6a437c",
-      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
+      "sha256": "a7de6e5187b667e0b02588aaa6ce490c9a37f00be8bfb2061effba0107dce1ce",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/core/src/localized/languages.rs": {
       "status": "unproved",
@@ -2615,6 +2630,16 @@
       "sha256": "4ca3b566d322e79c03eadd84146816c850f5d876c7580c6e7785ce5f31a2e0a3",
       "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
     },
+    "components/core/src/rate_limit/tests.rs": {
+      "status": "unproved",
+      "sha256": "724f800d469d826f239774f55f87c82ab93e4c1adc65d3b5e24931dc7e565d20",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/core/src/rate_limit.rs": {
+      "status": "unproved",
+      "sha256": "e01c1005b612fdfd2b1eb53ebb7ea25750f8a6d981e9173fdaddd92e96d1425c",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
     "components/core/src/request_context.rs": {
       "status": "unproved",
       "sha256": "2b2236068dd519ee56ab2dde5b9007ae8b616df711992f3c0d7053d34ffb9f90",
@@ -2642,8 +2667,13 @@
     },
     "components/core/src/store/authority.rs": {
       "status": "unproved",
-      "sha256": "7af111b9cbc3242ab336909b4e73e164789608afc50af568643f4ad2b3ad67f8",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "da2f8c310b70594a9877239728cd2a5878f841c279f53e44bbe47138fee711e7",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/core/src/store/capacity.rs": {
+      "status": "unproved",
+      "sha256": "0c56c2b6e472abad1beb3f75c8b6a56d086f76c60d8cbfc840dedc47a8d5478b",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/core/src/store/channel_metrics.rs": {
       "status": "unproved",
@@ -2652,8 +2682,8 @@
     },
     "components/core/src/store/config.rs": {
       "status": "unproved",
-      "sha256": "5e2392f511133af3e5ce5574dbf017115d028cc7883f3fba3aa15f07f8380ff7",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "06fa2c2bca78647233c2508fc871bca800ace8be44d46da88fe3e576db872db8",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/core/src/store/environments.rs": {
       "status": "unproved",
@@ -2672,8 +2702,8 @@
     },
     "components/core/src/store/lease.rs": {
       "status": "unproved",
-      "sha256": "94bd07cd2407eea08ec475ac09a6b886cb3557540c5a12010882fcbab87109ff",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "c7b8a4b46e87686110b22e98c7fed9906083a13e1683b42768ae7906c2451cbb",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/core/src/store/live_shop.rs": {
       "status": "unproved",
@@ -2692,8 +2722,8 @@
     },
     "components/core/src/store/outbox.rs": {
       "status": "unproved",
-      "sha256": "3c479f5063eab651a9d4350dfc1bf18fbd798c72e2b7a392df0875100a7a87a1",
-      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
+      "sha256": "ebd9a1a421653f350020fcc522b2802b2d90751c381d2fcdcf31a7530eabb768",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/core/src/store/outbox_activity.rs": {
       "status": "unproved",
@@ -2702,8 +2732,8 @@
     },
     "components/core/src/store/outbox_control.rs": {
       "status": "unproved",
-      "sha256": "fe6db1ca23c8b379aea8070b76d70ccffc749ed774a7a531339d6cd22c968cfc",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "2bd5778832891335d60cb533886fdf43257048b8bc139c53c1f33436a25897d8",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/core/src/store/outbox_reads.rs": {
       "status": "unproved",
@@ -2724,6 +2754,11 @@
       "status": "unproved",
       "sha256": "72e34b6bfadc1ad946bdd256a98433e6cb94b63fcd21587a1e66c0905c4bd702",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/core/src/store/rate_limits.rs": {
+      "status": "unproved",
+      "sha256": "d3bd86cd8687252fb5ff15b1f1c4d2cede91b9be3cf77687504cd9f6b1b0b963",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/core/src/store/read_context.rs": {
       "status": "unproved",
@@ -2757,8 +2792,8 @@
     },
     "components/core/src/store.rs": {
       "status": "unproved",
-      "sha256": "b761a8d005c1584f6dfaa9a03588f4a03d6bd8236d29b4bf90c083dbf5d8354f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "4fdbcbc2ee1f59a92752fe70d3f050cf5964bc56cf776f1dc3ba25e9d0f22c01",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/core/src/tool_contract.rs": {
       "status": "unproved",
@@ -3487,8 +3522,8 @@
     },
     "components/intelligence/src/service/indexing.rs": {
       "status": "unproved",
-      "sha256": "f8055a4d4d24990274145087d31422d0339b412688a2a29b2385b73396b4f95e",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "1f36ab8392964ed305017626273d09388399038275b83e3d0846ba4d98f4b0a9",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/intelligence/src/service/media_captions.rs": {
       "status": "unproved",
@@ -3662,8 +3697,8 @@
     },
     "components/intelligence/src/store/embedding_jobs.rs": {
       "status": "unproved",
-      "sha256": "0d105a171fd1d4e774cdec24e36f233993665d71492a7945aec4cb016b8a07cf",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "217c3d11c437b4799c52c8510b54c71fa373a3b82e661823aa05cb7a12519aab",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/intelligence/src/store/evidence.rs": {
       "status": "reviewed-binding",
@@ -3697,8 +3732,8 @@
     },
     "components/intelligence/src/store/overview.rs": {
       "status": "unproved",
-      "sha256": "f44d05bf5ac3ed91ab51286d7ab38c1d72a82d58d662d053dc4c2850c4691b54",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "61c43b8001e401efbd9bd3f3fe54cc33caef5d9d4ae34a7a7056e7f5f0ad3cae",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/intelligence/src/store/personalization.rs": {
       "status": "unproved",
@@ -3707,8 +3742,8 @@
     },
     "components/intelligence/src/store/policy_outcomes.rs": {
       "status": "unproved",
-      "sha256": "dbe7381bdf745f0cad0be3896b6b54a4b27363ae842a02f052c057fd841b9445",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "f9e21a62fbf1c4713c134de3639f68acef9e51810ceda0d17604b26879eb9629",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/intelligence/src/store/preferences.rs": {
       "status": "unproved",
@@ -3747,8 +3782,8 @@
     },
     "components/intelligence/src/store/vectors.rs": {
       "status": "unproved",
-      "sha256": "1f9468f08dbb69d1ea3d7442bb4b8b00cb7c41f858c58940531cbef4153f1543",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "ee71d9c8b210bdafee71f9704fd8c6077065f08f2703a106f01e21a032295a4a",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/intelligence/src/store/work_tasks.rs": {
       "status": "unproved",
@@ -4162,8 +4197,8 @@
     },
     "components/marketing/src/store/promotions.rs": {
       "status": "unproved",
-      "sha256": "59aa309d92abed36169499a71eebb58caf814dcdaa45b2cbb7f267bbef4b3e7e",
-      "review": "Exclusive promotion ends the chain even when the basket is already fully discounted (property test counterexample)"
+      "sha256": "7c85f1f895890ea7a5300645fc75dcdfd1e45a423b805d0b80e8f56c8256c013",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/marketing/src/store/queue_health.rs": {
       "status": "unproved",
@@ -4327,8 +4362,8 @@
     },
     "components/orders/src/http/downloads.rs": {
       "status": "reviewed-binding",
-      "sha256": "8468c27f13c88c1d9ac27a4ab8986f924f7e77f02abf0144d2314ef4303cb196",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "e3ddc9e14ebef63bf94c3bd07a3cf7b8f48e0d372aef6b3990662c6d46e0eb90",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/orders/src/http/transitions.rs": {
       "status": "reviewed-binding",
@@ -4342,13 +4377,23 @@
     },
     "components/orders/src/lib.rs": {
       "status": "unproved",
-      "sha256": "08df39eb43fd3d5af07faacf5068a667edbc99d0452754532feb76cc6ddf3cb6",
-      "review": "Company basis and logo transport moved into the orders component, tax rule conditions into checkout; behaviour unchanged"
+      "sha256": "6a6799cc5d51e9826a310154d221669fd275db6c8a02258cbf1027e786db18f9",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/orders/src/ports.rs": {
       "status": "unproved",
       "sha256": "c345f2c0be21212752cebd236ae2399474e2b22b0449f407dfb8d1e13b47e863",
       "review": "POS, checkout session review, company data, receipts and carrier documents moved into components"
+    },
+    "components/orders/src/service/order_totals.rs": {
+      "status": "unproved",
+      "sha256": "082b3f744bd680ee5fdaf6f63ad4deb5b51422af4be51c9ba5cefa430606f918",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/orders/src/service.rs": {
+      "status": "unproved",
+      "sha256": "f425d91cf29eb3c3e9738556e10e34b722b7d8aa5055539256d273634aa0f808",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/orders/src/store/account_orders.rs": {
       "status": "unproved",
@@ -4392,8 +4437,8 @@
     },
     "components/orders/src/store/downloads.rs": {
       "status": "unproved",
-      "sha256": "c479c8f8c1fd9557b372b75fde41aec6c91d9a34018b42685ea996ff788527da",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "27336518c3aa2c84f964e107a76b4f24ab9be187b56a801885477a6dda7ca3f5",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/orders/src/store/imports.rs": {
       "status": "unproved",
@@ -4412,18 +4457,23 @@
     },
     "components/orders/src/store/order_mutation.rs": {
       "status": "unproved",
-      "sha256": "4d4b372bcd84072b09dbc98b8ad4406aed0a1047af62efcbf36d3102c4c5cdc2",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "b5ebb224d62441f70bacfffd86a55c4e4b67905578bf9908e64c21aa2249cd2f",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/orders/src/store/order_reads.rs": {
       "status": "unproved",
-      "sha256": "b1840b329138dcb095d47c6dc4dd4e73d195b198677b2d1953987ee58106965d",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "bc12ed7d64b7778dcc3dd82a40e9c4fa1434047a5d8ceb39092e1b13f93b938f",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/orders/src/store/order_totals.rs": {
+      "status": "unproved",
+      "sha256": "1ffe8edd9e9249fd2fc8c4682457827b263e7d0cf36708138b40b1e3739d7eae",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/orders/src/store/placement.rs": {
       "status": "unproved",
-      "sha256": "f90a31fd1a14f8e761b9eee816de9297f8b4571d7aab24a61d51f2c0303c7cdd",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "91dfccc0d14683b5374e62bf2eea71ab4201ea4de569a342140f891cf580f1a6",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/orders/src/store/product_demand.rs": {
       "status": "unproved",
@@ -4472,8 +4522,8 @@
     },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "810755caf980b298f208e52d94404f56932434116e0135a44bcbe10d6fb0405b",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "dbe70cf5bf830179e23caa51d111c93461670ab906bd15e46bea1b7a5782946a",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
@@ -5365,6 +5415,11 @@
       "sha256": "903d78919e65e5224ee397d1e543d21283a30b6e4a1cfca1659283b252450de5",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "components/shop/src/http/operator_rate_limits.rs": {
+      "status": "unproved",
+      "sha256": "7658e65fc00b592068d7f37380f562c78c2dfec3abc00c386dc645677adf4e4e",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
     "components/shop/src/http/operator_session.rs": {
       "status": "unproved",
       "sha256": "374a7478cc5dea9ded99f1c1d41091abd170a6e729e3467d17be1aaa0d738857",
@@ -5377,8 +5432,8 @@
     },
     "components/shop/src/http.rs": {
       "status": "unproved",
-      "sha256": "a21ec4fd6cb769f6371b31d504fd3294e5c1f216c39aa2cb6f4aeb760a745d59",
-      "review": "Hosted frontend transport moves into shop"
+      "sha256": "055202066a0b8780d44d335778f746861c2e0f409384600443ea9f7aca68cf63",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/shop/src/lib.rs": {
       "status": "unproved",
@@ -5640,6 +5695,11 @@
       "sha256": "d227d7a346d81f07c68e9783b1d81be96f21e438d8f55947a2d1a7108912ec1f",
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
+    "components/studio/src/http/catalog_imports.rs": {
+      "status": "unproved",
+      "sha256": "9cb8e513ea76d9f6818b781388d5883e94e0193655c64992e5d18c1cd7ec3d00",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
     "components/studio/src/http/customers.rs": {
       "status": "unproved",
       "sha256": "a3ba82c15f1fe5e8d1fe0e834bc6ec75d33962a55708c6ea74a2c92766780e34",
@@ -5657,8 +5717,8 @@
     },
     "components/studio/src/http/outbox.rs": {
       "status": "unproved",
-      "sha256": "697d67ee2ac0c02267007123cbe823292b30b1676c0b7f8039d507819792a321",
-      "review": "Order transitions, external order intake and saved agent authority moved into the orders, apps and identity components"
+      "sha256": "4c2b6f9a3a445a4edafee5b33157bb4a91d3fe1772ae1692f731fe694ffbfb7d",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/studio/src/http/product_editor.rs": {
       "status": "unproved",
@@ -5692,8 +5752,8 @@
     },
     "components/studio/src/http.rs": {
       "status": "unproved",
-      "sha256": "66309c88535b1d4bc87729cffbb9fe0b0931c42a177a59337c1a2eb10c1b123d",
-      "review": "Batch F1: proposals, list views, reviewed work, its execution and proposal application moved into studio behind the WorkHost port"
+      "sha256": "c2535906dae770e397472dffa974679006299c2310a42e75d79c80c9b8f21ef5",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/studio/src/lib.rs": {
       "status": "unproved",
@@ -5704,6 +5764,11 @@
       "status": "unproved",
       "sha256": "e199205ad5068d21e5daba641548b4fbe7c1662ed7cd624381994b44f0140372",
       "review": "Batch F4: source-record imports moved into studio behind the ImportHost port"
+    },
+    "components/studio/src/service/catalog_import.rs": {
+      "status": "unproved",
+      "sha256": "db545af43862d51ed613878366562b1f777397cd632af8119e924721684c473b",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/studio/src/service/flow_templates.rs": {
       "status": "unproved",
@@ -5852,13 +5917,18 @@
     },
     "components/studio/src/service.rs": {
       "status": "unproved",
-      "sha256": "697585ed224c31df6b578f9d2617d9f7de0d35c5e570c50bbb05c9b9d5b334f9",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "3d2d154e618adb1584c1c6f9e6bbd3537ee40600512498c5b98462e57b935a6e",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/studio/src/store/app_previews.rs": {
       "status": "unproved",
       "sha256": "5bf52c2b52216023d5f1e9f974b90faf2c98174f2c4420fbf4697c14b236c855",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/studio/src/store/catalog_imports.rs": {
+      "status": "unproved",
+      "sha256": "971a0a90431446e94f8b64ac24ab905927cdd67a922148576124ebd068dfdbfd",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/studio/src/store/customer_directory.rs": {
       "status": "unproved",
@@ -5867,8 +5937,8 @@
     },
     "components/studio/src/store/history.rs": {
       "status": "unproved",
-      "sha256": "7993e0f6574e3fe91d1386ff0d501dcc7c4ab19740ae30a5f1732dde00221d2e",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "967e56ba59f4c4a290b6e78c6a8628a711cfed2261b9fd68fbbeff7725b82015",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/studio/src/store/imports.rs": {
       "status": "unproved",
@@ -5887,8 +5957,8 @@
     },
     "components/studio/src/store/outbox_control.rs": {
       "status": "unproved",
-      "sha256": "7131e5e38f395a0bcde97a3517a81ac517b29261dedce4ec33bd1967bad9aca1",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "2bf05ed454526425d366e9d0a0ae7df5e7cce8ce49cd3f255933f175cbd2c29d",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/studio/src/store/overview.rs": {
       "status": "unproved",
@@ -5897,8 +5967,8 @@
     },
     "components/studio/src/store/payment_history.rs": {
       "status": "unproved",
-      "sha256": "29eec6b1ab191de5ba5df06e712637b36cf72087ef0cce1c016a0af31c6631c7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "008b1138c257dad604b005a7c574adbed9bf37ed949ca9f28fc246279024066b",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/studio/src/store/products.rs": {
       "status": "unproved",
@@ -5907,8 +5977,8 @@
     },
     "components/studio/src/store/reports.rs": {
       "status": "unproved",
-      "sha256": "220843e603fd7dbc6202b74bbff66056c780b53530aa3e5192332d627e2ad98f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "9f30206ff4f2f330431d472fef8eb45c654a91a6d8dd1330a30a9f61648254b1",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/studio/src/store/staging_assets.rs": {
       "status": "unproved",
@@ -5972,13 +6042,13 @@
     },
     "components/studio/src/store.rs": {
       "status": "unproved",
-      "sha256": "8b7dc1fa9639bd58eb5b3955f9b0917e08560a740b81f709d911b84f79f0db91",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "e31ffeb13ce19509928d62ea9e41cf1801395b95f3723dc1e849a3f0f4b32e28",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/studio/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "6de6b9739aa19a7fd3012426dcfc4bd4ec679d356b58687078246a0026fa36d6",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "071676252f4cad936e205348167fc2d87b2f4e068baf654223ca64d7257ca48d",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/studio/src/types.rs": {
       "status": "unproved",
@@ -6227,8 +6297,8 @@
     },
     "crates/load/src/config.rs": {
       "status": "unproved",
-      "sha256": "a09d38a05d692cd63bffcd033d959db95d3e70c6735606d3e39cc57af7704078",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "42f72b3a47a888b25f394e27a4866cbefffa5c0d4f7c087e3b88b148c214ece1",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "crates/load/src/main.rs": {
       "status": "unproved",
@@ -6237,8 +6307,8 @@
     },
     "crates/load/src/ops.rs": {
       "status": "unproved",
-      "sha256": "feb1ec0d4752c4d9133573d118f99edaff6761d68f35478293aace0b4c416b91",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "ae9812bca58ecbf101b5e1448e1fdeaaf0b1337656bb81c57d2089c42cfb7e50",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "crates/load/src/report.rs": {
       "status": "unproved",
@@ -6302,13 +6372,23 @@
     },
     "crates/runtime/src/lib.rs": {
       "status": "unproved",
-      "sha256": "a2b48db313678f49d64113f31e2592eacbfde38764803e3f424bcd57fd2b3c93",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "ca5ca48ed045242fb30be1b3aaece4ca671dfebf0dcb06819716a312f7bc4f79",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "crates/runtime/src/network_policy.rs": {
       "status": "unproved",
       "sha256": "c7ec2ecc3f64469e648c770e3fa74a5f23253dfa307d2eebd2acb80607869399",
       "review": "Reviewed app authority and current creator rights, isolated schemas/RLS and atomic migration rollback, fenced job/event leases, minimized payloads, signature/digest pins, opaque UI grants, pinned DNS egress and bounded Wasm/WIT quote adapters. Actual isolated PostgreSQL own/foreign callback, schema, jobs, events, assets, export, distribution and production-foundation regressions passed. Added extracted package, surface, resource and exact callback-consent policies with negative Lean claims; async/network/UI and general Rust modules remain explicitly unproved."
+    },
+    "crates/runtime/src/pool_metrics.rs": {
+      "status": "unproved",
+      "sha256": "97308be4c094ead5915e8325ae795da5baf9cc75c67132c37abed7a0e9b09bb7",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "crates/runtime/src/read_replica.rs": {
+      "status": "unproved",
+      "sha256": "48b9fd88bcd9fd8d4e69b5673063bf7f3554a2f2537513896d266d96dc8325c5",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "crates/runtime/src/request_cost.rs": {
       "status": "unproved",
@@ -6317,13 +6397,13 @@
     },
     "crates/runtime/src/scoped_pool.rs": {
       "status": "unproved",
-      "sha256": "3ee50632218245ba1208fee2a92c32ad370487b93e79dca40c5503bb99fdfe3a",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "cc80a8083f4ac3d50eb387101769ed18ac93a58d7325f4061beb531c4cf24037",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "crates/runtime/src/store.rs": {
       "status": "unproved",
-      "sha256": "177d3fcf2f9893bfab09a42c4551bfdcc08f91b6b8a14be59afbcac1d002a211",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "fffc5f0cccbd5266471da26f527a197169d7fc78117adbcbcc034c6e37956c09",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "crates/runtime/src/tenant_scope.rs": {
       "status": "unproved",
@@ -8687,8 +8767,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "23af1850927b60e0ff67b87cf1202230dd3bd94062fc8dee17cfa0189343e528",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "6aba697c20ad3a7237febefad8e94a8475d707e99a96deac66c10b92a48de385",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -8782,8 +8862,8 @@
     },
     "src/catalog_routes.rs": {
       "status": "unproved",
-      "sha256": "a2aee408b5250f76241bb16b2c98d7b8db9e21421a70aff35ea99f75135cc00c",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "22a8318ea5f7ad614aed38613cdc4f6bfe981a21e492fa248551ac5895afe009",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "src/categories/admin.rs": {
       "status": "unproved",
@@ -8887,8 +8967,8 @@
     },
     "src/cognition/projection.rs": {
       "status": "unproved",
-      "sha256": "6e05fd0dd73a65ff5d6d3fa8de5692048a4cc379028b530ccfd8e34cd3ee73ee",
-      "review": "F14: prelude and unused compatibility re-exports removed"
+      "sha256": "c618aaf3aee6a435d955756fc30e5c0d147f8f8b75f216c6af5df4158909b773",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "src/cognition/recommendations.rs": {
       "status": "unproved",
@@ -9012,8 +9092,8 @@
     },
     "src/commerce/product_admin.rs": {
       "status": "unproved",
-      "sha256": "887f417567e248172057c7ebb090bf6f7539bbba3a65e5b593f9e7938d030e26",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "31c4a27705e6dd2caac80de24887005ed5d5722d2e89e621a230d66ca0dde070",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "src/commerce/selection.rs": {
       "status": "unproved",
@@ -9412,8 +9492,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "b9a72eb2ecc969d8ca82dcbbd5f7d623e4cf320d6e2249076bf58d5f8d1d02ba",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "b109adbadef048c0e9794ffe63bcfb3100ccb8944f753c022950ea2ba22d9638",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -9727,8 +9807,13 @@
     },
     "src/platform/mod.rs": {
       "status": "unproved",
-      "sha256": "3c781025c733187a5aa0e39d866f04e7b29ee92d8116c451dccac2c83d8b851c",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "58ff3a199fa0fee86bd17d018e5f89385e9fd891b56eaa5edeccd5fce0e7ee88",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "src/platform/outbox.rs": {
+      "status": "unproved",
+      "sha256": "afe4a8d15bfb5f009464231d301d6c8419d6eba9f2d99edafbac55ad890298b7",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "src/platform/provision.rs": {
       "status": "unproved",
@@ -9737,8 +9822,8 @@
     },
     "src/platform/quotas.rs": {
       "status": "unproved",
-      "sha256": "d8dfe4dfa28043f2e605ab5425b8c482d763d2a890bfe5d07d377cea175277ff",
-      "review": "Operator control plane (quotas, aggregate metrics, shop dossier, audited lifecycle change, container readings) moved verbatim into the shop component; operator authentication and availability admission stay in the server. Kernel admission calls unchanged."
+      "sha256": "a3f861a65b91c38d33f5aa856632f766b90c96edbc9fa71f541bd2cfe9e87feb",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "src/platform/resources.rs": {
       "status": "unproved",
@@ -9747,8 +9832,8 @@
     },
     "src/platform/route_metrics.rs": {
       "status": "unproved",
-      "sha256": "ac15e5624365eef85e724ff8fc75d100d4f098897f692eb22da06208886366d2",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "01332dde8b5aeab57adaa86afedaeceeae6d37fb00c8813b78b993d5dd081e65",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "src/platform/shop_detail.rs": {
       "status": "unproved",
@@ -9777,8 +9862,8 @@
     },
     "src/ports/checkout.rs": {
       "status": "unproved",
-      "sha256": "b92fb408277aac4abdaf3dde10184b1cfa21142a5f3d91417197a1f3c0defa94",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "7943ed5668f796db16f2fd8310570b56a471dba3e3059c1ea7df85ad941f7a03",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "src/ports/customers.rs": {
       "status": "unproved",
@@ -9872,8 +9957,8 @@
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "fa0764a3e586dffc0d38cf17c0e19f9ea4385a839b1075dfdada059eab07b098",
-      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
+      "sha256": "71feee9d18149aa4f353239e852a68b341979844dd2cc3156040febe4ace8e8d",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -10077,8 +10162,8 @@
     },
     "src/workers.rs": {
       "status": "unproved",
-      "sha256": "4e253d2392baf10a6c910654d224f90a9d1daa5ae02e20d5478b77a1aac18b77",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "be3cef4a3c11292cb8e3dc3cf36a22cace9b486f05ce61105b263dfe6fa807e4",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     }
   },
   "inputs": {
@@ -10087,8 +10172,8 @@
       "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "1d173e71568b9ca022228f7e11025a6937b6a8b77e0bf9696eced9b2a2076744",
-      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+      "sha256": "37f1962f9640067f3bbbcd1966df4e81f6992e9bb7efc6140f3205bf30a95acf",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "Cargo.toml": {
       "sha256": "d65231386afaf39647447e54db304a42fb19a3bc40b76163de46fefa23947603",
@@ -10130,9 +10215,29 @@
       "sha256": "fdd86d92adf7f218877d2caf57b5407385bb7e6783ceb1ba32147bdc2f09979c",
       "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
+    "components/catalog/migrations/0008-review-stats.sql": {
+      "sha256": "8408d543097092b1ecd2ba22a96685c7c4d3dc3c66ec067453e3d0e0ae163035",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/catalog/migrations/0009-media-objects.sql": {
+      "sha256": "1457b160509d736dffbc49b1db8a03166444d26191c9f0eea7569e8dbc80b206",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/catalog/migrations/0010-product-embedding-intake.sql": {
+      "sha256": "9df922fa528058a3901ec2f1072a08fc690b4872681d11ae145df5b0ea543ddd",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
     "components/checkout/migrations/0001-baseline.sql": {
       "sha256": "2e379d1de9434ddcf03ec89a43a0b45ce8e0f5e59fc7a14fa1ffb32a4591ff16",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/checkout/migrations/0007-completed-cart-compaction.sql": {
+      "sha256": "e3c571adb6b4a8f1e7f7c56de03808561047f373fd4822ec7ef7048d4bd04724",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/checkout/migrations/0008-exposure-reward-order.sql": {
+      "sha256": "01b8996115dc32bf535ad31559ed6fd2cf883e97a12e8be55419281f688d2173",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/core/migrations/0000-foundation.sql": {
       "sha256": "03fd16b2d40a47e32a1b0b8d57a7014495180a8cc4589ba281a0785ce09a011a",
@@ -10141,6 +10246,14 @@
     "components/core/migrations/0001-baseline.sql": {
       "sha256": "f70e9582e6bd8b1499fba1294d3fe1a022844c417836f7b6b1c9245806fa2a69",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/core/migrations/0007-rate-limits.sql": {
+      "sha256": "c58e6494089b7d3154b579a7fae5358700ee27260038bbc9f2cdda4c6d36a6d5",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/core/migrations/0008-outbox-insert-wake.sql": {
+      "sha256": "3b7ace88e88b33bdd01502f8786e1eb1b2c7d6b8fe3efdfc3866da87d6ead970",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
@@ -10162,6 +10275,10 @@
       "sha256": "a00941d2e1a0b0319b98d074bcd9fbaef4801c97d1805d7b21a8e931d066282f",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/intelligence/migrations/0007-index-status-deltas.sql": {
+      "sha256": "d87dd544408ca9ce6e4b287982d73540de7a05f9599b8f1b8cca564549f79184",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
     "components/inventory/migrations/0001-baseline.sql": {
       "sha256": "1d68a0d954bd8c969c8ae17fe6a609cdb537aafc09810f68620b20b44512aab1",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10181,6 +10298,10 @@
     "components/orders/migrations/0007-product-sales.sql": {
       "sha256": "4457571f63be5783785499ebeeec69c2a482cc6fba215109749d5abbb263b3c6",
       "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+    },
+    "components/orders/migrations/0008-order-totals.sql": {
+      "sha256": "fe9062210844dd63988153a20c8e8dc85e50224ec7105a951446a2d9de72624d",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
@@ -10205,6 +10326,14 @@
     "components/studio/migrations/0001-baseline.sql": {
       "sha256": "bb9f0de26a7e389eb40878edd4303160fa76d30eb5d2b085be1724fd451a6f9f",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/studio/migrations/0007-compact-history.sql": {
+      "sha256": "a656eb5083bcf9706afd46f911043be2e01f6970b499930770866f41c341567c",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/studio/migrations/0008-catalog-imports.sql": {
+      "sha256": "4861c17ea3f1c918c9a32600ce576818a70849ff200ce9d56e3112861b18700a",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -10347,8 +10476,8 @@
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
     "crates/runtime/Cargo.toml": {
-      "sha256": "d0dec1f7547d94ddbb4444238dc14340d7d9ab29b19a001eb8b302e72f8d76fb",
-      "review": "Apps reader 0.25.0: current OAuth merchant/action admission, signed read-only fixed-schema host and shared original scope/page/field code; real independent PostgreSQL/HTTP/MCP/SDK and runtime/storage regressions pass. Native task context, privileged provisioning, object resolver and write owners retained. No new mathematical claim for host SQL or network."
+      "sha256": "23e6fe65c0e6490e3ef9b425c8b76c8c76432d9f67561d9269d20a2b0739ee7b",
+      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "crates/ui-catalog/Cargo.toml": {
       "sha256": "61fe778644a948756489fdaeb9fa788e0f99459532676605ab7fdeba1396ba48",
