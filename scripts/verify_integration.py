@@ -104,6 +104,9 @@ env.update({
     # from one shop. Configure that admitted load explicitly; production defaults
     # remain conservative and separate saturation tests verify 429 behavior.
     "TENANT_CONCURRENCY": "32",
+    # Suites replay many requests per shop and credential; the shared server only reports
+    # RateLimit-* headers. capacity_limits starts its own replicas that enforce limits.
+    "RATE_LIMITS": "observe",
     # Synthetic ingress credentials test geography spoof rejection; never a live proxy key.
     "BEHAVIOR_GEO_SHARED_SECRET": "quality-only-geography-fixture-2026-" + "g"*32,
     "TEST_BEHAVIOR_GEO_SECRET": "quality-only-geography-fixture-2026-" + "g"*32,

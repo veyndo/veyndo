@@ -1,7 +1,8 @@
-//! Operator-only process route and database pool metrics as JSON or Prometheus text: route templates, pool usage and replica lag, never tenants, IDs or customers.
+//! Operator-only process route, SQL pool, replica and rate-limit metrics as JSON or Prometheus text: route templates, pool usage, replica lag and totals, never tenants, IDs or customers.
 use super::auth;
+use crate::foundation::App;
 use axum::Json;
-use axum::extract::Query;
+use axum::extract::{Query, State};
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
@@ -26,6 +27,15 @@ struct Metrics {
     rejection_log: RejectionLog,
     /// Primary and replica pool usage, replica lag and marked-read routing of this process.
     database: Option<veyndo_runtime::read_replica::DatabaseMetrics>,
+    /// SQL pool acquire waits and sampled saturation of this process.
+    pools: Vec<serde_json::Value>,
+    /// The fleet connection budget formula and this process's numbers.
+    connection_budget: serde_json::Value,
+    /// Per-shop/per-client rate limiter counters of this process.
+    rate_limits: serde_json::Value,
+    /// Live HTTP replicas that share fleet-wide rate limits.
+    http_replicas: u32,
+    draining: bool,
     scope: &'static str,
 }
 
@@ -35,9 +45,14 @@ struct RejectionLog {
     suppressed_lines: u64,
 }
 
-pub(super) async fn metrics(h: RequestContext, Query(f): Query<Format>) -> Result<Response> {
+pub(super) async fn metrics(
+    State(a): State<App>,
+    h: RequestContext,
+    Query(f): Query<Format>,
+) -> Result<Response> {
     auth::actor(&h)?;
     let snapshot = routes::global().snapshot();
+    let pools = veyndo_runtime::pool_metrics::snapshot();
     if f.format.as_deref() == Some("prometheus") {
         let mut text = routes::prometheus(&snapshot);
         text.push_str(&format!(
@@ -45,6 +60,12 @@ pub(super) async fn metrics(h: RequestContext, Query(f): Query<Format>) -> Resul
             diagnostics::limiter().suppressed()
         ));
         text.push_str(&veyndo_runtime::read_replica::prometheus());
+        text.push_str(&veyndo_runtime::pool_metrics::prometheus(&pools));
+        text.push_str(&a.admission.rate.prometheus());
+        text.push_str(&format!(
+            "# HELP veyndo_http_replicas Live HTTP replicas sharing fleet-wide rate limits.\n# TYPE veyndo_http_replicas gauge\nveyndo_http_replicas {}\n",
+            veyndo_core::store::capacity::http_replicas()
+        ));
         return Ok((
             [(
                 header::CONTENT_TYPE,
@@ -61,6 +82,11 @@ pub(super) async fn metrics(h: RequestContext, Query(f): Query<Format>) -> Resul
             suppressed_lines: diagnostics::limiter().suppressed(),
         },
         database: veyndo_runtime::read_replica::metrics(),
+        pools: pools.iter().map(|p| p.json()).collect(),
+        connection_budget: veyndo_core::store::capacity::budget_snapshot(),
+        rate_limits: a.admission.rate.snapshot(),
+        http_replicas: veyndo_core::store::capacity::http_replicas(),
+        draining: veyndo_core::store::capacity::draining(),
         scope: "this process since start; route templates only; latency is time to response headers; bytes are written body bytes after compression; dbTransactions counts scoped transactions begun in the request task (a lower bound)",
     })
     .into_response())

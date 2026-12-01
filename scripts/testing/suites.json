@@ -97,6 +97,7 @@
     "app_assistants",
     "read_performance",
     "public_cache",
+    "capacity_limits",
     "fashion_demo",
     "identity_broker",
     "production_foundations",

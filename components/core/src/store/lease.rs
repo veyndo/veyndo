@@ -51,31 +51,54 @@ impl Lease {
             "__runtime",
             "db-connections",
             config.connection_budget as usize,
-            (config.pool_max + 2) as i32,
+            config.process_weight() as i32,
         )
         .await?;
         let pool = db.clone();
         let id = lease.id.clone().expect("new connection lease");
         lease.heartbeat = Some(veyndo_runtime::tenant_scope::spawn(async move {
             let mut timer = tokio::time::interval(std::time::Duration::from_secs(60));
-            // The last successful renewal; the lease is valid for 310 s after it.
             let mut renewed = std::time::Instant::now();
             loop {
                 timer.tick().await;
                 let result = sqlx::query!("UPDATE resource_leases SET expires_at=now()+interval '310 seconds' WHERE id=$1 AND expires_at>now()", &id).execute(&pool).await;
                 match result {
                     Ok(r) if r.rows_affected() == 1 => renewed = std::time::Instant::now(),
-                    // A busy pool (local admission or a slow database under bulk load) is not a
-                    // lost lease: retry while the lease is still valid, with a minute to spare.
-                    Err(e) if renewed.elapsed() < Duration::from_secs(240) => {
-                        eprintln!("Database connection budget lease renewal retried: {e}");
+                    // The lease expired or was removed: another process may hold the slots now.
+                    Ok(_) => budget_lost("expired"),
+                    // A busy pool or a database hiccup is retried while the lease (310 s) is
+                    // still valid; stopping every replica at the first timeout would turn an
+                    // overload into an outage.
+                    Err(error) if renewed.elapsed() < std::time::Duration::from_secs(240) => {
+                        eprintln!("connection_budget_renewal_retry error={error}");
                     }
-                    _ => {
-                        eprintln!(
-                            "Database connection budget lease lost; stopping instead of exceeding cluster capacity"
-                        );
-                        std::process::exit(1);
-                    }
+                    Err(_) => budget_lost("not renewed for 240 s"),
+                }
+            }
+        }));
+        Ok(lease)
+    }
+
+    /// Registers this process as a live HTTP replica. Its heartbeat refreshes the lease and the
+    /// replica count that divides fleet-wide rate limits; release on shutdown removes it at once.
+    pub async fn http_replica(db: &veyndo_runtime::scoped_pool::ScopedPool) -> Result<Self> {
+        let mut lease = Self::weighted(db, "__runtime", "http-replicas", 1024, 1).await?;
+        let pool = db.clone();
+        let id = lease.id.clone().expect("new replica lease");
+        if let Ok(count) = super::capacity::count_http_replicas(db).await {
+            super::capacity::set_http_replicas(count);
+        }
+        lease.heartbeat = Some(veyndo_runtime::tenant_scope::spawn(async move {
+            let mut timer = tokio::time::interval(std::time::Duration::from_secs(15));
+            loop {
+                timer.tick().await;
+                let refreshed = sqlx::query!("UPDATE resource_leases SET expires_at=now()+interval '60 seconds' WHERE id=$1 AND expires_at>now()", &id).execute(&pool).await;
+                if !refreshed.is_ok_and(|r| r.rows_affected() == 1) {
+                    // Re-register after a lost lease; the count stays at its last value meanwhile.
+                    let _ = sqlx::query!("INSERT INTO resource_leases(id,tenant,class,expires_at,slots) VALUES($1,'__runtime','http-replicas',now()+interval '60 seconds',1) ON CONFLICT DO NOTHING", &id).execute(&pool).await;
+                }
+                if let Ok(count) = super::capacity::count_http_replicas(&pool).await {
+                    super::capacity::set_http_replicas(count);
                 }
             }
         }));
@@ -136,4 +159,12 @@ impl Drop for Lease {
             },
         ));
     }
+}
+
+/// Stops the process when its fleet connection slots can no longer be proven.
+fn budget_lost(reason: &str) -> ! {
+    eprintln!(
+        "Database connection budget lease lost ({reason}); stopping instead of exceeding cluster capacity"
+    );
+    std::process::exit(1);
 }

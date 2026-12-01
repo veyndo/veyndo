@@ -24,7 +24,7 @@ from the next architecture stages.
 | Category tree | `category_tree` projection; one level, breadcrumb, search or chosen IDs per read | Navigation without parameters stops after 2,000 entries at a complete level; whole-tree merchant read only within 2,000 categories |
 | Studio searches | Trigram candidates (`order_search_text`, `customer_directory_text`, `order_guest_contact_text`) before the unchanged exact `strpos` filters | Orders without an order email stay candidates (their email lives in the cart) |
 | Decoded settings ownership | Warm reads borrow `Arc<Settings>`; mutations clone only at their actual mutable boundary | Existing version checks, checkout locks and cache weight limits remain authoritative |
-| SQL pool | Validated max/min connection count and queue deadline per process; overload returns HTTP 503 | A deployment must budget all HTTP replicas and workers together |
+| SQL pool | Validated max/min connection count and queue deadline per process; overload returns HTTP 503; acquire-wait and saturation metrics | One fleet budget formula, checked against the server at startup ([capacity](capacity.md#connection-budget)) |
 
 The cache's byte budget is an estimate based on serialized payload size, not a
 proof of exact allocator/RSS usage. Cold concurrent misses can duplicate decoding;

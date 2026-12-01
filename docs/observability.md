@@ -42,6 +42,15 @@ reads served by the replica and primary fallbacks by reason). Prometheus adds
 `veyndo_db_replica_admitting` and `veyndo_db_marked_reads_total`; see
 [read-side scaling](read-side-scaling.md#metrics).
 
+The same endpoint also reports, per process, the SQL pools (`pools`: acquire-wait
+histogram, timeouts, waiting callers and sampled saturation), the fleet connection budget
+(`connectionBudget`), the rate limiter (`rateLimits`), the live HTTP replica count and
+whether the replica is draining. In Prometheus text these are
+`veyndo_db_pool_acquire_seconds`, `veyndo_db_pool_timeouts_total`,
+`veyndo_db_pool_waiting`, `veyndo_db_pool_in_use`, `veyndo_db_pool_saturated_samples_total`,
+`veyndo_rate_limit_requests_total{surface,outcome}` and `veyndo_http_replicas`. What they
+mean and which values call for action is in [capacity](capacity.md#pool-wait-and-saturation-metrics).
+
 The per-shop channel counters in the operator console (`/api/platform/infrastructure`,
 shop dossier) are a separate, persisted aggregate and are unchanged.
 

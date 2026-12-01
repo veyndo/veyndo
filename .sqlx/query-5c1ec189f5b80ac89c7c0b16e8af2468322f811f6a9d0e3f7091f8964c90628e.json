@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE resource_leases SET expires_at=now()+interval '60 seconds' WHERE id=$1 AND expires_at>now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5c1ec189f5b80ac89c7c0b16e8af2468322f811f6a9d0e3f7091f8964c90628e"
+}

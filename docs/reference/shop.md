@@ -98,6 +98,8 @@ The `shop` API object, method names and argument order are those of the generate
 | [`GET /api/platform/shops/{id}`](#getPlatformShopsById) | platform | request |
 | [`GET /api/platform/shops/{id}/quotas`](#getPlatformShopsByIdQuotas) | platform | request |
 | [`PUT /api/platform/shops/{id}/quotas`](#putPlatformShopsByIdQuotas) | platform | request |
+| [`GET /api/platform/shops/{id}/rate-limits`](#getPlatformShopsByIdRateLimits) | platform | request |
+| [`PUT /api/platform/shops/{id}/rate-limits`](#putPlatformShopsByIdRateLimits) | platform | request |
 | [`POST /api/platform/shops/{id}/status`](#postPlatformShopsByIdStatus) | platform | request |
 | [`GET /api/settings/frontends`](#getSettingsFrontends) | settings.read | request |
 | [`PUT /api/settings/frontends`](#putSettingsFrontends) | settings.write | request |
@@ -1175,6 +1177,80 @@ result = client.shop.put_platform_shops_by_id_quotas("<id>", body={})
 
 ```rust
 let result = client.shop().put_platform_shops_by_id_quotas("<id>", RequestOptions::json(json!({}))).await?;
+```
+
+</div>
+
+### `GET /api/platform/shops/{id}/rate-limits` {: #getPlatformShopsByIdRateLimits }
+
+Permission: `platform`, personal session or integration key. Source: `src/platform/mod.rs`. SDK method: `getPlatformShopsByIdRateLimits`.
+
+<p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
+
+<div class="docs-examples" markdown="1">
+
+<p class="docs-example-label">curl</p>
+
+```sh
+curl -fsS -X GET "$VEYNDO_URL/api/platform/shops/<id>/rate-limits" \
+  -H "x-tenant: $VEYNDO_SHOP" \
+  -H "authorization: Bearer $VEYNDO_TOKEN"
+```
+
+<p class="docs-example-label">TypeScript</p>
+
+```typescript
+const result = await client.shop.getPlatformShopsByIdRateLimits({ "id": "<id>" });
+```
+
+<p class="docs-example-label">Python</p>
+
+```python
+result = client.shop.get_platform_shops_by_id_rate_limits("<id>")
+```
+
+<p class="docs-example-label">Rust</p>
+
+```rust
+let result = client.shop().get_platform_shops_by_id_rate_limits("<id>", RequestOptions::default()).await?;
+```
+
+</div>
+
+### `PUT /api/platform/shops/{id}/rate-limits` {: #putPlatformShopsByIdRateLimits }
+
+Permission: `platform`, personal session or integration key. Source: `src/platform/mod.rs`. SDK method: `putPlatformShopsByIdRateLimits`.
+
+<p class="docs-try-note">Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
+
+<div class="docs-examples" markdown="1">
+
+<p class="docs-example-label">curl</p>
+
+```sh
+curl -fsS -X PUT "$VEYNDO_URL/api/platform/shops/<id>/rate-limits" \
+  -H "x-tenant: $VEYNDO_SHOP" \
+  -H "authorization: Bearer $VEYNDO_TOKEN" \
+  -H 'content-type: application/json' \
+  --data '{}'
+```
+
+<p class="docs-example-label">TypeScript</p>
+
+```typescript
+const result = await client.shop.putPlatformShopsByIdRateLimits({ "id": "<id>" }, { body: {} });
+```
+
+<p class="docs-example-label">Python</p>
+
+```python
+result = client.shop.put_platform_shops_by_id_rate_limits("<id>", body={})
+```
+
+<p class="docs-example-label">Rust</p>
+
+```rust
+let result = client.shop().put_platform_shops_by_id_rate_limits("<id>", RequestOptions::json(json!({}))).await?;
 ```
 
 </div>

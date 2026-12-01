@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO resource_leases(id,tenant,class,expires_at,slots) VALUES($1,'__runtime','http-replicas',now()+interval '60 seconds',1) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6e1f86c4a8dcfb352dd1b8fb8080bcd9b7d711fb8bb9183d46d59cba4458a7b1"
+}

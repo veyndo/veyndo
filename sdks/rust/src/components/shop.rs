@@ -153,6 +153,21 @@ impl ShopApi<'_> {
             )
             .await
     }
+    /// `GET /api/platform/shops/{id}/rate-limits` · permission `platform`
+    pub async fn get_platform_shops_by_id_rate_limits(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/platform/shops/{id}/rate-limits",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/settings/frontends` · permission `settings.read`
     pub async fn get_settings_frontends(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -293,6 +308,21 @@ impl ShopApi<'_> {
             .request(
                 Method::PUT,
                 "/api/platform/shops/{id}/quotas",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/platform/shops/{id}/rate-limits` · permission `platform`
+    pub async fn put_platform_shops_by_id_rate_limits(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/platform/shops/{id}/rate-limits",
                 &[("id", id)],
                 options,
             )

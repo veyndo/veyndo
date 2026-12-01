@@ -119,6 +119,18 @@ impl ScopedPool {
     pub fn num_idle(&self) -> usize {
         self.pool.num_idle() + self.system.as_ref().map_or(0, sqlx::PgPool::num_idle)
     }
+    /// Records one occupancy sample of each pool for the wait/saturation metrics.
+    pub fn sample_occupancy(&self, primary_max: u32, system_max: u32) {
+        crate::pool_metrics::sample(
+            "primary",
+            self.pool.size(),
+            self.pool.num_idle(),
+            primary_max,
+        );
+        if let Some(system) = &self.system {
+            crate::pool_metrics::sample("system", system.size(), system.num_idle(), system_max);
+        }
+    }
     pub async fn close(&self) {
         self.pool.close().await;
         if let Some(system) = &self.system {
@@ -161,9 +173,15 @@ impl ScopedPool {
         };
         let ticket = self.ticket(&scope)?;
         crate::request_cost::note_transaction();
-        let mut tx = pool
-            .begin_with(sqlx::AssertSqlSafe(begin_statement(scope, read_only)?))
-            .await?;
+        let statement = begin_statement(scope, read_only)?;
+        let waiting = crate::pool_metrics::wait(if std::ptr::eq(pool, &self.pool) {
+            "primary"
+        } else {
+            "system"
+        });
+        let begun = pool.begin_with(sqlx::AssertSqlSafe(statement)).await;
+        waiting.finish(&begun);
+        let mut tx = begun?;
         // Bound parameters keep bearer scope tickets out of pg_stat_activity query text.
         crate::store::bind_ticket(&mut tx, ticket).await?;
         Ok(tx)

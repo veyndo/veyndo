@@ -3,6 +3,7 @@ pub mod database_scope;
 pub mod http_json;
 pub mod network_policy;
 pub mod read_replica;
+pub mod pool_metrics;
 pub mod request_cost;
 pub mod scoped_pool;
 pub mod store;

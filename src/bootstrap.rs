@@ -68,9 +68,11 @@ pub(crate) async fn bootstrap() -> App {
         .timeout(std::time::Duration::from_secs(180))
         .build()
         .unwrap();
+    veyndo_core::store::capacity::check_server(&db).await;
     let connection_budget = performance::cluster_lease::Lease::connection_budget(&db)
         .await
         .expect("Cluster database connection budget exhausted");
+    veyndo_core::store::capacity::start_sampler(db.clone());
     let a = App {
         _connection_budget: Arc::new(connection_budget),
         models: veyndo_intelligence::service::models::Inferencing {
@@ -166,6 +168,7 @@ pub(crate) async fn run() {
     }
     if role.ends_with("-worker") {
         shutdown().await;
+        veyndo_core::store::capacity::start_draining();
         if let Some(worker) = app_workers {
             worker.drain().await;
         }
@@ -173,42 +176,78 @@ pub(crate) async fn run() {
         a.db.close().await;
         return;
     }
+    let replica = performance::cluster_lease::Lease::http_replica(&a.db)
+        .await
+        .expect("HTTP replica registration");
     let app = router(a.clone());
     let addr = env::var("BIND_ADDR").unwrap_or("127.0.0.1:8787".into());
     let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
     println!("veyndo listening on http://{addr}");
     let stop_app = app_workers.as_ref().map(workers::AppWorkers::stop_handle);
-    axum::serve(
+    let (drain_delay, drain_timeout) = veyndo_core::store::capacity::shutdown_timing();
+    let (stopped_tx, stopped_rx) = tokio::sync::oneshot::channel::<()>();
+    let server = axum::serve(
         listener,
         app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
     .with_graceful_shutdown(async move {
-        shutdown().await;
+        let terminated = shutdown().await;
+        // Readiness turns 503 first; the replica keeps serving while the load balancer
+        // deregisters it, then stops accepting and lets in-flight requests finish.
+        veyndo_core::store::capacity::start_draining();
+        let delay = if terminated {
+            drain_delay
+        } else {
+            std::time::Duration::ZERO
+        };
+        println!("shutdown_draining delay_ms={}", delay.as_millis());
+        tokio::time::sleep(delay).await;
         if let Some(stop) = stop_app {
             stop.send_replace(true);
         }
-    })
-    .await
-    .unwrap();
+        let _ = stopped_tx.send(());
+    });
+    let serving = tokio::spawn(async move { server.await });
+    let mut serving = std::pin::pin!(serving);
+    tokio::select! {
+        result = &mut serving => result.expect("server task").unwrap(),
+        _ = stopped_rx => {
+            match tokio::time::timeout(drain_timeout, &mut serving).await {
+                Ok(result) => result.expect("server task").unwrap(),
+                Err(_) => eprintln!(
+                    "shutdown_timeout in-flight requests exceeded {}s; stopping anyway",
+                    drain_timeout.as_secs()
+                ),
+            }
+        }
+    }
+    println!("shutdown_requests_drained");
+    replica.release().await;
     if let Some(worker) = app_workers {
         worker.drain().await;
     }
     a.metrics.flush(&a.db).await;
+    // Request leases release from Drop on spawned tasks; give them a moment before closing the pool.
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     a._connection_budget.release().await;
     a.db.close().await;
+    println!("shutdown_complete");
 }
 
-async fn shutdown() {
+/// Waits for Ctrl-C or SIGTERM; true for SIGTERM, the orchestrator's stop that deserves the
+/// load balancer drain delay. An interactive Ctrl-C stops without it.
+async fn shutdown() -> bool {
     #[cfg(unix)]
     {
         let mut terminate =
             tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
                 .expect("termination signal");
-        tokio::select! { _ = tokio::signal::ctrl_c() => {}, _ = terminate.recv() => {} }
+        tokio::select! { _ = tokio::signal::ctrl_c() => false, _ = terminate.recv() => true }
     }
     #[cfg(not(unix))]
     {
         let _ = tokio::signal::ctrl_c().await;
+        false
     }
 }
 

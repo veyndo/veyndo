@@ -88,6 +88,11 @@ class ShopApi:
         """`GET /api/platform/shops/{id}/quotas`. Permission `platform`."""
         return self._transport.request("GET", "/api/platform/shops/{id}/quotas", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_platform_shops_by_id_rate_limits(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/platform/shops/{id}/rate-limits`. Permission `platform`."""
+        return self._transport.request("GET", "/api/platform/shops/{id}/rate-limits", {"id": id}, body=body, query=query, headers=headers)
+
     def get_settings_frontends(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/settings/frontends`. Permission `settings.read`."""
@@ -162,6 +167,11 @@ class ShopApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`PUT /api/platform/shops/{id}/quotas`. Permission `platform`."""
         return self._transport.request("PUT", "/api/platform/shops/{id}/quotas", {"id": id}, body=body, query=query, headers=headers)
+
+    def put_platform_shops_by_id_rate_limits(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/platform/shops/{id}/rate-limits`. Permission `platform`."""
+        return self._transport.request("PUT", "/api/platform/shops/{id}/rate-limits", {"id": id}, body=body, query=query, headers=headers)
 
     def put_settings_frontends(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
