@@ -101,6 +101,11 @@ def listing(base, tenant, headers=None):
 
 
 # 1. Enforcement and headers on the Store API, Admin API (per credential) and MCP.
+# A replica of a previous suite on this database that stopped without releasing its lease
+# expires within its 60 s heartbeat lease; wait for that instead of sharing the limits with it.
+deadline = time.time() + 75
+while live_replicas() and time.time() < deadline:
+    time.sleep(1)
 assert live_replicas() == 0, 'another replica is still registered; limits would be shared'
 set_limits('workshop', {'store': {'rate': 0.1, 'burst': 6, 'clientRate': 0.1, 'clientBurst': 6}})
 server = start('limits')
