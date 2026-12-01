@@ -1,5 +1,5 @@
 //! SQL of the risk layer: the shop's risk policy under its revision, one assessment per payment attempt, velocity counts, the merchant review queue and the buyer facts a checkout snapshot reads. Columns checked at compile time.
-use crate::types::risk::{AssessmentRow, PolicyRow};
+use crate::types::risk::{AssessmentRow, Health, PolicyRow};
 use serde_json::Value;
 use sqlx::{Executor, PgConnection, Postgres};
 use veyndo_core::{Result, conflict};
@@ -317,5 +317,26 @@ pub async fn installed_app<'e>(
         app
     )
     .fetch_optional(db)
+    .await?)
+}
+
+/// The fleet-wide risk health across all shops (operator scope); one statement snapshot.
+pub async fn health<'e>(db: impl Executor<'e, Database = Postgres>) -> Result<Health> {
+    Ok(sqlx::query_as!(
+        Health,
+        r#"SELECT
+ (SELECT count(*) FROM payment_risk_assessments WHERE decided_at>now()-interval '24 hours' AND decision='approve') AS "approved_24h!",
+ (SELECT count(*) FROM payment_risk_assessments WHERE decided_at>now()-interval '24 hours' AND decision='review') AS "reviewed_24h!",
+ (SELECT count(*) FROM payment_risk_assessments WHERE decided_at>now()-interval '24 hours' AND decision='decline') AS "declined_24h!",
+ (SELECT count(*) FROM payment_risk_assessments WHERE review='open') AS "open_reviews!",
+ (SELECT extract(epoch FROM now()-min(decided_at))::float8 FROM payment_risk_assessments WHERE review='open') AS oldest_open_review_seconds,
+ (SELECT count(*) FROM payment_risk_assessments WHERE status='pending' AND held_operation IS NOT NULL) AS "held_pending!",
+ (SELECT extract(epoch FROM now()-min(updated_at))::float8 FROM payment_risk_assessments WHERE status='pending' AND held_operation IS NOT NULL) AS oldest_held_pending_seconds,
+ (SELECT count(*) FROM payment_risk_assessments WHERE decided_at>now()-interval '24 hours' AND sources @> '[{"failed":true}]'::jsonb) AS "failed_sources_24h!",
+ (SELECT count(*) FROM payment_jobs WHERE operation IN ('risk_assess','risk_feedback','risk_claim') AND state IN ('queued','running')) AS "jobs_queued!",
+ (SELECT count(*) FROM payment_jobs WHERE operation IN ('risk_assess','risk_feedback','risk_claim') AND state='uncertain') AS "jobs_uncertain!",
+ (SELECT count(*) FROM payment_jobs WHERE operation IN ('risk_assess','risk_feedback','risk_claim') AND state='failed') AS "jobs_failed!""#
+    )
+    .fetch_one(db)
     .await?)
 }

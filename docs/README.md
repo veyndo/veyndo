@@ -94,6 +94,7 @@ explains how the handbook is built and which pages are generated.
 | Accounts, orders, documents | [Merchant operations](merchant-operations.md) |
 | Shipping | [Shipping workflows](shipping-workflows.md) |
 | Payments after checkout | [Payments](payments.md), [provider acceptance](shopware-payments-acceptance.md) |
+| Fraud and risk: review queue, rules for agents, fraud providers, chargebacks | [Fraud and risk](risk.md) |
 | Currencies, countries, taxes, languages | [Currencies](currencies.md), [international commerce](international-commerce.md), [localization](localization.md) |
 | Company data | [Company settings](company-settings.md) |
 | Sales channels, domains, previews | [Channel management](channel-management.md) |

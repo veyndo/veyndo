@@ -14,6 +14,7 @@ mod metrics;
 mod outbox;
 mod quotas;
 mod resources;
+mod risk;
 mod route_metrics;
 mod shop_detail;
 pub(crate) use lifecycle::admit;
@@ -86,6 +87,11 @@ pub(crate) fn router() -> Router<App> {
             "/api/platform/outbox/{tenant}/{id}/replay",
             &[("POST", "platform")],
             post(outbox::replay),
+        )
+        .secure_route(
+            "/api/platform/risk",
+            &[("GET", "platform")],
+            get(risk::snapshot),
         )
         .secure_route("/api/platform/audit", &[("GET", "platform")], get(audit))
 }

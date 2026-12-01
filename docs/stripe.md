@@ -204,6 +204,13 @@ state does, observed through a signed notification or reconciliation.
 | `succeeded`, manual capture | `captured`/`partially_captured` with the exact capture collection and `captureClosed: true` |
 | `canceled` | `voided` after an authorization, `cancelled` otherwise; a partially captured authorization reports its captures as closed |
 
+Every financial receipt also carries Radar's verdict on the latest charge as the core's
+[risk signals](risk.md#payment-provider-receipt-signals): `outcome.risk_score` (Radar for Fraud
+Teams) as `score`, the risk level and Radar reason as reasons, a `manual_review` outcome as
+`review`, a Radar block as `decline`, the charge ID as reference and the card fingerprint as the
+instrument key. Nothing about the cardholder is copied. The core uses them only in shops that
+enabled [fraud and risk](risk.md).
+
 Amounts convert exactly between the core's minor units and scale and Stripe's unit per currency.
 Zero-decimal currencies such as JPY, three-decimal currencies such as KWD (last digit 0), and the
 two-decimal whole-unit currencies ISK and UGX are handled. A value finer than Stripe accepts is

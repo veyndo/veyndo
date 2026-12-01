@@ -111,6 +111,12 @@ impl ShopApi<'_> {
             .request(Method::GET, "/api/platform/overview", &[], options)
             .await
     }
+    /// `GET /api/platform/risk` · permission `platform`
+    pub async fn get_platform_risk(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/platform/risk", &[], options)
+            .await
+    }
     /// `GET /api/platform/session` · permission `platform`
     pub async fn get_platform_session(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client

@@ -40,7 +40,10 @@ def charge(state, pi):
         'id': pi['_charge'], 'object': 'charge', 'created': pi['created'], 'disputed': any(d['payment_intent'] == pi['id'] for d in state.disputes.values()),
         'balance_transaction': {'id': 'txn_' + pi['_charge'], 'currency': pi['currency'], 'fee': 54 + pi.get('application_fee_amount', 0), 'net': received - 54 - pi.get('application_fee_amount', 0),
                                 'fee_details': [{'type': 'stripe_fee', 'amount': 54}] + ([{'type': 'application_fee', 'amount': pi['application_fee_amount']}] if pi.get('application_fee_amount') else [])},
-        'payment_method_details': {'card': {'multicapture': {'status': 'available' if multicapture else 'unavailable'}, 'incremental_authorization': {'status': 'unavailable'}}},
+        'payment_method_details': {'card': {'multicapture': {'status': 'available' if multicapture else 'unavailable'}, 'incremental_authorization': {'status': 'unavailable'},
+                                            'fingerprint': 'fp_' + pi['_charge']}},
+        # Radar's outcome as Stripe test mode records it for an ordinary charge.
+        'outcome': {'network_status': 'approved_by_network', 'reason': None, 'risk_level': 'normal', 'risk_score': 12, 'seller_message': 'Payment complete.', 'type': 'authorized'},
     }
 
 

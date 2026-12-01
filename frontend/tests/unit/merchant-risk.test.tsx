@@ -97,17 +97,19 @@ describe("risk review", () => {
   });
 
   it("adds a rule and saves the policy under its revision", async () => {
-    const request = vi.fn(async (path: string) => {
-      if (path === "/api/payments/risk?filter=open")
-        return { assessments: [], open: 0 };
-      if (path === "/api/payments/risk/settings")
-        return {
-          policy,
-          revision: 4,
-          signals: [{ name: "risk_agent_present", type: "bool" }],
-        };
-      return {};
-    });
+    const request = vi.fn(
+      async (path: string, _body?: unknown, _method?: string) => {
+        if (path === "/api/payments/risk?filter=open")
+          return { assessments: [], open: 0 };
+        if (path === "/api/payments/risk/settings")
+          return {
+            policy,
+            revision: 4,
+            signals: [{ name: "risk_agent_present", type: "bool" }],
+          };
+        return {};
+      },
+    );
     wrap(<RiskView request={request as never} onOrder={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
     fireEvent.click(screen.getByRole("button", { name: "Save policy" }));

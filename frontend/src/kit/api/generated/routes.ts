@@ -287,6 +287,7 @@ export const routeSources = {
   "GET /api/platform/outbox": "src/platform/mod.rs",
   "POST /api/platform/outbox/{tenant}/{id}/replay": "src/platform/mod.rs",
   "GET /api/platform/overview": "src/platform/mod.rs",
+  "GET /api/platform/risk": "src/platform/mod.rs",
   "GET /api/platform/session": "src/platform/mod.rs",
   "GET /api/platform/shops": "src/platform/mod.rs",
   "POST /api/platform/shops": "src/platform/mod.rs",

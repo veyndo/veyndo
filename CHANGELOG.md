@@ -1,5 +1,21 @@
 # Changelog
 
+## Fraud and risk before capture
+
+- Assess every payment of a shop that enables it before Core captures or authorizes: risk
+  provider apps (`POST /v1/risk/assess`), payment provider receipt signals (Stripe Radar's
+  score, level and card fingerprint) and merchant Rule Builder rules over agent, velocity
+  and chargeback signals, strictest wins, a failed source never approves
+  ([fraud and risk](docs/risk.md)).
+- Hold the capture and fulfillment of orders under review; cancel, void or refund declined
+  ones through the existing payment jobs and the shared refund admission.
+- Studio **Payments → Risk**: review queue, assessment detail with sources and signals,
+  approve/decline, the risk policy and its rules.
+- Feed dispute outcomes back to the providers and into the rules; file one guarantee claim
+  for a guaranteed order charged back for fraud.
+- `risk.*` events and Flow triggers; operator gauges at `/api/platform/risk`; forward
+  migration `payments/0011-risk`; the `risk` suite against contract fixtures.
+
 ## Storefront listing projection: facets, sorts and typo-tolerant search
 
 - Serve storefront list, category and search reads from a maintained projection (one row per root

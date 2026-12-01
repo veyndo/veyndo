@@ -347,6 +347,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/platform/provision.rs](../src/platform/provision.rs) | Operator shop creation commits ownership, settings and audit atomically; never issues another user's credentials. |
 | [src/platform/quotas.rs](../src/platform/quotas.rs) | Operator-only per-shop daily interactive AI limits and request rate plans, optimistic revisions and durable audit. |
 | [src/platform/resources.rs](../src/platform/resources.rs) | Linux container resource readings; unavailable fields stay null on other hosts and the first CPU sample. |
+| [src/platform/risk.rs](../src/platform/risk.rs) | Operator view of the fraud and risk layer across all shops: decisions of the last 24 hours, the review backlog and its oldest age, payments the risk gate still holds, failed risk sources and risk jobs that need attention (JSON or Prometheus text). |
 | [src/platform/route_metrics.rs](../src/platform/route_metrics.rs) | Operator-only process route, SQL pool, replica and rate-limit metrics as JSON or Prometheus text: route templates, pool usage, replica lag and totals, never tenants, IDs or customers. |
 | [src/platform/shop_detail.rs](../src/platform/shop_detail.rs) | Operator shop dossier: registration, business identity, access roster, channels and measured HTTP activity. |
 | [src/port_contracts_tests.rs](../src/port_contracts_tests.rs) | The server's real port implementations against the contract sets of `veyndo-port-contracts`; the test adapters there pass the same sets. |

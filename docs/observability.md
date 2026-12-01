@@ -99,6 +99,15 @@ audit trail as `outbox.replayed`. A merchant sees the own shop's quarantined eve
 cannot be replayed; a replay retries only the quarantined lanes, so other lanes never project
 an event twice.
 
+## Fraud and risk
+
+`GET /api/platform/risk` (personal platform-operator session) returns the fleet-wide risk
+counts from the database: decisions of the last 24 hours, open reviews and the oldest one,
+payments the risk gate still holds without a decision, decisions with a failed source and
+risk jobs by state; `?format=prometheus` returns the `veyndo_risk_*` gauges. A failed risk
+source writes `risk_source_failed tenant=… source=… detail="…"` to standard error. Thresholds
+and actions are in [fraud and risk](risk.md#monitoring).
+
 ## Slow queries
 
 `deploy/sql/slow-queries.sql` is a read-only report (it runs in a `READ ONLY`

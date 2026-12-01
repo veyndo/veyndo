@@ -14,6 +14,8 @@ same payment jobs a merchant uses.
 | Rules for agents, amounts and velocity | the rules in the policy | [Rules](#rules) |
 | Build a fraud service integration | `POST /v1/risk/assess` | [Provider contract](#provider-contract) |
 | React in Flows | `risk.*` events | [Events](#events) |
+| Set it up in a shop | Studio, step by step | [Set up for a shop](#set-up-for-a-shop) |
+| Run it in production | operator configuration, roles, metrics | [Operate](#operate) |
 
 **Implementation state (1 December 2026):** implemented in the `payments` component and
 exercised locally against contract fixtures (`scripts/risk.py`, suite `risk`). No real
@@ -78,6 +80,34 @@ or restore stock: decide that in the order as usual.
 declined. The native order workflow then refuses to ship a delivery (`riskReview`),
 carrier bookings cannot reserve a parcel, and splitting waits. A merchant capture or
 authorization of the payment is refused with 409 while the hold lasts.
+
+## Set up for a shop
+
+Risk assessment is **off** in every shop until the merchant turns it on; an installed
+risk app never decides anything by itself.
+
+1. **Optional: connect a fraud service.** Install its app (Apps → install the package
+   from its developer); the operator must have configured its service first (see
+   [operate](#operate)). Without a fraud service, decisions use the payment provider's
+   signals (Stripe Radar) and your rules.
+2. **Studio → Payments → Risk → Risk policy.** Tick **Assess payments**, enter the risk
+   app IDs (for example `shield`), keep **Use the payment provider's risk signals** on,
+   choose the score thresholds (default review from 65, decline from 90), what a failed
+   provider means (**Review** is the safe default) and the velocity window.
+3. **Add rules.** For example *Agent purchase = yes* and *Agent verified = no* and
+   *Order amount > 100* → **Review**; *Agent pays with a credential = yes* and *Signed
+   mandate = no* → **Decline**; *Earlier chargebacks ≥ 1* → **Decline**. Save.
+4. **Storefront (optional).** If your fraud service ships a device or session beacon,
+   send its session ID with the order request in the `x-risk-session` header
+   (letters, digits, `._:-`, at most 128 characters). Veyndo never runs the beacon itself.
+5. **Flows (optional).** Notify the team on `risk.review_required` (for example an email
+   through the Email Delivery app or a task).
+6. **Review daily.** Open orders under **Payments → Risk** come first. Approve or decline;
+   the payment, the shipment hold and the provider feedback follow automatically.
+
+The person who changes the policy needs `payments.manage`; reading the queue needs
+`payments.read`. Turning the policy off again approves payments that are still waiting
+for a first decision (`policy_disabled`); it does not change decided ones.
 
 ## Policy
 
@@ -258,6 +288,99 @@ receipt; they count as a failed source. Mapping for Stripe: Radar's
 `payment_method_details.card.fingerprint` → `instrumentFingerprint`; that mapping
 belongs to the Stripe service.
 
+## Operate
+
+### Configuration
+
+There is no new environment variable. A fraud service is one more entry in the existing
+`PAYMENT_SERVICES` secret (same rules as payment providers: HTTPS, a private bearer
+credential per environment, `defaultEnvironment`, loopback HTTP only for
+`contract-fixture`):
+
+```json
+{
+  "shield": {
+    "1.0.0": {
+      "defaultEnvironment": "live",
+      "sandbox": {"url": "https://risk-sandbox.example.test", "token": "REPLACE_WITH_SANDBOX_CREDENTIAL", "environment": "sandbox"},
+      "live": {"url": "https://risk.example.test", "token": "REPLACE_WITH_LIVE_CREDENTIAL", "environment": "live"}
+    }
+  }
+}
+```
+
+What the owner must enter for a real fraud provider: the provider's own account and API
+credentials stay **inside that provider's service** (the app's private service); Veyndo's
+secret holds only the service URL and the bearer credential Veyndo uses to call it. A
+Signifyd-, Riskified- or Forter-style integration is such a service implementing the
+[provider contract](#provider-contract); none is bundled yet, and Veyndo never connects
+to one without this entry. Stripe Radar needs nothing extra: the bundled Stripe service
+reports Radar's outcome on its receipts ([Stripe](stripe.md)); a risk score is present
+with Radar for Fraud Teams, the risk level with every Stripe account.
+
+### Database role
+
+The forward migration `payments/0011-risk` creates `payment_risk_policies` and
+`payment_risk_assessments` with forced row security. On an installation whose runtime
+role received its grants by hand, grant the runtime login DML on them and re-run the
+authority configuration, which grants the tenant login:
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON payment_risk_policies, payment_risk_assessments TO veyndo_runtime;
+```
+
+### Monitoring
+
+`GET /api/platform/risk` (personal platform-operator session, like
+[`/api/platform/outbox`](observability.md#background-event-backlog-outbox)) reads the
+database, so every replica returns the same fleet-wide view; `?format=prometheus`
+returns gauges:
+
+| Gauge | Meaning | Alert when |
+| --- | --- | --- |
+| `veyndo_risk_decisions_24h{decision}` | decisions in the last 24 hours | the decline share jumps |
+| `veyndo_risk_open_reviews` | orders waiting for a merchant | — (merchant work) |
+| `veyndo_risk_oldest_open_review_seconds` | age of the oldest open review | above one business day |
+| `veyndo_risk_held_pending` | payments the gate holds without a decision | stays above 0 |
+| `veyndo_risk_oldest_held_pending_seconds` | age of the oldest held payment | above 15 minutes |
+| `veyndo_risk_failed_sources_24h` | decisions in which a source failed | rises (provider outage) |
+| `veyndo_risk_jobs{state}` | risk jobs queued, uncertain, failed | uncertain or failed above 0 |
+
+Every failed source also writes one line to standard error,
+`risk_source_failed tenant=… source=app:shield detail="…"`, with a sanitized reason
+(no payloads, no `@`, at most 160 characters). Risk jobs are ordinary payment jobs, so
+the [payment job status](payments.md) and the existing route metrics apply too.
+
+### Failure behaviour
+
+- A provider that times out (15 s), answers with an error or answers outside the
+  contract counts as the safe default; the payment is never captured on a failed source.
+- A risk job whose own processing fails is retried up to eight times and then left
+  `uncertain`; the payment stays held. The merchant can then decide the assessment
+  manually in the queue (an undecided assessment can be approved or declined like an
+  open review), and the operator sees it in `veyndo_risk_held_pending`.
+- Feedback and claim calls are retried with the same `requestKey`; a lost claim never
+  files a second one.
+- Emergency: a merchant (or support with the merchant's consent) turns the shop's policy
+  off; held payments are then approved with `policy_disabled` when their job runs.
+
+### Limits and security
+
+- All risk routes are merchant routes behind the shared per-shop rate limiter
+  ([capacity](capacity.md)) and route rights: reads `payments.read`, policy and review
+  `payments.manage`. Every read and write is scoped by tenant; another shop's
+  assessment answers 404 and changes nothing (suite `risk`).
+- Provider calls use the payment service transport: operator-configured URLs only, 64 KiB
+  request bodies, no redirects, the payment-provider concurrency lease and per-app
+  service limits. Provider answers are validated before they count.
+- Policies are bounded (four providers, 50 rules, nesting depth six, 64 KiB stored).
+- **Privacy:** an `assess` call sends the order document (without its cart token),
+  which contains the buyer's name, contact and addresses, to the fraud service the
+  merchant chose. Merchants need a data processing agreement with that provider and must
+  name fraud prevention in their privacy notice. Velocity keys and the stored snapshot
+  hold no raw email or card data; the provider's card fingerprint is stored as a digest.
+- No risk decision is taken by a model.
+
 ## Data
 
 Owner: [`components/payments`](../components/payments/): pure decisions in
@@ -279,6 +402,8 @@ tenant foreign key to the attempt). Risk work uses the existing `payment_jobs`
   charged on `create`) is assessed afterwards and refunded or voided on decline.
 - Digital downloads are not held by the risk hold yet; shipping, carrier booking and
   merchant capture are.
+- No dedicated fraud service (Signifyd, Riskified, Forter) is bundled; each needs its own
+  provider app and that provider's account.
 - `risk_agent_linked` stays false until personal-agent links are part of the purchase.
 
 ## Verification
@@ -286,4 +411,7 @@ tenant foreign key to the attempt). Risk work uses the existing `payment_jobs`
 ```sh
 cargo test -p veyndo-payments --lib risk
 python3 scripts/verify_integration.py --container veyndo-roadmap-postgres-1 --only risk
+cargo test -p veyndo-provider-stripe --lib radar
 ```
+
+Record: [fraud and risk, 1 December 2026](evidence/fraud-risk-2026-12-01.md).

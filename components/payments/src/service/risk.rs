@@ -571,6 +571,9 @@ async fn decide(
         Some(risk::score(&verdicts)),
         risk::provider_decision(&verdicts),
     );
+    for v in verdicts.iter().filter(|v| v.failed) {
+        log_failed_source(&p.tenant, &v.source, v.error.as_deref().unwrap_or(""));
+    }
     let mut outcome = risk::combine(&policy, &verdicts, &risk::hits(&policy, &facts));
     if !policy.enabled {
         outcome = Outcome {
@@ -627,6 +630,21 @@ async fn decide(
         Decision::Decline => event(tx, p, &decided, "risk.declined", (Some(action), None)).await,
         Decision::Approve => Ok(()),
     }
+}
+
+/// One bounded operator log line per failed risk source: shop, source and a sanitized reason, never payloads or customer data.
+fn log_failed_source(tenant: &str, source: &str, error: &str) {
+    let detail: String = error
+        .chars()
+        .filter(|c| !c.is_control() && *c != '"' && *c != '@')
+        .take(160)
+        .collect();
+    eprintln!("risk_source_failed tenant={tenant} source={source} detail=\"{detail}\"");
+}
+
+/// The fleet-wide risk health for operators (all shops).
+pub async fn health(a: &State) -> Result<crate::types::risk::Health> {
+    store::health(&a.db).await
 }
 
 /// What a decision does with the payment through the existing payment jobs: release the held capture, hold, or cancel, void or refund.
@@ -848,7 +866,7 @@ fn merchant_view(a: &AssessmentRow) -> Value {
         );
         o.insert(
             "canReview".into(),
-            json!(a.review.as_deref() == Some("open")),
+            json!(a.review.as_deref() == Some("open") || a.status == "pending"),
         );
     }
     v
@@ -977,7 +995,8 @@ pub async fn review(
             StatusCode::NOT_FOUND,
             "Risk assessment not found".into(),
         ))?;
-    if current.review.as_deref() != Some("open") {
+    // An open review, or an assessment that has not been decided yet (for example while a provider is down).
+    if current.review.as_deref() != Some("open") && current.status != "pending" {
         return Err(conflict("Risk review is no longer open"));
     }
     if current.revision != args.revision {
