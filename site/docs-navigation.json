@@ -49,6 +49,7 @@
       },
       "sources": [
         "docs/agentic-commerce.md",
+        "docs/product-feeds.md",
         "docs/agent-payments.md",
         "docs/chatgpt-plugin.md",
         "docs/personal-agents.md",

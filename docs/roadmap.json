@@ -260,6 +260,25 @@
       "buildsOn": "The payment ledger and its jobs, agent payments, disputes and the native Rule Builder",
       "guide": "docs/risk.md",
       "evidence": "docs/evidence/fraud-risk-2026-12-01.md"
+      },
+      {
+      "id": "product-feeds",
+      "status": "local",
+      "title": {
+        "en": "Product feeds to shopping surfaces",
+        "de": "Produktfeeds für Shopping-Flächen",
+        "fr": "Flux produits vers les surfaces d’achat",
+        "es": "Feeds de productos para superficies de compra"
+      },
+      "summary": {
+        "en": "One catalogue feeds Google Merchant Center, Meta and ChatGPT shopping, validated per item and updated from every product change.",
+        "de": "Ein Katalog versorgt Google Merchant Center, Meta und ChatGPT-Shopping, pro Artikel geprüft und bei jeder Produktänderung aktualisiert.",
+        "fr": "Un seul catalogue alimente Google Merchant Center, Meta et les achats ChatGPT, vérifié par article et mis à jour à chaque changement.",
+        "es": "Un catálogo alimenta Google Merchant Center, Meta y las compras en ChatGPT, validado por artículo y actualizado con cada cambio."
+      },
+      "buildsOn": "Catalog component, pricing owner, connector service and app gateway, central model routing",
+      "guide": "docs/product-feeds.md",
+      "evidence": "docs/evidence/product-feeds-2026-12-01.md"
     }
   ]
 }

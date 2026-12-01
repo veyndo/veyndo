@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_feed_products SET included=$4,enable_search=$5,enable_checkout=$6,attributes=$7,revision=revision+1,updated_at=clock_timestamp() WHERE tenant=$1 AND feed_id=$2 AND product_id=$3 AND revision=$8",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Jsonb",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "51a1b4dcf62835ae9f908f57c11e10623c32dfd3b7c9e136500a255520b7a1c0"
+}

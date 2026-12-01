@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_feed_suggestions SET status=$5,decided_at=clock_timestamp() WHERE tenant=$1 AND feed_id=$2 AND product_id=$3 AND field=$4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "26f418fe4199096020d1705395df554c508a5f7c737823dc8133d5408950862b"
+}

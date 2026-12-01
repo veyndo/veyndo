@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n count(*) FILTER (WHERE valid AND NOT deleted) AS \"valid!\",\n count(*) FILTER (WHERE NOT valid AND NOT deleted) AS \"invalid!\",\n count(*) FILTER (WHERE deleted) AS \"deleted!\",\n count(*) FILTER (WHERE valid AND NOT deleted AND mapped_hash=hash AND jsonb_array_length(mapped_errors)=0) AS \"mapped!\",\n count(*) FILTER (WHERE NOT deleted AND EXISTS (SELECT 1 FROM jsonb_array_elements(mapped_errors||issues) x WHERE x->>'severity'='error')) AS \"surface_errors!\",\n (SELECT count(*) FROM product_feed_suggestions s WHERE s.tenant=$1 AND s.feed_id=$2 AND s.status='pending') AS \"pending!\"\n FROM product_feed_items WHERE tenant=$1 AND feed_id=$2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "valid!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "invalid!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "deleted!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "mapped!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "surface_errors!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "pending!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "accd841f0316e66f57e33e7f467f05823bc2d0866f763dd56ec65504b2c76e51"
+}

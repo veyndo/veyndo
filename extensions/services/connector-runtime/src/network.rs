@@ -110,6 +110,16 @@ pub fn integration_origin(name: &str, production: &str) -> Result<String> {
         Ok(production.into())
     }
 }
+/// Deletes a provider resource; the same pinned client and response handling as other integration calls.
+pub async fn integration_delete(call: crate::Call) -> Result<(u16, Value)> {
+    let mut request = client()?.delete(&call.url);
+    for (name, value) in call.headers {
+        request = request.header(name, value);
+    }
+    let response = request.send().await?;
+    let code = response.status().as_u16();
+    Ok((code, self::response(response).await?))
+}
 pub async fn integration_request(call: crate::Call) -> Result<(u16, Value)> {
     let client = client()?;
     let mut request = if let Some(body) = call.body {

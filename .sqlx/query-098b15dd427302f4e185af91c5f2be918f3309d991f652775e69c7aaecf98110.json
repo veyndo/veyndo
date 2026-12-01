@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO product_feed_products(tenant,feed_id,product_id,included,enable_search,enable_checkout,attributes) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Bool",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "098b15dd427302f4e185af91c5f2be918f3309d991f652775e69c7aaecf98110"
+}

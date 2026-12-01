@@ -1,0 +1,154 @@
+{
+  "id": "google_merchant",
+  "version": "1.0.0",
+  "coreApi": "1",
+  "runtime": "service",
+  "name": {
+    "en": "Google Merchant Center",
+    "de": "Google Merchant Center",
+    "fr": "Google Merchant Center",
+    "es": "Google Merchant Center"
+  },
+  "category": "api",
+  "presentation": {
+    "description": {
+      "en": "Publish your product feed to Google Merchant Center and see item issues. Veyndo keeps prices, stock and checkout.",
+      "de": "Veröffentliche deinen Produktfeed im Google Merchant Center und sieh Artikelprobleme. Preise, Bestand und Checkout bleiben bei Veyndo.",
+      "fr": "Publiez votre flux produits dans Google Merchant Center et consultez les problèmes. Veyndo garde prix, stock et paiement.",
+      "es": "Publica tu feed de productos en Google Merchant Center y revisa los problemas. Veyndo conserva precios, existencias y compra."
+    }
+  },
+  "permissions": [
+    "service.call"
+  ],
+  "entities": [],
+  "slots": [],
+  "events": [],
+  "actions": [
+    {
+      "name": "status",
+      "description": "Google Merchant Center status",
+      "handler": "service",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "public": false,
+      "readOnly": true,
+      "permission": "apps.manage",
+      "mcp": true,
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "settings": {
+            "type": "object"
+          },
+          "credentialConfigured": {
+            "type": "boolean"
+          },
+          "jobs": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "settings",
+          "credentialConfigured",
+          "jobs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "configure",
+      "description": "Google Merchant Center configure",
+      "handler": "service",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "settings": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "merchantId": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "dataSource": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "enabled"
+            ],
+            "additionalProperties": false
+          },
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "apiKey": {
+                "type": "string",
+                "maxLength": 4000
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "revision",
+          "settings"
+        ],
+        "additionalProperties": false
+      },
+      "public": false,
+      "readOnly": false,
+      "permission": "apps.manage",
+      "mcp": true,
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "settings": {
+            "type": "object"
+          },
+          "credentialConfigured": {
+            "type": "boolean"
+          },
+          "jobs": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "settings",
+          "credentialConfigured",
+          "jobs"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

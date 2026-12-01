@@ -3,6 +3,7 @@ pub mod asset_access;
 pub mod assets;
 pub mod catalog_reads;
 pub mod categories;
+pub mod feeds;
 pub mod image_jobs;
 pub mod listing;
 pub mod media_objects;

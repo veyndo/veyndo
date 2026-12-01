@@ -61,6 +61,24 @@
   for a guaranteed order charged back for fraud.
 - `risk.*` events and Flow triggers; operator gauges at `/api/platform/risk`; forward
   migration `payments/0011-risk`; the `risk` suite against contract fixtures.
+## Product feeds to Google, Meta and OpenAI shopping surfaces
+
+- Publish a sales channel's products to Google Merchant Center, Meta Commerce Manager and OpenAI's
+  Agentic Commerce product feed ([product feeds](docs/product-feeds.md)): one feed per surface and
+  target country, currency and language, with inclusion rules, field mapping, shipping and seller
+  facts, per-product inclusion and search/checkout switches, and per-item validation.
+- Keep feeds current from committed product changes (statement triggers, forward migration
+  `catalog/0011-product-feeds`); full and delta exports with tombstones at
+  `GET /api/merchant/feeds/{id}/export`; a signed, rotatable public file URL per feed (TSV, CSV
+  or JSONL).
+- New bundled apps `google_merchant` (Merchant API product inputs, service-account auth, item
+  issues), `meta_catalog` (Catalog Batch API, batch status) and `openai_feed` (JSONL, pull only),
+  hosted by the connector service; pushes run as durable connector jobs.
+- Optional reviewed enrichment: the shop's model proposes a Google product category, brand,
+  colour, material, gender or age group with evidence; nothing is published before approval.
+- Studio **Catalog → Feeds & shopping surfaces**; operator view `GET /api/platform/feeds` with
+  Prometheus gauges; emergency stop `PRODUCT_FEEDS_PUBLISH=off`; suite `product_feeds` with
+  recorded fixtures.
 
 ## Storefront listing projection: facets, sorts and typo-tolerant search
 

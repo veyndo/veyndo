@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_feeds SET pushed_seq=CASE WHEN $4 THEN pushed_seq ELSE greatest(pushed_seq,$3) END,\n          full_cursor=CASE WHEN $4 THEN $3 ELSE full_cursor END WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "92917a026d770cdf6455d5deb999502b32ee348bd3764973bbff77c0746f31a3"
+}

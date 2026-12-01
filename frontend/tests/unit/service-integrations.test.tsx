@@ -84,7 +84,7 @@ it("discards a late response from a previously selected provider", async () => {
     expect(screen.queryByText("foreign-job")).not.toBeInTheDocument(),
   );
 });
-it("routes ten integrations through native app consent or the explicit Nexus HTTP guide", () => {
+it("routes thirteen integrations through native app consent or the explicit Nexus HTTP guide", () => {
   const onOpen = vi.fn(),
     onInstall = vi.fn();
   render(
@@ -97,7 +97,7 @@ it("routes ten integrations through native app consent or the explicit Nexus HTT
     />,
     { wrapper },
   );
-  expect(integrationRoutes).toHaveLength(10);
+  expect(integrationRoutes).toHaveLength(13);
   fireEvent.click(
     screen.getAllByRole("button", { name: "Set up app", hidden: true })[0],
   );

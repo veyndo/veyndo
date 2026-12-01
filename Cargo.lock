@@ -4043,6 +4043,7 @@ dependencies = [
  "veyndo-core",
  "veyndo-identity",
  "veyndo-pricing",
+ "veyndo-runtime",
 ]
 
 [[package]]
@@ -4118,6 +4119,7 @@ dependencies = [
  "chrono",
  "regex",
  "reqwest",
+ "serde",
  "serde_json",
  "sha2 0.10.9",
  "sqlx",
@@ -4144,8 +4146,11 @@ dependencies = [
  "veyndo-provider-email",
  "veyndo-provider-gmail",
  "veyndo-provider-google-analytics",
+ "veyndo-provider-google-merchant",
  "veyndo-provider-hubspot",
  "veyndo-provider-klaviyo",
+ "veyndo-provider-meta-catalog",
+ "veyndo-provider-openai-feed",
  "veyndo-provider-slack",
  "veyndo-provider-stripe",
  "veyndo-provider-vercel",
@@ -4537,6 +4542,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "veyndo-provider-google-merchant"
+version = "0.5.0"
+dependencies = [
+ "base64 0.22.1",
+ "ring",
+ "serde_json",
+ "veyndo-connector-runtime",
+]
+
+[[package]]
 name = "veyndo-provider-hubspot"
 version = "0.5.0"
 dependencies = [
@@ -4552,6 +4567,22 @@ dependencies = [
  "serde_json",
  "veyndo-connector-runtime",
  "veyndo-provider-email",
+]
+
+[[package]]
+name = "veyndo-provider-meta-catalog"
+version = "0.5.0"
+dependencies = [
+ "serde_json",
+ "veyndo-connector-runtime",
+]
+
+[[package]]
+name = "veyndo-provider-openai-feed"
+version = "0.5.0"
+dependencies = [
+ "serde_json",
+ "veyndo-connector-runtime",
 ]
 
 [[package]]

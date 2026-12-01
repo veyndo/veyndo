@@ -1,0 +1,90 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT product_id,included,enable_search,enable_checkout,attributes,revision FROM product_feed_products WHERE tenant=$1 AND feed_id=$2 AND product_id=ANY($3)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_products",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "included",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "product_feed_products",
+            "name": "included"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "enable_search",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "product_feed_products",
+            "name": "enable_search"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "enable_checkout",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "product_feed_products",
+            "name": "enable_checkout"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "attributes",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "product_feed_products",
+            "name": "attributes"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "product_feed_products",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "83170f893d4c7c67056b11333544330827ee7f30b48626fbd4edce6201cf0c25"
+}

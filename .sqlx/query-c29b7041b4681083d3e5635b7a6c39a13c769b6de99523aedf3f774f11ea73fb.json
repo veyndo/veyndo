@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT item_id,mapped_row AS \"mapped_row!\" FROM product_feed_items WHERE tenant=$1 AND feed_id=$2 AND valid AND NOT deleted AND mapped_hash=hash AND mapped_row IS NOT NULL AND jsonb_array_length(mapped_errors)=0 AND item_id>$3 ORDER BY item_id LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "item_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "mapped_row!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "mapped_row"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "c29b7041b4681083d3e5635b7a6c39a13c769b6de99523aedf3f774f11ea73fb"
+}

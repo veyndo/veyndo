@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_feeds SET rebuild_cursor=$3,status=CASE WHEN $4 THEN 'ready' ELSE status END,updated_at=clock_timestamp() WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2ce0017bf0f6a3f58b27324b69ad3bca7eb8ee5d0202f457f8b0b199842de055"
+}

@@ -1,0 +1,75 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.surface AS \"surface!\",\n count(*) AS \"feeds!\",\n count(*) FILTER (WHERE f.enabled) AS \"enabled!\",\n count(*) FILTER (WHERE f.status='building') AS \"building!\",\n count(*) FILTER (WHERE f.enabled AND f.last_error IS NOT NULL) AS \"failing!\",\n count(*) FILTER (WHERE f.retry_at>now()) AS \"waiting_retry!\",\n coalesce(sum((SELECT count(*) FROM product_feed_runs r WHERE r.tenant=f.tenant AND r.feed_id=f.id AND r.status='failed' AND r.started_at>now()-interval '24 hours')),0)::bigint AS \"failed_runs_24h!\",\n max(extract(epoch FROM now()-f.last_delta_at)) FILTER (WHERE f.enabled AND coalesce((f.config->'schedule'->>'push')::boolean,false))::float8 AS oldest_delta_seconds\n FROM product_feeds f GROUP BY f.surface ORDER BY f.surface",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "surface!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feeds",
+            "name": "surface"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "feeds!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "enabled!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "building!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "failing!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "waiting_retry!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "failed_runs_24h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "oldest_delta_seconds",
+        "type_info": "Float8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "68b6cae03a8bcc336d8a407a5686bfc13950f45e452f74c095c92db6de9f31af"
+}

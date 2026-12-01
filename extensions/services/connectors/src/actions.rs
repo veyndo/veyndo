@@ -11,6 +11,9 @@ pub async fn action(store: &Store, t: &str, a: &str, name: &str, v: &Value) -> R
     if integrations::APPS.contains(&a) {
         return integrations::action(store, t, a, name, v).await;
     }
+    if feeds::APPS.contains(&a) {
+        return feeds::action(store, t, a, name, v).await;
+    }
     if a == "email" {
         return email::action(store, t, name, v).await;
     }

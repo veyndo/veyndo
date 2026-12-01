@@ -1,0 +1,57 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT tenant,id,surface,\n  (last_full_at IS NULL OR last_full_at < now()-make_interval(hours=>coalesce((config->'schedule'->>'fullHours')::int,24))) AS \"full!\"\n FROM product_feeds\n WHERE enabled AND status='ready' AND coalesce((config->'schedule'->>'push')::boolean,false) AND (retry_at IS NULL OR retry_at<now())\n   AND (last_delta_at IS NULL OR last_delta_at < now()-make_interval(mins=>coalesce((config->'schedule'->>'deltaMinutes')::int,15))\n        OR last_full_at IS NULL OR last_full_at < now()-make_interval(hours=>coalesce((config->'schedule'->>'fullHours')::int,24)))\n ORDER BY last_delta_at NULLS FIRST LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feeds",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feeds",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "surface",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feeds",
+            "name": "surface"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "full!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "7ba7513bf782c5da72a58c966b9723091fd61a977283a8fe4dd6d93a0fc9765d"
+}

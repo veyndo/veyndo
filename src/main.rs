@@ -36,6 +36,7 @@ mod documents;
 mod events;
 mod experience;
 mod extensions;
+mod feeds;
 mod foundation;
 mod graphql;
 mod history;

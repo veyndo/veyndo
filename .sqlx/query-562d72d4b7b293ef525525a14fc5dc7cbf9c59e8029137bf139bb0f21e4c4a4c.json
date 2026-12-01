@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_feed_items i SET mapped_hash=r.hash,mapped_row=r.line,mapped_errors=r.errors\n FROM jsonb_to_recordset($3::jsonb) AS r(id text,hash text,line text,errors jsonb)\n WHERE i.tenant=$1 AND i.feed_id=$2 AND i.item_id=r.id AND i.hash=r.hash",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "562d72d4b7b293ef525525a14fc5dc7cbf9c59e8029137bf139bb0f21e4c4a4c"
+}

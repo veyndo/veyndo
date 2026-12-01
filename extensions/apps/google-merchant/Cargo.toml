@@ -1,0 +1,12 @@
+[package]
+name = "veyndo-provider-google-merchant"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "Google Merchant Center app: neutral feed items as Merchant API product inputs and TSV feed rows, with item diagnostics"
+
+[dependencies]
+serde_json.workspace = true
+veyndo-connector-runtime = { path = "../../services/connector-runtime" }
+base64.workspace = true
+ring.workspace = true

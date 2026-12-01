@@ -87,6 +87,7 @@ The `shop` API object, method names and argument order are those of the generate
 | [`PUT /api/platform/ai`](#putPlatformAi) | platform | request |
 | [`POST /api/platform/ai/test`](#postPlatformAiTest) | platform | request |
 | [`GET /api/platform/audit`](#getPlatformAudit) | platform | request |
+| [`GET /api/platform/feeds`](#getPlatformFeeds) | platform | request |
 | [`GET /api/platform/infrastructure`](#getPlatformInfrastructure) | platform | request |
 | [`GET /api/platform/metrics`](#getPlatformMetrics) | platform | request |
 | [`GET /api/platform/outbox`](#getPlatformOutbox) | platform | request |
@@ -776,6 +777,42 @@ result = client.shop.get_platform_audit()
 
 ```rust
 let result = client.shop().get_platform_audit(RequestOptions::default()).await?;
+```
+
+</div>
+
+### `GET /api/platform/feeds` {: #getPlatformFeeds }
+
+Permission: `platform`, personal session or integration key. Source: `src/platform/mod.rs`. SDK method: `getPlatformFeeds`.
+
+<p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
+
+<div class="docs-examples" markdown="1">
+
+<p class="docs-example-label">curl</p>
+
+```sh
+curl -fsS -X GET "$VEYNDO_URL/api/platform/feeds" \
+  -H "x-tenant: $VEYNDO_SHOP" \
+  -H "authorization: Bearer $VEYNDO_TOKEN"
+```
+
+<p class="docs-example-label">TypeScript</p>
+
+```typescript
+const result = await client.shop.getPlatformFeeds();
+```
+
+<p class="docs-example-label">Python</p>
+
+```python
+result = client.shop.get_platform_feeds()
+```
+
+<p class="docs-example-label">Rust</p>
+
+```rust
+let result = client.shop().get_platform_feeds(RequestOptions::default()).await?;
 ```
 
 </div>

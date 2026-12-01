@@ -17,7 +17,9 @@ pub async fn once(store: &Store, a: &str) -> Result<bool> {
             (
                 if retryable {
                     "queued"
-                } else if (["email", "slack"].contains(&a) || integrations::APPS.contains(&a))
+                } else if (["email", "slack"].contains(&a)
+                    || integrations::APPS.contains(&a)
+                    || feeds::APPS.contains(&a))
                     && !(400..500).contains(&code)
                 {
                     "uncertain"
@@ -55,6 +57,9 @@ pub async fn once(store: &Store, a: &str) -> Result<bool> {
 async fn perform(store: &Store, j: &queue::Job) -> Result<Value> {
     if integrations::APPS.contains(&j.app.as_str()) {
         return integrations::perform(store, j).await;
+    }
+    if feeds::APPS.contains(&j.app.as_str()) {
+        return feeds::perform(store, j).await;
     }
     if j.app == "email" {
         let mut tx = store.tx(&j.tenant).await?;

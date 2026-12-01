@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO product_feed_items AS i(tenant,feed_id,item_id,product_id,hash,item,valid,errors)\n SELECT $1,$2,r.id,r.product_id,r.hash,r.item,r.valid,r.errors\n FROM jsonb_to_recordset($3::jsonb) AS r(id text,product_id text,hash text,item jsonb,valid boolean,errors jsonb)\n ON CONFLICT (tenant,feed_id,item_id) DO UPDATE SET product_id=EXCLUDED.product_id,hash=EXCLUDED.hash,item=EXCLUDED.item,valid=EXCLUDED.valid,\n  errors=EXCLUDED.errors,deleted=false,seq=nextval('product_feed_item_seq'),mapped_errors='[]',updated_at=clock_timestamp()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "64baae741d70c22f2b4e2135b26886346b82c0ecde0eb71c689f8c2bbec18786"
+}

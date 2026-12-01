@@ -21,6 +21,7 @@ stays the record of what is deployed.
 | 10 | **[Sovereign AI mode](sovereign-ai.md)** | Works locally ([record](evidence/sovereign-ai-2026-11-18.md)) | One switch keeps every model request on models you host yourself. Studio shows the host of each model route. | Local model route, central provider settings, per-task model routing |
 | 11 | **[GraphQL for storefronts and merchant tools](graphql.md)** | Works locally ([record](evidence/graphql-2026-12-01.md)) | One query returns exactly the catalogue, cart or order data a page needs, with the same permissions, prices and limits as the REST API. | Store API handlers, native operation registry, public response cache |
 | 12 | **[Fraud checks that understand agents](risk.md)** | Works locally ([record](evidence/fraud-risk-2026-12-01.md)) | Every payment is assessed before it is captured: fraud services, the payment provider's own signals and the shop's rules about agents, velocity and earlier chargebacks. Doubtful orders wait for a person with their money uncaptured and their shipment on hold; declined ones are cancelled or refunded. | The payment ledger and its jobs, agent payments, disputes and the native Rule Builder |
+| 13 | **[Product feeds to shopping surfaces](product-feeds.md)** | Works locally ([record](evidence/product-feeds-2026-12-01.md)) | One catalogue feeds Google Merchant Center, Meta and ChatGPT shopping, validated per item and updated from every product change. | Catalog component, pricing owner, connector service and app gateway, central model routing |
 
 ## How this page stays current
 
