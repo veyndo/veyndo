@@ -9,6 +9,7 @@ description = "Products, categories, media, reviews and translated catalogue con
 axum.workspace = true
 base64.workspace = true
 chrono.workspace = true
+hmac.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true

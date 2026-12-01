@@ -133,9 +133,11 @@ fn price_tiers(
 }
 
 /// Approved reviews and their aggregate over the whole family, independently of variant pagination.
+/// Public catalog content: both reads may come from the read replica within its lag bound.
 async fn reviews(a: &State, t: &str, family: &str) -> Result<Value> {
-    let rows = product_reviews::published_reviews(&a.db, t, family).await?;
-    let stats = product_reviews::review_summary(&a.db, t, family).await?;
+    let reads = a.db.replica_reads();
+    let rows = product_reviews::published_reviews(&reads, t, family).await?;
+    let stats = product_reviews::review_summary(&reads, t, family).await?;
     Ok(
         json!({"count":stats.count,"average":stats.rating,"elements":rows.iter().map(|r|json!({"id":r.id,"author":r.author,"rating":r.rating,"title":r.title,"content":r.content,"verifiedPurchase":r.verified,"demo":r.demo,"imported":r.imported,"time":r.time})).collect::<Vec<_>>()}),
     )

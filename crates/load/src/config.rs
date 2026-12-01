@@ -32,6 +32,8 @@ pub enum Endpoint {
     HotSkuOrder,
     MerchantProducts,
     MerchantOrders,
+    /// The merchant dashboard (`/api/merchant/overview`): order totals, timeline and activity.
+    MerchantOverview,
     ImportBatch,
 }
 
@@ -65,6 +67,7 @@ impl Endpoint {
             Endpoint::HotSkuOrder => "hot-sku-order",
             Endpoint::MerchantProducts => "merchant-products",
             Endpoint::MerchantOrders => "merchant-orders",
+            Endpoint::MerchantOverview => "merchant-overview",
             Endpoint::ImportBatch => "import-batch",
         }
     }
@@ -86,7 +89,11 @@ impl Endpoint {
 
     /// Reads, including merchant list reads; everything else changes server state.
     pub fn read_only(self) -> bool {
-        self.public_read() || matches!(self, Endpoint::MerchantProducts | Endpoint::MerchantOrders)
+        self.public_read()
+            || matches!(
+                self,
+                Endpoint::MerchantProducts | Endpoint::MerchantOrders | Endpoint::MerchantOverview
+            )
     }
 
     /// Refusals here are the expected outcome of a sold-out race, not service errors.
@@ -99,7 +106,9 @@ impl Endpoint {
             Endpoint::CategoryPage => &[Need::Categories],
             Endpoint::Search | Endpoint::SearchFacets => &[Need::SearchTerms],
             Endpoint::CategoryFacets => &[Need::Categories],
-            Endpoint::MerchantProducts | Endpoint::MerchantOrders => &[Need::MerchantToken],
+            Endpoint::MerchantProducts | Endpoint::MerchantOrders | Endpoint::MerchantOverview => {
+                &[Need::MerchantToken]
+            }
             Endpoint::HotSkuAdd | Endpoint::HotSkuOrder => &[Need::HotSku],
             Endpoint::ImportBatch => &[Need::MerchantToken, Need::ImportRequests],
             _ => &[],

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT tenant AS \"tenant!\" FROM order_total_deltas WHERE tenant>$1 ORDER BY 1 LIMIT 50",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_total_deltas",
+            "name": "tenant"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ed94e1e2791c868322a8dbb1c05c0ac78b16487de1d9eadc07fcf8c538333c1a"
+}

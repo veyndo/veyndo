@@ -18,10 +18,13 @@ and expose configurable connection budgets. Browser in-flight request sharing an
 fingerprinted asset caching, gzip/Brotli delivery, native zero-SQL assets, a fresh
 request admission snapshot, immutable settings handles, batched inventory and
 consolidated overview facts are also delivered. The overview uses at most three
-read branches; its historical sums still require incremental projections at scale.
-Public catalog response caches,
-historical dashboard projections and measured fleet capacity remain
-following stages, with separate capacity measurements required.
+read branches; its order counts and revenue now come from
+[incremental order totals](read-side-scaling.md#2-incremental-projections) instead of
+aggregating the order history. An optional [read replica](read-side-scaling.md#1-read-replica)
+serves explicitly marked public catalog reads and merchant reports within a lag bound, and
+media can be [served from object storage and a CDN](read-side-scaling.md#3-media-from-object-storage).
+Public catalog response caches and measured fleet capacity remain following stages, with
+separate capacity measurements required.
 
 The three workloads need different solutions:
 
@@ -56,8 +59,10 @@ facets from the [storefront listing projection](storefront-listing.md), one row 
 and content-language chain maintained from committed writes; the live queries remain the fallback
 and the read-your-writes path.
 
-**Remaining:** order/review aggregates can still scan history; publish incremental
-read models. Cursor traversal is live, not a snapshot under concurrent imports.
+Overview order totals and product review aggregates are incremental projections
+([read-side scaling](read-side-scaling.md)). **Remaining:** merchant report ranges still
+aggregate the orders of the selected period (bounded by the period, served by the replica when
+configured). Cursor traversal is live, not a snapshot under concurrent imports.
 Very short substring searches or rare unmatched fallback phrases can still scan
 many candidates in PostgreSQL even though returned rows and application memory
 are bounded. Measure these separately before promising arbitrary-search SLOs.
@@ -119,7 +124,8 @@ Delivered so far: the in-process public response cache with `ETag`, `s-maxage`,
 the edge cache itself is a pending owner decision.
 
 Use an object store and CDN for media rather than pushing large assets through
-the commerce process. Measure hit and miss paths separately, including a cold
+the commerce process (delivered behind `MEDIA_STORAGE=object`, see
+[read-side scaling](read-side-scaling.md#3-media-from-object-storage)). Measure hit and miss paths separately, including a cold
 cache and invalidation bursts.
 
 ## 4. Scale shops through independent cells
@@ -253,7 +259,7 @@ must use an authorized test setup and disclose what cannot be measured externall
 
 1. Delivered: bound catalog/detail and overview product rows, batch per-read
    counters, isolate HTTP startup, and measure a synthetic million-product catalog.
-   Still needed in this stage: historical dashboard read models and interference tests.
+   Historical dashboard read models are delivered; interference tests are still needed.
 2. Delivered for decoded settings/languages: authoritative version invalidation;
    next add public projection caches, short inventory transactions, tenant quotas
    and incremental import/search pipelines. Measure cell capacity and economics.

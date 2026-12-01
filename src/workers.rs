@@ -125,6 +125,20 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
                 }
             }
         });
+        let projector = a.clone();
+        tokio::spawn(veyndo::tenant_scope::scoped(
+            veyndo::tenant_scope::Scope::System,
+            async move {
+                let mut ticks = work_signal::subscribe();
+                loop {
+                    ticks.tick().await;
+                    match veyndo_orders::service::order_totals::once(&projector).await {
+                        Ok(worked) => ticks.worked(worked),
+                        Err(e) => eprintln!("order totals projection status={}", e.0.as_u16()),
+                    }
+                }
+            },
+        ));
         for subscriber in outbox::SUBSCRIBERS {
             let worker = a.clone();
             veyndo::tenant_scope::spawn(async move {

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pg_is_in_recovery() AS \"recovery!\", pg_last_wal_replay_lsn()::text AS replayed",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "recovery!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "replayed",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "aab61b1d296fbcfc71954932e4d0f93d7eea2b4c0ac6622696635771a354d773"
+}

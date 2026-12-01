@@ -6,6 +6,7 @@
     "sdk_smoke",
     "cli_client",
     "merchant_reports",
+    "order_projections",
     "integration",
     "protocols",
     "intelligence",
@@ -118,7 +119,9 @@
     "managed_install",
     "schema_upgrade",
     "query_plans",
-    "store_isolation"
+    "store_isolation",
+    "read_replica",
+    "media_objects"
   ],
   "browser_contracts": [
     "analytics",

@@ -233,9 +233,10 @@ impl Ctx {
             | Endpoint::CartChange
             | Endpoint::HotSkuAdd => self.cart(endpoint, j).await,
             Endpoint::OrderPlace | Endpoint::HotSkuOrder => self.order(endpoint, j).await,
-            Endpoint::MerchantProducts | Endpoint::MerchantOrders | Endpoint::ImportBatch => {
-                self.admin(endpoint).await
-            }
+            Endpoint::MerchantProducts
+            | Endpoint::MerchantOrders
+            | Endpoint::MerchantOverview
+            | Endpoint::ImportBatch => self.admin(endpoint).await,
         }
     }
 
@@ -380,6 +381,7 @@ impl Ctx {
                 self.merchant(Method::GET, "/api/merchant/products?limit=50")
             }
             Endpoint::MerchantOrders => self.merchant(Method::GET, "/api/merchant/orders?limit=50"),
+            Endpoint::MerchantOverview => self.merchant(Method::GET, "/api/merchant/overview"),
             _ => {
                 if self.imports.is_empty() {
                     return false;

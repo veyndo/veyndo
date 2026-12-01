@@ -36,6 +36,41 @@ pub struct DownloadFile {
     pub data: Value,
 }
 
+/// One file of an order without its bytes, for object delivery.
+pub struct DownloadObject {
+    pub mime: String,
+    pub filename: String,
+    pub digest: String,
+    pub object_key: Option<String>,
+    pub data: Value,
+}
+
+/// [`file`] without the bytes: the same ownership predicate, for a signed object URL.
+pub async fn file_object(
+    a: &State,
+    tenant: &str,
+    email: Option<&str>,
+    order: &str,
+    asset: &str,
+    cart_token: &str,
+) -> Result<Option<DownloadObject>> {
+    let customer = match email {
+        Some(email) => id_by_email(&a.db, tenant, email).await?,
+        None => None,
+    };
+    Ok(sqlx::query_as!(
+        DownloadObject,
+        r#"SELECT a.mime,a.filename,a.digest,a.object_key,o.data FROM order_downloads d JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id JOIN carts c ON c.id=o.cart_id AND c.tenant=o.tenant WHERE d.tenant=$1 AND d.order_id=$3 AND d.asset_id=$4 AND (($2::text IS NOT NULL AND (o.data->'orderCustomer'->>'customerId')=$2) OR (length($5)>0 AND c.token=$5 AND c.data->>'admin_actor' IS NULL AND c.data->>'pos_actor' IS NULL))"#,
+        tenant,
+        customer,
+        order,
+        asset,
+        cart_token
+    )
+    .fetch_optional(&a.db)
+    .await?)
+}
+
 /// One file of an order, for the signed-in customer (`email`) or the order's own guest cart (`cart_token`).
 pub async fn file(
     a: &State,
