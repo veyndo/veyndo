@@ -356,71 +356,8 @@ pub async fn page(
         ..Default::default()
     };
     if criteria.facets {
-        let bounds = bucket_bounds();
-        let rows = db::facets(a, &q, &bounds, FACET_SAMPLE).await?;
-        let mut counted: Vec<(String, Option<String>, i64)> = vec![];
-        let mut total = None;
-        let mut read = 0;
-        let mut facets = Facets::default();
-        let mut price = PriceFacet {
-            currency: criteria.currency.clone(),
-            ..Default::default()
-        };
-        for (kind, key, label, n) in rows {
-            match kind.as_str() {
-                "f" => counted.push((key.unwrap_or_default(), None, n)),
-                "n" => read = n,
-                "t" => total = Some(n),
-                "a" => facets.available = n,
-                "p" => {
-                    price.min = key;
-                    price.max = label;
-                }
-                "b" => {
-                    let i: usize = key.and_then(|k| k.parse().ok()).unwrap_or(0);
-                    if i >= 1 && i < bounds.len() {
-                        price.buckets.push(PriceBucket {
-                            from: bounds[i - 1].clone(),
-                            to: bounds[i].clone(),
-                            count: n,
-                        });
-                    }
-                }
-                _ => {}
-            }
-        }
-        price
-            .buckets
-            .sort_by_key(|b| b.from.parse::<u64>().unwrap_or(0));
-        // Facets count at most FACET_SAMPLE matching products; beyond that they describe the
-        // first ones found and the total stays open (`null`, as for any unbounded count).
-        facets.complete = read <= FACET_SAMPLE;
-        extras.total = total.filter(|_| facets.complete);
-        let (properties, mut options) = group_facets(counted);
-        let shown = options
-            .iter()
-            .flat_map(|g| {
-                g.values
-                    .iter()
-                    .map(|v| listing::facet_key('o', &g.name, &v.value))
-            })
-            .collect::<Vec<_>>();
-        if !shown.is_empty() {
-            let names: HashMap<String, String> = db::facet_names(a, p.tenant, p.chain_key, &shown)
-                .await?
-                .into_iter()
-                .collect();
-            for g in &mut options {
-                for v in &mut g.values {
-                    v.label = names
-                        .get(&listing::facet_key('o', &g.name, &v.value))
-                        .cloned();
-                }
-            }
-        }
-        facets.properties = properties;
-        facets.options = options;
-        facets.price = p.currency_matches.then_some(price);
+        let (facets, total) = read_facets(a, p, &q, criteria).await?;
+        extras.total = total;
         extras.facets = Some(facets);
     }
     Ok(Some((
@@ -428,6 +365,81 @@ pub async fn page(
         next,
         extras,
     )))
+}
+
+/// The facets of a projected page and, when the facets are complete, the exact total.
+async fn read_facets(
+    a: &State,
+    p: &Projected<'_>,
+    q: &ListingQuery<'_>,
+    criteria: &CatalogCriteria,
+) -> Result<(Facets, Option<i64>)> {
+    let bounds = bucket_bounds();
+    let rows = db::facets(a, q, &bounds, FACET_SAMPLE).await?;
+    let mut counted: Vec<(String, Option<String>, i64)> = vec![];
+    let mut total = None;
+    let mut read = 0;
+    let mut facets = Facets::default();
+    let mut price = PriceFacet {
+        currency: criteria.currency.clone(),
+        ..Default::default()
+    };
+    for (kind, key, label, n) in rows {
+        match kind.as_str() {
+            "f" => counted.push((key.unwrap_or_default(), None, n)),
+            "n" => read = n,
+            "t" => total = Some(n),
+            "a" => facets.available = n,
+            "p" => {
+                price.min = key;
+                price.max = label;
+            }
+            "b" => {
+                let i: usize = key.and_then(|k| k.parse().ok()).unwrap_or(0);
+                if i >= 1 && i < bounds.len() {
+                    price.buckets.push(PriceBucket {
+                        from: bounds[i - 1].clone(),
+                        to: bounds[i].clone(),
+                        count: n,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    price
+        .buckets
+        .sort_by_key(|b| b.from.parse::<u64>().unwrap_or(0));
+    // Facets count at most FACET_SAMPLE matching products; beyond that they describe the
+    // first ones found and the total stays open (`null`, as for any unbounded count).
+    facets.complete = read <= FACET_SAMPLE;
+    let total = total.filter(|_| facets.complete);
+    let (properties, mut options) = group_facets(counted);
+    let shown = options
+        .iter()
+        .flat_map(|g| {
+            g.values
+                .iter()
+                .map(|v| listing::facet_key('o', &g.name, &v.value))
+        })
+        .collect::<Vec<_>>();
+    if !shown.is_empty() {
+        let names: HashMap<String, String> = db::facet_names(a, p.tenant, p.chain_key, &shown)
+            .await?
+            .into_iter()
+            .collect();
+        for g in &mut options {
+            for v in &mut g.values {
+                v.label = names
+                    .get(&listing::facet_key('o', &g.name, &v.value))
+                    .cloned();
+            }
+        }
+    }
+    facets.properties = properties;
+    facets.options = options;
+    facets.price = p.currency_matches.then_some(price);
+    Ok((facets, total))
 }
 
 #[cfg(test)]

@@ -17,6 +17,62 @@ pub(crate) fn app_enabled(role: &str) -> bool {
         .expect("APP_WORKER_ENABLED accepts true or false only with PROCESS_ROLE=all")
 }
 
+/// Memory-worker projections: the storefront listing, the overview order totals and the
+/// compaction of completed carts.
+fn start_projections(a: &App) {
+    // The storefront listing projection follows committed product changes and order sales.
+    let listing = a.clone();
+    veyndo::tenant_scope::spawn(async move {
+        let mut ticks = work_signal::subscribe();
+        loop {
+            ticks.tick().await;
+            match veyndo_catalog::service::listing::work_once(&listing.core).await {
+                Ok(worked) => ticks.worked(worked),
+                Err(e) => eprintln!("listing worker status={}", e.0.as_u16()),
+            }
+        }
+    });
+    let projector = a.clone();
+    tokio::spawn(veyndo::tenant_scope::scoped(
+        veyndo::tenant_scope::Scope::System,
+        async move {
+            let mut ticks = work_signal::subscribe();
+            loop {
+                ticks.tick().await;
+                match veyndo_orders::service::order_totals::once(&projector).await {
+                    Ok(worked) => ticks.worked(worked),
+                    Err(e) => eprintln!("order totals projection status={}", e.0.as_u16()),
+                }
+            }
+        },
+    ));
+    // Completed carts drop their order copy in bounded batches (the order row keeps it); the
+    // cursor restarts from the oldest cart after an idle pause or a restart.
+    let compactor = a.clone();
+    veyndo::tenant_scope::spawn(async move {
+        let mut cursor: Option<String> = None;
+        loop {
+            match veyndo_checkout::store::carts::compact_completed(
+                &compactor,
+                cursor.as_deref(),
+                500,
+            )
+            .await
+            {
+                Ok((500, last)) => cursor = last,
+                Ok(_) => {
+                    cursor = None;
+                    tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+                }
+                Err(e) => {
+                    eprintln!("cart compaction status={}", e.0.as_u16());
+                    tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+                }
+            }
+        }
+    });
+}
+
 fn select_app_lane(role: &str, value: Option<&str>) -> Option<bool> {
     match (role, value) {
         ("all", None | Some("true")) | ("app-worker", None) => Some(true),
@@ -129,57 +185,7 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
                 }
             }
         });
-        // The storefront listing projection follows committed product changes and order sales.
-        let listing = a.clone();
-        veyndo::tenant_scope::spawn(async move {
-            let mut ticks = work_signal::subscribe();
-            loop {
-                ticks.tick().await;
-                match veyndo_catalog::service::listing::work_once(&listing.core).await {
-                    Ok(worked) => ticks.worked(worked),
-                    Err(e) => eprintln!("listing worker status={}", e.0.as_u16()),
-                }
-            }
-        });
-        let projector = a.clone();
-        tokio::spawn(veyndo::tenant_scope::scoped(
-            veyndo::tenant_scope::Scope::System,
-            async move {
-                let mut ticks = work_signal::subscribe();
-                loop {
-                    ticks.tick().await;
-                    match veyndo_orders::service::order_totals::once(&projector).await {
-                        Ok(worked) => ticks.worked(worked),
-                        Err(e) => eprintln!("order totals projection status={}", e.0.as_u16()),
-                    }
-                }
-            },
-        ));
-        // Completed carts drop their order copy in bounded batches (the order row keeps it); the
-        // cursor restarts from the oldest cart after an idle pause or a restart.
-        let compactor = a.clone();
-        veyndo::tenant_scope::spawn(async move {
-            let mut cursor: Option<String> = None;
-            loop {
-                match veyndo_checkout::store::carts::compact_completed(
-                    &compactor,
-                    cursor.as_deref(),
-                    500,
-                )
-                .await
-                {
-                    Ok((500, last)) => cursor = last,
-                    Ok(_) => {
-                        cursor = None;
-                        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
-                    }
-                    Err(e) => {
-                        eprintln!("cart compaction status={}", e.0.as_u16());
-                        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
-                    }
-                }
-            }
-        });
+        start_projections(a);
         for subscriber in outbox::SUBSCRIBERS {
             let worker = a.clone();
             veyndo::tenant_scope::spawn(async move {

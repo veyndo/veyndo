@@ -208,6 +208,87 @@ async fn run() -> Result<(), Failure> {
     }
 }
 
+/// Creates the native B2B organisations: business customers in index order, one to five members each.
+async fn b2b_companies(
+    api: &Arc<shop::Api>,
+    plan: &model::Plan,
+    shop: &str,
+    size: &spec::Size,
+    seed: u64,
+) -> Result<(), Failure> {
+    let mut business = vec![];
+    let mut j = 0;
+    while business.len() < (size.b2b_companies * 3) as usize && j < size.customers {
+        if plan.customer(j).business {
+            business.push(plan.customer_id(j));
+        }
+        j += 1;
+    }
+    let mut companies = 0;
+    let mut at = 0;
+    let mut set = tokio::task::JoinSet::new();
+    while companies < size.b2b_companies && at < business.len() {
+        let members = 1 + (rng::Rng::of(seed, 99, companies).below(5) as usize);
+        let group: Vec<String> = business[at..(at + members).min(business.len())].to_vec();
+        at += members;
+        let (api, shop, id) = (api.clone(), shop.to_string(), format!("r1co{companies:05}"));
+        let name = plan.company_name(companies);
+        set.spawn(async move { api.b2b_company(&shop, &id, &name, &group).await });
+        companies += 1;
+        if set.len() >= 8 {
+            set.join_next().await.ok_or("join")???;
+        }
+    }
+    while let Some(r) = set.join_next().await {
+        r??;
+    }
+    Ok(())
+}
+
+/// Writes a short-lived, scoped integration key for the load harness, created through the shop's own key API.
+async fn write_merchant_key(api: &shop::Api, shop: &str, path: &str) -> Result<(), Failure> {
+    // A short-lived, scoped integration key for the load harness, created through the shop's own key API.
+    let key = api.ok(reqwest::Method::POST, "/api/workspace/integrations", Some(shop), Some(&json!({"name":"R1 load harness","permissions":["catalog.read","catalog.write","orders.read","customers.pii","apps.manage"],"expiresInDays":7}))).await?;
+    let secret = key["key"]
+        .as_str()
+        .ok_or("Integration key response without key")?;
+    use std::io::Write;
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode_private()
+        .open(path)?;
+    f.write_all(secret.as_bytes())?;
+    eprintln!("integration key for the load harness written to {path} (7 days)");
+    Ok(())
+}
+
+/// Checks that the shop is a dataset shop and drops it for a rebuild; the purge seconds when it ran.
+async fn reset_shop(
+    url: &str,
+    shop: &str,
+    verify_only: bool,
+    recreate: bool,
+) -> Result<Option<f64>, Failure> {
+    let mut c = <sqlx::PgConnection as sqlx::Connection>::connect(url).await?;
+    let exists = purge::guard(&mut c, shop).await?;
+    if verify_only && !exists {
+        return Err(format!("{shop} is not a dataset shop; nothing to verify").into());
+    }
+    if exists && !verify_only {
+        if !recreate {
+            return Err(
+                format!("{shop} already exists; pass --recreate to drop and rebuild it").into(),
+            );
+        }
+        let t = Instant::now();
+        purge::purge(url, shop).await?;
+        return Ok(Some(t.elapsed().as_secs_f64()));
+    }
+    Ok(None)
+}
+
 async fn generate(a: Args) -> Result<(), Failure> {
     let environment = environment()?;
     let size = spec::size(a.size.as_deref().ok_or("--size required")?)
@@ -223,23 +304,8 @@ async fn generate(a: Args) -> Result<(), Failure> {
     let verify_only = a.command == "verify";
 
     // Repeatable: only this marked dataset shop is ever dropped.
-    {
-        let mut c = <sqlx::PgConnection as sqlx::Connection>::connect(&url).await?;
-        let exists = purge::guard(&mut c, &shop).await?;
-        if verify_only && !exists {
-            return Err(format!("{shop} is not a dataset shop; nothing to verify").into());
-        }
-        if exists && !verify_only {
-            if !a.recreate {
-                return Err(format!(
-                    "{shop} already exists; pass --recreate to drop and rebuild it"
-                )
-                .into());
-            }
-            let t = Instant::now();
-            purge::purge(&url, &shop).await?;
-            timing.insert("purge".into(), json!(t.elapsed().as_secs_f64()));
-        }
+    if let Some(seconds) = reset_shop(&url, &shop, verify_only, a.recreate).await? {
+        timing.insert("purge".into(), json!(seconds));
     }
     let api = shop::Api::login(&base, &operator, &env("DATASET_OPERATOR_PASSWORD")?).await?;
     let t = Instant::now();
@@ -305,34 +371,9 @@ async fn generate(a: Args) -> Result<(), Failure> {
             timing.insert(phase.name.into(), json!(seconds));
         }
 
-        // Native B2B organisations through the validated onboarding API: business customers in index order.
+        // Native B2B organisations through the validated onboarding API.
         let t = Instant::now();
-        let mut business = vec![];
-        let mut j = 0;
-        while business.len() < (size.b2b_companies * 3) as usize && j < size.customers {
-            if plan.customer(j).business {
-                business.push(plan.customer_id(j));
-            }
-            j += 1;
-        }
-        let mut companies = 0;
-        let mut at = 0;
-        let mut set = tokio::task::JoinSet::new();
-        while companies < size.b2b_companies && at < business.len() {
-            let members = 1 + (rng::Rng::of(a.seed, 99, companies).below(5) as usize);
-            let group: Vec<String> = business[at..(at + members).min(business.len())].to_vec();
-            at += members;
-            let (api, shop, id) = (api.clone(), shop.clone(), format!("r1co{companies:05}"));
-            let name = plan.company_name(companies);
-            set.spawn(async move { api.b2b_company(&shop, &id, &name, &group).await });
-            companies += 1;
-            if set.len() >= 8 {
-                set.join_next().await.ok_or("join")???;
-            }
-        }
-        while let Some(r) = set.join_next().await {
-            r??;
-        }
+        b2b_companies(&api, &plan, &shop, &size, a.seed).await?;
         timing.insert("b2b".into(), json!(t.elapsed().as_secs_f64()));
     }
 
@@ -393,20 +434,7 @@ async fn generate(a: Args) -> Result<(), Failure> {
         serde_json::to_string_pretty(&plan.harness_manifest())? + "\n",
     )?;
     if let Some(path) = &a.merchant_key_file {
-        // A short-lived, scoped integration key for the load harness, created through the shop's own key API.
-        let key = api.ok(reqwest::Method::POST, "/api/workspace/integrations", Some(&shop), Some(&json!({"name":"R1 load harness","permissions":["catalog.read","catalog.write","orders.read","customers.pii","apps.manage"],"expiresInDays":7}))).await?;
-        let secret = key["key"]
-            .as_str()
-            .ok_or("Integration key response without key")?;
-        use std::io::Write;
-        let mut f = std::fs::OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .mode_private()
-            .open(path)?;
-        f.write_all(secret.as_bytes())?;
-        eprintln!("integration key for the load harness written to {path} (7 days)");
+        write_merchant_key(&api, &shop, path).await?;
     }
     println!("{}", serde_json::to_string(&manifest)?);
     eprintln!(
