@@ -19,18 +19,21 @@ use veyndo_core::request_context::RequestContext;
 mod document;
 mod loaders;
 mod merchant;
+mod runtime;
 mod storefront;
+pub(crate) use runtime::metrics;
+use runtime::{Outcome, settings};
 
 /// The storefront endpoint every Store API layer (admission, channel access, rate limits, cache) already classifies.
 pub(crate) const STOREFRONT_PATH: &str = "/store-api/graphql";
 /// The public alias of the storefront endpoint; rewritten to [`STOREFRONT_PATH`] before routing.
 const ALIAS: &str = "/graphql";
 pub(crate) const MERCHANT_PATH: &str = "/api/graphql";
-/// Deepest selection nesting a query may use.
+/// Deepest selection nesting a query may use; `GRAPHQL_MAX_DEPTH` may only lower it.
 pub(crate) const MAX_DEPTH: usize = 10;
-/// Highest computed query cost; a list field costs its page size times its selection.
+/// Highest computed query cost (a list field costs its page size times its selection); `GRAPHQL_MAX_COMPLEXITY` may lower it.
 pub(crate) const MAX_COMPLEXITY: usize = 5_000;
-/// Delegated reads and writes one request may start; batched loaders count one per batch.
+/// Delegated reads and writes one request may start (one per loader batch); `GRAPHQL_MAX_CALLS` may lower it.
 pub(crate) const MAX_CALLS: usize = 40;
 
 type Graph<Q, M> = Schema<Q, M, EmptySubscription>;
@@ -43,12 +46,17 @@ where
     M: ObjectType + 'static,
     EmptySubscription: SubscriptionType,
 {
-    Schema::build(query, mutation, EmptySubscription)
-        .limit_depth(MAX_DEPTH)
-        .limit_complexity(MAX_COMPLEXITY)
+    let settings = settings();
+    let builder = Schema::build(query, mutation, EmptySubscription)
+        .limit_depth(settings.depth)
+        .limit_complexity(settings.complexity)
         .limit_recursive_depth(32)
-        .limit_directives(8)
-        .finish()
+        .limit_directives(8);
+    if settings.introspection {
+        builder.finish()
+    } else {
+        builder.disable_introspection().finish()
+    }
 }
 
 pub(crate) static STOREFRONT: LazyLock<StorefrontSchema> =
@@ -57,6 +65,8 @@ pub(crate) static MERCHANT: LazyLock<MerchantSchema> =
     LazyLock::new(|| build(merchant::Query, merchant::Mutation));
 
 pub(crate) fn router() -> Router<App> {
+    // Reading the settings here makes an invalid GRAPHQL* variable stop startup.
+    let _ = settings();
     Router::new()
         .route(
             "/store-api/graphql",
@@ -64,7 +74,7 @@ pub(crate) fn router() -> Router<App> {
         )
         .route(
             "/store-api/graphql/schema.graphql",
-            get(|| async { sdl(STOREFRONT.sdl()) }),
+            get(|| async { schema_text(settings().surfaces.storefront(), || STOREFRONT.sdl()) }),
         )
         .secure_route(
             "/api/graphql",
@@ -74,19 +84,32 @@ pub(crate) fn router() -> Router<App> {
         .secure_route(
             "/api/graphql/schema.graphql",
             &[("GET", "read")],
-            get(|| async { sdl(MERCHANT.sdl()) }),
+            get(|| async { schema_text(settings().surfaces.merchant(), || MERCHANT.sdl()) }),
         )
 }
 
-fn sdl(text: String) -> Response {
+/// The SDL of an enabled endpoint; hidden like introspection when that is off.
+fn schema_text(enabled: bool, text: impl FnOnce() -> String) -> Response {
+    if !enabled || !settings().introspection {
+        return disabled();
+    }
     (
         [(
             axum::http::header::CONTENT_TYPE,
             HeaderValue::from_static("text/plain; charset=utf-8"),
         )],
-        text,
+        text(),
     )
         .into_response()
+}
+
+fn disabled() -> Response {
+    metrics().refused();
+    Error(
+        StatusCode::NOT_FOUND,
+        "GraphQL is not enabled on this deployment".into(),
+    )
+    .into_response()
 }
 
 /// `/graphql` is served by the storefront endpoint: rewriting it before routing gives it every Store API rule.
@@ -122,11 +145,12 @@ impl Call {
             wrote: AtomicBool::new(false),
         })
     }
-    /// Counts one delegated read or write; past [`MAX_CALLS`] the field fails instead of fanning out.
+    /// Counts one delegated read or write; past the call limit the field fails instead of fanning out.
     pub(crate) fn admit(&self) -> async_graphql::Result<()> {
-        if self.calls.fetch_add(1, Relaxed) >= MAX_CALLS {
+        let limit = settings().calls;
+        if self.calls.fetch_add(1, Relaxed) >= limit {
             let mut error = async_graphql::Error::new(format!(
-                "A GraphQL request may start at most {MAX_CALLS} delegated reads and writes"
+                "A GraphQL request may start at most {limit} delegated reads and writes"
             ));
             error = error.extend_with(|_, e| {
                 e.set("code", "QUOTA_EXCEEDED");
@@ -274,13 +298,47 @@ fn form_urlencoded(query: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-fn refused(detail: &str) -> Response {
-    Error(StatusCode::BAD_REQUEST, detail.into()).into_response()
+fn refused(status: StatusCode, detail: &str) -> Response {
+    metrics().refused();
+    Error(status, detail.into()).into_response()
+}
+
+/// The kind of each error for the counters; a refused document (depth, complexity) has no Problem and counts as `limit`.
+fn kinds(errors: &[async_graphql::ServerError]) -> Vec<String> {
+    errors
+        .iter()
+        .map(|error| {
+            let kind = error
+                .extensions
+                .as_ref()
+                .and_then(|e| e.get("kind"))
+                .and_then(|v| match v {
+                    async_graphql::Value::String(s) => Some(s.clone()),
+                    _ => None,
+                });
+            kind.unwrap_or_else(|| {
+                let message = error.message.to_ascii_lowercase();
+                if message.contains("too deep") || message.contains("too complex") {
+                    "limit".into()
+                } else {
+                    "document".into()
+                }
+            })
+        })
+        .collect()
+}
+
+/// A client-chosen operation name, bounded for logs.
+fn operation_label(name: Option<&str>) -> String {
+    name.filter(|n| n.len() <= 64 && n.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
+        .unwrap_or("anonymous")
+        .to_owned()
 }
 
 /// Parses, checks and executes one request against a schema with this request's identity and loaders.
 async fn execute<Q, M>(
     schema: &Graph<Q, M>,
+    merchant: bool,
     call: Arc<Call>,
     method: Method,
     uri: Uri,
@@ -293,6 +351,7 @@ where
 {
     let Some(request) = parse(&method, &uri, &body) else {
         return refused(
+            StatusCode::BAD_REQUEST,
             "Send one GraphQL request: {\"query\":…,\"variables\":…} or a GET query string",
         );
     };
@@ -302,20 +361,32 @@ where
         Err(_) => false,
     };
     if mutation && method == Method::GET {
-        return Error(
+        return refused(
             StatusCode::METHOD_NOT_ALLOWED,
-            "GraphQL mutations require POST".into(),
-        )
-        .into_response();
+            "GraphQL mutations require POST",
+        );
     }
+    let surface = if merchant { "merchant" } else { "storefront" };
+    let span = tracing::info_span!("graphql", surface, operation = %operation_label(request.operation_name.as_deref()), mutation);
     let request = data(request.data(call.clone()));
-    let mut response = schema.execute(request).await;
+    let mut response = tracing::Instrument::instrument(schema.execute(request), span.clone()).await;
+    let delegated = call.calls.load(Relaxed).min(settings().calls + 1);
+    let errors = kinds(&response.errors);
+    for (error, kind) in response.errors.iter().zip(&errors) {
+        if kind == "internal_error" {
+            // The detail stays out of the log like the REST access log; path and surface locate the field.
+            span.in_scope(|| tracing::warn!(path = ?error.path, "graphql field failed with an internal error"));
+        }
+    }
+    metrics().record(&Outcome {
+        merchant,
+        mutation,
+        delegated,
+        errors,
+    });
     response.extensions.insert(
         "veyndo".into(),
-        async_graphql::Value::from_json(
-            json!({"delegatedCalls":call.calls.load(Relaxed).min(MAX_CALLS + 1)}),
-        )
-        .unwrap_or_default(),
+        async_graphql::Value::from_json(json!({"delegatedCalls":delegated})).unwrap_or_default(),
     );
     let failed = !response.errors.is_empty();
     let mut http = axum::Json(response).into_response();
@@ -341,9 +412,12 @@ async fn storefront_endpoint(
     uri: Uri,
     body: Bytes,
 ) -> Response {
+    if !settings().surfaces.storefront() {
+        return disabled();
+    }
     let call = Call::new(a, h);
     let products = loaders::storefront_products(&call);
-    execute(&STOREFRONT, call, method, uri, body, |request| {
+    execute(&STOREFRONT, false, call, method, uri, body, |request| {
         request.data(products)
     })
     .await
@@ -357,9 +431,12 @@ async fn merchant_endpoint(
     uri: Uri,
     body: Bytes,
 ) -> Response {
+    if !settings().surfaces.merchant() {
+        return disabled();
+    }
     let call = Call::new(a, h);
     let categories = loaders::merchant_categories(&call);
-    execute(&MERCHANT, call, method, uri, body, |request| {
+    execute(&MERCHANT, true, call, method, uri, body, |request| {
         request.data(categories)
     })
     .await

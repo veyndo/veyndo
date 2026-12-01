@@ -386,7 +386,8 @@ def graphql_page():
              'Two GraphQL endpoints sit beside the REST routes. They are adapters: every field calls the handler of the '
              'Store API route or the native operation it names, with the request\'s own identity, so permissions, '
              'tenant and channel admission, prices, stock, revisions and idempotency are exactly those of REST and MCP. '
-             'Nothing is computed for GraphQL alone.', '',
+             'Nothing is computed for GraphQL alone. Setup, operator settings, monitoring and the security review '
+             'are in the [GraphQL guide](../graphql.md).', '',
              '| Endpoint | Audience | Credential | Same rules as |', '| --- | --- | --- | --- |',
              '| `POST`/`GET /graphql` (also `/store-api/graphql`) | storefronts, apps | none; `x-tenant`, optional '
              '`sw-context-token`, `x-customer-token` | the Store API (`/store-api/*`) |',
@@ -402,7 +403,7 @@ def graphql_page():
              'queries are not offered: an edge or the public cache keys a `GET` query by its full text.',
              f'- A query may nest at most **{limits["MAX_DEPTH"]}** levels and cost at most '
              f'**{limits["MAX_COMPLEXITY"]}**: each field costs 1 and a list field costs its page size (`limit`) times '
-             'its selection.',
+             'its selection. An operator can lower every limit ([configuration](../graphql.md#for-operators-configuration)).',
              f'- One request starts at most **{limits["MAX_CALLS"]}** delegated reads and writes; further fields fail with '
              '`QUOTA_EXCEEDED`. `extensions.veyndo.delegatedCalls` reports the count of each response.',
              '- Relations a list selects (`Product.parent`, `LineItem.product`, merchant `categories`) are batched: one '

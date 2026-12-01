@@ -13,6 +13,9 @@
   Anonymous catalogue queries use the public response cache.
 - Committed SDL in `contracts/graphql/`, the `graphql` integration suite and a typed TypeScript
   example (`sdks/typescript/examples/graphql.ts`).
+- Operator settings `GRAPHQL`, `GRAPHQL_INTROSPECTION` and `GRAPHQL_MAX_DEPTH|COMPLEXITY|CALLS`
+  (validated at startup, limits only lower) and `process.graphql` counters in the platform
+  infrastructure view ([GraphQL guide](docs/graphql.md)).
 
 ## Storefront listing projection: facets, sorts and typo-tolerant search
 

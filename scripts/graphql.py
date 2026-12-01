@@ -6,6 +6,9 @@ read per list relation; the public response cache only for anonymous reads."""
 import json
 import os
 import pathlib
+import socket
+import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -14,6 +17,8 @@ import uuid
 
 BASE = os.environ['BASE_URL']
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from testing.runtime import serve, stop  # noqa: E402
 
 
 def http(path, body=None, headers=None, method=None):
@@ -246,4 +251,32 @@ gql('{ products(input: {limit: 1}) { hasMore } }', admin, path='/api/graphql')
 _, after_read = gql(cached, public)
 assert after_read.get('x-veyndo-cache') == second_headers.get('x-veyndo-cache')
 check('anonymous catalogue queries share the public cache like REST; carts, mixed queries bypass; merchant reads keep it')
+
+# --- Operator settings -------------------------------------------------------------------------------------------
+with socket.socket() as probe:
+    probe.bind(('127.0.0.1', 0))
+    port = probe.getsockname()[1]
+restricted = {**os.environ, 'PROCESS_ROLE': 'http', 'BASE_URL': f'http://127.0.0.1:{port}', 'BIND_ADDR': f'127.0.0.1:{port}',
+              'GRAPHQL': 'storefront', 'GRAPHQL_INTROSPECTION': 'off', 'GRAPHQL_MAX_CALLS': '2'}
+log_path = ROOT / 'artifacts/graphql-restricted.log'
+log_path.parent.mkdir(exist_ok=True)
+with log_path.open('w') as log:
+    server = serve(restricted, restricted['BASE_URL'], log)
+    try:
+        BASE, main = restricted['BASE_URL'], BASE
+        status, _, raw = http('/api/graphql', {'query': '{ products { hasMore } }'}, admin)
+        assert status == 404 and b'not enabled' in raw, (status, raw[:200])
+        assert http('/store-api/graphql/schema.graphql', headers=public)[0] == 404
+        assert gql('{ __schema { queryType { name } } }', public)[0]['data']['__schema'] is None
+        body, _ = gql('{ a: product(id: "mug") { product { id } } b: product(id: "mug") { product { id } } '
+                      'c: product(id: "mug") { product { id } } }', public)
+        assert sum(e['extensions'].get('code') == 'QUOTA_EXCEEDED' for e in body['errors']) == 1, body
+        assert data('{ navigation { complete } }', public)['navigation']['complete'] is not None
+    finally:
+        BASE = main
+        stop(server)
+broken = {**restricted, 'GRAPHQL': 'yes'}
+started = subprocess.run([str(ROOT / 'target/debug/veyndo')], env=broken, capture_output=True, text=True, timeout=120)
+assert started.returncode != 0 and 'GRAPHQL must be on, storefront, merchant or off' in started.stderr, started.stderr[-500:]
+check('GRAPHQL switches endpoints and introspection off, lowers the call budget, and refuses invalid values at startup')
 print('PASS GraphQL storefront and merchant adapter')

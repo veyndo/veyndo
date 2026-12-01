@@ -241,6 +241,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/graphql/loaders.rs](../src/graphql/loaders.rs) | Per-request batch loaders: every relation a list can select is read with one owner call per batch, never per row. |
 | [src/graphql/merchant.rs](../src/graphql/merchant.rs) | Merchant GraphQL schema: products, prices, stock, categories, orders and customers through native operations. |
 | [src/graphql/mod.rs](../src/graphql/mod.rs) | GraphQL transport for storefront and merchant clients: limits and runs queries whose resolvers call existing owners. |
+| [src/graphql/runtime.rs](../src/graphql/runtime.rs) | GraphQL deployment settings (validated at startup, only able to tighten the reviewed limits) and process counters. |
 | [src/graphql/storefront.rs](../src/graphql/storefront.rs) | Storefront GraphQL schema: each field calls the handler of the Store API route it names, with its request context. |
 | [src/history/capability.rs](../src/history/capability.rs) | HTTP/MCP parity for history; per-entity read/write scopes are checked again at invocation time. |
 | [src/history/mod.rs](../src/history/mod.rs) | Uniform tenant-scoped history from transactional database snapshots; reading lives in the studio component, restoration delegates to the owning domain validators. |
