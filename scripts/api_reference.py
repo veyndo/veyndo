@@ -8,7 +8,9 @@ Development tooling only. Inputs, all generated or checked elsewhere:
 - `contracts/browser-reads.json`: the anonymous reads the server admits from any browser origin
   (src/browser_reads.rs) and the only operations a Try-it panel executes;
 - the SDK naming rules in scripts/sdks/model.py, so every TypeScript, Python and Rust example names the
-  method the generated SDK actually has.
+  method the generated SDK actually has;
+- `contracts/graphql/*.graphql`: the GraphQL schemas the server serves (a `cargo test` keeps them equal to the
+  compiled schema), and the query limits declared in `src/graphql/mod.rs`.
 
     python3 scripts/api_reference.py           write docs/reference/*.md
     python3 scripts/api_reference.py --check   fail when a committed page differs from its generator
@@ -17,6 +19,7 @@ Examples, panels and tables are rendered from these inputs only; nothing here is
 """
 import argparse
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -25,6 +28,8 @@ sys.path.insert(0, str(ROOT / 'scripts/sdks'))
 from model import camel, pascal, snake  # noqa: E402
 
 CONTRACTS = ROOT / 'contracts/http'
+GRAPHQL = ROOT / 'contracts/graphql'
+GRAPHQL_SOURCE = ROOT / 'src/graphql/mod.rs'
 OUT = ROOT / 'docs/reference'
 BROWSER = ROOT / 'contracts/browser-reads.json'
 METHODS = ('get', 'post', 'put', 'patch', 'delete')
@@ -336,6 +341,8 @@ def index_page(docs, combined, browser):
         live = sum(1 for (m, p) in browser if p in doc['paths'] and m in doc['paths'][p])
         lines.append(f'| [{pascal(name)}]({name}.md) | {routes} | {tools} | {live} |')
     lines += ['', f'Components without a public surface: {", ".join(empty)}. They are called through the core.', '',
+              '[GraphQL](graphql.md): the storefront (`/graphql`) and merchant (`/api/graphql`) schemas over the same '
+              'routes and operations.', '',
               '## Authentication', '',
               '| Credential | Header | Get it |', '| --- | --- | --- |',
               '| None (public) | `x-tenant: <shop id>` | The shop ID from Studio or your sandbox |',
@@ -361,11 +368,84 @@ def index_page(docs, combined, browser):
     return '\n'.join(lines) + '\n'
 
 
+def graphql_limits():
+    """The limits the GraphQL transport declares, read from its source so the page cannot drift from it."""
+    text = GRAPHQL_SOURCE.read_text()
+    found = {}
+    for name in ('MAX_DEPTH', 'MAX_COMPLEXITY', 'MAX_CALLS'):
+        match = re.search(rf'const {name}: usize = ([0-9_]+);', text)
+        if not match:
+            sys.exit(f'{GRAPHQL_SOURCE.relative_to(ROOT)} no longer declares {name}')
+        found[name] = int(match.group(1).replace('_', ''))
+    return found
+
+
+def graphql_page():
+    limits = graphql_limits()
+    lines = ['# GraphQL', '', NOTICE.replace('from contracts/http', 'from contracts/graphql'), '',
+             'Two GraphQL endpoints sit beside the REST routes. They are adapters: every field calls the handler of the '
+             'Store API route or the native operation it names, with the request\'s own identity, so permissions, '
+             'tenant and channel admission, prices, stock, revisions and idempotency are exactly those of REST and MCP. '
+             'Nothing is computed for GraphQL alone.', '',
+             '| Endpoint | Audience | Credential | Same rules as |', '| --- | --- | --- | --- |',
+             '| `POST`/`GET /graphql` (also `/store-api/graphql`) | storefronts, apps | none; `x-tenant`, optional '
+             '`sw-context-token`, `x-customer-token` | the Store API (`/store-api/*`) |',
+             '| `POST`/`GET /api/graphql` | merchant tools, integrations | personal session or integration key | each '
+             'field\'s native operation (`merchant.products`, `merchant.orders`, …) |', '',
+             'The schemas are published as [`storefront.graphql`](../../contracts/graphql/storefront.graphql) and '
+             '[`merchant.graphql`](../../contracts/graphql/merchant.graphql), served at '
+             '`/store-api/graphql/schema.graphql` and `/api/graphql/schema.graphql`, and available through introspection.',
+             '',
+             '## Requests and limits', '',
+             '- One operation per request as `{"query", "variables", "operationName"}`; batches are refused. Queries also '
+             'work as `GET` with the same parameters in the query string; mutations require `POST`. Persisted '
+             'queries are not offered: an edge or the public cache keys a `GET` query by its full text.',
+             f'- A query may nest at most **{limits["MAX_DEPTH"]}** levels and cost at most '
+             f'**{limits["MAX_COMPLEXITY"]}**: each field costs 1 and a list field costs its page size (`limit`) times '
+             'its selection.',
+             f'- One request starts at most **{limits["MAX_CALLS"]}** delegated reads and writes; further fields fail with '
+             '`QUOTA_EXCEEDED`. `extensions.veyndo.delegatedCalls` reports the count of each response.',
+             '- Relations a list selects (`Product.parent`, `LineItem.product`, merchant `categories`) are batched: one '
+             'catalogue or category read per response, never one per row.',
+             '- Rate limits, body limits and admission are the Store API\'s for `/graphql` and the Admin API\'s for '
+             '`/api/graphql`; a GraphQL request counts as one request.', '',
+             '## Types', '',
+             'Typed fields name the keys of the document their owner returns, unchanged (prices as the catalogue '
+             'computed them, `totalMinor` as exact minor units). Every object also has `document: JSON!`, the complete '
+             'owner document, so a client can read keys the typed view does not list yet. Writes whose input is the '
+             'owner\'s editor document (`productSave`, `categorySave`, `customerSave`) take that document as `JSON`.', '',
+             '## Errors', '',
+             'A failed field is `null` and adds an entry to `errors`. Its `extensions` carry the same Problem as REST '
+             '(`kind`, `status`, `retryable`, `pointer`, `scope`, `currentRevision`); `code` is the kind in capitals, '
+             'for example `REVISION_CONFLICT` with `pointer: "/contentRevision"`. A request refused before execution '
+             '(missing credential, wrong shop, rate limit) answers with the HTTP status and REST error envelope.', '',
+             '## Revisions and idempotency', '',
+             '- Cart writes take the cart `revision` (`cartSetItems`, `checkoutSelect`); `checkoutComplete` takes an '
+             '`idempotencyKey` and returns the same order for the same key.',
+             '- `productSave` follows [editing while orders arrive](../product-management.md#editing-while-orders-arrive): '
+             'content and prices with `contentRevision`, an explicit `commerce.stock` only with the aggregate `revision`.',
+             '- `orderTransition` and `orderNote` take the order `revision`; `orderTransition` also a `requestKey`.', '',
+             '## Caching', '',
+             'An anonymous storefront query whose root fields are only `products`, `product`, `navigation` or '
+             '`currencies` uses the [public response cache](../public-response-cache.md) like the REST reads: the same '
+             'key headers, ETag and `x-veyndo-cache`, renewed by product, catalogue and navigation changes. Carts, '
+             'customers, checkout, mutations, mixed queries and any request with a credential bypass it. Merchant '
+             'GraphQL reads never drop cached entries; its writes renew them like the REST writes.', '',
+             '## Example', '', '```bash',
+             "curl -s https://api.veyndo.ai/graphql -H 'x-tenant: <shop id>' -H 'content-type: application/json' \\",
+             "  -d '{\"query\":\"{ products(input: {search: \\\"lamp\\\", facets: true}) { total elements { id name price currency } } }\"}'",
+             '```', '',
+             'A typed TypeScript client is in [`sdks/typescript/examples/graphql.ts`](../../sdks/typescript/examples/graphql.ts).', '']
+    for title, file in (('Storefront schema', 'storefront.graphql'), ('Merchant schema', 'merchant.graphql')):
+        lines += [f'## {title}', '', '```graphql', (GRAPHQL / file).read_text().rstrip(), '```', '']
+    return '\n'.join(lines).rstrip() + '\n'
+
+
 def render():
     combined = json.loads((CONTRACTS / 'veyndo.openapi.json').read_text())
     browser = browser_reads(combined['paths'])
     docs = [(tag['name'], json.loads((CONTRACTS / f"{tag['name']}.openapi.json").read_text())) for tag in combined['tags']]
-    files = {'docs/reference/README.md': index_page(docs, combined, browser)}
+    files = {'docs/reference/README.md': index_page(docs, combined, browser), 'docs/reference/graphql.md': graphql_page()}
     for name, doc in docs:
         if doc['paths'] or doc['x-veyndo-tools']:
             files[f'docs/reference/{name}.md'] = component_page(name, doc, browser)

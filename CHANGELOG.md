@@ -1,5 +1,19 @@
 # Changelog
 
+## GraphQL for storefronts and merchants
+
+- `POST`/`GET /graphql` (served as `/store-api/graphql`) for catalogue pages with listing facets,
+  product detail with variants, navigation, currencies, cart, checkout selection, idempotent order
+  placement and the customer account; `/api/graphql` for merchant products with prices and stock,
+  categories, orders and customers ([GraphQL](docs/reference/graphql.md)).
+- Fields call the Store API handlers and native operations they name, with the same credentials,
+  scopes, tenant and channel admission, rate limits, revisions and idempotency keys; failures carry
+  the REST Problem as GraphQL `extensions` (`code`, `pointer`, `currentRevision`).
+- Depth, complexity and per-request delegation limits; list relations load in one batched read.
+  Anonymous catalogue queries use the public response cache.
+- Committed SDL in `contracts/graphql/`, the `graphql` integration suite and a typed TypeScript
+  example (`sdks/typescript/examples/graphql.ts`).
+
 ## Storefront listing projection: facets, sorts and typo-tolerant search
 
 - Serve storefront list, category and search reads from a maintained projection (one row per root

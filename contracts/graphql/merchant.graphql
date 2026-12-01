@@ -1,0 +1,401 @@
+"""
+`merchant.categories` criteria: exactly one of `parentId`, `search`, `ids` or `pathOf`, or none for the tree.
+"""
+input CategoryFilter {
+	parentId: String
+	search: String
+	ids: [String!]
+	pathOf: String
+	limit: Int
+	after: String
+}
+
+"""
+`merchant.customers` criteria.
+"""
+input CustomerFilter {
+	query: String
+	group: String
+	active: Boolean
+	guest: Boolean
+	appFilter: String
+	"""
+	`email`, `name`, `created` or `number`.
+	"""
+	sort: String
+	direction: String
+	limit: Int
+	after: String
+}
+
+"""
+One page of `merchant.customers`.
+"""
+type CustomerPage {
+	elements: [MerchantCustomer!]!
+	hasMore: Boolean
+	nextCursor: String
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+A scalar that can represent any JSON value.
+"""
+scalar JSON
+
+"""
+One product image or file reference.
+"""
+type Media {
+	id: String
+	url: String
+	view: String
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+A category of the merchant tree; `data` holds activity, type and translations.
+"""
+type MerchantCategory {
+	id: String
+	parentId: String
+	position: Int
+	revision: Int
+	data: JSON
+	path: [String!]!
+	childCount: Int
+	activeChildCount: Int
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+A bounded part of the category tree, or the whole tree when `complete`.
+"""
+type MerchantCategoryPage {
+	elements: [MerchantCategory!]!
+	mainLocale: String
+	nextCursor: String
+	complete: Boolean
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+A customer with profile, group and default addresses.
+"""
+type MerchantCustomer {
+	id: String
+	email: String
+	customerNumber: String
+	customerGroup: String
+	company: String
+	active: Boolean
+	guest: Boolean
+	createdAt: String
+	revision: Int
+	profile: JSON
+	defaultBillingAddressId: String
+	defaultShippingAddressId: String
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+A product row of the merchant list with its base price, stock and variant count.
+"""
+type MerchantProduct {
+	id: String
+	active: Boolean
+	productNumber: String
+	parentId: String
+	name: String
+	description: String
+	price: Float
+	listPrice: JSON
+	advancedPrices: JSON
+	taxRate: Float
+	stock: Int
+	minPurchase: Int
+	maxPurchase: Int
+	purchaseSteps: Int
+	deliveryDays: Int
+	options: JSON
+	properties: JSON
+	media: [Media!]!
+	categoryIds: [String!]!
+	variantCount: Int
+	revision: Int
+	"""
+	The complete row as `merchant.products` returned it.
+	"""
+	document: JSON!
+	"""
+	The assigned categories; all rows of a page load in one category read.
+	"""
+	categories: [MerchantCategory!]!
+}
+
+"""
+The editor document of one product with both clocks: `revision` (stock CAS) and `contentRevision`.
+"""
+type MerchantProductContent {
+	id: String
+	revision: Int
+	contentRevision: Int
+	mainLocale: String
+	availableLocales: [String!]!
+	catalog: ProductCatalog
+	commerce: ProductCommerce
+	translations: JSON
+	extra: JSON
+	channels: JSON
+	"""
+	The complete editor document; send it back, changed, to `productSave`.
+	"""
+	document: JSON!
+	"""
+	The assigned categories, read with the other categories of this response.
+	"""
+	categories: [MerchantCategory!]!
+}
+
+"""
+One page of `merchant.products`.
+"""
+type MerchantProductPage {
+	elements: [MerchantProduct!]!
+	hasMore: Boolean
+	nextCursor: String
+	limit: Int
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+type Mutation {
+	"""
+	Creates a product from an editor document (`merchant.product.create`, `POST /api/merchant/products`).
+	"""
+	productCreate(product: JSON!): JSON!
+	"""
+	Saves an editor document (`merchant.product.save`, `PUT /api/merchant/products/{id}`). Prices and content
+	need the read `contentRevision` or `revision`; an explicit `commerce.stock` needs the aggregate `revision`.
+	"""
+	productSave(id: String!, product: JSON!): JSON!
+	"""
+	Creates a category (`merchant.category.create`, `POST /api/merchant/categories`).
+	"""
+	categoryCreate(category: JSON!): JSON!
+	"""
+	Saves a category at its revision (`merchant.category.save`, `PUT /api/merchant/categories/{id}`).
+	"""
+	categorySave(id: String!, category: JSON!): JSON!
+	"""
+	Moves an order, payment or delivery state (`merchant.order.transition`).
+	"""
+	orderTransition(input: OrderTransitionInput!): JSON!
+	"""
+	Adds an internal note at the order revision (`merchant.order.note`).
+	"""
+	orderNote(id: String!, revision: Int!, text: String!): JSON!
+	"""
+	Saves a customer document (`merchant.customer.save`, `PUT /api/merchant/customers/{email}`).
+	"""
+	customerSave(id: String!, customer: JSON!): JSON!
+}
+
+"""
+An order with its states and totals.
+"""
+type Order {
+	id: String
+	orderNumber: String
+	revision: Int
+	state: String
+	paymentState: String
+	deliveryState: String
+	createdAt: String
+	customerEmail: String
+	currency: String
+	price: JSON
+	lineItems: JSON
+	deliveries: JSON
+	transactions: JSON
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+`merchant.orders` criteria.
+"""
+input OrderFilter {
+	query: String
+	customer: String
+	channelId: String
+	state: String
+	paymentState: String
+	deliveryState: String
+	from: String
+	to: String
+	appFilter: String
+	"""
+	`created`, `number`, `customer`, `total` or `state`.
+	"""
+	sort: String
+	direction: String
+	limit: Int
+	after: String
+}
+
+"""
+One page of `merchant.orders`.
+"""
+type OrderPage {
+	elements: [Order!]!
+	hasMore: Boolean
+	nextCursor: String
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+`merchant.order.transition`: one state change at the order revision, once per `requestKey`.
+"""
+input OrderTransitionInput {
+	id: String!
+	revision: Int!
+	"""
+	`order`, `payment` or `delivery`.
+	"""
+	kind: String!
+	state: String!
+	action: String
+	deliveryIndex: Int
+	requestKey: String
+	trackingCode: String
+	trackingUrl: String
+}
+
+"""
+Catalogue placement of an editable product.
+"""
+type ProductCatalog {
+	active: Boolean
+	parentId: String
+	productNumber: String
+	categoryIds: [String!]!
+	salesChannelIds: [String!]!
+	options: JSON
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+Prices, stock and purchase rules of an editable product; `stock` belongs to the aggregate `revision`.
+"""
+type ProductCommerce {
+	price: Float
+	listPrice: JSON
+	referencePrice: JSON
+	regulationPrice: JSON
+	advancedPrices: JSON
+	taxRate: Float
+	stock: Int
+	minPurchase: Int
+	maxPurchase: Int
+	purchaseSteps: Int
+	deliveryDays: Int
+	properties: JSON
+	media: [Media!]!
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+`merchant.products` criteria.
+"""
+input ProductFilter {
+	search: String
+	categoryId: String
+	parentId: String
+	active: Boolean
+	lowStock: Boolean
+	preparation: Boolean
+	appFilter: String
+	"""
+	`id`, `name`, `number`, `price` or `stock`.
+	"""
+	sort: String
+	"""
+	`asc` or `desc`.
+	"""
+	direction: String
+	limit: Int
+	after: String
+}
+
+type Query {
+	"""
+	Products with price and stock (`merchant.products`, `GET /api/merchant/products`).
+	"""
+	products(input: ProductFilter): MerchantProductPage!
+	"""
+	The editor document of one product (`merchant.product.content`, `GET /api/merchant/products/{id}`).
+	"""
+	product(id: String!): MerchantProductContent!
+	"""
+	Part of the category tree (`merchant.categories`, `GET /api/merchant/categories`).
+	"""
+	categories(input: CategoryFilter): MerchantCategoryPage!
+	"""
+	Orders (`merchant.orders`, `GET /api/merchant/orders`).
+	"""
+	orders(input: OrderFilter): OrderPage!
+	"""
+	One order (`merchant.order`, `GET /api/merchant/orders/{id}`).
+	"""
+	order(id: String!): Order!
+	"""
+	Customers (`merchant.customers`, `GET /api/merchant/customers`).
+	"""
+	customers(input: CustomerFilter): CustomerPage!
+	"""
+	One customer by ID or email (`merchant.customer`, `GET /api/merchant/customers/{email}`).
+	"""
+	customer(id: String!): MerchantCustomer!
+}
+
+"""
+Directs the executor to include this field or fragment only when the `if` argument is true.
+"""
+directive @include(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+"""
+Directs the executor to skip this field or fragment when the `if` argument is true.
+"""
+directive @skip(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+schema {
+	query: Query
+	mutation: Mutation
+}

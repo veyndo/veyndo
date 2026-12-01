@@ -18,6 +18,16 @@ class ProtocolsApi:
         """`GET /api/capabilities`. Permission `public`."""
         return self._transport.request("GET", "/api/capabilities", {}, body=body, query=query, headers=headers)
 
+    def get_graphql(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/graphql`. Permission `read`."""
+        return self._transport.request("GET", "/api/graphql", {}, body=body, query=query, headers=headers)
+
+    def get_graphql_schema_graphql(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/graphql/schema.graphql`. Permission `read`."""
+        return self._transport.request("GET", "/api/graphql/schema.graphql", {}, body=body, query=query, headers=headers)
+
     def get_mcp(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /mcp`."""
@@ -27,6 +37,16 @@ class ProtocolsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/acp/checkout_sessions/{id}`."""
         return self._transport.request("GET", "/store-api/acp/checkout_sessions/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_store_graphql(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/graphql`."""
+        return self._transport.request("GET", "/store-api/graphql", {}, body=body, query=query, headers=headers)
+
+    def get_store_graphql_schema_graphql(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/graphql/schema.graphql`."""
+        return self._transport.request("GET", "/store-api/graphql/schema.graphql", {}, body=body, query=query, headers=headers)
 
     def get_ucp20261013_b2b_negotiation_json(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -47,6 +67,11 @@ class ProtocolsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /.well-known/ucp`."""
         return self._transport.request("GET", "/.well-known/ucp", {}, body=body, query=query, headers=headers)
+
+    def post_graphql(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/graphql`. Permission `read`."""
+        return self._transport.request("POST", "/api/graphql", {}, body=body, query=query, headers=headers)
 
     def post_mcp(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -72,6 +97,11 @@ class ProtocolsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /store-api/acp/checkout_sessions/{id}/complete`."""
         return self._transport.request("POST", "/store-api/acp/checkout_sessions/{id}/complete", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_store_graphql(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/graphql`."""
+        return self._transport.request("POST", "/store-api/graphql", {}, body=body, query=query, headers=headers)
 
     def post_ucp_v1_carts(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

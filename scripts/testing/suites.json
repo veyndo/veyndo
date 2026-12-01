@@ -73,7 +73,8 @@
     "agentic_commerce",
     "migration_assistant",
     "product_models",
-    "schema_contracts"
+    "schema_contracts",
+    "graphql"
   ],
   "providers": [
     "outbox_subscribers",

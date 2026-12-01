@@ -156,6 +156,7 @@
       },
       "sources": [
         "docs/reference/README.md",
+        "docs/reference/graphql.md",
         "docs/reference/catalog.md",
         "docs/reference/checkout.md",
         "docs/reference/shop.md",
