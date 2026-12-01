@@ -77,6 +77,19 @@ codes use the [US Census state reference](https://www2.census.gov/geo/docs/refer
 Dataset versions, the explicit non-ISO XK entry and limits are documented in
 [international-commerce.md](docs/international-commerce.md#sources-licensing-and-verification).
 
+## onX (Order Network eXchange) schemas
+
+`fixtures/onx/1.0.0/schemas/` holds the onX 1.0.0 entity and tool-input JSON Schemas
+of the Commerce Operations Foundation, copied unchanged from
+[onx-spec](https://github.com/commerce-operations-foundation/onx-spec) (commit
+`4627dc1`) and, for `create-return`, `get-returns` and `get-product-variants`, from
+[mcp-reference-server](https://github.com/commerce-operations-foundation/mcp-reference-server)
+(commit `3038a3f`, MIT). The conformance tests read them; the server does not load
+them at runtime. The MIT notice is preserved in
+[onx-commerce-operations-foundation.txt](fixtures/licenses/onx-commerce-operations-foundation.txt).
+The onx-spec repository states MIT in its README but carries no license file; see
+[onX](docs/onx.md#sources-and-license).
+
 ## Product 3D viewer
 
 `@google/model-viewer` 4.4.0 is distributed under Apache-2.0 by Google LLC;

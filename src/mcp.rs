@@ -18,7 +18,7 @@ use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::header;
 mod catalog_documents;
 pub(crate) mod poppy;
-mod protocol;
+pub(crate) mod protocol;
 mod storefront_views;
 mod transport;
 use protocol::RpcError;

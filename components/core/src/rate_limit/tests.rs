@@ -15,6 +15,7 @@ fn surfaces_cover_store_admin_and_mcp_but_not_sign_in_or_operators() {
     assert_eq!(Surface::of("/ucp/checkout-sessions"), Some(Surface::Store));
     assert_eq!(Surface::of("/api/merchant/products"), Some(Surface::Admin));
     assert_eq!(Surface::of("/mcp"), Some(Surface::Mcp));
+    assert_eq!(Surface::of("/onx/mcp"), Some(Surface::Mcp));
     for path in [
         "/health",
         "/api/auth/login",

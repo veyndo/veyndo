@@ -568,7 +568,7 @@ fn merchant_mutation(request: &Request) -> bool {
     !matches!(
         *request.method(),
         Method::GET | Method::HEAD | Method::OPTIONS
-    ) && (path.starts_with("/api/") || path == "/mcp")
+    ) && (path.starts_with("/api/") || path == "/mcp" || path == "/onx/mcp")
         && !READ_POSTS.contains(&path)
         && !path.starts_with("/api/auth/")
         && !path.starts_with("/api/identity/")
@@ -1062,6 +1062,7 @@ mod tests {
             "/api/merchant/categories/a"
         )));
         assert!(merchant_mutation(&request("POST", "/mcp")));
+        assert!(merchant_mutation(&request("POST", "/onx/mcp")));
         assert!(!merchant_mutation(&request(
             "GET",
             "/api/merchant/products"

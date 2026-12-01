@@ -42,6 +42,7 @@ mod localization;
 mod marketing;
 mod mcp;
 mod migrations;
+mod onx;
 mod operations;
 mod order_checkout;
 mod order_routes;

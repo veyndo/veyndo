@@ -21,6 +21,7 @@ pub mod job_callbacks;
 pub mod job_evidence;
 pub mod job_requests;
 pub mod limits;
+pub mod onx_partners;
 pub mod package_verification;
 pub mod record_import;
 pub mod runtime_state;

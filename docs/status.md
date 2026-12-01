@@ -103,6 +103,7 @@ release. The main records:
 | Payments | [Payments](payments.md), [provider API](payment-provider-api.md) | Real PSP acceptance only for the recorded Sandbox journeys; no recurring payments |
 | Currencies, taxes and countries | [Currencies](currencies.md), [international commerce](international-commerce.md) | Merchant-entered tax configuration; no external tax services |
 | B2B, EDI, POS, marketplaces | [B2B](b2b-commerce.md), [EDI](edi.md), [POS](pos.md), [marketplaces](marketplaces.md) | Live seller accounts and EDI networks are not certified |
+| Order exchange (onX) | [onX](onx.md) | onX 1.0.0 draft; four tools answer "not implemented", events are a Veyndo extension, no push delivery |
 | Rules and flows | [Rules and flows](automation.md) | 108 of 114 catalogued condition types are bound |
 | Apps | [App platform](app-platform.md), [App Studio](app-studio.md) | Arbitrary source builds run outside the core |
 | Intelligence and agents | [How the intelligence layer works](cognitive-commerce.md), [AI workspace](agentic-workspace.md) | Model quality and causal uplift are not claimed |

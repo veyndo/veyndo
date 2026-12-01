@@ -20,6 +20,10 @@ export class AppsApi {
   deleteDeveloperDraftsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("DELETE", "/api/developer/drafts/{id}", params, options);
   }
+  /** `DELETE /api/onx/partners/{id}` · permission `team.manage` */
+  deleteOnxPartnersById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("DELETE", "/api/onx/partners/{id}", params, options);
+  }
   /** `GET /app-ui/{id}/{digest}` */
   getAppUiByIdByDigest(params: { "id": string; "digest": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/app-ui/{id}/{digest}", params, options);
@@ -91,6 +95,14 @@ export class AppsApi {
   /** `GET /api/extensions` · permission `apps.manage` */
   getExtensions(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/extensions", {}, options);
+  }
+  /** `GET /api/onx/partners` · permission `team.manage` */
+  getOnxPartners(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/onx/partners", {}, options);
+  }
+  /** `GET /api/onx/partners/{id}/events` · permission `team.manage` */
+  getOnxPartnersByIdEvents(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/onx/partners/{id}/events", params, options);
   }
   /** `GET /store-api/apps/analytics.js` */
   getStoreAppsAnalyticsJs(options?: RequestOptions): Promise<JsonValue> {
@@ -216,6 +228,14 @@ export class AppsApi {
   postExtensionsActivate(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/extensions/activate", {}, options);
   }
+  /** `POST /api/onx/partners` · permission `team.manage` */
+  postOnxPartners(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/onx/partners", {}, options);
+  }
+  /** `POST /api/onx/partners/{id}/events/{event}/redeliver` · permission `team.manage` */
+  postOnxPartnersByIdEventsByEventRedeliver(params: { "id": string; "event": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/onx/partners/{id}/events/{event}/redeliver", params, options);
+  }
   /** `POST /store-api/apps/{id}/actions/{action}` */
   postStoreAppsByIdActionsByAction(params: { "id": string; "action": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/apps/{id}/actions/{action}", params, options);
@@ -263,5 +283,9 @@ export class AppsApi {
   /** `PUT /api/developer/drafts/{id}` · permission `developer.manage` */
   putDeveloperDraftsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/api/developer/drafts/{id}", params, options);
+  }
+  /** `PUT /api/onx/partners/{id}` · permission `team.manage` */
+  putOnxPartnersById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/onx/partners/{id}", params, options);
   }
 }

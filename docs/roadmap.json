@@ -148,6 +148,25 @@
       "evidence": "docs/evidence/trade-network-2026-11-18.md"
     },
     {
+      "id": "onx-exchange",
+      "status": "local",
+      "title": {
+        "en": "Order exchange with onX",
+        "de": "Bestellaustausch mit onX",
+        "fr": "Échange de commandes avec onX",
+        "es": "Intercambio de pedidos con onX"
+      },
+      "summary": {
+        "en": "An OMS, a fulfilment provider, a back office or another selling channel connects through onX, the open order protocol on MCP. It reads orders, stock, shipments and returns, reports shipments and returns, captures paid orders and fetches order events. Each partner gets its own key with only the rights it needs.",
+        "de": "Ein OMS, ein Fulfillment-Dienstleister, ein Backoffice oder ein anderer Verkaufskanal verbindet sich über onX, das offene Bestellprotokoll auf MCP. Er liest Bestellungen, Bestand, Sendungen und Retouren, meldet Versand und Retouren, übergibt bezahlte Bestellungen und holt Bestellereignisse ab. Jeder Partner erhält einen eigenen Schlüssel mit genau den nötigen Rechten.",
+        "fr": "Un OMS, un prestataire logistique, un back-office ou un autre canal de vente se connecte via onX, le protocole ouvert de commandes sur MCP. Il lit commandes, stock, expéditions et retours, déclare expéditions et retours, transmet des commandes payées et récupère les événements de commande. Chaque partenaire reçoit sa propre clé, limitée aux droits nécessaires.",
+        "es": "Un OMS, un proveedor logístico, un back office u otro canal de venta se conecta mediante onX, el protocolo abierto de pedidos sobre MCP. Lee pedidos, stock, envíos y devoluciones, informa envíos y devoluciones, transfiere pedidos pagados y obtiene eventos de pedido. Cada socio recibe su propia clave con solo los derechos necesarios."
+      },
+      "buildsOn": "External order intake, delivery transitions and splits, the Returns workspace app, integration keys, the apps outbox lane",
+      "guide": "docs/onx.md",
+      "evidence": "docs/evidence/onx-2026-12-01.md"
+    },
+    {
       "id": "proof-coverage",
       "status": "local",
       "title": {

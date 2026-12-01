@@ -359,6 +359,7 @@ fn assistant_routes() -> Router<App> {
         )
         .merge(ucp::ucp_router())
         .merge(crate::acp::router())
+        .merge(crate::onx::router())
 }
 pub(crate) fn router(a: App) -> Router {
     Router::new()
