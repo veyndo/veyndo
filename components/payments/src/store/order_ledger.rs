@@ -134,6 +134,47 @@ pub async fn update_order(
     }
     Ok(())
 }
+/// The risk state of the order's payment: written by the risk layer, read by fulfillment as its hold.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RiskProjection<'a> {
+    risk: &'a Value,
+}
+
+/// Projects the risk state into the order document (`payment.risk`) in the ledger transaction, with a new order revision.
+pub async fn project_risk(
+    host: &dyn Host,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    tenant: &str,
+    order: &str,
+    risk: &Value,
+) -> Result<()> {
+    let mut o: Value = sqlx::query_scalar!(
+        "SELECT data FROM orders WHERE tenant=$1 AND id=$2 FOR UPDATE",
+        tenant,
+        order
+    )
+    .fetch_one(&mut **tx)
+    .await?;
+    merge(field(&mut o, "payment")?, RiskProjection { risk })?;
+    let revision = view::<LedgerOrder>(&o).revision.as_i64().unwrap_or(1) + 1;
+    merge(&mut o, Revised { revision })?;
+    order_fields(&mut o);
+    sqlx::query!(
+        "UPDATE orders SET data=$1 WHERE tenant=$2 AND id=$3",
+        o,
+        tenant,
+        order
+    )
+    .execute(&mut **tx)
+    .await?;
+    let cart = view::<LedgerOrder>(&o).cart.id;
+    if let Some(cart) = cart.as_str() {
+        host.mirror_cart_order(tx, tenant, cart, &o).await?;
+    }
+    Ok(())
+}
+
 pub async fn release_stock(
     host: &dyn Host,
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,

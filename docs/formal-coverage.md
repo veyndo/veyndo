@@ -15,9 +15,9 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | pricing | 106 | 9 | 97 |
 | inventory | 6 | 1 | 5 |
 | checkout | 24 | 3 | 21 |
-| payments | 101 | 3 | 98 |
-| orders | 39 | 4 | 35 |
-| **all** | **276** | **20** | **256** |
+| payments | 125 | 3 | 122 |
+| orders | 40 | 4 | 36 |
+| **all** | **301** | **20** | **281** |
 
 ## Functions that bind proved rules
 
@@ -61,7 +61,7 @@ Money representation and exact arithmetic outside the bool/u64 subset: minor-uni
 - `components/pricing/src/domain/pricing.rs`: `Rounding::new`, `Rounding::plain`, `calculate`, `merged_rules`, `percent`, `proportional_tax_rules`
 - `components/pricing/src/domain/quote.rs`: `LinePriceUpdate::new`, `QuoteTax::at_scale`, `QuoteTotals::of_lines`
 
-### document-shape (35)
+### document-shape (37)
 
 Reads, writes or projects JSON/serde documents; data mapping, not a decision rule.
 
@@ -80,6 +80,7 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/payments/src/domain/mandate.rs`: `compact`, `detached`, `jcs`, `merchant_signing_input`, `terms`, `unsigned`
 - `components/payments/src/domain/receipt_ref.rs`: `reference`
 - `components/payments/src/domain/renewals.rs`: `attempt_context`, `order`, `ordered_products`
+- `components/payments/src/domain/risk.rs`: `facts`, `receipt_signals`
 - `components/payments/src/domain/settlements.rs`: `summary`
 - `components/pricing/src/domain/catalog.rs`: `public_extra`
 - `components/pricing/src/domain/quote.rs`: `QuoteTax::from`
@@ -107,7 +108,7 @@ Renders documents (receipt text or PDF); output layout, not a decision rule.
 - `components/orders/src/domain/receipt_text.rs`: `lines`, `pos_message`, `positions`, `seller_details`, `text`, `totals`
 - `components/payments/src/domain/payouts.rs`: `csv`
 
-### validation-of-strings (31)
+### validation-of-strings (39)
 
 Validates identifiers, URLs, names or other strings and collections; outside the bool/u64 subset, covered by unit and HTTP tests.
 
@@ -120,12 +121,13 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/payments/src/domain/instructions.rs`: `Instructions::validate`, `validated`
 - `components/payments/src/domain/payouts.rs`: `Balance::validate`, `Payout::validate`, `currency`, `time`
 - `components/payments/src/domain/return_urls.rs`: `build`, `urls`
+- `components/payments/src/domain/risk.rs`: `Decision::parse`, `Policy::validate`, `app_id`, `code`, `condition`, `reasons`, `reference`, `score_of`
 - `components/payments/src/domain/service_config.rs`: `approval_transport`, `approval_url`, `validate_service`
 - `components/payments/src/domain/subscriptions.rs`: `Plan::validate`, `decline`
 - `components/pricing/src/domain/customer/address.rs`: `Address::validate`
 - `components/pricing/src/domain/customer/contact.rs`: `Contact::validate`, `valid_birthday`
 
-### decision-outside-subset (51)
+### decision-outside-subset (59)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -134,7 +136,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/checkout/src/domain/session_review.rs`: `Review::admit_cart`, `Review::check_prepared_payment`, `Review::check_quote`, `Review::check_replay`, `receipt`
 - `components/inventory/src/domain/reorder.rs`: `admit`, `within_ceiling`
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
-- `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`
+- `components/orders/src/domain/order_transitions.rs`: `cancellation_blocker`, `delivery`, `fulfillment_blocker`
 - `components/orders/src/domain/order_workflow.rs`: `WorkflowOrder::external`, `external`, `terminal`
 - `components/payments/src/domain/agent_policy.rs`: `decide`, `effective`
 - `components/payments/src/domain/attempt.rs`: `AttemptContext::accepts_credential`, `AttemptContext::can`
@@ -145,11 +147,12 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/payments/src/domain/mandate.rs`: `check_payment_mandate`, `disclose`, `first_use`, `verified`, `verify_checkout_mandate`, `verify_merchant_authorization`
 - `components/payments/src/domain/receipt_ref.rs`: `ProviderReceipt::confirmed`, `identity`, `is`
 - `components/payments/src/domain/refunds.rs`: `capture`
+- `components/payments/src/domain/risk.rs`: `combine`, `decline_action`, `hits`, `holds`, `provider_decision`, `score`, `verdict`
 - `components/payments/src/domain/settlements.rs`: `closed`, `multi`
 - `components/payments/src/domain/subscriptions.rs`: `advance`, `command`, `exhausted`, `last_day`, `outcome`, `retry_at`
 - `components/pricing/src/domain/context.rs`: `language_chain`, `select_tier`
 
-### constructor-or-accessor (43)
+### constructor-or-accessor (45)
 
 Builds or reads a value without a decision of its own.
 
@@ -159,6 +162,7 @@ Builds or reads a value without a decision of its own.
 - `components/payments/src/domain/delegated.rs`: `Presented::of`, `digest`
 - `components/payments/src/domain/disputes.rs`: `Evidence::is_empty`
 - `components/payments/src/domain/payouts.rs`: `standard`
+- `components/payments/src/domain/risk.rs`: `Decision::as_str`, `failed`
 - `components/payments/src/domain/subscriptions.rs`: `cancelled`, `one`, `retries`, `yes`
 - `components/pricing/src/domain/cart.rs`: `default_channel`
 - `components/pricing/src/domain/customer/mod.rs`: `country_default`
@@ -167,12 +171,13 @@ Builds or reads a value without a decision of its own.
 - `components/pricing/src/domain/pricing.rs`: `PriceInput::default`, `decimals`, `hundred`, `interval`, `yes`
 - `components/pricing/src/domain/validation.rs`: `ValidationError::new`
 
-### catalogue-data (3)
+### catalogue-data (8)
 
 Returns fixed catalogue data (states, providers, schema); reviewed data, no rule.
 
 - `components/orders/src/domain/creation_schema.rs`: `schema`
 - `components/orders/src/domain/order_machine.rs`: `default_machine`
+- `components/payments/src/domain/risk.rs`: `Policy::default`, `Thresholds::default`, `day`, `review`, `yes`
 - `components/payments/src/domain/state.rs`: `code`
 
 ### signed-arithmetic (10)

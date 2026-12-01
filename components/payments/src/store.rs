@@ -16,6 +16,7 @@ pub mod provider_registry;
 pub mod receipt_claims;
 pub mod refund_allocation;
 pub mod refund_receipts;
+pub mod risk;
 pub mod saved_instruments;
 pub mod settlements;
 pub mod subscriptions;

@@ -28,6 +28,7 @@
     "payment_providers",
     "payment_merchant",
     "agent_payments",
+    "risk",
     "startup_recovery",
     "extensions",
     "staging",

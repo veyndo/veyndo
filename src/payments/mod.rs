@@ -23,6 +23,7 @@ mod diagnostics;
 mod disputes;
 mod payouts;
 pub(crate) mod registry;
+mod risk;
 pub(crate) use registry::*;
 pub(crate) mod capture_configuration;
 mod generic_receipts;

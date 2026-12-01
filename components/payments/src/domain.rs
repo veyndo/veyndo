@@ -17,6 +17,7 @@ pub mod receipt_ref;
 pub mod refunds;
 pub mod renewals;
 pub mod return_urls;
+pub mod risk;
 pub mod service_config;
 pub mod settlements;
 pub mod state;

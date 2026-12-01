@@ -84,6 +84,11 @@ pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'
             })
         }
         ("payment", _) if external => Some("providerConfirmation"),
+        ("delivery", "shipped")
+            if crate::domain::order_transitions::fulfillment_blocker(o).is_some() =>
+        {
+            Some("riskReview")
+        }
         _ => None,
     }
 }
@@ -214,6 +219,21 @@ mod tests {
         for provider in [json!("manual"), json!("simulated"), Value::Null] {
             assert!(!external(&json!({"payment":{"provider":provider}})));
         }
+    }
+
+    #[test]
+    fn a_risk_hold_stops_shipping_until_the_payment_is_approved() {
+        let m = default_machine();
+        let mut o = order("placed", "stripe", "captured", "open");
+        assert_eq!(guard(&o, &m, "delivery", "shipped"), None);
+        o["payment"]["risk"] = json!({"status":"decided","decision":"review","hold":true});
+        assert_eq!(guard(&o, &m, "delivery", "shipped"), Some("riskReview"));
+        assert!(
+            crate::domain::order_transitions::delivery(&mut o.clone(), &json!({}), "shipped")
+                .is_err()
+        );
+        o["payment"]["risk"]["hold"] = json!(false);
+        assert_eq!(guard(&o, &m, "delivery", "shipped"), None);
     }
 
     #[test]

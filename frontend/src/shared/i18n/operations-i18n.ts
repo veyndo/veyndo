@@ -164,6 +164,12 @@ export const operationWords = {
     "Réservation refusée libérée",
     "Reserva rechazada liberada",
   ],
+  riskReview: [
+    "A risk review holds fulfillment until the payment is approved.",
+    "Eine Risikoprüfung hält den Versand an, bis die Zahlung freigegeben ist.",
+    "Un contrôle de risque bloque l’expédition jusqu’à l’approbation du paiement.",
+    "Una revisión de riesgo retiene el envío hasta aprobar el pago.",
+  ],
   providerConfirmation: [
     "The payment provider must confirm this status.",
     "Diesen Status muss der Zahlungsanbieter bestätigen.",

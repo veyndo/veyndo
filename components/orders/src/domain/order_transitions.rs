@@ -65,8 +65,41 @@ struct DeliveryTransition {
     tracking_url: Option<String>,
 }
 
+/// The risk state of the order's payment, as the payments risk layer projects it.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct RiskFacts {
+    #[serde(deserialize_with = "lenient")]
+    payment: RiskPayment,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct RiskPayment {
+    #[serde(deserialize_with = "lenient")]
+    risk: RiskHold,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct RiskHold {
+    #[serde(deserialize_with = "lenient")]
+    hold: Option<bool>,
+}
+
+/// Why fulfillment must wait: a pending, review or declined risk decision of the payment.
+pub fn fulfillment_blocker(o: &Value) -> Option<&'static str> {
+    (view::<RiskFacts>(o).payment.risk.hold == Some(true))
+        .then_some("Risk review holds fulfillment until the payment is approved")
+}
+
 /// Ships or delivers one delivery of the order and records safe tracking details.
 pub fn delivery(o: &mut Value, v: &Value, target: &str) -> Result<()> {
+    if target == "shipped"
+        && let Some(reason) = fulfillment_blocker(o)
+    {
+        return Err(conflict(reason));
+    }
     let input: DeliveryTransition = view(v);
     let index = input.delivery_index.unwrap_or(0) as usize;
     let d = field(o, "deliveries")?

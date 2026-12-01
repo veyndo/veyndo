@@ -48,6 +48,10 @@ pub async fn enqueue(
     .fetch_one(&mut *tx)
     .await?;
     if !exists {
+        if ["capture", "authorize"].contains(&op) {
+            // A capture or authorization waits while a risk review holds the payment.
+            crate::service::risk::admit_capture(&mut tx, &p).await?;
+        }
         if op == "capture" {
             capture_admission::validate(&mut tx, &p, v).await?;
         } else if op == "refund" {
@@ -55,32 +59,7 @@ pub async fn enqueue(
                 .amount_minor
                 .filter(|v| *v > 0)
                 .ok_or(bad("Positive amountMinor required"))?;
-            let reserved: i64 = sqlx::query_scalar!(r#"SELECT coalesce(sum((request->>'amountMinor')::bigint),0)::bigint AS "reserved!" FROM payment_jobs WHERE tenant=$1 AND attempt_id=$2 AND operation='refund' AND state IN ('queued','running','uncertain')"#, t, id).fetch_one(&mut *tx).await?;
-            // Money a dispute holds back is no longer the merchant's to refund.
-            let reserved = reserved.saturating_add(disputes::held_minor(&mut tx, &t, id).await?);
-            if ![
-                "captured",
-                "captured_late",
-                "partially_refunded",
-                "partially_captured",
-            ]
-            .contains(&p.state.as_str())
-                || !p
-                    .refunded
-                    .checked_add(reserved)
-                    .and_then(|consumed| {
-                        Some((
-                            u64::try_from(settlements::captured(&p)).ok()?,
-                            u64::try_from(consumed).ok()?,
-                        ))
-                    })
-                    .is_some_and(|(captured, consumed)| {
-                        verified_kernel::refund_admissible(captured, consumed, amount as u64)
-                    })
-            {
-                return Err(conflict("Refund exceeds the remaining captured amount"));
-            }
-            refund_allocation::validate(&mut tx, &p, v).await?;
+            admit_refund(&mut tx, &p, amount, v).await?;
         } else if crate::service::terminal::OPERATIONS.contains(&op) {
             if !p.ctx().can("terminal") || !["pending", "ready"].contains(&p.state.as_str()) {
                 return Err(conflict("Payment is not waiting for a card terminal"));
@@ -101,6 +80,50 @@ pub async fn enqueue(
     tx.commit().await?;
     Ok(json!({"jobId":job,"queued":true}))
 }
+/// Money already spoken for: queued, running or uncertain refunds and what disputes hold back.
+pub async fn refund_reserved(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    id: &str,
+) -> Result<i64> {
+    let reserved: i64 = sqlx::query_scalar!(r#"SELECT coalesce(sum((request->>'amountMinor')::bigint),0)::bigint AS "reserved!" FROM payment_jobs WHERE tenant=$1 AND attempt_id=$2 AND operation='refund' AND state IN ('queued','running','uncertain')"#, t, id).fetch_one(&mut **tx).await?;
+    // Money a dispute holds back is no longer the merchant's to refund.
+    Ok(reserved.saturating_add(disputes::held_minor(tx, t, id).await?))
+}
+
+/// Serial refund admission on the locked attempt: a captured state and the proved rule that refunds never exceed the captured money.
+pub async fn admit_refund(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    p: &crate::domain::attempt::Attempt,
+    amount: i64,
+    v: &Value,
+) -> Result<()> {
+    let reserved = refund_reserved(tx, &p.tenant, &p.id).await?;
+    if ![
+        "captured",
+        "captured_late",
+        "partially_refunded",
+        "partially_captured",
+    ]
+    .contains(&p.state.as_str())
+        || !p
+            .refunded
+            .checked_add(reserved)
+            .and_then(|consumed| {
+                Some((
+                    u64::try_from(settlements::captured(p)).ok()?,
+                    u64::try_from(consumed).ok()?,
+                ))
+            })
+            .is_some_and(|(captured, consumed)| {
+                verified_kernel::refund_admissible(captured, consumed, amount as u64)
+            })
+    {
+        return Err(conflict("Refund exceeds the remaining captured amount"));
+    }
+    refund_allocation::validate(tx, p, v).await
+}
+
 /// The order payment an app command names through its order event.
 pub async fn order_attempt(a: &State, tenant: &str, order: &str) -> Result<Option<String>> {
     Ok(sqlx::query_scalar!(

@@ -345,9 +345,12 @@
         "payment_subscription_cycles",
         "payment_subscription_plans",
         "payment_subscriptions",
-        "payment_terminal_readers"
+        "payment_terminal_readers",
+        "payment_risk_policies",
+        "payment_risk_assessments"
       ],
       "uses": [
+        "automation",
         "core",
         "identity",
         "inventory",

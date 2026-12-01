@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_risk_assessments SET outcome=$3,claim=coalesce($4,claim),updated_at=now(),revision=revision+1 WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cfa2b0a8b37800c64e1f3887d4f1c2fa1a946f7bcafbaa917af1d253f708f928"
+}

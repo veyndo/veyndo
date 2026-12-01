@@ -1861,6 +1861,432 @@
         "revision"
       ]
     },
+    "risk.approved.v1.json": {
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "assessmentId": {
+          "type": "string"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "decision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "guaranteed": {
+          "type": "boolean"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reasons": {},
+        "review": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "amountMinor",
+        "assessmentId",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "decision",
+        "guaranteed",
+        "orderId",
+        "outcome",
+        "reasons",
+        "review",
+        "score"
+      ]
+    },
+    "risk.assessed.v1.json": {
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "assessmentId": {
+          "type": "string"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "decision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "guaranteed": {
+          "type": "boolean"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reasons": {},
+        "review": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "amountMinor",
+        "assessmentId",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "decision",
+        "guaranteed",
+        "orderId",
+        "outcome",
+        "reasons",
+        "review",
+        "score"
+      ]
+    },
+    "risk.chargeback.v1.json": {
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "assessmentId": {
+          "type": "string"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "decision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "guaranteed": {
+          "type": "boolean"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reasons": {},
+        "review": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "amountMinor",
+        "assessmentId",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "decision",
+        "guaranteed",
+        "orderId",
+        "outcome",
+        "reasons",
+        "review",
+        "score"
+      ]
+    },
+    "risk.claim_submitted.v1.json": {
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "assessmentId": {
+          "type": "string"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "decision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "guaranteed": {
+          "type": "boolean"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reasons": {},
+        "review": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "amountMinor",
+        "assessmentId",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "decision",
+        "guaranteed",
+        "orderId",
+        "outcome",
+        "reasons",
+        "review",
+        "score"
+      ]
+    },
+    "risk.declined.v1.json": {
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "assessmentId": {
+          "type": "string"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "decision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "guaranteed": {
+          "type": "boolean"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reasons": {},
+        "review": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "amountMinor",
+        "assessmentId",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "decision",
+        "guaranteed",
+        "orderId",
+        "outcome",
+        "reasons",
+        "review",
+        "score"
+      ]
+    },
+    "risk.review_required.v1.json": {
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "assessmentId": {
+          "type": "string"
+        },
+        "attemptId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencyScale": {
+          "type": "integer"
+        },
+        "decision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "guaranteed": {
+          "type": "boolean"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reasons": {},
+        "review": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "amountMinor",
+        "assessmentId",
+        "attemptId",
+        "currency",
+        "currencyScale",
+        "decision",
+        "guaranteed",
+        "orderId",
+        "outcome",
+        "reasons",
+        "review",
+        "score"
+      ]
+    },
     "settings.master_data_changed.v1.json": {
       "properties": {
         "release": {

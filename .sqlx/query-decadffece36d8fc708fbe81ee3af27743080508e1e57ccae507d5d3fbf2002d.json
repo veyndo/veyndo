@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO payment_risk_assessments(tenant,id,attempt_id,order_id,signals,amount_minor,currency,currency_scale,agent_key,customer_key) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Int8",
+        "Text",
+        "Int2",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "decadffece36d8fc708fbe81ee3af27743080508e1e57ccae507d5d3fbf2002d"
+}

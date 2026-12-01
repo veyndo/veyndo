@@ -152,6 +152,36 @@ impl PaymentsApi<'_> {
             )
             .await
     }
+    /// `GET /api/payments/risk` · permission `payments.read`
+    pub async fn get_payments_risk(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/payments/risk", &[], options)
+            .await
+    }
+    /// `GET /api/payments/risk/{id}` · permission `payments.read`
+    pub async fn get_payments_risk_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/payments/risk/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/payments/risk/settings` · permission `payments.read`
+    pub async fn get_payments_risk_settings(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/payments/risk/settings", &[], options)
+            .await
+    }
     /// `GET /api/payments/subscription-plans` · permission `payments.read`
     pub async fn get_payments_subscription_plans(
         &self,
@@ -310,6 +340,21 @@ impl PaymentsApi<'_> {
             )
             .await
     }
+    /// `POST /api/payments/risk/{id}/review` · permission `payments.manage`
+    pub async fn post_payments_risk_by_id_review(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/payments/risk/{id}/review",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/payments/subscriptions/{id}/{operation}` · permission `payments.manage`
     pub async fn post_payments_subscriptions_by_id_by_operation(
         &self,
@@ -436,6 +481,15 @@ impl PaymentsApi<'_> {
                 &[("id", id)],
                 options,
             )
+            .await
+    }
+    /// `PUT /api/payments/risk/settings` · permission `payments.manage`
+    pub async fn put_payments_risk_settings(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::PUT, "/api/payments/risk/settings", &[], options)
             .await
     }
     /// `PUT /api/payments/subscription-plans/{id}` · permission `payments.manage`

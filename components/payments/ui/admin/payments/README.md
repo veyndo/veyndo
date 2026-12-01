@@ -32,3 +32,12 @@ issuers), purchases waiting for approval, recent agent payments with their token
 digest, limits and verified mandates, and the methods that accept agent
 credentials. Changes need `payments.manage` and send the row's revision; the
 server decides every purchase. Text comes from `agent-payments-i18n` (EN/DE/FR/ES).
+
+`RiskView` is the **Risk** tab of the payments area. It lists the shop's risk
+assessments (open reviews first), shows one with its reasons, every source's verdict,
+the agent and velocity signals, the guarantee and the dispute outcome, and sends the
+merchant's approve/decline decision with the assessment revision after a confirmation.
+The policy card edits the risk policy (providers, thresholds, safe default, velocity
+window) and simple AND rules over the risk signals in the native Rule Builder grammar;
+nested conditions stay API-only. The server decides, holds and moves money. Text comes
+from `risk-i18n` (EN/DE/FR/ES). See `docs/risk.md`.

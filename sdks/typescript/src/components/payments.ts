@@ -60,6 +60,18 @@ export class PaymentsApi {
   getPaymentsPayoutsByIdExport(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/payments/payouts/{id}/export", params, options);
   }
+  /** `GET /api/payments/risk` · permission `payments.read` */
+  getPaymentsRisk(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/risk", {}, options);
+  }
+  /** `GET /api/payments/risk/{id}` · permission `payments.read` */
+  getPaymentsRiskById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/risk/{id}", params, options);
+  }
+  /** `GET /api/payments/risk/settings` · permission `payments.read` */
+  getPaymentsRiskSettings(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/payments/risk/settings", {}, options);
+  }
   /** `GET /api/payments/subscription-plans` · permission `payments.read` */
   getPaymentsSubscriptionPlans(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/payments/subscription-plans", {}, options);
@@ -104,6 +116,10 @@ export class PaymentsApi {
   postPaymentsDisputesByIdByOperation(params: { "id": string; "operation": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/payments/disputes/{id}/{operation}", params, options);
   }
+  /** `POST /api/payments/risk/{id}/review` · permission `payments.manage` */
+  postPaymentsRiskByIdReview(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/payments/risk/{id}/review", params, options);
+  }
   /** `POST /api/payments/subscriptions/{id}/{operation}` · permission `payments.manage` */
   postPaymentsSubscriptionsByIdByOperation(params: { "id": string; "operation": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/payments/subscriptions/{id}/{operation}", params, options);
@@ -139,6 +155,10 @@ export class PaymentsApi {
   /** `PUT /api/payments/disputes/{id}/evidence` · permission `payments.manage` */
   putPaymentsDisputesByIdEvidence(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/api/payments/disputes/{id}/evidence", params, options);
+  }
+  /** `PUT /api/payments/risk/settings` · permission `payments.manage` */
+  putPaymentsRiskSettings(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/payments/risk/settings", {}, options);
   }
   /** `PUT /api/payments/subscription-plans/{id}` · permission `payments.manage` */
   putPaymentsSubscriptionPlansById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
