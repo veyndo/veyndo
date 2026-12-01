@@ -1,0 +1,205 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS \"agent_bound!\",l.status,l.scopes,l.order_limit_minor,l.period,l.period_limit_minor,l.currency,l.approval_mode,l.revision,extract(epoch FROM l.linked_at)::bigint AS linked_at,extract(epoch FROM l.last_used_at)::bigint AS last_used_at,extract(epoch FROM l.revoked_at)::bigint AS revoked_at,NULL::text AS customer_id,NULL::text AS customer_email,(SELECT count(*) FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS \"purchases!\",(SELECT COALESCE(sum(amount_minor),0)::bigint FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS \"spent_minor!\" FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id WHERE l.tenant=$1 AND l.customer_id=$2 AND l.status<>'requested' ORDER BY l.created_at DESC LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "agent_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "agent_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "agent_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "personal_agents",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "agent_bound!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "scopes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "scopes"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "order_limit_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "order_limit_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "period",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "period"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "period_limit_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "period_limit_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "approval_mode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "approval_mode"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "linked_at",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "last_used_at",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "revoked_at",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "customer_id",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 16,
+        "name": "customer_email",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
+        "name": "purchases!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 18,
+        "name": "spent_minor!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "55c17501473c5e3cdbd30992d5cea479594cdaee137594a01b69aa1cc2dc2cb1"
+}

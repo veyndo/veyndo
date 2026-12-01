@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agent_links SET status='active',access_digest=$3,refresh_digest=$4,session_digest=$5,access_expires_at=now() + interval '1 hour',linked_at=COALESCE(linked_at,now()),updated_at=now() WHERE tenant=$1 AND id=$2 RETURNING customer_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "customer_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "customer_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "d6963e3780f794bb3836a6622bc025bbebd82b8c4c39bbd03c8b740226c5013c"
+}

@@ -1049,13 +1049,24 @@
       },
       "CheckoutOptionsInput": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
       "CheckoutSelectInput": {
         "additionalProperties": false,
         "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          },
           "checkout": {
             "additionalProperties": false,
             "properties": {
@@ -1124,6 +1135,11 @@
       "CartReplaceInput": {
         "additionalProperties": false,
         "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          },
           "items": {
             "items": {
               "properties": {
@@ -1155,13 +1171,25 @@
       },
       "CartQuoteInput": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
       "CartOfferInput": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
@@ -1186,6 +1214,11 @@
       "CheckoutCompleteInput": {
         "additionalProperties": false,
         "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          },
           "idempotency_key": {
             "type": "string"
           }
@@ -1193,6 +1226,17 @@
         "required": [
           "idempotency_key"
         ],
+        "type": "object"
+      },
+      "CheckoutContinueInput": {
+        "additionalProperties": false,
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
         "type": "object"
       }
     },
@@ -1479,6 +1523,38 @@
           "kind": "irreversible"
         },
         "risk": "high",
+        "writes": true
+      }
+    },
+    {
+      "name": "checkout.continue",
+      "description": "Hand the cart over to the shop's own checkout page with a single-use continue_url",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CheckoutContinueInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "cart"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "cart.create"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
         "writes": true
       }
     }

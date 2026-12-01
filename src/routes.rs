@@ -22,9 +22,9 @@ use crate::proposal_routes::agent_apply;
 use crate::studio::merchant_overview;
 use crate::studio::track_channels;
 use crate::{
-    accounts, agent_runs, apps, assets, auth, b2b, brand_redirect, categories, checkout,
-    checkout_handoff, cognition, commerce, currencies, developer, documents, history, legal,
-    marketing, mcp, operations, payments, performance, platform, pos, security_headers,
+    accounts, agent_gateway, agent_runs, apps, assets, auth, b2b, brand_redirect, categories,
+    checkout, checkout_handoff, cognition, commerce, currencies, developer, documents, history,
+    legal, marketing, mcp, operations, payments, performance, platform, pos, security_headers,
     shop_domains, staging, storefront_pages, studio, translations, ucp,
 };
 use axum::Router;
@@ -64,6 +64,7 @@ fn modules() -> Router<App> {
         .merge(apps::site_builder::router())
         .merge(checkout_handoff::router())
         .route(mcp::poppy::PATH, get(mcp::poppy::discovery))
+        .merge(agent_gateway::router())
         .merge(commerce::supply_proposal::router())
         .merge(documents::router())
         .merge(staging::router())

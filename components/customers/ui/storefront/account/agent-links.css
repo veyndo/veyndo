@@ -1,0 +1,63 @@
+/* Personal agents in the customer account: consent, link cards, limits and purchase approvals. */
+.agent-links {
+  display: grid;
+  gap: var(--space-4, 1rem);
+}
+.agent-link-consent,
+.agent-link-card,
+.agent-link-purchase {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  padding: var(--space-4, 1rem);
+  border: 1px solid var(--vy-color-border);
+  border-radius: var(--radius-md, 0.75rem);
+}
+.agent-link-consent fieldset,
+.agent-link-controls fieldset {
+  display: grid;
+  gap: var(--space-2, 0.5rem);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.agent-link-consent label,
+.agent-link-controls label {
+  display: flex;
+  gap: var(--space-2, 0.5rem);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.agent-link-controls {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+.agent-link-controls input,
+.agent-link-controls select {
+  min-height: 2.75rem;
+  min-width: 0;
+  flex: 1;
+}
+.agent-link-card header,
+.agent-link-purchase header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2, 0.5rem);
+  flex-wrap: wrap;
+}
+.agent-link-actions {
+  display: flex;
+  gap: var(--space-2, 0.5rem);
+  flex-wrap: wrap;
+}
+.agent-link-actions button {
+  min-height: 2.75rem;
+}
+.agent-link-warning {
+  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+  border-radius: var(--radius-sm, 0.5rem);
+  background: var(--vy-color-warning-soft);
+}
+.agent-link-used::before {
+  content: " · ";
+}

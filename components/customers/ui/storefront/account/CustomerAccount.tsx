@@ -24,6 +24,7 @@ import AccountProfile, { AccountSecurity } from "./AccountProfile";
 import AccountOrderList from "./AccountOrderList";
 import AccountOrderDetail from "./AccountOrderDetail";
 import AccountDownloads from "./AccountDownloads";
+import AgentLinks from "./AgentLinks";
 const pages: AccountPage[] = [
   "overview",
   "orders",
@@ -31,6 +32,7 @@ const pages: AccountPage[] = [
   "downloads",
   "profile",
   "security",
+  "agents",
   "business",
 ];
 const pageIcons: Record<AccountPage, IconName> = {
@@ -40,6 +42,7 @@ const pageIcons: Record<AccountPage, IconName> = {
   downloads: "arrow",
   profile: "people",
   security: "lock",
+  agents: "layers",
   business: "people",
 };
 export default function CustomerAccount({
@@ -239,6 +242,12 @@ export default function CustomerAccount({
                     )}
                     {page === "security" && (
                       <AccountSecurity busy={account.busy} run={account.run} />
+                    )}
+                    {page === "agents" && (
+                      <AgentLinks
+                        customerId={account.profile.id}
+                        currency={cart?.price.currency ?? "EUR"}
+                      />
                     )}
                     {page === "addresses" && (
                       <>

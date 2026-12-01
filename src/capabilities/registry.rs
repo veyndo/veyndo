@@ -470,11 +470,33 @@ mod tests {
             let facts = &operation.facts;
             let name = operation.name;
             let anonymous = admission::visible(&RequestContext::new(), name);
+            // Shopper operations the personal-agent gateway admits only under a link scope.
+            let linked = crate::agent_gateway::link_scoped(name);
             assert_eq!(
                 anonymous,
-                facts.audience == Audience::Shopper,
+                facts.audience == Audience::Shopper && !linked,
                 "{name}: audience differs from admission"
             );
+            if linked {
+                // A shopper's agent link with every scope admits it; no merchant permission does.
+                let mut agent = RequestContext::new();
+                agent.agent_link = Some(veyndo_core::agent_purchase::AgentLink {
+                    scopes: veyndo_core::agent_purchase::LINK_SCOPES
+                        .iter()
+                        .map(|s| s.to_string())
+                        .collect(),
+                    ..Default::default()
+                });
+                assert!(
+                    admission::visible(&agent, name),
+                    "{name}: a full link admits it"
+                );
+                assert!(
+                    !admission::visible(&member(&[], false), name),
+                    "{name}: a merchant member is no agent link"
+                );
+                continue;
+            }
             if anonymous {
                 continue;
             }

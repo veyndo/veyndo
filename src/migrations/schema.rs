@@ -168,4 +168,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "catalog/0010-product-embedding-intake",
         include_str!("../../components/catalog/migrations/0010-product-embedding-intake.sql"),
     ),
+    (
+        "customers/0011-agent-links",
+        include_str!("../../components/customers/migrations/0011-agent-links.sql"),
+    ),
 ];

@@ -341,6 +341,9 @@ interface inputs {
     %limit: option<s64>,
     %product-id: string,
   }
+  record checkout-options-input {
+    %cart-token: option<string>,
+  }
   record checkout-select-input-checkout {
     %address: option<option<string>>,
     %billing-address: option<option<string>>,
@@ -352,6 +355,7 @@ interface inputs {
     %shipping-method-id: option<string>,
   }
   record checkout-select-input {
+    %cart-token: option<string>,
     %checkout: checkout-select-input-checkout,
     %revision: s64,
   }
@@ -418,14 +422,22 @@ interface inputs {
     %quantity: s64,
   }
   record cart-replace-input {
+    %cart-token: option<string>,
     %items: list<cart-replace-input-items-item>,
     %revision: s64,
+  }
+  record cart-quote-input {
+    %cart-token: option<string>,
+  }
+  record cart-offer-input {
+    %cart-token: option<string>,
   }
   record offer-verify-input {
     %payload-base64: string,
     %signature: string,
   }
   record checkout-complete-input {
+    %cart-token: option<string>,
     %idempotency-key: string,
   }
   record merchant-plan-input {
@@ -761,6 +773,25 @@ interface inputs {
     %id: option<string>,
     %operation: option<string>,
     %request-key: option<string>,
+  }
+  record catalog-lookup-input {
+    %country: option<string>,
+    %limit: option<s64>,
+    %postal-code: option<string>,
+    %product-id: string,
+  }
+  record checkout-continue-input {
+    %cart-token: option<string>,
+  }
+  record account-orders-input {
+    %after: option<string>,
+    %query: option<string>,
+  }
+  record account-reorder-input {
+    %cart-token: option<string>,
+    %line-item-id: option<string>,
+    %order-id: string,
+    %quantity: option<s64>,
   }
   record merchant-app-history-input {
     %app: string,
@@ -1753,7 +1784,7 @@ interface inputs {
   developer-task: func(input: developer-task-input) -> result<string, string>;
   catalog-search: func(input: catalog-search-input) -> result<string, string>;
   catalog-detail: func(input: catalog-detail-input) -> result<string, string>;
-  checkout-options: func(input: string) -> result<string, string>;
+  checkout-options: func(input: checkout-options-input) -> result<string, string>;
   checkout-select: func(input: checkout-select-input) -> result<string, string>;
   knowledge-graph: func(input: string) -> result<string, string>;
   knowledge-search: func(input: knowledge-search-input) -> result<string, string>;
@@ -1768,8 +1799,8 @@ interface inputs {
   knowledge-source-archive: func(input: knowledge-source-archive-input) -> result<string, string>;
   cart-create: func(input: cart-create-input) -> result<string, string>;
   cart-replace: func(input: cart-replace-input) -> result<string, string>;
-  cart-quote: func(input: string) -> result<string, string>;
-  cart-offer: func(input: string) -> result<string, string>;
+  cart-quote: func(input: cart-quote-input) -> result<string, string>;
+  cart-offer: func(input: cart-offer-input) -> result<string, string>;
   offer-verify: func(input: offer-verify-input) -> result<string, string>;
   checkout-complete: func(input: checkout-complete-input) -> result<string, string>;
   merchant-plan: func(input: merchant-plan-input) -> result<string, string>;
@@ -1824,6 +1855,11 @@ interface inputs {
   merchant-payment-details: func(input: merchant-payment-details-input) -> result<string, string>;
   merchant-payment-providers: func(input: string) -> result<string, string>;
   merchant-payment-onboarding: func(input: merchant-payment-onboarding-input) -> result<string, string>;
+  catalog-lookup: func(input: catalog-lookup-input) -> result<string, string>;
+  checkout-continue: func(input: checkout-continue-input) -> result<string, string>;
+  account-orders: func(input: account-orders-input) -> result<string, string>;
+  account-reorder: func(input: account-reorder-input) -> result<string, string>;
+  account-profile: func(input: string) -> result<string, string>;
   merchant-app-history: func(input: merchant-app-history-input) -> result<string, string>;
   merchant-app-restore: func(input: merchant-app-restore-input) -> result<string, string>;
   merchant-site-task: func(input: merchant-site-task-input) -> result<string, string>;

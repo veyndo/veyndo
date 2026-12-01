@@ -22,6 +22,22 @@ ALTER TABLE ONLY public.agent_identity_keys
 
 ALTER TABLE ONLY public.agent_identity_keys FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.agent_link_purchases
+    ADD CONSTRAINT agent_link_purchases_link_fkey FOREIGN KEY (tenant, link_id) REFERENCES public.agent_links(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.agent_link_purchases
+    ADD CONSTRAINT agent_link_purchases_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.agent_link_purchases FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.agent_links
+    ADD CONSTRAINT agent_links_agent_fkey FOREIGN KEY (tenant, agent_id) REFERENCES public.personal_agents(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.agent_links
+    ADD CONSTRAINT agent_links_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.agent_links FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.agent_payment_approvals
     ADD CONSTRAINT agent_payment_approvals_pkey PRIMARY KEY (tenant, id);
 
@@ -1361,6 +1377,14 @@ ALTER TABLE ONLY public.payment_terminal_readers
 
 ALTER TABLE ONLY public.payment_terminal_readers FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.personal_agents
+    ADD CONSTRAINT personal_agents_client_key UNIQUE (tenant, client_id);
+
+ALTER TABLE ONLY public.personal_agents
+    ADD CONSTRAINT personal_agents_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.personal_agents FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.platform_ai
     ADD CONSTRAINT platform_ai_pkey PRIMARY KEY (id);
 
@@ -1745,6 +1769,10 @@ ALTER TABLE ONLY veyndo_authority.keys
 
 ALTER TABLE public.agent_identity_keys ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.agent_link_purchases ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.agent_links ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.agent_payment_approvals ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.agent_payment_policies ENABLE ROW LEVEL SECURITY;
@@ -2028,6 +2056,8 @@ ALTER TABLE public.payment_subscription_plans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payment_subscriptions ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.payment_terminal_readers ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.personal_agents ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.platform_audit ENABLE ROW LEVEL SECURITY;
 
@@ -3394,6 +3424,10 @@ CREATE FUNCTION veyndo_authority.random_key() RETURNS bytea
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$SELECT public.gen_random_bytes(32)$$;
 
+CREATE INDEX agent_link_purchases_spend ON public.agent_link_purchases USING btree (tenant, link_id, created_at);
+
+CREATE INDEX agent_links_customer ON public.agent_links USING btree (tenant, customer_id, created_at DESC);
+
 CREATE INDEX agent_payment_approvals_recent ON public.agent_payment_approvals USING btree (tenant, state, requested_at DESC);
 
 CREATE INDEX agent_payments_daily ON public.agent_payments USING btree (tenant, agent, created_at);
@@ -3748,6 +3782,10 @@ CREATE POLICY authenticated_member ON public.merchant_users USING ((COALESCE(( S
 
 CREATE POLICY authenticated_scope ON public.agent_identity_keys AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.agent_link_purchases AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.agent_links AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.agent_payment_approvals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.agent_payment_policies AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -3988,6 +4026,8 @@ CREATE POLICY authenticated_scope ON public.payment_subscriptions AS RESTRICTIVE
 
 CREATE POLICY authenticated_scope ON public.payment_terminal_readers AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.personal_agents AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.platform_audit AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.policy AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -4091,6 +4131,10 @@ CREATE POLICY connector_scope ON public.connector_stripe_intents USING (((curren
 CREATE POLICY connector_scope ON public.connector_stripe_operations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.agent_identity_keys USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.agent_link_purchases USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.agent_links USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.agent_payment_approvals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -4310,6 +4354,8 @@ CREATE POLICY core_tenant_scope ON public.payment_subscriptions USING (((current
 
 CREATE POLICY core_tenant_scope ON public.payment_terminal_readers USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.personal_agents USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.platform_audit USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.policy USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -4500,6 +4546,65 @@ CREATE TABLE public.agent_identity_keys (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT agent_identity_keys_check CHECK ((((char_length(key_id) >= 1) AND (char_length(key_id) <= 200)) AND ((char_length(name) >= 1) AND (char_length(name) <= 120)) AND (jsonb_typeof(jwk) = 'object'::text))),
     CONSTRAINT agent_identity_keys_scheme_check CHECK ((scheme = ANY (ARRAY['visa_tap'::text, 'web_bot_auth'::text, 'ap2_platform'::text])))
+);
+
+CREATE TABLE public.agent_link_purchases (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    link_id text NOT NULL,
+    cart_id text NOT NULL,
+    cart_revision bigint NOT NULL,
+    amount_minor bigint NOT NULL,
+    currency text NOT NULL,
+    status text NOT NULL,
+    reason text,
+    summary jsonb DEFAULT '[]'::jsonb NOT NULL,
+    order_id text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    decided_at timestamp with time zone,
+    CONSTRAINT agent_link_purchases_amount_check CHECK ((amount_minor >= 0)),
+    CONSTRAINT agent_link_purchases_bounded_check CHECK (((COALESCE(char_length(reason), 0) <= 80) AND (jsonb_typeof(summary) = 'array'::text) AND (jsonb_array_length(summary) <= 50))),
+    CONSTRAINT agent_link_purchases_currency_check CHECK ((currency ~ '^[A-Z]{3}$'::text)),
+    CONSTRAINT agent_link_purchases_status_check CHECK ((status = ANY (ARRAY['awaiting_approval'::text, 'approved'::text, 'declined'::text, 'reserved'::text, 'placed'::text, 'released'::text])))
+);
+
+CREATE TABLE public.agent_links (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    agent_id text NOT NULL,
+    customer_id text,
+    status text DEFAULT 'requested'::text NOT NULL,
+    requested_scopes text[] NOT NULL,
+    scopes text[] DEFAULT '{}'::text[] NOT NULL,
+    redirect_uri text NOT NULL,
+    client_state text,
+    code_challenge text NOT NULL,
+    code_digest text,
+    code_expires_at timestamp with time zone,
+    access_digest text,
+    access_expires_at timestamp with time zone,
+    refresh_digest text,
+    session_digest text,
+    order_limit_minor bigint,
+    period text DEFAULT 'month'::text NOT NULL,
+    period_limit_minor bigint,
+    currency text,
+    approval_mode text DEFAULT 'always'::text NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    request_expires_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    linked_at timestamp with time zone,
+    last_used_at timestamp with time zone,
+    revoked_at timestamp with time zone,
+    CONSTRAINT agent_links_amount_check CHECK (((COALESCE(order_limit_minor, (0)::bigint) >= 0) AND (COALESCE(period_limit_minor, (0)::bigint) >= 0))),
+    CONSTRAINT agent_links_bounded_check CHECK (((char_length(redirect_uri) <= 512) AND (COALESCE(char_length(client_state), 0) <= 512) AND ((char_length(code_challenge) >= 43) AND (char_length(code_challenge) <= 128)) AND (cardinality(requested_scopes) <= 8) AND (cardinality(scopes) <= 8))),
+    CONSTRAINT agent_links_currency_check CHECK (((currency IS NULL) OR (currency ~ '^[A-Z]{3}$'::text))),
+    CONSTRAINT agent_links_customer_check CHECK (((status = 'requested'::text) OR (customer_id IS NOT NULL))),
+    CONSTRAINT agent_links_mode_check CHECK ((approval_mode = ANY (ARRAY['always'::text, 'over_limit'::text, 'never'::text]))),
+    CONSTRAINT agent_links_period_check CHECK ((period = ANY (ARRAY['day'::text, 'week'::text, 'month'::text]))),
+    CONSTRAINT agent_links_status_check CHECK ((status = ANY (ARRAY['requested'::text, 'active'::text, 'revoked'::text])))
 );
 
 CREATE TABLE public.agent_payment_approvals (
@@ -6156,6 +6261,21 @@ CREATE TABLE public.payment_terminal_readers (
     CONSTRAINT payment_terminal_readers_status_check CHECK ((status = ANY (ARRAY['online'::text, 'offline'::text])))
 );
 
+CREATE TABLE public.personal_agents (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    name text NOT NULL,
+    client_id text NOT NULL,
+    redirect_uris jsonb DEFAULT '[]'::jsonb NOT NULL,
+    identity text,
+    active boolean DEFAULT true NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    created_by text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT personal_agents_check CHECK ((((char_length(id) >= 1) AND (char_length(id) <= 64)) AND ((char_length(name) >= 1) AND (char_length(name) <= 120)) AND ((char_length(client_id) >= 1) AND (char_length(client_id) <= 512)) AND ((COALESCE(char_length(identity), 1) >= 1) AND (COALESCE(char_length(identity), 1) <= 220)) AND (jsonb_typeof(redirect_uris) = 'array'::text) AND ((jsonb_array_length(redirect_uris) >= 1) AND (jsonb_array_length(redirect_uris) <= 10))))
+);
+
 CREATE TABLE public.platform_ai (
     id boolean DEFAULT true NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
@@ -6843,6 +6963,14 @@ CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.translation_jobs FOR 
 
 CREATE TRIGGER workspace_role_defaults AFTER INSERT ON public.tenants FOR EACH ROW EXECUTE FUNCTION public.initialize_workspace_roles();
 
+CREATE UNIQUE INDEX agent_link_purchases_cart ON public.agent_link_purchases USING btree (tenant, link_id, cart_id, cart_revision);
+
+CREATE UNIQUE INDEX agent_links_access ON public.agent_links USING btree (tenant, access_digest) WHERE (access_digest IS NOT NULL);
+
+CREATE UNIQUE INDEX agent_links_code ON public.agent_links USING btree (tenant, code_digest) WHERE (code_digest IS NOT NULL);
+
+CREATE UNIQUE INDEX agent_links_refresh ON public.agent_links USING btree (tenant, refresh_digest) WHERE (refresh_digest IS NOT NULL);
+
 CREATE UNIQUE INDEX agent_payment_approvals_open ON public.agent_payment_approvals USING btree (tenant, cart_id, cart_revision, agent, amount_minor) WHERE (state = ANY (ARRAY['pending'::text, 'approved'::text]));
 
 CREATE UNIQUE INDEX agent_payments_attempt ON public.agent_payments USING btree (tenant, attempt_id) WHERE (attempt_id IS NOT NULL);
@@ -6903,6 +7031,12 @@ REVOKE ALL ON FUNCTION public.app_record_project() FROM PUBLIC;
 
 -- rows
 COPY public.agent_identity_keys (tenant, scheme, key_id, name, jwk, active, revision, created_by, created_at, updated_at) FROM stdin;
+
+
+COPY public.agent_link_purchases (tenant, id, link_id, cart_id, cart_revision, amount_minor, currency, status, reason, summary, order_id, created_at, updated_at, decided_at) FROM stdin;
+
+
+COPY public.agent_links (tenant, id, agent_id, customer_id, status, requested_scopes, scopes, redirect_uri, client_state, code_challenge, code_digest, code_expires_at, access_digest, access_expires_at, refresh_digest, session_digest, order_limit_minor, period, period_limit_minor, currency, approval_mode, revision, request_expires_at, created_at, updated_at, linked_at, last_used_at, revoked_at) FROM stdin;
 
 
 COPY public.agent_payment_approvals (tenant, id, cart_id, cart_revision, agent, amount_minor, currency, reason, state, requested_at, decided_by, decided_at) FROM stdin;
@@ -7332,6 +7466,9 @@ COPY public.payment_subscriptions (tenant, id, customer_id, instrument_id, conse
 
 
 COPY public.payment_terminal_readers (tenant, id, provider, adapter_version, environment, account_ref, channel, reader_ref, label, device_type, status, serial_number, removed_at, created_at, updated_at) FROM stdin;
+
+
+COPY public.personal_agents (tenant, id, name, client_id, redirect_uris, identity, active, revision, created_by, created_at, updated_at) FROM stdin;
 
 
 COPY public.platform_ai (id, revision, data, secrets, updated_by, updated_at) FROM stdin;

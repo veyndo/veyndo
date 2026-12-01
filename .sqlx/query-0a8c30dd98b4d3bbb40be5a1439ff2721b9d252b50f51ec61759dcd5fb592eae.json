@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM agent_links WHERE tenant=$1 AND status='requested' AND request_expires_at<now() - interval '1 hour'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0a8c30dd98b4d3bbb40be5a1439ff2721b9d252b50f51ec61759dcd5fb592eae"
+}

@@ -724,6 +724,38 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .requires(&["cart.create", "checkout.select"]),
     ),
     (
+        "catalog.lookup",
+        F::read(Audience::Shopper, &[])
+            .on(&[E::Product, E::Settings])
+            .money()
+            .stock(),
+    ),
+    (
+        "checkout.continue",
+        F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
+            .on(&[E::Cart])
+            .requires(&["cart.create"]),
+    ),
+    (
+        "account.orders",
+        F::read(Audience::Shopper, &[])
+            .on(&[E::Order, E::Customer])
+            .pii()
+            .money(),
+    ),
+    (
+        "account.reorder",
+        F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
+            .on(&[E::Cart, E::Order])
+            .money()
+            .stock()
+            .requires(&["cart.create", "account.orders"]),
+    ),
+    (
+        "account.profile",
+        F::read(Audience::Shopper, &[]).on(&[E::Customer]).pii(),
+    ),
+    (
         "merchant.plan",
         F::write(
             Audience::Merchant,

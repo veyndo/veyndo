@@ -1,6 +1,7 @@
-//! Agent identity verification: which identity scheme a signed request uses, the key it names (shop-registered, then operator-wide), the RFC 9421 check and one-time nonce admission. The verdict is a typed `AgentIdentity`; it never grants a merchant or customer right.
+//! Agent identity verification: which identity scheme a signed request uses (Visa TAP, Web Bot Auth), the key it names (shop-registered, operator-wide, then the Web Bot Auth key directory the signature covers), the RFC 9421 check and one-time nonce admission. The verdict is a typed `AgentIdentity`; it never grants a merchant or customer right.
 use crate::domain::agent_signature::{self, AgentSignature, Covered, Refusal};
 use crate::domain::jwk::Jwk;
+use crate::ports::KeyDirectories;
 use crate::store::agent_identities;
 use serde_json::Value;
 use veyndo_core::agent_purchase::AgentIdentity;
@@ -27,8 +28,30 @@ impl Scheme for VisaTap {
     }
 }
 
+/// Web Bot Auth (draft-ietf-webbotauth-httpsig-protocol-01): signatures tagged `web-bot-auth` whose key is published in the covered `Signature-Agent` directory.
+pub struct WebBotAuth;
+
+impl Scheme for WebBotAuth {
+    fn name(&self) -> &'static str {
+        "web_bot_auth"
+    }
+    fn claims(&self, s: &AgentSignature) -> bool {
+        s.web_bot_auth()
+    }
+}
+
 /// The schemes this server recognises, in order; add another RFC 9421 profile here.
-pub const SCHEMES: &[&dyn Scheme] = &[&VisaTap];
+pub const SCHEMES: &[&dyn Scheme] = &[&VisaTap, &WebBotAuth];
+
+/// The key a Web Bot Auth key directory publishes under the signature's key id (its RFC 7638 thumbprint).
+fn directory_key(jwks: &Value, key_id: &str) -> Option<Jwk> {
+    jwks.get("keys")?
+        .as_array()?
+        .iter()
+        .take(32)
+        .filter_map(|k| serde_json::from_value::<Jwk>(k.clone()).ok())
+        .find(|k| k.usable() && k.thumbprint() == key_id)
+}
 
 fn refuse(r: Refusal) -> Error {
     Error(
@@ -60,6 +83,7 @@ pub async fn identify(
     h: &RequestContext,
     path: &str,
     method: &str,
+    directories: &dyn KeyDirectories,
 ) -> Result<Option<AgentIdentity>> {
     if header(h, "signature-input").is_none() && header(h, "signature").is_none() {
         return Ok(None);
@@ -72,33 +96,94 @@ pub async fn identify(
         .ok_or(refuse(Refusal::MissingParameter))?;
     let t = tenant(h)?;
     let authority = header(h, "host").unwrap_or("");
+    let signature_agent = header(h, "signature-agent");
+    // A Web Bot Auth signature must cover its own Signature-Agent member before any key is looked up.
+    let directory = if s.web_bot_auth() {
+        Some(agent_signature::attributed_agent(&s, signature_agent).map_err(refuse)?)
+    } else {
+        None
+    };
     let registered = agent_identities::active_key(&a.db, &t, scheme.name(), &s.key_id).await?;
-    let (jwk, name) = match registered {
+    // A shop-registered or operator key is attributed to its key id; only a key found in the covered directory is attributed to that directory's host.
+    let (jwk, name, attributed) = match registered {
         Some(k) => (
             serde_json::from_value::<Jwk>(k.jwk).map_err(|_| refuse(Refusal::UnknownKey))?,
             Some(k.name),
+            None,
         ),
-        None => operator_key(scheme.name(), &s.key_id).ok_or(refuse(Refusal::UnknownKey))?,
+        None => match operator_key(scheme.name(), &s.key_id) {
+            Some((jwk, name)) => (jwk, name, None),
+            None => {
+                let url = directory.as_deref().ok_or(refuse(Refusal::UnknownKey))?;
+                // An unreachable directory is an unknown key, never a server error the agent could probe.
+                let jwks = directories
+                    .keys(url)
+                    .await
+                    .ok()
+                    .flatten()
+                    .ok_or(refuse(Refusal::UnknownKey))?;
+                let jwk = directory_key(&jwks, &s.key_id).ok_or(refuse(Refusal::UnknownKey))?;
+                let host = reqwest::Url::parse(url)
+                    .ok()
+                    .and_then(|u| u.host_str().map(str::to_ascii_lowercase))
+                    .ok_or(refuse(Refusal::SignatureAgent))?;
+                (jwk, Some(host.clone()), Some(host))
+            }
+        },
     };
     let covered = Covered {
         authority,
         path,
         method,
+        signature_agent,
     };
     agent_signature::verify(&s, &covered, &jwk, chrono::Utc::now().timestamp()).map_err(refuse)?;
-    let mut tx = a.db.begin().await?;
-    if !agent_identities::accept_nonce(&mut tx, &t, (scheme.name(), &s.key_id), &s.nonce, s.expires)
+    if let Some(nonce) = &s.nonce {
+        let mut tx = a.db.begin().await?;
+        if !agent_identities::accept_nonce(
+            &mut tx,
+            &t,
+            (scheme.name(), &s.key_id),
+            nonce,
+            s.expires,
+        )
         .await?
-    {
-        return Err(refuse(Refusal::Replayed));
+        {
+            return Err(refuse(Refusal::Replayed));
+        }
+        tx.commit().await?;
     }
-    tx.commit().await?;
     Ok(Some(AgentIdentity {
         scheme: scheme.name().into(),
-        agent_id: format!("{}:{}", scheme.name(), s.key_id),
+        agent_id: format!(
+            "{}:{}",
+            scheme.name(),
+            attributed.as_deref().unwrap_or(&s.key_id)
+        ),
         key_id: s.key_id,
         verified: true,
         name,
         tag: s.tag,
+        directory: attributed.and(directory),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SCHEMES, directory_key};
+    use crate::domain::jwk::tests::ed25519;
+    use serde_json::json;
+
+    #[test]
+    fn a_directory_key_is_found_only_by_its_thumbprint_and_web_bot_auth_is_a_scheme() {
+        let (_, key) = ed25519();
+        let jwks = json!({"keys":[{"kty":"OKP","crv":"Ed25519","x":key.x,"kid":"anything"}]});
+        assert!(directory_key(&jwks, &key.thumbprint()).is_some());
+        assert!(directory_key(&jwks, "agent-key-1").is_none());
+        assert!(directory_key(&json!({"keys":"x"}), &key.thumbprint()).is_none());
+        assert_eq!(
+            SCHEMES.iter().map(|s| s.name()).collect::<Vec<_>>(),
+            ["visa_tap", "web_bot_auth"]
+        );
+    }
 }

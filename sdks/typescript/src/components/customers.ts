@@ -16,6 +16,10 @@ export class CustomersApi {
   deleteStoreAccountAddressesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("DELETE", "/store-api/account/addresses/{id}", params, options);
   }
+  /** `DELETE /store-api/account/agent-links/{id}` */
+  deleteStoreAccountAgentLinksById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("DELETE", "/store-api/account/agent-links/{id}", params, options);
+  }
   /** `GET /api/merchant/customers` · permission `customers.read` */
   getMerchantCustomers(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/customers", {}, options);
@@ -36,9 +40,21 @@ export class CustomersApi {
   getMerchantCustomersLookup(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/customers/lookup", {}, options);
   }
+  /** `GET /api/personal-agents` · permission `customers.read` */
+  getPersonalAgents(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/personal-agents", {}, options);
+  }
   /** `GET /store-api/account/addresses` */
   getStoreAccountAddresses(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/account/addresses", {}, options);
+  }
+  /** `GET /store-api/account/agent-links` */
+  getStoreAccountAgentLinks(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/account/agent-links", {}, options);
+  }
+  /** `GET /store-api/account/agent-links/requests/{id}` */
+  getStoreAccountAgentLinksRequestsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/account/agent-links/requests/{id}", params, options);
   }
   /** `GET /store-api/account/profile` */
   getStoreAccountProfile(options?: RequestOptions): Promise<JsonValue> {
@@ -52,9 +68,25 @@ export class CustomersApi {
   postMerchantCustomersByEmailAddresses(params: { "email": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/customers/{email}/addresses", params, options);
   }
+  /** `POST /api/personal-agents/links/{id}/revoke` · permission `customers.write` */
+  postPersonalAgentsLinksByIdRevoke(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/personal-agents/links/{id}/revoke", params, options);
+  }
   /** `POST /store-api/account/addresses` */
   postStoreAccountAddresses(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/account/addresses", {}, options);
+  }
+  /** `POST /store-api/account/agent-links/{id}/revoke` */
+  postStoreAccountAgentLinksByIdRevoke(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/account/agent-links/{id}/revoke", params, options);
+  }
+  /** `POST /store-api/account/agent-links/purchases/{id}` */
+  postStoreAccountAgentLinksPurchasesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/account/agent-links/purchases/{id}", params, options);
+  }
+  /** `POST /store-api/account/agent-links/requests/{id}` */
+  postStoreAccountAgentLinksRequestsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/account/agent-links/requests/{id}", params, options);
   }
   /** `POST /store-api/account/login` */
   postStoreAccountLogin(options?: RequestOptions): Promise<JsonValue> {
@@ -80,9 +112,17 @@ export class CustomersApi {
   putMerchantCustomersByEmailAddressesById(params: { "email": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/api/merchant/customers/{email}/addresses/{id}", params, options);
   }
+  /** `PUT /api/personal-agents/{id}` · permission `customers.write` */
+  putPersonalAgentsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/personal-agents/{id}", params, options);
+  }
   /** `PUT /store-api/account/addresses/{id}` */
   putStoreAccountAddressesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/store-api/account/addresses/{id}", params, options);
+  }
+  /** `PUT /store-api/account/agent-links/{id}` */
+  putStoreAccountAgentLinksById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/store-api/account/agent-links/{id}", params, options);
   }
   /** `PUT /store-api/account/profile` */
   putStoreAccountProfile(options?: RequestOptions): Promise<JsonValue> {

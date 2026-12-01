@@ -142,6 +142,12 @@ pub(super) async fn call(
     {
         return Err(RpcError::invalid("Unknown or unavailable tool"));
     }
+    // A client that cannot send the cart header passes the cart token as an argument.
+    let moved = crate::agent_gateway::cart_argument(h, name, input).map_err(RpcError::server)?;
+    let (h, input) = match &moved {
+        Some((h, input)) => (h, input),
+        None => (h, input),
+    };
     let result = if let Some(uri) = params.meta.resource_uri.as_deref() {
         // A first-party iframe can only rerun the single read tool of its pinned view.
         apps::invoke_mcp_read(a, h, name, input, Some(uri)).await
@@ -149,7 +155,11 @@ pub(super) async fn call(
         super::transport::invoke_transport(a, h, name, input).await
     };
     Ok(match result {
-        Ok(value) => ToolResult::json(value),
+        Ok(mut value) => {
+            // A linked agent without the profile scope never sees the shopper's personal data.
+            crate::agent_gateway::redact(h, &mut value);
+            ToolResult::json(value)
+        }
         Err(error) => error.tool_result(),
     })
 }

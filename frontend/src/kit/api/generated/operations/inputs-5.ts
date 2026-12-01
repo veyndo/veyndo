@@ -43,8 +43,9 @@ export interface Inputs5 {
     search?: string;
   };
   "catalog.detail": { after?: string; limit?: number; productId: string };
-  "checkout.options": JsonValue;
+  "checkout.options": { cartToken?: string };
   "checkout.select": {
+    cartToken?: string;
     checkout: {
       address?: JsonValue | null;
       billingAddress?: JsonValue | null;

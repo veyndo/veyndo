@@ -201,14 +201,15 @@ pub(super) async fn invoke_native(
             cart_json(a, &c).await
         }
         "checkout.complete" => {
-            checkout(
-                a,
-                h,
-                args.idempotency_key
-                    .as_deref()
-                    .ok_or(bad("idempotency_key required"))?,
-            )
-            .await
+            let key = args
+                .idempotency_key
+                .as_deref()
+                .ok_or(bad("idempotency_key required"))?;
+            if h.agent_link.is_some() {
+                // A linked personal agent buys for its shopper through the spending gate and agent policy.
+                return crate::agent_gateway::purchase(a, h, key).await;
+            }
+            checkout(a, h, key).await
         }
         "merchant.plan" => {
             auth::permit(h, "knowledge.read")?;

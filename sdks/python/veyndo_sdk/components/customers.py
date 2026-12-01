@@ -23,6 +23,11 @@ class CustomersApi:
         """`DELETE /store-api/account/addresses/{id}`."""
         return self._transport.request("DELETE", "/store-api/account/addresses/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def delete_store_account_agent_links_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`DELETE /store-api/account/agent-links/{id}`."""
+        return self._transport.request("DELETE", "/store-api/account/agent-links/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def get_merchant_customers(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/customers`. Permission `customers.read`."""
@@ -48,10 +53,25 @@ class CustomersApi:
         """`GET /api/merchant/customers/lookup`. Permission `customers.read`."""
         return self._transport.request("GET", "/api/merchant/customers/lookup", {}, body=body, query=query, headers=headers)
 
+    def get_personal_agents(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/personal-agents`. Permission `customers.read`."""
+        return self._transport.request("GET", "/api/personal-agents", {}, body=body, query=query, headers=headers)
+
     def get_store_account_addresses(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/account/addresses`."""
         return self._transport.request("GET", "/store-api/account/addresses", {}, body=body, query=query, headers=headers)
+
+    def get_store_account_agent_links(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/account/agent-links`."""
+        return self._transport.request("GET", "/store-api/account/agent-links", {}, body=body, query=query, headers=headers)
+
+    def get_store_account_agent_links_requests_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/account/agent-links/requests/{id}`."""
+        return self._transport.request("GET", "/store-api/account/agent-links/requests/{id}", {"id": id}, body=body, query=query, headers=headers)
 
     def get_store_account_profile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -68,10 +88,30 @@ class CustomersApi:
         """`POST /api/merchant/customers/{email}/addresses`. Permission `customers.write`."""
         return self._transport.request("POST", "/api/merchant/customers/{email}/addresses", {"email": email}, body=body, query=query, headers=headers)
 
+    def post_personal_agents_links_by_id_revoke(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/personal-agents/links/{id}/revoke`. Permission `customers.write`."""
+        return self._transport.request("POST", "/api/personal-agents/links/{id}/revoke", {"id": id}, body=body, query=query, headers=headers)
+
     def post_store_account_addresses(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /store-api/account/addresses`."""
         return self._transport.request("POST", "/store-api/account/addresses", {}, body=body, query=query, headers=headers)
+
+    def post_store_account_agent_links_by_id_revoke(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/account/agent-links/{id}/revoke`."""
+        return self._transport.request("POST", "/store-api/account/agent-links/{id}/revoke", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_store_account_agent_links_purchases_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/account/agent-links/purchases/{id}`."""
+        return self._transport.request("POST", "/store-api/account/agent-links/purchases/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_store_account_agent_links_requests_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/account/agent-links/requests/{id}`."""
+        return self._transport.request("POST", "/store-api/account/agent-links/requests/{id}", {"id": id}, body=body, query=query, headers=headers)
 
     def post_store_account_login(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -103,10 +143,20 @@ class CustomersApi:
         """`PUT /api/merchant/customers/{email}/addresses/{id}`. Permission `customers.write`."""
         return self._transport.request("PUT", "/api/merchant/customers/{email}/addresses/{id}", {"email": email, "id": id}, body=body, query=query, headers=headers)
 
+    def put_personal_agents_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/personal-agents/{id}`. Permission `customers.write`."""
+        return self._transport.request("PUT", "/api/personal-agents/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def put_store_account_addresses_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`PUT /store-api/account/addresses/{id}`."""
         return self._transport.request("PUT", "/store-api/account/addresses/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def put_store_account_agent_links_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /store-api/account/agent-links/{id}`."""
+        return self._transport.request("PUT", "/store-api/account/agent-links/{id}", {"id": id}, body=body, query=query, headers=headers)
 
     def put_store_account_profile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

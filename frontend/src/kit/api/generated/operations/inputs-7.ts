@@ -2,9 +2,9 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs7 {
-  "cart.offer": JsonValue;
+  "cart.offer": { cartToken?: string };
   "offer.verify": { payloadBase64: string; signature: string };
-  "checkout.complete": { idempotency_key: string };
+  "checkout.complete": { cartToken?: string; idempotency_key: string };
   "merchant.plan": { instruction: string };
   "merchant.apply": { approve: boolean; task_id: string };
   "merchant.orders": {

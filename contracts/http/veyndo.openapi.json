@@ -13357,6 +13357,171 @@
         ]
       }
     },
+    "/api/personal-agents": {
+      "get": {
+        "operationId": "getPersonalAgents",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_gateway/mod.rs",
+        "x-veyndo-permission": "customers.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/personal-agents/links/{id}/revoke": {
+      "post": {
+        "operationId": "postPersonalAgentsLinksByIdRevoke",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_gateway/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "customers.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/personal-agents/{id}": {
+      "put": {
+        "operationId": "putPersonalAgentsById",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_gateway/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "customers.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/platform/ai": {
       "get": {
         "operationId": "getPlatformAi",
@@ -16427,6 +16592,328 @@
           }
         },
         "x-veyndo-source": "src/accounts/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/account/agent-links": {
+      "get": {
+        "operationId": "getStoreAccountAgentLinks",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_gateway/mod.rs"
+      }
+    },
+    "/store-api/account/agent-links/purchases/{id}": {
+      "post": {
+        "operationId": "postStoreAccountAgentLinksPurchasesById",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_gateway/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/account/agent-links/requests/{id}": {
+      "get": {
+        "operationId": "getStoreAccountAgentLinksRequestsById",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_gateway/mod.rs"
+      },
+      "post": {
+        "operationId": "postStoreAccountAgentLinksRequestsById",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_gateway/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/account/agent-links/{id}": {
+      "delete": {
+        "operationId": "deleteStoreAccountAgentLinksById",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_gateway/mod.rs"
+      },
+      "put": {
+        "operationId": "putStoreAccountAgentLinksById",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_gateway/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/account/agent-links/{id}/revoke": {
+      "post": {
+        "operationId": "postStoreAccountAgentLinksByIdRevoke",
+        "tags": [
+          "customers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/agent_gateway/mod.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -22674,13 +23161,24 @@
       },
       "CheckoutOptionsInput": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
       "CheckoutSelectInput": {
         "additionalProperties": false,
         "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          },
           "checkout": {
             "additionalProperties": false,
             "properties": {
@@ -23007,6 +23505,11 @@
       "CartReplaceInput": {
         "additionalProperties": false,
         "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          },
           "items": {
             "items": {
               "properties": {
@@ -23038,13 +23541,25 @@
       },
       "CartQuoteInput": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
       "CartOfferInput": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
@@ -23069,6 +23584,11 @@
       "CheckoutCompleteInput": {
         "additionalProperties": false,
         "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          },
           "idempotency_key": {
             "type": "string"
           }
@@ -24791,6 +25311,93 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "CatalogLookupInput": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "description": "ISO 3166-1 alpha-2 delivery country",
+            "pattern": "^[A-Z]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "postalCode": {
+            "maxLength": 16,
+            "type": "string"
+          },
+          "productId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "productId"
+        ],
+        "type": "object"
+      },
+      "CheckoutContinueInput": {
+        "additionalProperties": false,
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AccountOrdersInput": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "query": {
+            "description": "Only orders with an item whose name contains this text",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AccountReorderInput": {
+        "additionalProperties": false,
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "lineItemId": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "orderId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "quantity": {
+            "maximum": 999,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "orderId"
+        ],
+        "type": "object"
+      },
+      "AccountProfileInput": {
+        "additionalProperties": false,
+        "properties": {},
         "type": "object"
       },
       "MerchantAppHistoryInput": {
@@ -34622,6 +35229,164 @@
         },
         "risk": "high",
         "writes": true
+      }
+    },
+    {
+      "name": "catalog.lookup",
+      "description": "Look up one product for a delivery country and postal code: price, availability, variants and shipping",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CatalogLookupInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "product",
+            "settings"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      }
+    },
+    {
+      "name": "checkout.continue",
+      "description": "Hand the cart over to the shop's own checkout page with a single-use continue_url",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CheckoutContinueInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "cart"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "cart.create"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      }
+    },
+    {
+      "name": "account.orders",
+      "description": "Read the linked shopper's order history (needs the orders scope)",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/AccountOrdersInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "customer"
+          ],
+          "money": true,
+          "pii": true,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": false
+      }
+    },
+    {
+      "name": "account.reorder",
+      "description": "Add an item of a past order to the shopper's cart at its current price (needs orders and cart)",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/AccountReorderInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "cart",
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "cart.create",
+          "account.orders"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      }
+    },
+    {
+      "name": "account.profile",
+      "description": "Read the linked shopper's name, email and addresses (needs the profile scope)",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/AccountProfileInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "customer"
+          ],
+          "money": false,
+          "pii": true,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": false
       }
     },
     {

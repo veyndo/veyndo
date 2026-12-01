@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM agent_links WHERE tenant=$1 AND id=$2 AND customer_id=$3 RETURNING session_digest",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "session_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "session_digest"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "34b2091612d5c43ffb383251cf92f7d0960095137488a9751cf4cb55c1cfcec6"
+}

@@ -70,6 +70,7 @@ export interface Inputs6 {
   };
   "cart.create": { session?: string };
   "cart.replace": {
+    cartToken?: string;
     items: Array<{
       id: string;
       quantity: number;
@@ -77,5 +78,5 @@ export interface Inputs6 {
     }>;
     revision: number;
   };
-  "cart.quote": JsonValue;
+  "cart.quote": { cartToken?: string };
 }

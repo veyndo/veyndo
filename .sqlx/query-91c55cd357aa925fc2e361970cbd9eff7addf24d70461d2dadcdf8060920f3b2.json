@@ -1,0 +1,77 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT order_limit_minor,period,period_limit_minor,currency,approval_mode FROM agent_links WHERE tenant=$1 AND id=$2 AND status='active' FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order_limit_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "order_limit_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "period",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "period"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "period_limit_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "period_limit_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "approval_mode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "approval_mode"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "91c55cd357aa925fc2e361970cbd9eff7addf24d70461d2dadcdf8060920f3b2"
+}

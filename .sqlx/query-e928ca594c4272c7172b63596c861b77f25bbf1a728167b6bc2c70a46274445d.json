@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agent_link_purchases p SET status=CASE WHEN $4 THEN 'approved' ELSE 'declined' END,decided_at=now(),updated_at=now() FROM agent_links l WHERE p.tenant=$1 AND p.id=$2 AND l.tenant=p.tenant AND l.id=p.link_id AND l.customer_id=$3 AND l.status='active' AND p.status='awaiting_approval'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e928ca594c4272c7172b63596c861b77f25bbf1a728167b6bc2c70a46274445d"
+}

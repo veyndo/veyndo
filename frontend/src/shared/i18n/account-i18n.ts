@@ -63,6 +63,12 @@ export const accountWords = {
   orders: ["Orders", "Bestellungen", "Commandes", "Pedidos"],
   downloads: ["Downloads", "Downloads", "Téléchargements", "Descargas"],
   security: ["Security", "Sicherheit", "Sécurité", "Seguridad"],
+  agents: [
+    "Personal agents",
+    "Persönliche Agenten",
+    "Agents personnels",
+    "Agentes personales",
+  ],
   welcome: [
     "Welcome back",
     "Willkommen zurück",
