@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO product_feed_runs(tenant,feed_id,kind,status,from_seq,to_seq,counts,message,finished_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,clock_timestamp())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ce42209f4d62abf693dfd949a3cb92c4f4328b0b58e93f6e0c0f10b28948c9d8"
+}

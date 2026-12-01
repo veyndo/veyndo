@@ -6,6 +6,7 @@ use axum::routing::get;
 use axum::routing::post;
 mod auth;
 mod bootstrap;
+mod feeds;
 pub(crate) use bootstrap::bootstrap_operator;
 mod ai;
 mod infrastructure;
@@ -76,6 +77,11 @@ pub(crate) fn router() -> Router<App> {
             "/api/platform/metrics",
             &[("GET", "platform")],
             get(route_metrics::metrics),
+        )
+        .secure_route(
+            "/api/platform/feeds",
+            &[("GET", "platform")],
+            get(feeds::snapshot),
         )
         .secure_route(
             "/api/platform/outbox",

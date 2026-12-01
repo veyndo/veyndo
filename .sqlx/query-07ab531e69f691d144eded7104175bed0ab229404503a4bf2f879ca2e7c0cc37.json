@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM product_feed_runs WHERE tenant=$1 AND feed_id=$2 AND id NOT IN (SELECT id FROM product_feed_runs WHERE tenant=$1 AND feed_id=$2 ORDER BY started_at DESC,id DESC LIMIT 50)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "07ab531e69f691d144eded7104175bed0ab229404503a4bf2f879ca2e7c0cc37"
+}

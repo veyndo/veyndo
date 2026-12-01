@@ -1,0 +1,67 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT seq,item_id,deleted,item FROM product_feed_items WHERE tenant=$1 AND feed_id=$2 AND seq>$3 AND (deleted OR valid) ORDER BY seq LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "seq"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "item_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "deleted",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "deleted"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "item",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "item"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6443d2d7b74f37cc5fb515c3800979131a8eaea7b338007868e8f91057aa6f00"
+}

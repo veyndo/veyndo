@@ -1457,6 +1457,48 @@ ALTER TABLE ONLY public.product_channel_visibility
 
 ALTER TABLE ONLY public.product_channel_visibility FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.product_feed_dirty
+    ADD CONSTRAINT product_feed_dirty_pkey PRIMARY KEY (tenant, product_id);
+
+ALTER TABLE ONLY public.product_feed_dirty FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.product_feed_items
+    ADD CONSTRAINT product_feed_items_feed_fkey FOREIGN KEY (tenant, feed_id) REFERENCES public.product_feeds(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.product_feed_items
+    ADD CONSTRAINT product_feed_items_pkey PRIMARY KEY (tenant, feed_id, item_id);
+
+ALTER TABLE ONLY public.product_feed_items FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.product_feed_products
+    ADD CONSTRAINT product_feed_products_feed_fkey FOREIGN KEY (tenant, feed_id) REFERENCES public.product_feeds(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.product_feed_products
+    ADD CONSTRAINT product_feed_products_pkey PRIMARY KEY (tenant, feed_id, product_id);
+
+ALTER TABLE ONLY public.product_feed_products FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.product_feed_runs
+    ADD CONSTRAINT product_feed_runs_feed_fkey FOREIGN KEY (tenant, feed_id) REFERENCES public.product_feeds(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.product_feed_runs
+    ADD CONSTRAINT product_feed_runs_pkey PRIMARY KEY (tenant, feed_id, id);
+
+ALTER TABLE ONLY public.product_feed_runs FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.product_feed_suggestions
+    ADD CONSTRAINT product_feed_suggestions_feed_fkey FOREIGN KEY (tenant, feed_id) REFERENCES public.product_feeds(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.product_feed_suggestions
+    ADD CONSTRAINT product_feed_suggestions_pkey PRIMARY KEY (tenant, feed_id, product_id, field);
+
+ALTER TABLE ONLY public.product_feed_suggestions FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.product_feeds
+    ADD CONSTRAINT product_feeds_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.product_feeds FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.product_review_stats
     ADD CONSTRAINT product_review_stats_pkey PRIMARY KEY (tenant, family_id);
 
@@ -2053,6 +2095,18 @@ ALTER TABLE public.product_assets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_categories ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.product_channel_visibility ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.product_feed_dirty ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.product_feed_items ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.product_feed_products ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.product_feed_runs ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.product_feed_suggestions ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.product_feeds ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.product_review_stats ENABLE ROW LEVEL SECURITY;
 
@@ -2897,6 +2951,69 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.product_feed_mark_products() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE marked bigint;
+BEGIN
+ IF TG_OP = 'INSERT' THEN
+  INSERT INTO public.product_feed_dirty(tenant, product_id)
+  SELECT DISTINCT n.tenant, coalesce(n.parent_id, n.id) FROM new_rows n
+  WHERE EXISTS (SELECT 1 FROM public.product_feeds f WHERE f.tenant = n.tenant)
+  ON CONFLICT DO NOTHING;
+ ELSIF TG_OP = 'DELETE' THEN
+  INSERT INTO public.product_feed_dirty(tenant, product_id)
+  SELECT DISTINCT o.tenant, coalesce(o.parent_id, o.id) FROM old_rows o
+  WHERE EXISTS (SELECT 1 FROM public.product_feeds f WHERE f.tenant = o.tenant)
+  ON CONFLICT DO NOTHING;
+ ELSE
+  INSERT INTO public.product_feed_dirty(tenant, product_id)
+  SELECT DISTINCT c.tenant, c.root FROM (
+   SELECT n.tenant, coalesce(n.parent_id, n.id) AS root FROM new_rows n
+   WHERE NOT EXISTS (SELECT 1 FROM old_rows o WHERE o.tenant = n.tenant AND o.id = n.id
+    AND (o.parent_id, o.name, o.category, o.description, o.price_decimal, o.list_price_decimal, o.tax_rate_decimal,
+         o.active, o.options, o.properties, o.media, o.extra, o.stock > 0, o.delivery_days, o.product_number)
+    IS NOT DISTINCT FROM
+        (n.parent_id, n.name, n.category, n.description, n.price_decimal, n.list_price_decimal, n.tax_rate_decimal,
+         n.active, n.options, n.properties, n.media, n.extra, n.stock > 0, n.delivery_days, n.product_number))
+   UNION ALL
+   SELECT o.tenant, coalesce(o.parent_id, o.id) FROM old_rows o
+   WHERE NOT EXISTS (SELECT 1 FROM new_rows n WHERE n.tenant = o.tenant AND n.id = o.id
+    AND n.parent_id IS NOT DISTINCT FROM o.parent_id)
+  ) c
+  WHERE EXISTS (SELECT 1 FROM public.product_feeds f WHERE f.tenant = c.tenant)
+  ON CONFLICT DO NOTHING;
+ END IF;
+ GET DIAGNOSTICS marked = ROW_COUNT;
+ IF marked > 0 THEN PERFORM pg_notify('veyndo_work_ready', ''); END IF;
+ RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.product_feed_mark_related() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE marked bigint := 0; step bigint;
+BEGIN
+ IF TG_OP IN ('INSERT', 'UPDATE') THEN
+  INSERT INTO public.product_feed_dirty(tenant, product_id)
+  SELECT DISTINCT n.tenant, coalesce(p.parent_id, n.product_id) FROM new_rows n
+  LEFT JOIN public.products p ON p.tenant = n.tenant AND p.id = n.product_id
+  WHERE EXISTS (SELECT 1 FROM public.product_feeds f WHERE f.tenant = n.tenant)
+  ON CONFLICT DO NOTHING;
+  GET DIAGNOSTICS step = ROW_COUNT; marked := marked + step;
+ END IF;
+ IF TG_OP IN ('DELETE', 'UPDATE') THEN
+  INSERT INTO public.product_feed_dirty(tenant, product_id)
+  SELECT DISTINCT o.tenant, coalesce(p.parent_id, o.product_id) FROM old_rows o
+  LEFT JOIN public.products p ON p.tenant = o.tenant AND p.id = o.product_id
+  WHERE EXISTS (SELECT 1 FROM public.product_feeds f WHERE f.tenant = o.tenant)
+  ON CONFLICT DO NOTHING;
+  GET DIAGNOSTICS step = ROW_COUNT; marked := marked + step;
+ END IF;
+ IF marked > 0 THEN PERFORM pg_notify('veyndo_work_ready', ''); END IF;
+ RETURN NULL;
+END $$;
+
 CREATE FUNCTION public.product_review_family(p_tenant text, p_product text) RETURNS text
     LANGUAGE sql STABLE
     AS $$ SELECT coalesce((SELECT p.parent_id FROM public.products p WHERE p.tenant = p_tenant AND p.id = p_product), p_product) $$;
@@ -3682,6 +3799,16 @@ CREATE INDEX product_channel_hidden ON public.product_channel_visibility USING b
 
 CREATE INDEX product_family ON public.products USING btree (tenant, parent_id);
 
+CREATE INDEX product_feed_dirty_queue ON public.product_feed_dirty USING btree (queued_at);
+
+CREATE INDEX product_feed_items_product ON public.product_feed_items USING btree (tenant, feed_id, product_id);
+
+CREATE INDEX product_feed_items_seq ON public.product_feed_items USING btree (tenant, feed_id, seq);
+
+CREATE INDEX product_feed_runs_recent ON public.product_feed_runs USING btree (tenant, feed_id, started_at DESC);
+
+CREATE INDEX product_feeds_channel ON public.product_feeds USING btree (tenant, channel_id);
+
 CREATE INDEX product_option_value_roots ON public.products USING btree (tenant, id) WHERE ((parent_id IS NULL) AND (extra ? 'optionValues'::text));
 
 CREATE INDEX product_root_page ON public.products USING btree (tenant, id) WHERE (parent_id IS NULL);
@@ -4003,6 +4130,18 @@ CREATE POLICY authenticated_scope ON public.product_assets AS RESTRICTIVE USING 
 CREATE POLICY authenticated_scope ON public.product_categories AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.product_channel_visibility AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.product_feed_dirty AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.product_feed_items AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.product_feed_products AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.product_feed_runs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.product_feed_suggestions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.product_feeds AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.product_review_stats AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -4326,6 +4465,18 @@ CREATE POLICY core_tenant_scope ON public.product_categories USING (((current_se
 
 CREATE POLICY core_tenant_scope ON public.product_channel_visibility USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.product_feed_dirty USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.product_feed_items USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.product_feed_products USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.product_feed_runs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.product_feed_suggestions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.product_feeds USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.product_review_stats USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.product_reviews USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -4481,6 +4632,13 @@ CREATE SEQUENCE public.outbox_id_seq
     CACHE 1;
 
 CREATE SEQUENCE public.platform_audit_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE SEQUENCE public.product_feed_item_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -6245,6 +6403,105 @@ CREATE TABLE public.product_channel_visibility (
     visible boolean NOT NULL
 );
 
+CREATE TABLE public.product_feed_dirty (
+    tenant text NOT NULL,
+    product_id text NOT NULL,
+    queued_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL
+);
+
+CREATE TABLE public.product_feed_items (
+    tenant text NOT NULL,
+    feed_id text NOT NULL,
+    item_id text NOT NULL,
+    product_id text NOT NULL,
+    seq bigint DEFAULT nextval('public.product_feed_item_seq'::regclass) NOT NULL,
+    hash text NOT NULL,
+    item jsonb NOT NULL,
+    valid boolean NOT NULL,
+    errors jsonb DEFAULT '[]'::jsonb NOT NULL,
+    deleted boolean DEFAULT false NOT NULL,
+    mapped_hash text,
+    mapped_row text,
+    mapped_errors jsonb DEFAULT '[]'::jsonb NOT NULL,
+    issues jsonb DEFAULT '[]'::jsonb NOT NULL,
+    issues_at timestamp with time zone,
+    updated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL
+);
+
+CREATE TABLE public.product_feed_products (
+    tenant text NOT NULL,
+    feed_id text NOT NULL,
+    product_id text NOT NULL,
+    included boolean,
+    enable_search boolean,
+    enable_checkout boolean,
+    attributes jsonb DEFAULT '{}'::jsonb NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT product_feed_products_attributes_budget CHECK (((jsonb_typeof(attributes) = 'object'::text) AND (octet_length((attributes)::text) <= 8192)))
+);
+
+CREATE TABLE public.product_feed_runs (
+    tenant text NOT NULL,
+    feed_id text NOT NULL,
+    id bigint DEFAULT nextval('public.product_feed_item_seq'::regclass) NOT NULL,
+    kind text NOT NULL,
+    status text NOT NULL,
+    from_seq bigint DEFAULT 0 NOT NULL,
+    to_seq bigint DEFAULT 0 NOT NULL,
+    counts jsonb DEFAULT '{}'::jsonb NOT NULL,
+    message text,
+    started_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    finished_at timestamp with time zone,
+    CONSTRAINT product_feed_runs_kind_check CHECK ((kind = ANY (ARRAY['full'::text, 'delta'::text, 'diagnostics'::text]))),
+    CONSTRAINT product_feed_runs_status_check CHECK ((status = ANY (ARRAY['accepted'::text, 'completed'::text, 'failed'::text, 'skipped'::text])))
+);
+
+CREATE TABLE public.product_feed_suggestions (
+    tenant text NOT NULL,
+    feed_id text NOT NULL,
+    product_id text NOT NULL,
+    field text NOT NULL,
+    value text NOT NULL,
+    evidence text DEFAULT ''::text NOT NULL,
+    source text NOT NULL,
+    status text DEFAULT 'pending'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    decided_at timestamp with time zone,
+    CONSTRAINT product_feed_suggestions_field_check CHECK ((field = ANY (ARRAY['googleProductCategory'::text, 'brand'::text, 'color'::text, 'material'::text, 'gender'::text, 'ageGroup'::text, 'gtin'::text]))),
+    CONSTRAINT product_feed_suggestions_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]))),
+    CONSTRAINT product_feed_suggestions_value_budget CHECK (((length(value) <= 500) AND (length(evidence) <= 2000)))
+);
+
+CREATE TABLE public.product_feeds (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    channel_id text NOT NULL,
+    surface text NOT NULL,
+    name text NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    config jsonb DEFAULT '{}'::jsonb NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    digest text DEFAULT ''::text NOT NULL,
+    status text DEFAULT 'building'::text NOT NULL,
+    rebuild_cursor text DEFAULT ''::text NOT NULL,
+    url_secret text DEFAULT encode(public.gen_random_bytes(32), 'hex'::text) NOT NULL,
+    mapped_seq bigint DEFAULT 0 NOT NULL,
+    pushed_seq bigint DEFAULT 0 NOT NULL,
+    full_cursor bigint,
+    file_frame jsonb DEFAULT '{}'::jsonb NOT NULL,
+    last_full_at timestamp with time zone,
+    last_delta_at timestamp with time zone,
+    last_diagnostics_at timestamp with time zone,
+    last_error text,
+    retry_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    updated_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT product_feeds_config_budget CHECK (((jsonb_typeof(config) = 'object'::text) AND (octet_length((config)::text) <= 32768))),
+    CONSTRAINT product_feeds_status_check CHECK ((status = ANY (ARRAY['building'::text, 'ready'::text]))),
+    CONSTRAINT product_feeds_surface_check CHECK ((surface = ANY (ARRAY['google_merchant'::text, 'meta_catalog'::text, 'openai_feed'::text])))
+);
+
 CREATE TABLE public.product_review_stats (
     tenant text NOT NULL,
     family_id text NOT NULL,
@@ -6788,6 +7045,30 @@ CREATE TRIGGER overrides_cache_event AFTER INSERT OR UPDATE ON public.commerce_o
 CREATE TRIGGER prepare_outbox_delivery BEFORE INSERT ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.prepare_outbox_delivery();
 
 CREATE TRIGGER product_content_clock BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.product_content_clock();
+
+CREATE TRIGGER product_feed_delete AFTER DELETE ON public.product_categories REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_related();
+
+CREATE TRIGGER product_feed_delete AFTER DELETE ON public.product_channel_visibility REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_related();
+
+CREATE TRIGGER product_feed_delete AFTER DELETE ON public.product_translations REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_related();
+
+CREATE TRIGGER product_feed_delete AFTER DELETE ON public.products REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_products();
+
+CREATE TRIGGER product_feed_insert AFTER INSERT ON public.product_categories REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_related();
+
+CREATE TRIGGER product_feed_insert AFTER INSERT ON public.product_channel_visibility REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_related();
+
+CREATE TRIGGER product_feed_insert AFTER INSERT ON public.product_translations REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_related();
+
+CREATE TRIGGER product_feed_insert AFTER INSERT ON public.products REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_products();
+
+CREATE TRIGGER product_feed_update AFTER UPDATE ON public.product_categories REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_related();
+
+CREATE TRIGGER product_feed_update AFTER UPDATE ON public.product_channel_visibility REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_related();
+
+CREATE TRIGGER product_feed_update AFTER UPDATE ON public.product_translations REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_related();
+
+CREATE TRIGGER product_feed_update AFTER UPDATE ON public.products REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.product_feed_mark_products();
 
 CREATE TRIGGER product_review_stats_capture AFTER INSERT OR DELETE OR UPDATE ON public.product_reviews FOR EACH ROW EXECUTE FUNCTION public.product_review_stats_capture();
 
@@ -7362,6 +7643,24 @@ COPY public.product_categories (tenant, product_id, category_id) FROM stdin;
 
 
 COPY public.product_channel_visibility (tenant, product_id, channel_id, visible) FROM stdin;
+
+
+COPY public.product_feed_dirty (tenant, product_id, queued_at) FROM stdin;
+
+
+COPY public.product_feed_items (tenant, feed_id, item_id, product_id, seq, hash, item, valid, errors, deleted, mapped_hash, mapped_row, mapped_errors, issues, issues_at, updated_at) FROM stdin;
+
+
+COPY public.product_feed_products (tenant, feed_id, product_id, included, enable_search, enable_checkout, attributes, revision, updated_at) FROM stdin;
+
+
+COPY public.product_feed_runs (tenant, feed_id, id, kind, status, from_seq, to_seq, counts, message, started_at, finished_at) FROM stdin;
+
+
+COPY public.product_feed_suggestions (tenant, feed_id, product_id, field, value, evidence, source, status, created_at, decided_at) FROM stdin;
+
+
+COPY public.product_feeds (tenant, id, channel_id, surface, name, enabled, config, revision, digest, status, rebuild_cursor, url_secret, mapped_seq, pushed_seq, full_cursor, file_frame, last_full_at, last_delta_at, last_diagnostics_at, last_error, retry_at, created_at, updated_at) FROM stdin;
 
 
 COPY public.product_review_stats (tenant, family_id, reviews, rating_sum) FROM stdin;

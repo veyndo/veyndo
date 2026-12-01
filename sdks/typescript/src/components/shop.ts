@@ -36,6 +36,10 @@ export class ShopApi {
   getPlatformAudit(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/audit", {}, options);
   }
+  /** `GET /api/platform/feeds` · permission `platform` */
+  getPlatformFeeds(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/feeds", {}, options);
+  }
   /** `GET /api/platform/infrastructure` · permission `platform` */
   getPlatformInfrastructure(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/infrastructure", {}, options);

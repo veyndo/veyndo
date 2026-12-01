@@ -420,8 +420,39 @@ pub async fn sync(a: &State, tenant: &str, id: &str, full: bool) -> Result<Value
     detail(a, tenant, id).await
 }
 
-/// The public file of an enabled feed, if `token` is the feed's current signature.
+/// Rendered files kept per process for a minute per file version, so repeated pulls do not rebuild the body.
+type FileKey = (String, String, String, (i64, i64));
+type FileCache = std::sync::Mutex<HashMap<FileKey, (std::time::Instant, String, String)>>;
+static FILES: std::sync::OnceLock<FileCache> = std::sync::OnceLock::new();
+const FILE_TTL: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// The public file of an enabled feed, if `token` is the feed's current signature. The signature
+/// is checked before any file work, so an unsigned request costs one indexed lookup.
 pub async fn file(a: &State, tenant: &str, id: &str, token: &str) -> Result<(String, String)> {
+    authorize(a, tenant, id, token).await?;
+    // Any item change or new mapping makes a new version, so the cache never serves an older file.
+    let version = db::file_version(a, tenant, id).await?;
+    let key = (tenant.to_owned(), id.to_owned(), token.to_owned(), version);
+    let cache = FILES.get_or_init(Default::default);
+    if let Some((_, kind, body)) = cache
+        .lock()
+        .ok()
+        .and_then(|c| c.get(&key).filter(|e| e.0.elapsed() < FILE_TTL).cloned())
+    {
+        return Ok((kind, body));
+    }
+    let (kind, body) = render_file(a, tenant, id).await?;
+    if let Ok(mut c) = cache.lock() {
+        c.retain(|_, e| e.0.elapsed() < FILE_TTL);
+        if c.len() < 256 {
+            c.insert(key, (std::time::Instant::now(), kind.clone(), body.clone()));
+        }
+    }
+    Ok((kind, body))
+}
+
+/// The shop is active, the feed enabled and `token` its current signature.
+async fn authorize(a: &State, tenant: &str, id: &str, token: &str) -> Result<()> {
     let not_found = || Error(StatusCode::NOT_FOUND, "Feed not found".into());
     let status = veyndo_core::store::tenants::status(&a.db, tenant).await?;
     if status.as_deref() != Some("active") {
@@ -433,6 +464,10 @@ pub async fn file(a: &State, tenant: &str, id: &str, token: &str) -> Result<(Str
     if !enabled || !rules::token_matches(&url_token(&secret, tenant, id), token) {
         return Err(not_found());
     }
+    Ok(())
+}
+
+async fn render_file(a: &State, tenant: &str, id: &str) -> Result<(String, String)> {
     let frame = db::frame(a, tenant, id).await?;
     let content_type = frame
         .get("contentType")
@@ -799,11 +834,13 @@ async fn push_step(a: &State) -> Result<bool> {
                 a,
                 &tenant,
                 &id,
-                kind,
-                "accepted",
-                (start, from),
-                &counts,
-                None,
+                db::RunRecord {
+                    kind,
+                    status: "accepted",
+                    seqs: (start, from),
+                    counts: &counts,
+                    message: None,
+                },
             )
             .await?;
             return Ok(true);
@@ -826,11 +863,13 @@ async fn push_step(a: &State) -> Result<bool> {
                 a,
                 &tenant,
                 &id,
-                if full { "full" } else { "delta" },
-                "failed",
-                (start, from),
-                &counts,
-                Some(&text),
+                db::RunRecord {
+                    kind: if full { "full" } else { "delta" },
+                    status: "failed",
+                    seqs: (start, from),
+                    counts: &counts,
+                    message: Some(&text),
+                },
             )
             .await?;
             return Ok(true);
@@ -889,11 +928,13 @@ async fn diagnostics_step(a: &State) -> Result<bool> {
                 a,
                 &tenant,
                 &id,
-                "diagnostics",
-                "completed",
-                (0, row.pushed_seq),
-                &counts,
-                None,
+                db::RunRecord {
+                    kind: "diagnostics",
+                    status: "completed",
+                    seqs: (0, row.pushed_seq),
+                    counts: &counts,
+                    message: None,
+                },
             )
             .await?;
         }
@@ -904,11 +945,13 @@ async fn diagnostics_step(a: &State) -> Result<bool> {
                 a,
                 &tenant,
                 &id,
-                "diagnostics",
-                "failed",
-                (0, row.pushed_seq),
-                &counts,
-                Some(&message(&e)),
+                db::RunRecord {
+                    kind: "diagnostics",
+                    status: "failed",
+                    seqs: (0, row.pushed_seq),
+                    counts: &counts,
+                    message: Some(&message(&e)),
+                },
             )
             .await?;
         }
@@ -916,14 +959,43 @@ async fn diagnostics_step(a: &State) -> Result<bool> {
     Ok(true)
 }
 
+/// Whether the operator lets feeds reach surface apps (`PRODUCT_FEEDS_PUBLISH=off` stops mapping,
+/// pushes and diagnostics; items keep being built and validated).
+pub fn publishing() -> bool {
+    !std::env::var("PRODUCT_FEEDS_PUBLISH").is_ok_and(|v| v.eq_ignore_ascii_case("off"))
+}
+
 /// One round of feed work: a rebuild step, a dirty batch, a mapping batch, a publication and a diagnostics round.
 pub async fn work_once(a: &State) -> Result<bool> {
     let mut worked = build_step(a).await?;
     worked |= dirty_step(a).await?;
-    worked |= map_step(a).await?;
-    worked |= push_step(a).await?;
-    worked |= diagnostics_step(a).await?;
+    if publishing() {
+        worked |= map_step(a).await?;
+        worked |= push_step(a).await?;
+        worked |= diagnostics_step(a).await?;
+    }
     Ok(worked)
+}
+
+/// The operator view of feeds across all shops: per surface and the change backlog.
+pub async fn health(a: &State) -> Result<Value> {
+    let surfaces = db::health(a)
+        .await?
+        .into_iter()
+        .map(|h| {
+            json!({
+                "surface": h.surface, "feeds": h.feeds, "enabled": h.enabled, "building": h.building,
+                "failing": h.failing, "waitingRetry": h.waiting_retry, "failedRuns24h": h.failed_runs_24h,
+                "oldestDeltaSeconds": h.oldest_delta_seconds,
+            })
+        })
+        .collect::<Vec<_>>();
+    let (pending, oldest) = db::dirty_backlog(a).await?;
+    Ok(json!({
+        "publishing": publishing(),
+        "surfaces": surfaces,
+        "changes": {"pending": pending, "oldestSeconds": oldest},
+    }))
 }
 
 /// The suggestions of a feed, newest pending first.
@@ -1132,7 +1204,19 @@ pub async fn enrich(
                 continue;
             }
             if admissible(&field, &value, &quote, item)
-                && db::suggest(a, tenant, id, product, &field, &value, &quote, &source).await?
+                && db::suggest(
+                    a,
+                    tenant,
+                    id,
+                    db::NewSuggestion {
+                        product,
+                        field: &field,
+                        value: &value,
+                        evidence: &quote,
+                        source: &source,
+                    },
+                )
+                .await?
             {
                 suggested += 1;
             } else {

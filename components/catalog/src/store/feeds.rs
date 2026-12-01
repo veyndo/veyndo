@@ -432,15 +432,37 @@ pub async fn unmapped(
 
 /// Stores mapped rows (`[{id, hash, line, errors}]`) for items that still have that hash.
 pub async fn save_mapped(a: &State, tenant: &str, feed: &str, rows: &Value) -> Result<()> {
+    let mut tx = a.db.begin().await?;
     sqlx::query!(
         r#"UPDATE product_feed_items i SET mapped_hash=r.hash,mapped_row=r.line,mapped_errors=r.errors
  FROM jsonb_to_recordset($3::jsonb) AS r(id text,hash text,line text,errors jsonb)
  WHERE i.tenant=$1 AND i.feed_id=$2 AND i.item_id=r.id AND i.hash=r.hash"#,
         tenant, feed, rows
     )
-    .execute(&a.db)
+    .execute(&mut *tx)
     .await?;
+    // A new file version for the public file cache.
+    sqlx::query!(
+        "UPDATE product_feeds SET mapped_seq=mapped_seq+1 WHERE tenant=$1 AND id=$2",
+        tenant,
+        feed
+    )
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
     Ok(())
+}
+
+/// The version of a feed's public file: highest item sequence and mapping counter.
+pub async fn file_version(a: &State, tenant: &str, feed: &str) -> Result<(i64, i64)> {
+    let row = sqlx::query!(
+        r#"SELECT coalesce((SELECT max(seq) FROM product_feed_items WHERE tenant=$1 AND feed_id=$2),0) AS "seq!",
+ coalesce((SELECT mapped_seq FROM product_feeds WHERE tenant=$1 AND id=$2),0) AS "mapped!""#,
+        tenant, feed
+    )
+    .fetch_one(&a.db)
+    .await?;
+    Ok((row.seq, row.mapped))
 }
 
 /// Records a failed surface call; the feed waits `minutes` before its next attempt. `None` clears it.
@@ -607,21 +629,21 @@ pub async fn diagnostics_soon(a: &State, tenant: &str, feed: &str, minutes: i32)
     Ok(())
 }
 
+/// One finished run as recorded.
+pub struct RunRecord<'a> {
+    pub kind: &'a str,
+    pub status: &'a str,
+    pub seqs: (i64, i64),
+    pub counts: &'a Value,
+    pub message: Option<&'a str>,
+}
+
 /// Records a run and keeps the latest fifty per feed.
-pub async fn record_run(
-    a: &State,
-    tenant: &str,
-    feed: &str,
-    kind: &str,
-    status: &str,
-    seqs: (i64, i64),
-    counts: &Value,
-    message: Option<&str>,
-) -> Result<()> {
+pub async fn record_run(a: &State, tenant: &str, feed: &str, run: RunRecord<'_>) -> Result<()> {
     let mut tx = a.db.begin().await?;
     sqlx::query!(
         "INSERT INTO product_feed_runs(tenant,feed_id,kind,status,from_seq,to_seq,counts,message,finished_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,clock_timestamp())",
-        tenant, feed, kind, status, seqs.0, seqs.1, counts, message
+        tenant, feed, run.kind, run.status, run.seqs.0, run.seqs.1, run.counts, run.message
     )
     .execute(&mut *tx)
     .await?;
@@ -744,22 +766,22 @@ pub async fn products_missing(
     .collect())
 }
 
+/// A model proposal for one attribute of one product.
+pub struct NewSuggestion<'a> {
+    pub product: &'a str,
+    pub field: &'a str,
+    pub value: &'a str,
+    pub evidence: &'a str,
+    pub source: &'a str,
+}
+
 /// Stores a pending suggestion unless the merchant already decided that field for that product.
-pub async fn suggest(
-    a: &State,
-    tenant: &str,
-    feed: &str,
-    product: &str,
-    field: &str,
-    value: &str,
-    evidence: &str,
-    source: &str,
-) -> Result<bool> {
+pub async fn suggest(a: &State, tenant: &str, feed: &str, s: NewSuggestion<'_>) -> Result<bool> {
     Ok(sqlx::query!(
         "INSERT INTO product_feed_suggestions(tenant,feed_id,product_id,field,value,evidence,source) VALUES($1,$2,$3,$4,$5,$6,$7)
          ON CONFLICT (tenant,feed_id,product_id,field) DO UPDATE SET value=EXCLUDED.value,evidence=EXCLUDED.evidence,source=EXCLUDED.source,created_at=clock_timestamp()
          WHERE product_feed_suggestions.status='pending'",
-        tenant, feed, product, field, value, evidence, source
+        tenant, feed, s.product, s.field, s.value, s.evidence, s.source
     )
     .execute(&a.db)
     .await?
@@ -911,4 +933,41 @@ pub async fn due_now(tx: &mut PgConnection, tenant: &str, feed: &str, full: bool
     .await?
     .rows_affected()
         == 1)
+}
+
+/// The fleet-wide state of the feeds of one surface, for operators.
+pub struct SurfaceHealth {
+    pub surface: String,
+    pub feeds: i64,
+    pub enabled: i64,
+    pub building: i64,
+    pub failing: i64,
+    pub waiting_retry: i64,
+    pub failed_runs_24h: i64,
+    pub oldest_delta_seconds: Option<f64>,
+}
+
+/// Feeds per surface across all shops (system read; no shop IDs or item data leave it).
+pub async fn health(a: &State) -> Result<Vec<SurfaceHealth>> {
+    Ok(sqlx::query_as!(SurfaceHealth, r#"SELECT f.surface AS "surface!",
+ count(*) AS "feeds!",
+ count(*) FILTER (WHERE f.enabled) AS "enabled!",
+ count(*) FILTER (WHERE f.status='building') AS "building!",
+ count(*) FILTER (WHERE f.enabled AND f.last_error IS NOT NULL) AS "failing!",
+ count(*) FILTER (WHERE f.retry_at>now()) AS "waiting_retry!",
+ coalesce(sum((SELECT count(*) FROM product_feed_runs r WHERE r.tenant=f.tenant AND r.feed_id=f.id AND r.status='failed' AND r.started_at>now()-interval '24 hours')),0)::bigint AS "failed_runs_24h!",
+ max(extract(epoch FROM now()-f.last_delta_at)) FILTER (WHERE f.enabled AND coalesce((f.config->'schedule'->>'push')::boolean,false))::float8 AS oldest_delta_seconds
+ FROM product_feeds f GROUP BY f.surface ORDER BY f.surface"#)
+    .fetch_all(&a.db)
+    .await?)
+}
+
+/// The queued product changes not yet applied to feeds, and the age of the oldest.
+pub async fn dirty_backlog(a: &State) -> Result<(i64, Option<f64>)> {
+    let row = sqlx::query!(
+        r#"SELECT count(*) AS "n!", extract(epoch FROM now()-min(queued_at))::float8 AS age FROM product_feed_dirty"#
+    )
+    .fetch_one(&a.db)
+    .await?;
+    Ok((row.n, row.age))
 }

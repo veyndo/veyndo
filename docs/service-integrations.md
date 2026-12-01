@@ -29,6 +29,7 @@ There is no synthetic “connected” badge based only on a catalogue entry.
 | Slack | Existing OAuth notification app, channel choice and Flow action | App installation does not send a real notification |
 | Contentful | Published entries, 50 at a time (2,000 stored sources per connection), into private shop knowledge and the existing graph/evidence consumer | No storefront auto-publication, asset mirroring, full rich-text rendering or automatic deletion reconciliation |
 | Algolia | Up to 50 explicit catalogue records into one configured index | No automatic full-catalogue feed, arbitrary fields or proof that an accepted task has finished indexing |
+| Google Merchant Center, Meta Commerce Manager, OpenAI Agentic Commerce | Product feeds driven by Core's neutral feed model ([product feeds](product-feeds.md)): signed feed files for all three, pushed product inputs (Google) and catalog batches (Meta), surface diagnostics | Studio only edits the connection; publication runs from **Catalog → Feeds**. OpenAI has no push API |
 
 ## Configure a provider safely
 
@@ -159,6 +160,8 @@ Sources: [Shopware integration APIs](https://developer.shopware.com/docs/guides/
 | Klaviyo | Private key with `events:write` | API revision `2026-10-15`, explicit email/metric/event ID, bounded properties; HTTP 202 means accepted only. [Create event](https://developers.klaviyo.com/en/reference/create_event). |
 | HubSpot | Private app token with contact-write scope | Batch-upsert endpoint with a single email-identified contact and complete supplied name fields; partial/error results are not confirmed. [Official upsert](https://developers.hubspot.com/docs/api-reference/legacy/crm/objects/objects/batch/upsert-objects). |
 | Contentful | Content Delivery API token restricted to the intended space/environment | Global/EU delivery, explicit locale, manual offset continuation; configuration/credential changes purge that connector's old knowledge sources. [Delivery API](https://www.contentful.com/developers/docs/references/content-delivery-api/overview/). |
+| Google Merchant Center | Service-account key (JSON) with access to the Merchant Center account; an **API** data source ID | One `productInputs:insert` per item, deletes for removed items, `productStatus.itemLevelIssues` as diagnostics. [Merchant API products](https://developers.google.com/merchant/api/guides/products/overview). |
+| Meta Commerce Manager | System-user access token with `catalog_management` for the catalog | `items_batch` (`PRODUCT_ITEM`, UPDATE/DELETE), returned handles checked with `check_batch_request_status`. [Catalog Batch API](https://developers.facebook.com/docs/marketing-api/catalog/guides/manage-catalog-items/catalog-batch-api). |
 | Algolia | Index-restricted key allowing object writes; keep administrator keys private | Stable `objectID`, name and optional description/url/image/locale only. No prices/stock/PII in this initial projection. Task receipt is accepted, not indexing-complete. [Batch API](https://www.algolia.com/doc/rest-api/search/batch). |
 
 Flow arguments follow each installed manifest's typed schema. Provider bodies,

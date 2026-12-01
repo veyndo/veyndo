@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_feed_items i SET issues=r.issues,issues_at=now()\n FROM jsonb_to_recordset($3::jsonb) AS r(id text,issues jsonb) WHERE i.tenant=$1 AND i.feed_id=$2 AND i.item_id=r.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4d3a8c0dd07fa6bf0293dd5c82b6b1fc368b32040e7cd7bf3b57c8990dcfd958"
+}

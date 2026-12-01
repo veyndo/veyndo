@@ -1,0 +1,115 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id,kind,status,from_seq,to_seq,counts,message,\n to_char(started_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS started_at,\n to_char(finished_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS finished_at\n FROM product_feed_runs WHERE tenant=$1 AND feed_id=$2 ORDER BY started_at DESC,id DESC LIMIT 20",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "product_feed_runs",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_runs",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_runs",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "from_seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "product_feed_runs",
+            "name": "from_seq"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "to_seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "product_feed_runs",
+            "name": "to_seq"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "counts",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "product_feed_runs",
+            "name": "counts"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_runs",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "started_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "finished_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "52901e5fba0fe4ad798ef15dd6133d0744d38b8785c51552032288cf5651d5cd"
+}

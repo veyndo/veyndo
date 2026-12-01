@@ -339,6 +339,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/platform/ai.rs](../src/platform/ai.rs) | Platform inference routes; the intelligence component owns the configuration, sealing and audit. |
 | [src/platform/auth.rs](../src/platform/auth.rs) | Independent platform authorization: live personal sessions, current grants, no integration/bootstrap escalation. |
 | [src/platform/bootstrap.rs](../src/platform/bootstrap.rs) | Offline first-operator setup: migration-only process, supplied strong credentials, password proof for existing accounts. |
+| [src/platform/feeds.rs](../src/platform/feeds.rs) | Operator view of product feed syndication across all shops: feeds per shopping surface, failing and retrying feeds, failed runs and the age of the oldest pending publication, plus the queue of product changes not yet applied (JSON or Prometheus text). No shop IDs, items or credentials are listed. |
 | [src/platform/infrastructure.rs](../src/platform/infrastructure.rs) | Live control-plane telemetry: database probes and pool/cache diagnostics, explicit process-only scope. |
 | [src/platform/lifecycle.rs](../src/platform/lifecycle.rs) | Shop lifecycle routes and request availability; the shop component owns both rules. |
 | [src/platform/metrics.rs](../src/platform/metrics.rs) | Aggregate-only control-plane reads: real tenants, bounded pages, explicit currencies and simulated/confirmed amounts. |

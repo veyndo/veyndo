@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT item_id,hash,item FROM product_feed_items WHERE tenant=$1 AND feed_id=$2 AND valid AND NOT deleted AND mapped_hash IS DISTINCT FROM hash ORDER BY item_id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "item_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "hash"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "item",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "item"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b0f5f35520148bcf8f361bb83d0cc6bb6467a0e730744e1559aaf0fcc6329a28"
+}

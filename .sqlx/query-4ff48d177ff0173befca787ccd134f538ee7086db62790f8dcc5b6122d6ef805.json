@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce((SELECT max(seq) FROM product_feed_items WHERE tenant=$1 AND feed_id=$2),0) AS \"seq!\",\n coalesce((SELECT mapped_seq FROM product_feeds WHERE tenant=$1 AND id=$2),0) AS \"mapped!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seq!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "mapped!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "4ff48d177ff0173befca787ccd134f538ee7086db62790f8dcc5b6122d6ef805"
+}

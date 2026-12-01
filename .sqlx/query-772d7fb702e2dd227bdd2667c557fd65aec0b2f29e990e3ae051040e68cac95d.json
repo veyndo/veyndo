@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_feeds SET mapped_seq=mapped_seq+1 WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "772d7fb702e2dd227bdd2667c557fd65aec0b2f29e990e3ae051040e68cac95d"
+}

@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT ON (product_id) product_id,item FROM product_feed_items WHERE tenant=$1 AND feed_id=$2 AND product_id=ANY($3) AND NOT deleted ORDER BY product_id,item_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "item",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "item"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ad1af4367931b3b32023cc28cff14bed7133ab5e8154a8b83090ad69852a30bf"
+}

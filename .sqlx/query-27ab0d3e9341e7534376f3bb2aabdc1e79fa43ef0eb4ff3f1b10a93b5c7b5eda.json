@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM product_feed_items i USING product_feeds f WHERE f.tenant=$1 AND f.id=$2 AND i.tenant=f.tenant AND i.feed_id=f.id AND i.deleted\n          AND ((coalesce((f.config->'schedule'->>'push')::boolean,false) AND i.seq<=f.pushed_seq) OR i.updated_at<now()-interval '7 days')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "27ab0d3e9341e7534376f3bb2aabdc1e79fa43ef0eb4ff3f1b10a93b5c7b5eda"
+}

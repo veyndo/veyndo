@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT value FROM product_feed_suggestions WHERE tenant=$1 AND feed_id=$2 AND product_id=$3 AND field=$4 AND status='pending' FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "value",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_suggestions",
+            "name": "value"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "71f6ce0f71c8c17c07c48e9e482b643a3aa824706bcff68b263e3c80f60498ef"
+}

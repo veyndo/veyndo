@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT file_frame FROM product_feeds WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "file_frame",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "product_feeds",
+            "name": "file_frame"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5e1f1564981a65df775a053a4c814f20ff28fe1cc4db04b76dbc41b056ed15bd"
+}

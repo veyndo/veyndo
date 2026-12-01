@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT url_secret,surface,enabled FROM product_feeds WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "url_secret",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feeds",
+            "name": "url_secret"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "surface",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feeds",
+            "name": "surface"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "enabled",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "product_feeds",
+            "name": "enabled"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "3b4379ef912e8299dc3039b2078b4aa3f55c92ea061b32810f5c770214ae236d"
+}

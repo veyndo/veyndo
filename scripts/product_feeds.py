@@ -426,7 +426,8 @@ def run(base, provider, directory):
     assert sql(f"SELECT count(*) FROM product_feeds WHERE tenant='{t}'") == '3'
     assert sql(f"SELECT count(*) FROM product_feed_products WHERE tenant='{t}' AND product_id='fd-mug' AND feed_id='{openai['id']}'") == '1'
     call(f'/api/merchant/feeds/{openai["id"]}/items', headers={'x-tenant': t}, expected=401)
-    ok('Tenant isolation: foreign feeds, items, decisions, exports, suggestions and controls are refused without changing the owner shop')
+    call('/api/platform/feeds', headers=h, expected=(401, 403))
+    ok('Tenant isolation: foreign feeds, items, decisions, exports, suggestions and controls are refused without changing the owner shop; the fleet view needs an operator')
 
 
 if __name__ == '__main__':

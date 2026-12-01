@@ -163,7 +163,7 @@ publish a reviewed change. [Complete tour](docs/first-tour.md)
 `http://127.0.0.1:8787/#merchant`. [Quickstart](docs/quickstart.md) · [Source map](docs/source-map.md) · [Testing](docs/testing.md)
 
 <!-- roadmap:start -->
-**Roadmap:** 8 of 8 stages work today. [See what comes next](docs/roadmap.md).
+**Roadmap:** 9 of 9 stages work today. [See what comes next](docs/roadmap.md).
 <!-- roadmap:end -->
 
 ## Status and boundaries

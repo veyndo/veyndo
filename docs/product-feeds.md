@@ -23,6 +23,49 @@ Core reaches a surface app only through the operator-configured, digest-approved
 gateway (`FeedSurfaces` port → `service_call` → connector `/{app}/actions/{map|push|diagnostics}`).
 The app's provider credential stays encrypted in the connector's configuration; Core never sees it.
 
+## Set up
+
+### Operator (once per deployment)
+
+Feeds need no new service. The three surface apps run in the existing Rust connector service
+(`extensions/services/connectors`, image `extensions/services/connectors/Dockerfile`), next to
+email, Slack and the other standard apps.
+
+| Setting | Where | Value |
+| --- | --- | --- |
+| `APP_SERVICES` | Core | Add `google_merchant`, `meta_catalog` and `openai_feed` with the connector's URL (`<connector>/<app>`) and the shared `CONNECTOR_GATEWAY_TOKEN`, exactly as for the other standard apps. The bundled manifests are approved by their built-in digest; no extra pin is needed. |
+| `COMMERCE_PUBLIC_ORIGIN` | Core | The public https origin of Core. Studio shows the signed file URL under it; surfaces fetch it from there. Without it Studio shows only the path. |
+| `PRODUCT_FEEDS_PUBLISH` | Core (memory-worker role) | Default on. `off` stops every call to surface apps (mapping, pushes, diagnostics) while items keep being built and validated — an emergency stop that needs no shop change. |
+| `CONNECTOR_SECRET_KEY`, `CONNECTOR_DATABASE_URL`, `CONNECTOR_GATEWAY_TOKEN` | Connector | Unchanged; provider credentials are encrypted with the existing connector key. |
+| `CONNECTOR_TENANT_DAILY`, `CONNECTOR_TENANT_BACKLOG`, `CONNECTOR_TENANT_PER_MINUTE`, `CONNECTOR_TENANT_CONCURRENCY` | Connector | Unchanged per-shop job quotas; each push call of a feed is one job (at most 20 items). The defaults (10,000 jobs a day, 120 a minute) carry about 200,000 changed items a day per surface. |
+
+The feed worker runs with the other projections in the memory-worker role (`PROCESS_ROLE=all`
+or `memory-worker`). No migration besides `catalog/0011-product-feeds` is needed; it only adds
+tables and statement triggers that do nothing for shops without a feed.
+
+### Merchant (per shop)
+
+1. **Apps → Google Merchant Center / Meta Commerce Manager / OpenAI Agentic Commerce → Install**
+   (native app consent). Each install is per shop; a shop without the app cannot publish there.
+2. Connect the account (Google and Meta only; OpenAI needs no credential):
+   - **Google Merchant Center:** *Merchant Center account ID* (the numeric ID in Merchant Center),
+     *API data source ID* (Merchant Center → Settings → Data sources → add an **API** source; its
+     numeric ID) and the *service-account key*: create a service account in Google Cloud, enable
+     the Merchant API, add the service account's e-mail as a user of the Merchant Center account
+     with the *Standard* role and paste the whole JSON key. Switch *Enable provider operations* on.
+   - **Meta Commerce Manager:** *Catalog ID* (Commerce Manager → Catalog → Settings) and a
+     *system-user access token* with `catalog_management` and access to that catalog (Business
+     settings → System users). Switch *Enable provider operations* on.
+3. **Catalog → Feeds & shopping surfaces → New feed:** choose surface, sales channel, target
+   country, currency, language and the https storefront address; set shipping rates and seller
+   facts (privacy policy and terms of service are required for OpenAI checkout). A new feed is
+   paused until you switch *Feed active* on.
+4. Check **Items**: errors keep items out; fix them in the product or decide per product. Use
+   *Suggest missing attributes* for reviewed enrichment.
+5. Publish: either switch *Push changes to the surface* on (Google, Meta) or register the signed
+   feed URL at the surface (Merchant Center file data source with a schedule, Commerce Manager
+   *scheduled feed*, OpenAI merchant portal *hosted URL*).
+
 ## The neutral feed model
 
 A feed (`product_feeds`) belongs to a sales channel and a surface and targets **one country,
@@ -114,6 +157,44 @@ never resent automatically.
 Google's `productStatus.itemLevelIssues` (`DISAPPROVED` → error, `DEMOTED` → warning), Meta's
 immediate `validation_status` and `check_batch_request_status` of recent batches. Studio shows
 them next to Veyndo's own findings; OpenAI reports upload errors only in its portal.
+
+## Monitoring and limits
+
+- **Merchant:** each feed card shows valid items, items with errors, items rejected by the
+  surface, pending suggestions, the last sync and the last problem; **Last syncs** lists the
+  latest 20 runs (full, changes, diagnostics) with counts and errors.
+- **Operator:** `GET /api/platform/feeds` (platform-operator session) returns per surface the
+  number of feeds, enabled, rebuilding, failing and retrying feeds, failed runs in the last 24
+  hours and the age of the oldest push publication, plus the queue of product changes not yet
+  applied (`changes.pending`, `changes.oldestSeconds`). `?format=prometheus` exposes
+  `veyndo_feeds_total`, `veyndo_feeds_enabled`, `veyndo_feeds_building`, `veyndo_feeds_failing`,
+  `veyndo_feeds_waiting_retry`, `veyndo_feeds_failed_runs_24h`,
+  `veyndo_feeds_oldest_delta_seconds` (label `surface`), `veyndo_feed_changes_pending` and
+  `veyndo_feed_changes_oldest_seconds`. Alert on a growing `veyndo_feed_changes_oldest_seconds`
+  (the worker stopped) and on `veyndo_feeds_failing` (a credential expired or a surface refuses).
+  The HTTP endpoints appear in the normal route metrics ([observability](observability.md)).
+- **Errors:** a failed surface call never loses data: the items stay current, the feed records
+  `lastError`, waits and retries; the connector keeps ambiguous outcomes as `uncertain` and does
+  not resend them. Rejected single items (Google 4xx) are listed in the job result.
+- **Limits:** 20 feeds per shop; one target country, currency and language per feed; at most
+  100,000 rows in a served file; 20 items or 48 KB per surface call; enrichment of 10 products
+  per request; 50 runs kept per feed.
+
+## Security
+
+- Studio and API use the catalog rights (`catalog.read` to view, `catalog.write` to change,
+  publish, rotate or enrich); connecting an account uses `apps.manage`. Every feed request is
+  scoped to the signed-in shop; a feed ID of another shop answers 404.
+- The public file URL carries an HMAC signature under a per-feed secret. It is checked, together
+  with the shop being active and the feed enabled, before any file work, so an unsigned request
+  costs one indexed lookup; the rendered file is cached per process for 60 seconds per file
+  version. The file contains only what the surface receives anyway (no stock counts, no costs,
+  no customer data). Rotate the URL if it leaks.
+- Provider credentials are stored encrypted by the connector and never returned; the Google key
+  only signs short-lived access tokens with the `content` scope. Core reaches the apps only through
+  the digest-approved app gateway, so a changed app package stops publication.
+- Model output is untrusted: it is bounded by a schema, proposals need evidence from the
+  product's own text, and nothing reaches a surface before the merchant approves it.
 
 ## Enrichment before syndication
 

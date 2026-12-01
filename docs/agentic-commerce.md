@@ -100,6 +100,8 @@ Google's merchant enrolment and regional availability still apply. Shipping
 this endpoint does not mean Veyndo has been admitted to Google surfaces. See
 the [Google Cart overview](https://developers.google.com/merchant/ucp/guides/overview/cart-overview)
 and [Merchant Center guidance](https://developers.google.com/merchant/ucp/guides/tools/merchant-center/overview).
+Product data reaches Merchant Center, Meta's catalog and OpenAI's product feed through
+[product feeds](product-feeds.md).
 
 ## Poppy discovery
 

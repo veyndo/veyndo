@@ -18,7 +18,7 @@ of a table, look in `tables`. `python3 scripts/components.py` checks both.
 | core | `components/core` (`veyndo-core`), `crates/kernel`, `crates/runtime` | Tenants, outbox, leases, read-context versions, AI usage and resource limits; request context, database scope (`components/core/src/store/{pool,row_security}.rs`, `crates/runtime/src/scoped_pool.rs`), admission, typed document views (`components/core/src/document.rs`), the verified kernel | `production_foundations`, `transaction_pooler`, `store_isolation`, formal suites |
 | identity | `components/identity` (`veyndo-identity`) | Merchant accounts, memberships, sessions, MFA, invitations, roles, integration keys, agent authority; `components/identity/src/route_policy.rs` | account security and tenant isolation suites |
 | shop | `components/shop` (`veyndo-shop`) | Shop settings and their revisions, domains, languages, legal texts, operator control | international commerce, settings and channel suites |
-| catalog | `components/catalog` (`veyndo-catalog`) | Products, categories, media, reviews, translations, product files, catalogue reads | catalog, product management and translation suites |
+| catalog | `components/catalog` (`veyndo-catalog`) | Products, categories, media, reviews, translations, product files, catalogue reads, the neutral product feed model ([product feeds](product-feeds.md)) | catalog, product management, translation and `product_feeds` suites |
 | inventory | `components/inventory` (`veyndo-inventory`) | Stock reservations and supplier links; `InventoryLines` | `production_foundations`, property and mutation tests |
 | pricing | `components/pricing` (`veyndo-pricing`) | Money (`components/pricing/src/domain/money.rs`), price calculation, discounts, currencies, taxes, customer groups, price jobs | `currencies`, `international_commerce` and `formal_differential` suites, property and mutation tests |
 | shipping | `components/shipping` (`veyndo-shipping`) | Delivery methods, destinations (`components/shipping/src/domain/geography.rs`), delivery splits, carrier booking | `shipping_contract`, `shipment_workflows` suites |
@@ -147,7 +147,7 @@ Rules: [frontend/AGENTS.md](../frontend/AGENTS.md); localization:
 | `src/bin/connectors.rs` | Process entry only |
 | `extensions/services/connectors/src/` | Service: HTTP authentication, OAuth completion, actions, workers |
 | `extensions/services/connector-runtime/src/` | Encrypted store, queue, leases, pinned egress, OAuth state, exports |
-| `extensions/apps/<app>/src/` | One `veyndo-provider-<app>` crate per bundled provider (email, Gmail, Google Analytics, Slack, Algolia, Contentful, HubSpot, Klaviyo, Vercel) |
+| `extensions/apps/<app>/src/` | One `veyndo-provider-<app>` crate per bundled provider (email, Gmail, Google Analytics, Slack, Algolia, Contentful, HubSpot, Klaviyo, Vercel, and the shopping surfaces Google Merchant Center, Meta Commerce Manager and OpenAI Agentic Commerce) |
 | `extensions/services/connectors/migrations/0001-baseline.sql` | The six connector tables with forced row security |
 | `extensions/services/connectors/migrations/0004-stripe-payments.sql` | Stripe account bindings, attempt intents, captures/refunds, saved-method handles and webhook events |
 | `extensions/apps/stripe/` | Stripe payment provider mounted under `/payments/stripe` on the connector ([Stripe payments](stripe.md)) |

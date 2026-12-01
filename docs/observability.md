@@ -99,6 +99,15 @@ audit trail as `outbox.replayed`. A merchant sees the own shop's quarantined eve
 cannot be replayed; a replay retries only the quarantined lanes, so other lanes never project
 an event twice.
 
+## Product feeds
+
+`GET /api/platform/feeds` (personal platform-operator session) reports product feed syndication
+across all shops: feeds per shopping surface, enabled, rebuilding, failing and retrying feeds,
+failed runs in the last 24 hours, the age of the oldest push publication and the queue of product
+changes not yet applied. `?format=prometheus` exposes the same values as `veyndo_feeds_*` and
+`veyndo_feed_changes_*` gauges. No shop IDs, items or credentials are listed. See
+[product feeds](product-feeds.md#monitoring-and-limits).
+
 ## Slow queries
 
 `deploy/sql/slow-queries.sql` is a read-only report (it runs in a `READ ONLY`

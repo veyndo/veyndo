@@ -44,6 +44,7 @@ explains how the handbook is built and which pages are generated.
 | Topic | Owner page |
 | --- | --- |
 | Shopping agents, cart transfer, signed offers | [Agentic commerce](agentic-commerce.md), [let an agent buy](agent-purchase.md) |
+| Product feeds to Google, Meta and OpenAI shopping surfaces | [Product feeds](product-feeds.md) |
 | Agents paying with their own credential (ACP, UCP/AP2, Visa TAP, limits) | [Agent payments](agent-payments.md) |
 | Chat clients and MCP | [Connectors](connectors.md) |
 | Storefront and Studio experience | [UI experience](ui-experience.md) |

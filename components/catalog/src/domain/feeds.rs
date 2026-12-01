@@ -318,6 +318,65 @@ pub struct BuildContext<'a> {
     pub scale: u8,
 }
 
+fn seller_of(c: &FeedConfig) -> ItemSeller {
+    ItemSeller {
+        name: c.seller.name.clone(),
+        privacy_policy: c.seller.privacy_policy.clone(),
+        terms_of_service: c.seller.terms_of_service.clone(),
+        return_policy: c.seller.return_policy.clone(),
+        accepts_returns: c.seller.accepts_returns,
+        return_days: c.seller.return_days,
+    }
+}
+
+/// The feed's shipping rates at the currency's decimal places.
+fn shipping_rates(c: &FeedConfig, scale: u8) -> Vec<ItemShipping> {
+    c.shipping
+        .iter()
+        .filter_map(|s| {
+            let minor = Decimal::parse(&s.price).ok()?.ratio().rounded(scale).ok()?;
+            Some(ItemShipping {
+                country: c.country.clone(),
+                service: s.service.clone(),
+                price: Money {
+                    amount: fixed_text(minor.minor(), scale),
+                    currency: c.currency.clone(),
+                },
+            })
+        })
+        .collect()
+}
+
+/// The localized option values that set a variant apart (none for a product without variants).
+fn variant_options(
+    p: &Product,
+    root: &Product,
+    language: &str,
+    main: &str,
+) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    if let Some(options) = p.options.as_object().filter(|_| p.id != root.id) {
+        for (group, value) in options {
+            if let Some(value) = text_of(value) {
+                out.insert(
+                    group.clone(),
+                    option_label(root, group, &value, language, main),
+                );
+            }
+        }
+    }
+    out
+}
+
+/// The storefront address of an offer: ID, localized slug and the feed language.
+fn link_of(c: &FeedConfig, id: &str, slug: Option<&str>) -> String {
+    let mut link = format!("{}/products/{}", c.shop_url, segment(id));
+    if let Some(slug) = slug {
+        link = format!("{link}/{}", segment(slug));
+    }
+    format!("{link}?language={}", segment(&c.language))
+}
+
 /// The neutral items of one product family: one per variant, or the product itself without variants.
 pub fn build_items(root: &Product, family: &[&Product], ctx: &BuildContext) -> Vec<FeedItem> {
     let c = ctx.config;
@@ -352,36 +411,8 @@ pub fn build_items(root: &Product, family: &[&Product], ctx: &BuildContext) -> V
             .decision
             .and_then(|d| d.enable_checkout)
             .unwrap_or(c.enable_checkout);
-    let seller = ItemSeller {
-        name: c.seller.name.clone(),
-        privacy_policy: c.seller.privacy_policy.clone(),
-        terms_of_service: c.seller.terms_of_service.clone(),
-        return_policy: c.seller.return_policy.clone(),
-        accepts_returns: c.seller.accepts_returns,
-        return_days: c.seller.return_days,
-    };
-    let shipping = c
-        .shipping
-        .iter()
-        .filter_map(|s| {
-            Some(ItemShipping {
-                country: c.country.clone(),
-                service: s.service.clone(),
-                price: Money {
-                    amount: fixed_text(
-                        Decimal::parse(&s.price)
-                            .ok()?
-                            .ratio()
-                            .rounded(ctx.scale)
-                            .ok()?
-                            .minor(),
-                        ctx.scale,
-                    ),
-                    currency: c.currency.clone(),
-                },
-            })
-        })
-        .collect::<Vec<_>>();
+    let seller = seller_of(c);
+    let shipping = shipping_rates(c, ctx.scale);
     let root_images = images(root, &c.shop_url);
     offers
         .into_iter()
@@ -398,17 +429,7 @@ pub fn build_items(root: &Product, family: &[&Product], ctx: &BuildContext) -> V
             if pictures.is_empty() {
                 pictures.clone_from(&root_images);
             }
-            let mut variant_options = BTreeMap::new();
-            if let Some(options) = p.options.as_object().filter(|_| p.id != root.id) {
-                for (group, value) in options {
-                    if let Some(value) = text_of(value) {
-                        variant_options.insert(
-                            group.clone(),
-                            option_label(root, group, &value, &c.language, ctx.main_locale),
-                        );
-                    }
-                }
-            }
+            let variant_options = variant_options(p, root, &c.language, ctx.main_locale);
             let from_options = |names: &[String]| {
                 variant_options
                     .iter()
@@ -426,11 +447,7 @@ pub fn build_items(root: &Product, family: &[&Product], ctx: &BuildContext) -> V
                 .or_else(|| property(&lineage, &m.brand_properties))
                 .or_else(|| m.default_brand.clone())
                 .map(|v| plain(&v, 70));
-            let mut link = format!("{}/products/{}", c.shop_url, segment(&p.id));
-            if let Some(slug) = &slug {
-                link = format!("{link}/{}", segment(slug));
-            }
-            link = format!("{link}?language={}", segment(&c.language));
+            let link = link_of(c, &p.id, slug.as_deref());
             let description = if texts.description.trim().is_empty() {
                 &root_texts.description
             } else {
