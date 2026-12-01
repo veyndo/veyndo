@@ -1,0 +1,14 @@
+-- Experiment purchase rewards as an outbox projection (expand, R3 checkout).
+--
+-- Before: the purchase transaction marked the session's exposure rewarded and incremented the
+-- variant's `policy.purchases` row. Every purchase of a running experiment therefore queued on one
+-- hot row per variant until its commit.
+-- Now: checkout records which order rewarded the exposure (`rewarded_order`) and the cognition
+-- outbox lane counts it when it projects `order.placed`, exactly once per event (the lane
+-- acknowledges the event in the same transaction). The lookup goes order -> cart -> session ->
+-- exposure by primary keys, so no new index is needed.
+-- Compatibility: the previous release still counts inside its purchase transaction and leaves
+-- `rewarded_order` empty, so the projection never counts its orders twice. An order placed by
+-- this release but projected by a previous-release worker during a rolling deploy is not counted
+-- (statistics only, never money or stock). Contract: none.
+ALTER TABLE public.exposures ADD COLUMN IF NOT EXISTS rewarded_order text;

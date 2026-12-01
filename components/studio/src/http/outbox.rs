@@ -1,7 +1,7 @@
-//! Outbox runtime transport: the merchant's delivery counters and the explicit retry of a quarantined event.
-use crate::store::outbox_control::{counters, release};
+//! Outbox runtime transport: the merchant's delivery counters, the list of quarantined events and the explicit retry of one.
+use crate::store::outbox_control::{counters, quarantined, release};
 use axum::Json;
-use axum::extract::{Path, State as Shared};
+use axum::extract::{Path, Query, State as Shared};
 use serde_json::{Value, json};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, shop_scope::header};
 use veyndo_identity::{merchant, permit};
@@ -37,4 +37,23 @@ pub async fn retry(
         ));
     }
     Ok(Json(json!({"eventId":id,"queued":true})))
+}
+
+/// How many quarantined events a list returns.
+#[derive(serde::Deserialize, Default)]
+#[serde(default)]
+pub struct Page {
+    limit: Option<i64>,
+}
+
+/// The shop's newest quarantined events (kind, lane, attempts, time; never the payload), each
+/// replayable through `retry`.
+pub async fn quarantine(
+    Shared(a): Shared<State>,
+    h: RequestContext,
+    Query(page): Query<Page>,
+) -> Result<Json<Value>> {
+    let tenant = merchant(&h)?;
+    let events = quarantined(&a, &tenant, page.limit.unwrap_or(50)).await?;
+    Ok(Json(json!({ "events": events })))
 }

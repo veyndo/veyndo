@@ -202,6 +202,8 @@ try:
  print('PASS Reused settlement receipt cannot mark another attempt paid')
  from testing.payment_multiple_captures import run as multiple_captures
  multiple_captures(globals())
+ from testing.payment_expiry import run as payment_expiry
+ payment_expiry(globals())
  account=call('/api/payment-providers/'+m['id']+'/onboarding',{**onboard,'operation':'disconnect'},ah);assert not account['ready']
  assert not any(x['id']=='example-payments-wallet' for x in call('/store-api/checkout/options',h={'x-tenant':'workshop'})['payments'])
  print('PASS Disconnected provider methods are hidden from checkout discovery')

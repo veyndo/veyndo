@@ -137,12 +137,20 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../components/studio/migrations/0007-compact-history.sql"),
     ),
     (
+        "core/0008-outbox-insert-wake",
+        include_str!("../../components/core/migrations/0008-outbox-insert-wake.sql"),
+    ),
+    (
         "catalog/0008-review-stats",
         include_str!("../../components/catalog/migrations/0008-review-stats.sql"),
     ),
     (
         "orders/0008-order-totals",
         include_str!("../../components/orders/migrations/0008-order-totals.sql"),
+    ),
+    (
+        "checkout/0008-exposure-reward-order",
+        include_str!("../../components/checkout/migrations/0008-exposure-reward-order.sql"),
     ),
     (
         "studio/0008-catalog-imports",

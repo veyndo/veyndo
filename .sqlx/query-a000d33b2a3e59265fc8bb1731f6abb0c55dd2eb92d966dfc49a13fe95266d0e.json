@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,name,category,description,price_decimal AS \"price!: Exact\",tax_rate_decimal AS \"tax_rate!: Exact\",stock,revision,list_price_decimal AS \"list_price: Exact\",regulation_price_decimal AS \"regulation_price: Exact\",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number,active FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id FOR UPDATE",
+  "query": "SELECT id,name,category,description,price_decimal AS \"price!: Exact\",tax_rate_decimal AS \"tax_rate!: Exact\",stock,revision,list_price_decimal AS \"list_price: Exact\",regulation_price_decimal AS \"regulation_price: Exact\",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number,active,content_revision FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id",
   "describe": {
     "columns": [
       {
@@ -255,6 +255,17 @@
             "name": "active"
           }
         }
+      },
+      {
+        "ordinal": 23,
+        "name": "content_revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "content_revision"
+          }
+        }
       }
     ],
     "parameters": {
@@ -286,8 +297,9 @@
       false,
       false,
       true,
+      false,
       false
     ]
   },
-  "hash": "d0f891c90c513fba121434925e23bc4cb74147562705bc3a2178e5358ccf9972"
+  "hash": "a000d33b2a3e59265fc8bb1731f6abb0c55dd2eb92d966dfc49a13fe95266d0e"
 }

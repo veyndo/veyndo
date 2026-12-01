@@ -63,6 +63,33 @@ Server errors (5xx) keep the existing `http_response tenant=… channel=… rout
 line. Errors returned inside an MCP tool result (HTTP 200 with `isError`) are not
 HTTP rejections and are not logged here.
 
+## Background event backlog (outbox)
+
+`GET /api/platform/outbox` (personal platform-operator session, like the route metrics) reads
+the database, not the answering process, so every replica returns the same fleet-wide view:
+
+- `lanes`: per subscriber lane (`cognition`, `apps`, `flows`, `audit`) the undelivered events it
+  has not acknowledged (`pending`, counted up to 100,000), the age of its oldest one
+  (`oldestPendingSeconds`), failed events waiting for their backoff (`retrying`) and events it
+  quarantined after its eighth attempt (`quarantined`).
+- `held`: events held for an explicit dispatch retry.
+- `quarantined`: the newest 50 quarantined events of all shops (`?limit=` up to 200) with shop,
+  event ID, kind, lane, attempts and times — never the payload.
+
+`?format=prometheus` returns the same counts as gauges: `veyndo_outbox_pending_events`,
+`veyndo_outbox_oldest_pending_seconds`, `veyndo_outbox_retrying_events`,
+`veyndo_outbox_quarantined_events` (each with a `subscriber` label) and
+`veyndo_outbox_held_events`. Alert on the oldest pending age, not the count: a lane that stops
+shows a growing age while the count may stay small.
+
+Replay is explicit. An operator replays one event with
+`POST /api/platform/outbox/{shop}/{eventId}/replay`; the action is recorded in the platform
+audit trail as `outbox.replayed`. A merchant sees the own shop's quarantined events with
+`GET /api/runtime/outbox/quarantine` (`settings.read`) and replays one with
+`POST /api/runtime/outbox/{eventId}/retry` (`settings.write`). Delivered or retired events
+cannot be replayed; a replay retries only the quarantined lanes, so other lanes never project
+an event twice.
+
 ## Slow queries
 
 `deploy/sql/slow-queries.sql` is a read-only report (it runs in a `READ ONLY`

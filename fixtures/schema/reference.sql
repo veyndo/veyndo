@@ -5150,7 +5150,8 @@ CREATE TABLE public.exposures (
     variant text NOT NULL,
     propensity double precision NOT NULL,
     rewarded boolean DEFAULT false NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    rewarded_order text
 );
 
 CREATE TABLE public.extensions (
@@ -6506,6 +6507,8 @@ CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.products REFEREN
 
 CREATE TRIGGER tasks_run_progress AFTER INSERT OR UPDATE OF run_state ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.emit_agent_run_state();
 
+CREATE TRIGGER work_ready AFTER INSERT ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
+
 CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.app_deliveries FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 
 CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.currency_price_jobs FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
@@ -6513,8 +6516,6 @@ CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.currency_price_jobs F
 CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.flow_jobs FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 
 CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.media_jobs FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
-
-CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 
 CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.payment_jobs FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 
@@ -6812,7 +6813,7 @@ COPY public.entity_history (id, tenant, entity, entity_id, transaction_id, actor
 COPY public.experiences (tenant, data, revision) FROM stdin;
 
 
-COPY public.exposures (tenant, session, variant, propensity, rewarded, created_at) FROM stdin;
+COPY public.exposures (tenant, session, variant, propensity, rewarded, created_at, rewarded_order) FROM stdin;
 
 
 COPY public.extensions (tenant, wat, digest, revision) FROM stdin;

@@ -4,32 +4,100 @@ use crate::types::promotion::Promotion;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
-use veyndo_core::{Error, Result, StatusCode, bad};
+use veyndo_core::{Error, Result, StatusCode, bad, conflict};
 use veyndo_pricing::decimal::{Decimal, Ratio};
 use veyndo_pricing::money::Minor;
 use veyndo_pricing::pricing::{PriceInput, calculate};
 use veyndo_pricing::quote::{LinePriceUpdate, QuoteTotals};
 use veyndo_shop::types::cart::StoredCart;
 
+/// Who prices the cart: a preview reads the promotions without locks; a purchase freezes them
+/// until its commit.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Pricing {
+    Preview,
+    Purchase,
+}
+
+/// The shop's promotions in id order. A purchase first locks exclusively, in id order, only the
+/// active usage-limited promotions this cart could use (automatic ones and its coupons), so their
+/// use count cannot race; every other promotion is share-locked against edits. Purchases of one
+/// shop therefore no longer queue behind each other on promotions they cannot use.
+async fn promotions(
+    tx: &mut sqlx::PgConnection,
+    c: &StoredCart,
+    pricing: Pricing,
+) -> Result<Vec<(String, Value)>> {
+    if pricing == Pricing::Preview {
+        return Ok(sqlx::query!(
+            "SELECT id,data FROM commerce_promotions WHERE tenant=$1 ORDER BY id",
+            &c.tenant
+        )
+        .fetch_all(&mut *tx)
+        .await?
+        .into_iter()
+        .map(|r| (r.id, r.data))
+        .collect());
+    }
+    let limited = sqlx::query_scalar!(
+        r#"SELECT id FROM commerce_promotions WHERE tenant=$1 AND jsonb_typeof(data->'maxUses')='number' AND (data->>'active') IS DISTINCT FROM 'false' AND (jsonb_typeof(data->'code') IS DISTINCT FROM 'string' OR data->>'code'=ANY($2)) ORDER BY id FOR UPDATE"#,
+        &c.tenant,
+        &c.data.coupons
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    let rows: Vec<(String, Value)> = sqlx::query!(
+        "SELECT id,data FROM commerce_promotions WHERE tenant=$1 ORDER BY id FOR SHARE",
+        &c.tenant
+    )
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .map(|r| (r.id, r.data))
+    .collect();
+    // A promotion an edit made usage-limited between the two statements was not locked exclusively.
+    if rows.iter().any(|(id, data)| {
+        let p: Limit = view(data);
+        p.max_uses.is_some()
+            && p.active != Some(false)
+            && p.code
+                .as_ref()
+                .is_none_or(|code| c.data.coupons.contains(code))
+            && !limited.contains(id)
+    }) {
+        return Err(conflict("Promotions changed during checkout; review again"));
+    }
+    Ok(rows)
+}
+
+/// The fields that decide whether a purchase locks a promotion exclusively.
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Limit {
+    max_uses: Option<i64>,
+    active: Option<bool>,
+    code: Option<String>,
+}
+
 /// The promotions that apply to this cart right now, highest priority first.
 async fn applicable(
     tx: &mut sqlx::PgConnection,
     c: &StoredCart,
     q: &Value,
+    pricing: Pricing,
 ) -> Result<Vec<(String, Promotion)>> {
-    let rows = sqlx::query!(
-        "SELECT id,data FROM commerce_promotions WHERE tenant=$1 ORDER BY id FOR UPDATE",
-        &c.tenant
-    )
-    .fetch_all(&mut *tx)
-    .await?;
+    let rows = promotions(tx, c, pricing).await?;
     let mut evaluated = q.clone();
     if !rows.is_empty() {
         let mut rule_facts = facts::rule_facts(tx, c, q).await?;
         rule_snapshot::attach(
             tx,
             &c.tenant,
-            &json!(rows.iter().map(|r| r.data.clone()).collect::<Vec<_>>()),
+            &json!(
+                rows.iter()
+                    .map(|(_, data)| data.clone())
+                    .collect::<Vec<_>>()
+            ),
             &mut rule_facts,
         )
         .await?;
@@ -37,14 +105,13 @@ async fn applicable(
     }
     let quote_currency = view::<QuotePriceOnly>(q).price.currency;
     let mut applicable = vec![];
-    for r in rows {
-        let p: Promotion =
-            serde_json::from_value(r.data.clone()).map_err(|_| bad("Invalid promotion"))?;
+    for (id, data) in rows {
+        let p: Promotion = serde_json::from_value(data).map_err(|_| bad("Invalid promotion"))?;
         // New statement snapshot after row locks: concurrent checkout sees the preceding committed use.
         let uses: i64 = sqlx::query_scalar!(
             r#"SELECT count(*) AS "uses!" FROM promotion_uses WHERE tenant=$1 AND promotion=$2"#,
             &c.tenant,
-            r.id.clone()
+            id.clone()
         )
         .fetch_one(&mut *tx)
         .await?;
@@ -60,7 +127,7 @@ async fn applicable(
         }
         let valid:bool=sqlx::query_scalar!(r#"SELECT ($1::text IS NULL OR now()>=$1::timestamptz) AND ($2::text IS NULL OR now()<=$2::timestamptz) AS "valid!""#, p.start.as_deref(), p.end.as_deref()).fetch_one(&mut *tx).await?;
         if valid {
-            applicable.push((r.id.clone(), p));
+            applicable.push((id, p));
         }
     }
     applicable.sort_by(|a, b| b.1.priority.cmp(&a.1.priority).then(a.0.cmp(&b.0)));
@@ -314,8 +381,13 @@ fn apply(q: &mut Value, applicable: Vec<(String, Promotion)>, coupons: &[String]
     )
 }
 
-pub async fn promote(tx: &mut sqlx::PgConnection, c: &StoredCart, mut q: Value) -> Result<Value> {
-    let applicable = applicable(tx, c, &q).await?;
+pub async fn promote(
+    tx: &mut sqlx::PgConnection,
+    c: &StoredCart,
+    mut q: Value,
+    pricing: Pricing,
+) -> Result<Value> {
+    let applicable = applicable(tx, c, &q, pricing).await?;
     apply(&mut q, applicable, &c.data.coupons)?;
     Ok(q)
 }

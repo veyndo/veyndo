@@ -103,6 +103,11 @@ fn workspace_routes() -> Router<App> {
             get(commerce::method_dependencies),
         )
         .secure_route(
+            "/api/runtime/outbox/quarantine",
+            &[("GET", "settings.read")],
+            get(veyndo_studio::http::outbox::quarantine),
+        )
+        .secure_route(
             "/api/runtime/outbox/{id}/retry",
             &[("POST", "settings.write")],
             post(veyndo_studio::http::outbox::retry),

@@ -78,13 +78,6 @@ pub trait PurchaseRecords: Send + Sync {
         conn: &'a mut sqlx::PgConnection,
         tenant: &'a str,
     ) -> PortFuture<'a, String>;
-    /// Counts a purchase for the experiment variant the buyer was exposed to.
-    fn count_purchase<'a>(
-        &'a self,
-        conn: &'a mut sqlx::PgConnection,
-        tenant: &'a str,
-        variant: &'a str,
-    ) -> PortFuture<'a, ()>;
 }
 
 /// What the purchase transaction needs from the server: app sandboxes and hooks, the cashier, payment providers and the agent run fence.

@@ -1,4 +1,4 @@
-//! The authoritative locked quote: product locks and channel admission, contract prices, locked settings, taxes, promotions, app hooks, the cashier discount and stock.
+//! The authoritative quote: an unlocked product snapshot with its content clocks and channel admission, contract prices, locked settings, taxes, promotions, app hooks, the cashier discount and a fail-fast stock check; the product locks come last, in `commit`.
 use super::{Locked, Priced};
 use crate::domain::cart_quote::quote;
 use crate::domain::quote_view::{digital, quote_view};
@@ -15,7 +15,7 @@ use veyndo_catalog::store::purchase_products as product_locks;
 use veyndo_core::shop_scope::{channel, header};
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict};
 use veyndo_marketing::service::conditions::validate_condition;
-use veyndo_marketing::store::promotions::promote;
+use veyndo_marketing::store::promotions::{Pricing, promote};
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::service::conversion::amount;
 use veyndo_pricing::verified_kernel;
@@ -23,43 +23,42 @@ use veyndo_shipping::domain::geography::validate_address;
 use veyndo_shop::store::settings::scoped_locked;
 use veyndo_shop::types::cart::{StoredCart, selection};
 
-/// Locks the cart's products and their parents in id order and rechecks that each is active and visible in the channel.
-async fn locked_products(
+/// Reads the cart's products and their parents without locks and checks that each is active and
+/// visible in the channel; returns them with the content clocks `commit` proves under its locks.
+async fn priced_products(
     tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
     h: &RequestContext,
     c: &StoredCart,
-) -> Result<Vec<Product>> {
+) -> Result<(Vec<Product>, Vec<(String, i64)>)> {
     let ids: Vec<String> = c.data.items.iter().map(|i| i.id.clone()).collect();
     let parents = product_locks::parents(tx, &c.tenant, &ids).await?;
-    let mut locks = ids;
-    locks.extend(parents);
-    locks.sort();
-    locks.dedup();
-    let rows = product_locks::lock(tx, &c.tenant, &locks).await?;
-    // Recheck the new catalog admission under product locks: edits cannot deactivate/hide a SKU
-    // between the initial request check and the authoritative inventory/price snapshot.
+    let mut all = ids;
+    all.extend(parents);
+    all.sort();
+    all.dedup();
+    let rows = product_locks::snapshot(tx, &c.tenant, &all).await?;
     if rows.iter().any(|r| !r.active) {
         return Err(Error(StatusCode::NOT_FOUND, "Product unavailable".into()));
     }
-    let locked: Vec<String> = rows.iter().map(|r| r.product.id.clone()).collect();
-    let hidden = product_locks::hidden(tx, &c.tenant, &locked, channel(h)).await?;
-    if hidden {
+    let read: Vec<String> = rows.iter().map(|r| r.product.id.clone()).collect();
+    if product_locks::hidden(tx, &c.tenant, &read, channel(h)).await? {
         return Err(Error(
             StatusCode::NOT_FOUND,
             "Product hidden in this sales channel".into(),
         ));
     }
-    Ok(rows.into_iter().map(|r| r.product).collect())
+    let clocks = rows
+        .iter()
+        .map(|r| (r.product.id.clone(), r.content_revision))
+        .collect();
+    Ok((rows.into_iter().map(|r| r.product).collect(), clocks))
 }
 
-/// Every line still has the stock it asks for.
-fn check_stock(c: &StoredCart, ps: &[Product]) -> Result<()> {
+/// Every line still has the stock it asks for, by the stock each product holds.
+pub(super) fn check_stock(c: &StoredCart, stock: impl Fn(&str) -> Option<i64>) -> Result<()> {
     for i in &c.data.items {
-        let p = ps
-            .iter()
-            .find(|p| p.id == i.id)
-            .ok_or(bad("Unknown product"))?;
-        if !u64::try_from(p.stock)
+        let held = stock(&i.id).ok_or(bad("Unknown product"))?;
+        if !u64::try_from(held)
             .is_ok_and(|stock| verified_kernel::stock_admissible(stock, u64::from(i.quantity)))
         {
             return Err(conflict("Insufficient stock"));
@@ -76,7 +75,11 @@ pub(super) async fn run<P: Purchase>(
 ) -> Result<Priced> {
     let c = &locked.cart;
     let tx = &mut locked.tx;
-    let rows = locked_products(tx, h, c).await?;
+    let (rows, clocks) = priced_products(tx, h, c).await?;
+    // Fail fast without waiting for a lock: a sold-out SKU rejects here; `commit` decides on locked stock.
+    check_stock(c, |id| {
+        rows.iter().find(|p| p.id == id).map(|p| i64::from(p.stock))
+    })?;
     let mut ps = product_snapshot(
         tx,
         c,
@@ -135,6 +138,7 @@ pub(super) async fn run<P: Purchase>(
             &config,
             settings_revision,
         )?,
+        Pricing::Purchase,
     )
     .await?;
     let q = enrich(promoted, c, &priced, &config, settings_revision)?;
@@ -148,7 +152,6 @@ pub(super) async fn run<P: Purchase>(
         .adjust_locked(tx, lockedq, q, &locked.prepared.modules)
         .await?;
     dates_conn(tx, &mut q).await?;
-    check_stock(c, &ps)?;
     let currency = config.currencies.selected(&c.data.currency)?;
     let money = amount(
         quote_view(&q)
@@ -167,5 +170,6 @@ pub(super) async fn run<P: Purchase>(
         minor,
         selected,
         legal_snapshot,
+        clocks,
     })
 }

@@ -44,6 +44,10 @@ export class ShopApi {
   getPlatformMetrics(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/metrics", {}, options);
   }
+  /** `GET /api/platform/outbox` · permission `platform` */
+  getPlatformOutbox(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/outbox", {}, options);
+  }
   /** `GET /api/platform/overview` · permission `platform` */
   getPlatformOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/overview", {}, options);
@@ -87,6 +91,10 @@ export class ShopApi {
   /** `POST /api/platform/ai/test` · permission `platform` */
   postPlatformAiTest(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/platform/ai/test", {}, options);
+  }
+  /** `POST /api/platform/outbox/{tenant}/{id}/replay` · permission `platform` */
+  postPlatformOutboxByTenantByIdReplay(params: { "tenant": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/platform/outbox/{tenant}/{id}/replay", params, options);
   }
   /** `POST /api/platform/shops` · permission `platform` */
   postPlatformShops(options?: RequestOptions): Promise<JsonValue> {
