@@ -484,7 +484,10 @@
         "app_webhook_receipts",
         "developer_builds",
         "developer_drafts",
-        "extensions"
+        "extensions",
+        "onx_deliveries",
+        "onx_partners",
+        "onx_receipts"
       ],
       "uses": [
         "b2b",
@@ -659,7 +662,7 @@
       "runtime_sql": 3
     },
     "protocols": {
-      "title": "MCP, UCP and the shared capability dispatch; adapters without business rules",
+      "title": "MCP, UCP, onX and the shared capability dispatch; adapters without business rules",
       "sources": [
         "src/mcp.rs",
         "src/mcp",
@@ -668,7 +671,9 @@
         "src/capabilities",
         "src/acp",
         "src/agent_checkout.rs",
-        "src/graphql"
+        "src/graphql",
+        "src/onx.rs",
+        "src/onx"
       ],
       "tables": [],
       "uses": [
@@ -680,6 +685,7 @@
         "host",
         "inference",
         "intelligence",
+        "orders",
         "pricing",
         "shop"
       ],

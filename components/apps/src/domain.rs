@@ -41,6 +41,7 @@ pub mod model_contract;
 pub mod native_lifecycle;
 pub mod native_views;
 pub mod ontology;
+pub mod onx_partner;
 pub mod package_contract;
 pub mod persistence;
 pub mod planning;

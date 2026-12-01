@@ -34,7 +34,7 @@ of a table, look in `tables`. `python3 scripts/components.py` checks both.
 | inference | `crates/cognition` | Model provider adapters, budgets, prompt provenance, image generation; no commerce writes | inference unit tests |
 | intelligence | `components/intelligence` (`veyndo-intelligence`) | Knowledge, shop memory, agents and runs, proposals, consent, personalization, catalogue intake | knowledge, agent and behaviour suites |
 | studio | `components/studio` (`veyndo-studio`) | Overview, reports, staging shops, history, manual orders, flow work templates, catalogue translation worker | staging, report and history suites |
-| protocols | `src/mcp`, `src/ucp`, `src/capabilities` | MCP, UCP and capability dispatch; no tables, no business rule | `schema_contracts`, MCP and UCP suites |
+| protocols | `src/mcp`, `src/ucp`, `src/onx`, `src/capabilities` | MCP, UCP, onX and capability dispatch; no tables, no business rule | `schema_contracts`, MCP, UCP and `onx` suites |
 | host | `src/` (everything else), `crates/port-contracts` | Process entry, route registry, worker roles, schema setup, port implementations, provisioning | the HTTP suites, `schema_baseline`, `schema_upgrade` |
 | connectors | `extensions/services/connectors`, `extensions/services/connector-runtime`, `extensions/apps/<app>` | Six `connector_*` tables, the provider delivery queue, five `connector_stripe_*` payment provider tables | `rust_connectors`, `email_tests`, `stripe_payments` |
 
@@ -122,7 +122,7 @@ responsibility.
 ## Protocol adapters
 
 `src/mcp.rs` and `src/mcp/` hold the typed MCP schemas and JSON-RPC transport, `src/ucp/`
-the UCP adapters, `src/capabilities.rs` and `src/capabilities/` the shared HTTP/MCP capability
+the UCP adapters, `src/onx.rs` and `src/onx/` the onX order-exchange server ([onX](onx.md)), `src/capabilities.rs` and `src/capabilities/` the shared HTTP/MCP capability
 dispatch with tool authorization. They call the component operations. `scripts/mcp_stdio.py`
 is an optional client-side bridge; the hosted `/mcp` server is Rust.
 

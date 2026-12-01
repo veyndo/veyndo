@@ -77,7 +77,7 @@ impl Client {
     pub fn studio(&self) -> components::studio::StudioApi<'_> {
         components::studio::StudioApi { client: self }
     }
-    /// MCP, UCP and the shared capability dispatch; adapters without business rules
+    /// MCP, UCP, onX and the shared capability dispatch; adapters without business rules
     pub fn protocols(&self) -> components::protocols::ProtocolsApi<'_> {
         components::protocols::ProtocolsApi { client: self }
     }

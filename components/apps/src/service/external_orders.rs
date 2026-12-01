@@ -1,4 +1,4 @@
-//! Generic authorized external order intake reuses native stock, customer snapshots, documents, history and outbox.
+//! Generic authorized external order intake for admitted apps and onX partners reuses native stock, customer snapshots, documents, history and outbox.
 use crate::store::external_orders as stored;
 use crate::store::{locks, packages};
 use crate::types::events::ExternalOrderPlaced;
@@ -41,18 +41,77 @@ fn validate_address(address: &Address, settings: &Settings) -> Result<()> {
         &settings.country_definitions,
     )
 }
-/// The app package must still be the admitted one; an order imported before answers with its stored snapshot.
+/// Who reports an external order: an admitted app package or an onX partner connection.
+#[derive(Clone, Copy)]
+pub enum Source<'a> {
+    /// An installed app at the package digest its credential was approved for.
+    App { app: &'a str, digest: &'a str },
+    /// An onX partner; `unsupported` holds the partner's fields Veyndo keeps but does not act on.
+    Onx {
+        partner: &'a str,
+        unsupported: &'a Value,
+    },
+}
+impl Source<'_> {
+    /// The replay key of one external order of this source in one sales channel.
+    fn key(&self, input: &Input) -> String {
+        let scope = match self {
+            Source::App { app, .. } => (*app).to_owned(),
+            Source::Onx { partner, .. } => format!("onx:{partner}"),
+        };
+        format!(
+            "external:{}",
+            hash(&format!(
+                "{scope}:{}:{}",
+                input.sales_channel_id, input.external_id
+            ))
+        )
+    }
+    /// The app ID the order event and the order's external reference carry.
+    fn app_id(&self) -> &str {
+        match self {
+            Source::App { app, .. } => app,
+            Source::Onx { .. } => "onx",
+        }
+    }
+    /// The external reference the order keeps.
+    fn reference(&self, external_id: &str) -> Value {
+        match self {
+            Source::App { app, .. } => json!({"appId":app,"orderId":external_id}),
+            Source::Onx {
+                partner,
+                unsupported,
+            } => {
+                json!({"appId":"onx","protocol":"onx","partnerId":partner,"orderId":external_id,"unsupported":unsupported})
+            }
+        }
+    }
+}
+/// The source must still be admitted; an order imported before answers with its stored snapshot.
 async fn replayed(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     t: &str,
-    (app, digest): (&str, &str),
+    source: Source<'_>,
     key: &str,
     fingerprint: &str,
 ) -> Result<Option<Value>> {
-    // Lock the native package to preserve callback authorization across uninstall/upgrade races.
-    let current = packages::active_digest_for_share(tx, t, app).await?;
-    if current.as_deref() != Some(digest) {
-        return Err(conflict("App package changed during import"));
+    match source {
+        Source::App { app, digest } => {
+            // Lock the native package to preserve callback authorization across uninstall/upgrade races.
+            let current = packages::active_digest_for_share(tx, t, app).await?;
+            if current.as_deref() != Some(digest) {
+                return Err(conflict("App package changed during import"));
+            }
+        }
+        Source::Onx { partner, .. } => {
+            // Lock the partner so a concurrent deactivation waits for this import or refuses it.
+            if !crate::store::onx_partners::lock(tx, t, partner)
+                .await?
+                .is_some_and(|(active, _)| active)
+            {
+                return Err(conflict("onX partner is no longer active"));
+            }
+        }
     }
     if let Some(r) = stored::imported(tx, t, key).await? {
         if r.fingerprint != fingerprint {
@@ -171,6 +230,31 @@ pub async fn import_external(
     digest: &str,
     v: Value,
 ) -> Result<Value> {
+    import(a, h, Source::App { app, digest }, v).await
+}
+
+/// Imports one paid order an onX partner captured at its selling channel; the same snapshot replays the stored order.
+pub async fn import_onx(
+    a: &State,
+    h: &RequestContext,
+    partner: &str,
+    unsupported: &Value,
+    v: Value,
+) -> Result<Value> {
+    import(
+        a,
+        h,
+        Source::Onx {
+            partner,
+            unsupported,
+        },
+        v,
+    )
+    .await
+}
+
+/// The one intake both sources share: the same validations, stock, money and order rules.
+async fn import(a: &State, h: &RequestContext, source: Source<'_>, v: Value) -> Result<Value> {
     permit(h, "orders.write")?;
     permit(h, "payments.manage")?;
     permit(h, "customers.pii")?;
@@ -184,18 +268,12 @@ pub async fn import_external(
     {
         return Err(bad("External orders are disabled in sandboxes"));
     }
-    let key = format!(
-        "external:{}",
-        hash(&format!(
-            "{app}:{}:{}",
-            input.sales_channel_id, input.external_id
-        ))
-    );
+    let key = source.key(&input);
     let fingerprint = hash(&json!(input).to_string());
     let mut tx = a.db.begin().await?;
     history_context::context(&mut tx, h, "external_order").await?;
     locks::advisory(&mut tx, &format!("{t}:{key}"), 0).await?;
-    if let Some(replay) = replayed(&mut tx, &t, (app, digest), &key, &fingerprint).await? {
+    if let Some(replay) = replayed(&mut tx, &t, source, &key, &fingerprint).await? {
         return Ok(replay);
     }
     let channel: Value = stored::lock_channel(&mut tx, &t, &input.sales_channel_id)
@@ -263,7 +341,7 @@ pub async fn import_external(
     let id = uid();
     let prefix = veyndo_orders::store::company::order_prefix(&mut tx, &t).await?;
     let number = veyndo_orders::domain::company_model::order_number(&prefix, &id);
-    let mut order = json!({"id":id,"orderNumber":number,"cart":quote,"state":"placed","revision":1,"channel":"marketplace","customerGroup":"retail","deliveries":[delivery],"payment":{"method":method,"provider":"external_marketplace","state":"captured","realMoneyCharged":false,"externallyPaid":true},"money":{"minor":input.total_minor,"currency":{"code":currency.code,"scale":currency.scale}},"external":{"appId":app,"orderId":input.external_id},"currencyContext":currency_context});
+    let mut order = json!({"id":id,"orderNumber":number,"cart":quote,"state":"placed","revision":1,"channel":"marketplace","customerGroup":"retail","deliveries":[delivery],"payment":{"method":method,"provider":"external_marketplace","state":"captured","realMoneyCharged":false,"externallyPaid":true},"money":{"minor":input.total_minor,"currency":{"code":currency.code,"scale":currency.scale}},"external":source.reference(&input.external_id),"currencyContext":currency_context});
     order
         .as_object_mut()
         .unwrap()
@@ -298,7 +376,7 @@ pub async fn import_external(
         order_id: &id,
         total_minor: input.total_minor,
         sales_channel_id: &input.sales_channel_id,
-        app_id: app,
+        app_id: source.app_id(),
     };
     veyndo_core::events::emit(&mut *tx, &t, &placed).await?;
     tx.commit().await?;

@@ -16,6 +16,20 @@
 - Operator settings `GRAPHQL`, `GRAPHQL_INTROSPECTION` and `GRAPHQL_MAX_DEPTH|COMPLEXITY|CALLS`
   (validated at startup, limits only lower) and `process.graphql` counters in the platform
   infrastructure view ([GraphQL guide](docs/graphql.md)).
+## onX order exchange
+
+- Serve onX (Order Network eXchange) 1.0.0 at `POST /onx/mcp` ([onX](docs/onx.md)): the twelve
+  onX tools with the published input schemas; `create-sales-order`, `fulfill-order`,
+  `cancel-order`, `create-return` and the order, fulfilment, return and inventory reads call the
+  existing intake, delivery transition, split, workflow and Returns workspace operations.
+- Exact mapping between onX decimal money and native minor units, addresses, lines and statuses;
+  per-line tax through the `veyndo:taxRate`/`veyndo:taxAmount` custom fields; fields Veyndo cannot
+  act on are reported in `unsupportedFields` and kept with a captured order.
+- Studio **Developer → API & integrations → onX partners**: connect a partner with its own scoped
+  integration key, subscribe to order events, pause, revoke, and read or redeliver its event log.
+  Partners fetch and acknowledge events with `x-veyndo-get-events` and `x-veyndo-ack-events`
+  (onX 1.0.0 defines no events); the existing `apps` outbox lane queues them once per partner.
+- Forward migration `apps/0011-onx-partners`; the `onx` suite.
 
 ## Storefront listing projection: facets, sorts and typo-tolerant search
 

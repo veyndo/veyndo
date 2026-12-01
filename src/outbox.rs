@@ -22,7 +22,14 @@ impl veyndo_core::store::outbox::Projector for Components {
         Box::pin(async move {
             match subscriber {
                 "cognition" => cognition::project(tx, tenant, event, kind, data).await,
-                "apps" => apps::project_events(tx, tenant, event, kind).await,
+                "apps" => {
+                    apps::project_events(tx, tenant, event, kind).await?;
+                    // onX partners subscribe to order events through the same lane and transaction.
+                    veyndo_app_platform::service::onx_partners::project(
+                        tx, tenant, event, kind, data,
+                    )
+                    .await
+                }
                 "flows" => marketing::project_flows(tx, tenant, event, kind, data).await,
                 _ => unreachable!(),
             }

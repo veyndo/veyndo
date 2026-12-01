@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO onx_deliveries(tenant,partner_id,event_id,type,order_id) SELECT tenant,id,$2,$3,$4 FROM onx_partners WHERE tenant=$1 AND active AND events ? $3 ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6f207ed8639a18266188b9bef68754060de92b7a094ac7fab3044a1e2874acc2"
+}

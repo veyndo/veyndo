@@ -73,6 +73,8 @@ The `protocols` API object, method names and argument order are those of the gen
 | [`GET /api/capabilities`](#getCapabilities) | public | request |
 | [`GET /mcp`](#getMcp) | public | request |
 | [`POST /mcp`](#postMcp) | public | request |
+| [`GET /onx/mcp`](#getOnxMcp) | public | request |
+| [`POST /onx/mcp`](#postOnxMcp) | public | request |
 | [`POST /store-api/acp/checkout_sessions`](#postStoreAcpCheckoutSessions) | public | request |
 | [`GET /store-api/acp/checkout_sessions/{id}`](#getStoreAcpCheckoutSessionsById) | public | request |
 | [`POST /store-api/acp/checkout_sessions/{id}`](#postStoreAcpCheckoutSessionsById) | public | request |
@@ -238,6 +240,78 @@ result = client.protocols.post_mcp(body={})
 
 ```rust
 let result = client.protocols().post_mcp(RequestOptions::json(json!({}))).await?;
+```
+
+</div>
+
+### `GET /onx/mcp` {: #getOnxMcp }
+
+Permission: public, no credential. Source: `src/onx.rs`. SDK method: `getOnxMcp`.
+
+<p class="docs-try-note">Needs a cart, buyer or object token: run the example against your own shop.</p>
+
+<div class="docs-examples" markdown="1">
+
+<p class="docs-example-label">curl</p>
+
+```sh
+curl -fsS -X GET "$VEYNDO_URL/onx/mcp" \
+  -H "x-tenant: $VEYNDO_SHOP"
+```
+
+<p class="docs-example-label">TypeScript</p>
+
+```typescript
+const result = await client.protocols.getOnxMcp();
+```
+
+<p class="docs-example-label">Python</p>
+
+```python
+result = client.protocols.get_onx_mcp()
+```
+
+<p class="docs-example-label">Rust</p>
+
+```rust
+let result = client.protocols().get_onx_mcp(RequestOptions::default()).await?;
+```
+
+</div>
+
+### `POST /onx/mcp` {: #postOnxMcp }
+
+Permission: public, no credential. Source: `src/onx.rs`. SDK method: `postOnxMcp`.
+
+<p class="docs-try-note">Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
+
+<div class="docs-examples" markdown="1">
+
+<p class="docs-example-label">curl</p>
+
+```sh
+curl -fsS -X POST "$VEYNDO_URL/onx/mcp" \
+  -H "x-tenant: $VEYNDO_SHOP" \
+  -H 'content-type: application/json' \
+  --data '{}'
+```
+
+<p class="docs-example-label">TypeScript</p>
+
+```typescript
+const result = await client.protocols.postOnxMcp({ body: {} });
+```
+
+<p class="docs-example-label">Python</p>
+
+```python
+result = client.protocols.post_onx_mcp(body={})
+```
+
+<p class="docs-example-label">Rust</p>
+
+```rust
+let result = client.protocols().post_onx_mcp(RequestOptions::json(json!({}))).await?;
 ```
 
 </div>

@@ -98,7 +98,7 @@ explains how the handbook is built and which pages are generated.
 | Currencies, countries, taxes, languages | [Currencies](currencies.md), [international commerce](international-commerce.md), [localization](localization.md) |
 | Company data | [Company settings](company-settings.md) |
 | Sales channels, domains, previews | [Channel management](channel-management.md) |
-| POS, B2B, EDI, marketplaces, reorder network | [POS](pos.md), [B2B](b2b-commerce.md), [EDI](edi.md), [marketplaces](marketplaces.md), [trade network](trade-network.md) |
+| POS, B2B, EDI, marketplaces, onX, reorder network | [POS](pos.md), [B2B](b2b-commerce.md), [EDI](edi.md), [marketplaces](marketplaces.md), [onX](onx.md), [trade network](trade-network.md) |
 | CRM and history | [Entity history](entity-history.md) |
 | European privacy and consumer rights | [European operation](european-operation.md) |
 | Demo catalogues | [Fashion demo](fashion-demo.md), [playground](playground.md) |
