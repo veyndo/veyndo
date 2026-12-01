@@ -46,6 +46,10 @@ pub(crate) use surfaces::{UCP as UCP_SURFACES, ucp as ucp_surface};
 pub(crate) fn requires_approval(name: &str) -> bool {
     registry::find(name).is_some_and(|operation| operation.facts.requires_approval())
 }
+/// Whether the operation's typed facts declare that it may change shop state.
+pub(crate) fn writes(name: &str) -> bool {
+    registry::find(name).is_some_and(|operation| operation.facts.writes)
+}
 pub(crate) async fn capabilities() -> Json<Value> {
     Json(
         json!({"capabilities":OPERATIONS.iter().map(|operation|operation.description()).collect::<Vec<_>>()}),

@@ -184,6 +184,25 @@
       "buildsOn": "Local model route, central provider settings, per-task model routing",
       "guide": "docs/sovereign-ai.md",
       "evidence": "docs/evidence/sovereign-ai-2026-11-18.md"
+    },
+    {
+      "id": "graphql",
+      "status": "local",
+      "title": {
+        "en": "GraphQL for storefronts and merchant tools",
+        "de": "GraphQL für Storefronts und Händler-Tools",
+        "fr": "GraphQL pour vitrines et outils marchands",
+        "es": "GraphQL para tiendas y herramientas del comercio"
+      },
+      "summary": {
+        "en": "One query returns exactly the catalogue, cart or order data a page needs, with the same permissions, prices and limits as the REST API.",
+        "de": "Eine Abfrage liefert genau die Katalog-, Warenkorb- oder Bestelldaten einer Seite, mit denselben Rechten, Preisen und Grenzen wie die REST-API.",
+        "fr": "Une requête renvoie exactement les données de catalogue, de panier ou de commande d’une page, avec les mêmes droits, prix et limites que l’API REST.",
+        "es": "Una consulta devuelve justo los datos de catálogo, carrito o pedido de una página, con los mismos permisos, precios y límites que la API REST."
+      },
+      "buildsOn": "Store API handlers, native operation registry, public response cache",
+      "guide": "docs/graphql.md",
+      "evidence": "docs/evidence/graphql-2026-12-01.md"
     }
   ]
 }

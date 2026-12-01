@@ -667,7 +667,8 @@
         "src/capabilities.rs",
         "src/capabilities",
         "src/acp",
-        "src/agent_checkout.rs"
+        "src/agent_checkout.rs",
+        "src/graphql"
       ],
       "tables": [],
       "uses": [
@@ -675,6 +676,7 @@
         "catalog",
         "checkout",
         "core",
+        "customers",
         "host",
         "inference",
         "intelligence",

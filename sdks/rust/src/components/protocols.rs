@@ -17,6 +17,21 @@ impl ProtocolsApi<'_> {
             .request(Method::GET, "/api/capabilities", &[], options)
             .await
     }
+    /// `GET /api/graphql` · permission `read`
+    pub async fn get_graphql(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/graphql", &[], options)
+            .await
+    }
+    /// `GET /api/graphql/schema.graphql` · permission `read`
+    pub async fn get_graphql_schema_graphql(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/graphql/schema.graphql", &[], options)
+            .await
+    }
     /// `GET /mcp`
     pub async fn get_mcp(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client.request(Method::GET, "/mcp", &[], options).await
@@ -32,6 +47,26 @@ impl ProtocolsApi<'_> {
                 Method::GET,
                 "/store-api/acp/checkout_sessions/{id}",
                 &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /store-api/graphql`
+    pub async fn get_store_graphql(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/store-api/graphql", &[], options)
+            .await
+    }
+    /// `GET /store-api/graphql/schema.graphql`
+    pub async fn get_store_graphql_schema_graphql(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/graphql/schema.graphql",
+                &[],
                 options,
             )
             .await
@@ -84,6 +119,12 @@ impl ProtocolsApi<'_> {
     pub async fn get_well_known_ucp(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/.well-known/ucp", &[], options)
+            .await
+    }
+    /// `POST /api/graphql` · permission `read`
+    pub async fn post_graphql(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/graphql", &[], options)
             .await
     }
     /// `POST /mcp`
@@ -149,6 +190,12 @@ impl ProtocolsApi<'_> {
                 &[("id", id)],
                 options,
             )
+            .await
+    }
+    /// `POST /store-api/graphql`
+    pub async fn post_store_graphql(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/store-api/graphql", &[], options)
             .await
     }
     /// `POST /ucp/v1/carts`

@@ -131,6 +131,8 @@ webpki-roots = "1"
 rustls-pemfile = "2"
 scraper = "0.24"
 json-patch = "4.2.0"
+async-graphql = { version = "7.2.1", default-features = false, features = ["dataloader"] }
+tower = { version = "0.5.3", features = ["util"] }
 
 [dev-dependencies]
 veyndo-port-contracts = { path = "crates/port-contracts" }

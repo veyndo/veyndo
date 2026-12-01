@@ -12,6 +12,14 @@ export class ProtocolsApi {
   getCapabilities(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/capabilities", {}, options);
   }
+  /** `GET /api/graphql` · permission `read` */
+  getGraphql(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/graphql", {}, options);
+  }
+  /** `GET /api/graphql/schema.graphql` · permission `read` */
+  getGraphqlSchemaGraphql(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/graphql/schema.graphql", {}, options);
+  }
   /** `GET /mcp` */
   getMcp(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/mcp", {}, options);
@@ -19,6 +27,14 @@ export class ProtocolsApi {
   /** `GET /store-api/acp/checkout_sessions/{id}` */
   getStoreAcpCheckoutSessionsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/acp/checkout_sessions/{id}", params, options);
+  }
+  /** `GET /store-api/graphql` */
+  getStoreGraphql(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/graphql", {}, options);
+  }
+  /** `GET /store-api/graphql/schema.graphql` */
+  getStoreGraphqlSchemaGraphql(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/graphql/schema.graphql", {}, options);
   }
   /** `GET /ucp/2026-10-13/b2b-negotiation.json` */
   getUcp20261013B2bNegotiationJson(options?: RequestOptions): Promise<JsonValue> {
@@ -35,6 +51,10 @@ export class ProtocolsApi {
   /** `GET /.well-known/ucp` */
   getWellKnownUcp(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/.well-known/ucp", {}, options);
+  }
+  /** `POST /api/graphql` · permission `read` */
+  postGraphql(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/graphql", {}, options);
   }
   /** `POST /mcp` */
   postMcp(options?: RequestOptions): Promise<JsonValue> {
@@ -55,6 +75,10 @@ export class ProtocolsApi {
   /** `POST /store-api/acp/checkout_sessions/{id}/complete` */
   postStoreAcpCheckoutSessionsByIdComplete(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/acp/checkout_sessions/{id}/complete", params, options);
+  }
+  /** `POST /store-api/graphql` */
+  postStoreGraphql(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/graphql", {}, options);
   }
   /** `POST /ucp/v1/carts` */
   postUcpV1Carts(options?: RequestOptions): Promise<JsonValue> {

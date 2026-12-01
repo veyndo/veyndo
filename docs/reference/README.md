@@ -34,10 +34,12 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Apps](apps.md) | 64 | 9 | 1 |
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
 | [Studio](studio.md) | 35 | 16 | 0 |
-| [Protocols](protocols.md) | 18 | 2 | 1 |
+| [Protocols](protocols.md) | 24 | 2 | 1 |
 | [Host](host.md) | 1 | 0 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
+
+[GraphQL](graphql.md): the storefront (`/graphql`) and merchant (`/api/graphql`) schemas over the same routes and operations.
 
 ## Authentication
 

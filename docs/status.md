@@ -105,6 +105,7 @@ release. The main records:
 | B2B, EDI, POS, marketplaces | [B2B](b2b-commerce.md), [EDI](edi.md), [POS](pos.md), [marketplaces](marketplaces.md) | Live seller accounts and EDI networks are not certified |
 | Rules and flows | [Rules and flows](automation.md) | 108 of 114 catalogued condition types are bound |
 | Apps | [App platform](app-platform.md), [App Studio](app-studio.md) | Arbitrary source builds run outside the core |
+| APIs and SDKs | [SDKs](sdks.md), [GraphQL](graphql.md) | GraphQL has no subscriptions or persisted queries |
 | Intelligence and agents | [How the intelligence layer works](cognitive-commerce.md), [AI workspace](agentic-workspace.md) | Model quality and causal uplift are not claimed |
 | Security and tenancy | [Security](security.md), [tenant isolation](tenant-isolation.md) | Database administrators keep system authority |
 | Operations | [Production architecture](production-architecture.md), [deployment](deployment.md), [cloud releases](cloud-releases.md) | No automatic backup, restore or failover |

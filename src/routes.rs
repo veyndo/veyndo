@@ -23,8 +23,8 @@ use crate::studio::merchant_overview;
 use crate::studio::track_channels;
 use crate::{
     accounts, agent_runs, apps, assets, auth, b2b, brand_redirect, categories, checkout,
-    checkout_handoff, cognition, commerce, currencies, developer, documents, history, legal,
-    marketing, mcp, operations, payments, performance, platform, pos, security_headers,
+    checkout_handoff, cognition, commerce, currencies, developer, documents, graphql, history,
+    legal, marketing, mcp, operations, payments, performance, platform, pos, security_headers,
     shop_domains, staging, storefront_pages, studio, translations, ucp,
 };
 use axum::Router;
@@ -63,6 +63,7 @@ fn modules() -> Router<App> {
         .merge(apps::app_router())
         .merge(apps::site_builder::router())
         .merge(checkout_handoff::router())
+        .merge(graphql::router())
         .route(mcp::poppy::PATH, get(mcp::poppy::discovery))
         .merge(commerce::supply_proposal::router())
         .merge(documents::router())
@@ -361,6 +362,12 @@ fn assistant_routes() -> Router<App> {
         .merge(crate::acp::router())
 }
 pub(crate) fn router(a: App) -> Router {
+    let served = layered(a);
+    // `/graphql` is rewritten before routing, so it passes every layer as the Store API endpoint it serves.
+    Router::new().fallback_service(tower::ServiceExt::map_request(served, graphql::alias))
+}
+/// Every route inside the shared layers, from the outermost (logging) to the response cache.
+fn layered(a: App) -> Router {
     Router::new()
         .merge(modules())
         .merge(workspace_routes())
