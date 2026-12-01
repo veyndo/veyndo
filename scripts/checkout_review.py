@@ -52,7 +52,11 @@ def sql(statement):
     assert r.returncode == 0, r.stderr
     return r.stdout.strip()
 completed = call('/store-api/checkout/cart', headers=h)
-detail = call('/api/merchant/orders/' + order['id'], headers=ah)
+# The order.placed flow records its activity asynchronously through the outbox; compare once it is there.
+deadline = time.time() + 60
+while not (detail := call('/api/merchant/orders/' + order['id'], headers=ah))['activity']:
+    assert time.time() < deadline, 'order.placed flow activity was not recorded'
+    time.sleep(0.5)
 assert completed['order']['id'] == order['id'] and completed['status'] == 'completed'
 sql(f"UPDATE carts SET created_at=now()-interval '2 days' WHERE tenant='atelier' AND data->'order'->>'id'='{order['id']}'")
 deadline = time.time() + 90

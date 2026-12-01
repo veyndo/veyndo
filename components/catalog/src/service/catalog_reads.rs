@@ -60,7 +60,7 @@ pub async fn page(
             if let Some((ids, next_cursor, extras)) =
                 listing::page(&c.core, &projected, criteria).await?
             {
-                let rows = catalog_reads::by_ids(&c.core, tenant, &ids).await?;
+                let rows = catalog_reads::listed_by_ids(&c.core, tenant, &ids).await?;
                 let mut by_id: HashMap<String, Product> =
                     rows.into_iter().map(|p| (p.id.clone(), p)).collect();
                 // Hydrate in the projected order; a product deleted since it was projected is left out.

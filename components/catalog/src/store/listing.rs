@@ -390,11 +390,13 @@ async fn run(
     let query = bind_all!(sqlx::query(sqlx::AssertSqlSafe(sql)).persistent(false), q)
         .bind(bounds)
         .bind(sample);
+    // Public listing reads are marked replica reads: the projection is already bounded-stale, and
+    // the replica answers while its lag is within the bound (otherwise a primary snapshot does).
     if q.matching != Matching::Fuzzy {
-        return Ok(query.fetch_all(&a.db).await?);
+        return Ok(query.fetch_all(&a.db.replica_reads()).await?);
     }
     // A transposed or mistyped word shares about a third of its trigrams with the right one.
-    let mut tx = a.db.begin().await?;
+    let mut tx = a.db.begin_replica_read().await?;
     sqlx::query!("SELECT set_config('pg_trgm.word_similarity_threshold','0.3',true) AS set")
         .fetch_one(&mut *tx)
         .await?;
@@ -462,7 +464,7 @@ pub async fn facet_names(
         chain_key,
         keys
     )
-    .fetch_all(&a.db)
+    .fetch_all(&a.db.replica_reads())
     .await?
     .into_iter()
     .map(|r| (r.facet_key, r.name))
@@ -478,7 +480,7 @@ pub async fn category_scope(a: &State, tenant: &str, id: &str) -> Result<Option<
  UNION ALL SELECT c.id,c.data FROM categories c JOIN tree p ON c.parent_id=p.id
  WHERE c.tenant=$1 AND c.data->>'active'='true' AND coalesce((SELECT data->>'displayNestedProducts' FROM categories WHERE tenant=$1 AND id=$2),'true')='true'
 ) SELECT coalesce(array_agg(id),'{}') AS "ids!", coalesce(bool_or(data->>'type'='page' AND data ? 'graphQuery'),false) AS "graph!" FROM tree"#, tenant, id)
-        .fetch_one(&a.db)
+        .fetch_one(&a.db.replica_reads())
         .await?;
     Ok((!r.graph).then_some(r.ids))
 }

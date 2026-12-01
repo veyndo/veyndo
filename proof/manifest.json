@@ -1937,8 +1937,8 @@
     },
     "components/catalog/src/service/catalog_reads.rs": {
       "status": "unproved",
-      "sha256": "96341ff65d717cd560cac72a227eac98fc6cd43eb9f0d18df3c6e6ae9b7d9126",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "843968be603e06f3c5d7b5693baacac81882c91a7f0bebdb98146f57114bdf24",
+      "review": "Batch R2/R3 release integration: listing projection reads and their hydration are marked replica reads; cart lookups stay on the primary (owner-approved 2026-12-01)"
     },
     "components/catalog/src/service/categories.rs": {
       "status": "unproved",
@@ -2017,8 +2017,8 @@
     },
     "components/catalog/src/store/catalog_reads.rs": {
       "status": "unproved",
-      "sha256": "f05cfe5e0720d823cde8b3a5b47dd551cf7e5e1da0c26be3eb9b7e6250d41f4d",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "a4976593c42c063ee80ff905a896db7d268bbef63cc491050f8a9f085114780e",
+      "review": "Batch R2/R3 release integration: listing projection reads and their hydration are marked replica reads; cart lookups stay on the primary (owner-approved 2026-12-01)"
     },
     "components/catalog/src/store/categories.rs": {
       "status": "unproved",
@@ -2057,8 +2057,8 @@
     },
     "components/catalog/src/store/listing.rs": {
       "status": "unproved",
-      "sha256": "84187f95551bf1f933da8fbac8a62ecea111e03927eb9c3c3ddd052e34ec22ff",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "6c37f14aa8d80df391e7a35dce484925ab9cd422d8971d670fe897947c1d2bff",
+      "review": "Batch R2/R3 release integration: listing projection reads and their hydration are marked replica reads; cart lookups stay on the primary (owner-approved 2026-12-01)"
     },
     "components/catalog/src/store/media_jobs.rs": {
       "status": "unproved",

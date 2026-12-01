@@ -143,6 +143,19 @@ pub async fn by_ids(a: &State, tenant: &str, ids: &[String]) -> Result<Vec<Produ
     )
 }
 
+/// The given products in ID order for a public listing page: a marked replica read (bounded-stale,
+/// like the listing projection that chose them). Carts and checkout use [`by_ids`].
+pub async fn listed_by_ids(a: &State, tenant: &str, ids: &[String]) -> Result<Vec<Product>> {
+    Ok(
+        sqlx::query_as!(ProductRow, r#"SELECT id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id"#, tenant, ids)
+            .fetch_all(&a.db.replica_reads())
+            .await?
+            .into_iter()
+            .map(Product::from)
+            .collect(),
+    )
+}
+
 /// A product for the public product page (replica read).
 pub async fn find(a: &State, tenant: &str, id: &str) -> Result<Option<Product>> {
     Ok(
