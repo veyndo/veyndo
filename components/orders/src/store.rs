@@ -8,6 +8,7 @@ pub mod company_logos;
 pub mod company_release;
 pub mod customer_orders;
 pub mod downloads;
+pub mod exchange_reads;
 pub mod imports;
 pub mod machine;
 pub mod order_list;

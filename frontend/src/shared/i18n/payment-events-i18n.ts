@@ -54,6 +54,42 @@ export const paymentEventWords = {
     "Litige de paiement perdu",
     "Disputa de pago perdida",
   ],
+  "risk.assessed": [
+    "Payment risk assessed",
+    "Zahlungsrisiko bewertet",
+    "Risque du paiement évalué",
+    "Riesgo del pago evaluado",
+  ],
+  "risk.review_required": [
+    "Risk review required",
+    "Risikoprüfung erforderlich",
+    "Contrôle de risque requis",
+    "Revisión de riesgo necesaria",
+  ],
+  "risk.approved": [
+    "Risk review approved",
+    "Risikoprüfung freigegeben",
+    "Contrôle de risque approuvé",
+    "Revisión de riesgo aprobada",
+  ],
+  "risk.declined": [
+    "Payment declined for risk",
+    "Zahlung wegen Risiko abgelehnt",
+    "Paiement refusé pour risque",
+    "Pago rechazado por riesgo",
+  ],
+  "risk.chargeback": [
+    "Chargeback recorded in risk history",
+    "Rückbuchung im Risikoverlauf erfasst",
+    "Rétrofacturation enregistrée dans l’historique de risque",
+    "Contracargo registrado en el historial de riesgo",
+  ],
+  "risk.claim_submitted": [
+    "Guarantee claim submitted",
+    "Garantieanspruch eingereicht",
+    "Demande de garantie envoyée",
+    "Reclamación de garantía enviada",
+  ],
   "subscription.created": [
     "Subscription started",
     "Abonnement gestartet",

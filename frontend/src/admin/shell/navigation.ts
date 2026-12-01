@@ -5,6 +5,7 @@ import { useB2BText } from "../../shared/i18n/b2b-i18n";
 import { usePosText } from "../../../../components/pos/ui/admin/pos/pos-i18n";
 import { useMerchantPaymentText } from "../../../../components/payments/ui/admin/payments/merchant-payments-i18n";
 import { useAgentPaymentText } from "../../../../components/payments/ui/admin/payments/agent-payments-i18n";
+import { usePersonalAgentText } from "../../../../components/customers/ui/admin/customers/personal-agents-i18n";
 import { useLocale } from "../../shared/i18n/i18n";
 import { useOperationsText } from "../../shared/i18n/operations-i18n";
 import { useWorkbenchText } from "../../shared/i18n/workbench-i18n";
@@ -34,7 +35,8 @@ export type Tab =
   | "pos"
   | "b2b"
   | "b2bQuotes"
-  | "agentPayments";
+  | "agentPayments"
+  | "personalAgents";
 
 export function useStudioNavigation() {
   const { t } = useLocale();
@@ -43,6 +45,7 @@ export function useStudioNavigation() {
   const p = usePosText();
   const pay = useMerchantPaymentText();
   const ap = useAgentPaymentText();
+  const pa = usePersonalAgentText();
   const b = useB2BText(),
     bx = useB2BExperienceText();
   const { w } = useWorkbenchText();
@@ -56,6 +59,7 @@ export function useStudioNavigation() {
     if (id === "pos") return p("title");
     if (id === "payments") return pay("title");
     if (id === "agentPayments") return ap("title");
+    if (id === "personalAgents") return pa("title");
     if (id === "channels") return w("channels");
     if (id === "commerce") return t("settings");
     if (id === "orders" || id === "customers") return o(id);

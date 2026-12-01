@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO onx_receipts(tenant,partner_id,tool,request_key,fingerprint,response) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9310da4c96e05aa16f1b88c3f043a3add10a2e577a27e4dbddc118aa58acdf60"
+}

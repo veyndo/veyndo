@@ -9,6 +9,9 @@ fn merchant(h: &RequestContext) -> veyndo_core::Result<String> {
     veyndo_identity::merchant(h)
 }
 pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
+    if let Some(admitted) = crate::agent_gateway::visible(h, name) {
+        return admitted;
+    }
     let n = &name;
     if name == "merchant.reports.read" {
         return merchant(h).is_ok() && studio::reports::visible(h);

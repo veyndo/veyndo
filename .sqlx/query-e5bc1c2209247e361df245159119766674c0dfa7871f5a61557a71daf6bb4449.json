@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_feeds SET pushed_seq=greatest(pushed_seq,$3),last_delta_at=now(),last_full_at=CASE WHEN $4 THEN now() ELSE last_full_at END,\n          full_cursor=CASE WHEN $4 THEN NULL ELSE full_cursor END,last_error=NULL,retry_at=NULL WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e5bc1c2209247e361df245159119766674c0dfa7871f5a61557a71daf6bb4449"
+}

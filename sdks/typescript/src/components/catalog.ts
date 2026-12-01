@@ -8,6 +8,14 @@ export class CatalogApi {
   constructor(transport: Transport) {
     this.#transport = transport;
   }
+  /** `DELETE /api/merchant/feeds/{id}` · permission `catalog.write` */
+  deleteMerchantFeedsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("DELETE", "/api/merchant/feeds/{id}", params, options);
+  }
+  /** `GET /feeds/{tenant}/{id}/{token}` */
+  getFeedsByTenantByIdByToken(params: { "tenant": string; "id": string; "token": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/feeds/{tenant}/{id}/{token}", params, options);
+  }
   /** `GET /api/merchant/assets/{id}` · permission `catalog.read` */
   getMerchantAssetsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/assets/{id}", params, options);
@@ -19,6 +27,30 @@ export class CatalogApi {
   /** `GET /api/merchant/categories` · permission `catalog.read` */
   getMerchantCategories(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/categories", {}, options);
+  }
+  /** `GET /api/merchant/feeds` · permission `catalog.read` */
+  getMerchantFeeds(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/feeds", {}, options);
+  }
+  /** `GET /api/merchant/feeds/{id}` · permission `catalog.read` */
+  getMerchantFeedsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/feeds/{id}", params, options);
+  }
+  /** `GET /api/merchant/feeds/{id}/export` · permission `catalog.read` */
+  getMerchantFeedsByIdExport(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/feeds/{id}/export", params, options);
+  }
+  /** `GET /api/merchant/feeds/{id}/items` · permission `catalog.read` */
+  getMerchantFeedsByIdItems(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/feeds/{id}/items", params, options);
+  }
+  /** `GET /api/merchant/feeds/{id}/products` · permission `catalog.read` */
+  getMerchantFeedsByIdProducts(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/feeds/{id}/products", params, options);
+  }
+  /** `GET /api/merchant/feeds/{id}/suggestions` · permission `catalog.read` */
+  getMerchantFeedsByIdSuggestions(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/feeds/{id}/suggestions", params, options);
   }
   /** `GET /api/merchant/media/jobs/{id}` · permission `catalog.read` */
   getMerchantMediaJobsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
@@ -104,6 +136,22 @@ export class CatalogApi {
   postMerchantCategories(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/categories", {}, options);
   }
+  /** `POST /api/merchant/feeds` · permission `catalog.write` */
+  postMerchantFeeds(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/feeds", {}, options);
+  }
+  /** `POST /api/merchant/feeds/{id}/enrich` · permission `catalog.write` */
+  postMerchantFeedsByIdEnrich(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/feeds/{id}/enrich", params, options);
+  }
+  /** `POST /api/merchant/feeds/{id}/rotate` · permission `catalog.write` */
+  postMerchantFeedsByIdRotate(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/feeds/{id}/rotate", params, options);
+  }
+  /** `POST /api/merchant/feeds/{id}/sync` · permission `catalog.write` */
+  postMerchantFeedsByIdSync(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/feeds/{id}/sync", params, options);
+  }
   /** `POST /api/merchant/media/caption` · permission `assistant.use` */
   postMerchantMediaCaption(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/media/caption", {}, options);
@@ -167,6 +215,18 @@ export class CatalogApi {
   /** `PUT /api/merchant/categories/{id}` · permission `catalog.write` */
   putMerchantCategoriesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/api/merchant/categories/{id}", params, options);
+  }
+  /** `PUT /api/merchant/feeds/{id}` · permission `catalog.write` */
+  putMerchantFeedsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/merchant/feeds/{id}", params, options);
+  }
+  /** `PUT /api/merchant/feeds/{id}/products` · permission `catalog.write` */
+  putMerchantFeedsByIdProducts(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/merchant/feeds/{id}/products", params, options);
+  }
+  /** `PUT /api/merchant/feeds/{id}/suggestions` · permission `catalog.write` */
+  putMerchantFeedsByIdSuggestions(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/merchant/feeds/{id}/suggestions", params, options);
   }
   /** `PUT /api/merchant/products/{id}` · permission `catalog.write` */
   putMerchantProductsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {

@@ -27,7 +27,7 @@ fn namespace(path: &str, prefix: &str) -> bool {
 fn protocol_path(path: &str) -> bool {
     matches!(
         path,
-        "/health" | "/mcp" | "/.well-known/ucp" | "/.well-known/commerce-facts.json"
+        "/health" | "/mcp" | "/onx/mcp" | "/.well-known/ucp" | "/.well-known/commerce-facts.json"
     ) || ["/api", "/store-api", "/ucp"]
         .iter()
         .any(|prefix| namespace(path, prefix))
@@ -76,7 +76,8 @@ pub(super) async fn admit(request: Request, next: Next) -> Response {
             "shopHeader": "x-tenant",
             "endpoints": {
                 "health": "/health", "store": "/store-api", "admin": "/api",
-                "mcp": "/mcp", "ucp": "/.well-known/ucp"
+                "mcp": "/mcp", "ucp": "/.well-known/ucp",
+                "graphql": "/graphql", "adminGraphql": "/api/graphql"
             },
             "documentation": "https://www.veyndo.ai/docs/hosted-component-api.html"
         }))

@@ -81,7 +81,8 @@ the occupancy samples but not in the wait histogram, which times scoped transact
 
 ## Rate limits per shop and client
 
-Every request to the Store API (`/store-api/…`, `/ucp/…`), the Admin API (`/api/…`
+Every request to the Store API (`/store-api/…`, `/ucp/…`, the personal-agent OAuth
+endpoints `/oauth/agent/…`), the Admin API (`/api/…`
 except `/api/auth/…` with its own sign-in throttles and the operator control plane
 `/api/platform/…`) and MCP (`/mcp`) passes two token buckets before it takes a
 concurrency slot:

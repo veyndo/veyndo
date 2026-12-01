@@ -1,10 +1,14 @@
 //! The server's implementation of the catalog registries port (languages from the shop store, sales
-//! channels from the marketing store) and of the listing settings port (language chains and currencies).
+//! channels from the marketing store), of the listing settings port (language chains and currencies)
+//! and of the feed ports (surface apps through the app gateway, the shop's model for enrichment).
 use crate::foundation::App;
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::sync::Arc;
-use veyndo_catalog::ports::{ListingChain, ListingConfig, ListingSettings, Registries};
+use veyndo_catalog::ports::{
+    FeedModel, FeedPorts, FeedSurfaces, ListingChain, ListingConfig, ListingSettings, ModelAnswer,
+    Registries,
+};
 use veyndo_core::{PortFuture, Result};
 
 struct Server(veyndo_core::State);
@@ -74,8 +78,80 @@ async fn listing_config(a: &App, tenant: &str) -> Result<ListingConfig> {
     })
 }
 
-/// Registers the registries and listing settings ports with the process state.
+/// Surface apps are reached only through the operator-configured, digest-approved app service
+/// gateway; the connector service holds the provider credentials.
+struct Surfaces(App);
+
+impl FeedSurfaces for Surfaces {
+    fn call<'a>(
+        &'a self,
+        tenant: &'a str,
+        app: &'a str,
+        action: &'a str,
+        input: Value,
+    ) -> PortFuture<'a, Value> {
+        Box::pin(async move {
+            veyndo_app_platform::service::service_call::service_call(
+                &crate::apps::service_limits::platform(&self.0),
+                tenant,
+                app,
+                &format!("actions/{action}"),
+                &input,
+            )
+            .await
+        })
+    }
+}
+
+/// Enrichment uses the shop's central model routing and budget, as extraction does.
+struct Model(App);
+
+impl FeedModel for Model {
+    fn propose<'a>(
+        &'a self,
+        _tenant: &'a str,
+        choice: Value,
+        system: &'a str,
+        user: String,
+        schema: Value,
+    ) -> PortFuture<'a, ModelAnswer> {
+        Box::pin(async move {
+            let choice: Option<veyndo_cognition::inference::Choice> = if choice.is_null() {
+                None
+            } else {
+                Some(
+                    serde_json::from_value(choice)
+                        .map_err(|_| veyndo_core::bad("Invalid model choice"))?,
+                )
+            };
+            if let Some(choice) = &choice {
+                veyndo_studio::service::work_execution::admit_provider(
+                    &self.0.models.inference,
+                    choice,
+                )
+                .await?;
+            }
+            let output = self
+                .0
+                .models
+                .inference
+                .structured_for("extraction", choice.as_ref(), system, &user, &schema)
+                .await
+                .map_err(veyndo_core::Error::from)?;
+            Ok(ModelAnswer {
+                value: output.value,
+                model: output.model,
+            })
+        })
+    }
+}
+
+/// Registers the registries, listing settings and feed ports with the process state.
 pub(super) fn register(a: &App) {
     veyndo_catalog::ports::register_registries(Arc::new(Server(a.core.clone())));
     veyndo_catalog::ports::register_listing(Arc::new(Listing(a.clone())));
+    veyndo_catalog::ports::register_feeds(FeedPorts {
+        surfaces: Arc::new(Surfaces(a.clone())),
+        model: Arc::new(Model(a.clone())),
+    });
 }

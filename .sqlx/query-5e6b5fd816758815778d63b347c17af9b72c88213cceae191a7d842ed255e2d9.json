@@ -1,0 +1,113 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.id,l.session_digest AS \"session_digest!\",l.agent_id,a.name AS agent_name,a.identity AS agent_identity,l.customer_id AS \"customer_id!\",l.scopes,l.approval_mode FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id JOIN customers c ON c.tenant=l.tenant AND c.id=l.customer_id WHERE l.tenant=$1 AND l.access_digest=$2 AND l.status='active' AND l.access_expires_at>now() AND l.session_digest IS NOT NULL AND a.active AND c.active",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "session_digest!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "session_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "agent_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "agent_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "agent_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "personal_agents",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "agent_identity",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "personal_agents",
+            "name": "identity"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "customer_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "customer_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "scopes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "scopes"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "approval_mode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "approval_mode"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "5e6b5fd816758815778d63b347c17af9b72c88213cceae191a7d842ed255e2d9"
+}

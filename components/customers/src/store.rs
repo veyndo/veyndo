@@ -2,6 +2,7 @@
 pub mod accounts;
 pub mod address_restore;
 pub mod addresses;
+pub mod agent_links;
 pub mod app_references;
 pub mod cashier;
 pub mod crm;

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.item_id FROM product_feed_items i JOIN product_feeds f ON f.tenant=i.tenant AND f.id=i.feed_id WHERE i.tenant=$1 AND i.feed_id=$2 AND i.valid AND NOT i.deleted AND i.seq<=f.pushed_seq ORDER BY i.issues_at NULLS FIRST,i.item_id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "item_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_feed_items",
+            "name": "item_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "213e6208f4bc50689b33743f21a8f16babaec24096b0cef85c4d5715a0f483a1"
+}

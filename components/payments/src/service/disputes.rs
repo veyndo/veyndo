@@ -50,6 +50,13 @@ pub async fn admit(
         if held > captured.saturating_sub(p.refunded) && !disputes::terminal(&report.status) {
             return Err(bad("Disputed funds exceed the captured balance"));
         }
+        // The risk history learns what the dispute showed; guaranteed orders file a claim.
+        crate::service::risk::dispute(
+            tx,
+            p,
+            (&stored.id, &report.status, reason, report.amount_minor),
+        )
+        .await?;
         let submitted = op == "dispute_evidence" && report.evidence_submitted_at.is_some();
         let kind = disputes::event_kind(stored.previous.as_deref(), &report.status)
             .or(submitted.then_some("payment.dispute.evidence_submitted"));

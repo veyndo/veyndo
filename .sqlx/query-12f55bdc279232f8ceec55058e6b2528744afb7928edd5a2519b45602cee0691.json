@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO product_feed_dirty(tenant,product_id) SELECT $1,coalesce(parent_id,id) FROM products WHERE tenant=$1 AND id=$2 ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "12f55bdc279232f8ceec55058e6b2528744afb7928edd5a2519b45602cee0691"
+}

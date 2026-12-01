@@ -18,6 +18,24 @@ export const builtIns = [
   { id: "hubspot", name: "HubSpot", category: "operations", icon: "people" },
   { id: "contentful", name: "Contentful", category: "ai", icon: "layers" },
   { id: "algolia", name: "Algolia", category: "api", icon: "search" },
+  {
+    id: "google_merchant",
+    name: "Google Merchant Center",
+    category: "commerce",
+    icon: "globe",
+  },
+  {
+    id: "meta_catalog",
+    name: "Meta Commerce Manager",
+    category: "commerce",
+    icon: "globe",
+  },
+  {
+    id: "openai_feed",
+    name: "OpenAI Agentic Commerce",
+    category: "commerce",
+    icon: "spark",
+  },
 
   {
     id: "marketplaces",

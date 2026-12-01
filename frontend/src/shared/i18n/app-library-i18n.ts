@@ -55,6 +55,24 @@ export const libraryWords = {
     "Envoyez le catalogue à la recherche. Veyndo conserve les prix, stocks et commandes.",
     "Envía el catálogo al buscador. Veyndo conserva precios, existencias y compra.",
   ],
+  google_merchant: [
+    "Publish your product feed to Google Merchant Center and see item issues. Veyndo keeps prices, stock and checkout.",
+    "Veröffentliche deinen Produktfeed im Google Merchant Center und sieh Artikelprobleme. Preise, Bestand und Checkout bleiben bei Veyndo.",
+    "Publiez votre flux produits dans Google Merchant Center et consultez les problèmes. Veyndo garde prix, stock et paiement.",
+    "Publica tu feed de productos en Google Merchant Center y revisa los problemas. Veyndo conserva precios, existencias y compra.",
+  ],
+  meta_catalog: [
+    "Publish your product feed to a Meta catalog (Facebook, Instagram and Meta AI shopping). Veyndo keeps prices, stock and checkout.",
+    "Veröffentliche deinen Produktfeed in einem Meta-Katalog (Facebook, Instagram und Meta-KI-Shopping). Preise, Bestand und Checkout bleiben bei Veyndo.",
+    "Publiez votre flux produits dans un catalogue Meta (Facebook, Instagram, achats Meta AI). Veyndo garde prix, stock et paiement.",
+    "Publica tu feed de productos en un catálogo de Meta (Facebook, Instagram y compras con Meta AI). Veyndo conserva precios, existencias y compra.",
+  ],
+  openai_feed: [
+    "Offer your product feed to ChatGPT shopping through a signed feed URL. Veyndo keeps prices, stock and checkout.",
+    "Stelle deinen Produktfeed über eine signierte Feed-URL für das Einkaufen in ChatGPT bereit. Preise, Bestand und Checkout bleiben bei Veyndo.",
+    "Proposez votre flux produits aux achats ChatGPT via une URL signée. Veyndo garde prix, stock et paiement.",
+    "Ofrece tu feed de productos a las compras en ChatGPT mediante una URL firmada. Veyndo conserva precios, existencias y compra.",
+  ],
 
   marketplaces: [
     "Amazon, eBay and Kaufland: dedicated channels, custom offers, field mapping and native order import.",

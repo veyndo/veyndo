@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = [".", "crates/*", "tools/dataset", "components/*", "extensions/apps/migration", "extensions/apps/marketplaces", "extensions/services/app-storage", "extensions/services/app-storage/model", "extensions/services/app-storage/runtime", "extensions/services/connectors", "extensions/services/connector-runtime", "extensions/apps/paypal", "extensions/apps/site-builder", "extensions/apps/site-forms", "extensions/apps/email", "extensions/apps/gmail", "extensions/apps/google-analytics", "extensions/apps/slack", "extensions/apps/algolia", "extensions/apps/contentful", "extensions/apps/hubspot", "extensions/apps/klaviyo", "extensions/apps/vercel", "extensions/apps/catalog-import", "extensions/apps/stripe", "sdks/rust"]
+members = [".", "crates/*", "tools/dataset", "components/*", "extensions/apps/migration", "extensions/apps/marketplaces", "extensions/services/app-storage", "extensions/services/app-storage/model", "extensions/services/app-storage/runtime", "extensions/services/connectors", "extensions/services/connector-runtime", "extensions/apps/paypal", "extensions/apps/site-builder", "extensions/apps/site-forms", "extensions/apps/email", "extensions/apps/gmail", "extensions/apps/google-analytics", "extensions/apps/slack", "extensions/apps/algolia", "extensions/apps/google-merchant", "extensions/apps/meta-catalog", "extensions/apps/openai-feed", "extensions/apps/contentful", "extensions/apps/hubspot", "extensions/apps/klaviyo", "extensions/apps/vercel", "extensions/apps/catalog-import", "extensions/apps/stripe", "sdks/rust"]
 
 [workspace.package]
 version = "0.5.0"
@@ -131,6 +131,8 @@ webpki-roots = "1"
 rustls-pemfile = "2"
 scraper = "0.24"
 json-patch = "4.2.0"
+async-graphql = { version = "7.2.1", default-features = false, features = ["dataloader"] }
+tower = { version = "0.5.3", features = ["util"] }
 
 [dev-dependencies]
 veyndo-port-contracts = { path = "crates/port-contracts" }

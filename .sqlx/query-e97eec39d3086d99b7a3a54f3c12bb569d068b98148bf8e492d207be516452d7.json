@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH page AS (\n            SELECT o.id,o.data #- '{cart,token}' AS data,o.created_at,\n                   coalesce((SELECT max(x.created_at) FROM order_activity x WHERE x.tenant=o.tenant AND x.order_id=o.id),o.created_at) AS updated_at\n            FROM orders o\n            WHERE o.tenant=$1\n              AND (cardinality($2::text[])=0 OR o.id=ANY($2))\n              AND (cardinality($3::text[])=0 OR o.data->'external'->>'orderId'=ANY($3))\n              AND (cardinality($4::text[])=0 OR o.data->>'state'=ANY($4))\n              AND (cardinality($5::text[])=0 OR o.data->>'orderNumber'=ANY($5))\n              AND ($6::text IS NULL OR o.created_at>=$6::text::timestamptz)\n              AND ($7::text IS NULL OR o.created_at<=$7::text::timestamptz))\n        SELECT data AS \"data!\",to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS \"created!\",to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS \"updated!\"\n        FROM page\n        WHERE ($8::text IS NULL OR updated_at>=$8::text::timestamptz) AND ($9::text IS NULL OR updated_at<=$9::text::timestamptz)\n        ORDER BY CASE WHEN $10=0 THEN created_at END ASC,CASE WHEN $10=1 THEN created_at END DESC,\n                 CASE WHEN $10=2 THEN updated_at END ASC,CASE WHEN $10=3 THEN updated_at END DESC,id\n        LIMIT $11 OFFSET $12",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "data!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "created!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "updated!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "e97eec39d3086d99b7a3a54f3c12bb569d068b98148bf8e492d207be516452d7"
+}

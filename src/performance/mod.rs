@@ -60,6 +60,7 @@ pub(crate) async fn memoize(request: Request, next: Next) -> Response {
     } else if path.starts_with("/api/")
         || path.starts_with("/store-api/")
         || path == "/mcp"
+        || path == "/onx/mcp"
         || path.starts_with("/ucp/")
     {
         Some("no-store")

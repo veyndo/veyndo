@@ -84,6 +84,12 @@ impl ShopApi<'_> {
             .request(Method::GET, "/api/platform/audit", &[], options)
             .await
     }
+    /// `GET /api/platform/feeds` · permission `platform`
+    pub async fn get_platform_feeds(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/platform/feeds", &[], options)
+            .await
+    }
     /// `GET /api/platform/infrastructure` · permission `platform`
     pub async fn get_platform_infrastructure(
         &self,
@@ -109,6 +115,12 @@ impl ShopApi<'_> {
     pub async fn get_platform_overview(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/platform/overview", &[], options)
+            .await
+    }
+    /// `GET /api/platform/risk` · permission `platform`
+    pub async fn get_platform_risk(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/platform/risk", &[], options)
             .await
     }
     /// `GET /api/platform/session` · permission `platform`

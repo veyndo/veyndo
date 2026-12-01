@@ -82,6 +82,7 @@ pub fn public_path(path: &str) -> bool {
         || path.starts_with("/store-api/")
         || path.starts_with("/ucp/")
         || path == "/mcp"
+        || path == "/onx/mcp"
         || path == "/health"
         || path.starts_with("/.well-known/")
     {
@@ -174,6 +175,7 @@ mod tests {
             "/store-api/product",
             "/ucp/v1",
             "/mcp",
+            "/onx/mcp",
             "/api/v1/../x",
             "/experience-internal/a",
         ] {

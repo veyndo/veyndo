@@ -37,6 +37,11 @@ pub fn b64(s: &str) -> Option<Vec<u8>> {
         .or_else(|| STANDARD.decode(s).ok())
 }
 
+/// SHA-256 of `input` as unpadded base64url: an RFC 7638 thumbprint or an RFC 7636 `S256` PKCE challenge.
+pub fn sha256_b64url(input: &[u8]) -> String {
+    URL_SAFE_NO_PAD.encode(Sha256::digest(input))
+}
+
 /// The algorithm family a signature names, normalised across JOSE (`EdDSA`, `ES256`, `PS256`) and RFC 9421 (`ed25519`, `ecdsa-p256-sha256`, `rsa-pss-sha512`) spellings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Algorithm {

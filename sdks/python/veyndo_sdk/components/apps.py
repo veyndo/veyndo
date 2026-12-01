@@ -28,6 +28,11 @@ class AppsApi:
         """`DELETE /api/developer/drafts/{id}`. Permission `developer.manage`."""
         return self._transport.request("DELETE", "/api/developer/drafts/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def delete_onx_partners_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`DELETE /api/onx/partners/{id}`. Permission `team.manage`."""
+        return self._transport.request("DELETE", "/api/onx/partners/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def get_app_ui_by_id_by_digest(self, id: str, digest: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /app-ui/{id}/{digest}`."""
@@ -117,6 +122,16 @@ class AppsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/extensions`. Permission `apps.manage`."""
         return self._transport.request("GET", "/api/extensions", {}, body=body, query=query, headers=headers)
+
+    def get_onx_partners(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/onx/partners`. Permission `team.manage`."""
+        return self._transport.request("GET", "/api/onx/partners", {}, body=body, query=query, headers=headers)
+
+    def get_onx_partners_by_id_events(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/onx/partners/{id}/events`. Permission `team.manage`."""
+        return self._transport.request("GET", "/api/onx/partners/{id}/events", {"id": id}, body=body, query=query, headers=headers)
 
     def get_store_apps_analytics_js(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -273,6 +288,16 @@ class AppsApi:
         """`POST /api/extensions/activate`. Permission `apps.manage`."""
         return self._transport.request("POST", "/api/extensions/activate", {}, body=body, query=query, headers=headers)
 
+    def post_onx_partners(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/onx/partners`. Permission `team.manage`."""
+        return self._transport.request("POST", "/api/onx/partners", {}, body=body, query=query, headers=headers)
+
+    def post_onx_partners_by_id_events_by_event_redeliver(self, id: str, event: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/onx/partners/{id}/events/{event}/redeliver`. Permission `team.manage`."""
+        return self._transport.request("POST", "/api/onx/partners/{id}/events/{event}/redeliver", {"id": id, "event": event}, body=body, query=query, headers=headers)
+
     def post_store_apps_by_id_actions_by_action(self, id: str, action: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /store-api/apps/{id}/actions/{action}`."""
@@ -332,3 +357,8 @@ class AppsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`PUT /api/developer/drafts/{id}`. Permission `developer.manage`."""
         return self._transport.request("PUT", "/api/developer/drafts/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def put_onx_partners_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/onx/partners/{id}`. Permission `team.manage`."""
+        return self._transport.request("PUT", "/api/onx/partners/{id}", {"id": id}, body=body, query=query, headers=headers)

@@ -3,6 +3,7 @@ pub mod asset_file;
 pub mod content;
 pub mod csv_rows;
 pub mod family;
+pub mod feeds;
 pub mod graph_query;
 pub mod hydration;
 pub mod image_job;

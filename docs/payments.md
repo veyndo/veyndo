@@ -150,6 +150,10 @@ purchase.
 * [Disputes and chargebacks](disputes.md): dispute records with deadlines, held funds
   that refunds cannot use, evidence prefilled from the order and submitted through the
   provider, `payment.dispute.*` events.
+* [Fraud and risk](risk.md): a provider-neutral assessment before capture from fraud
+  services, payment provider signals and Rule Builder rules (agents, velocity,
+  chargebacks), the review queue in **Payments → Risk**, the fulfillment hold, void or
+  refund on decline, guarantee claims and `risk.*` events.
 * [Payouts, balances and fees](payouts.md): provider payouts, balances per currency,
   exact fee breakdowns and the reconciliation CSV in **Payments → Payouts**.
 * [Subscriptions and recurring billing](subscriptions.md): core-driven plans, renewals

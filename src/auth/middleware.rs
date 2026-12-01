@@ -126,12 +126,16 @@ async fn authenticate_scoped(State(a): State<App>, mut request: Request, next: N
         "x-rac-platform-user",
         "x-rac-history-reason",
         "x-rac-channel-preview",
+        crate::agent_gateway::LINK_HEADER,
     ] {
         request.headers_mut().remove(key);
     }
     let mut h = RequestContext::from_request(&request);
     let path = request.uri().path().to_string();
     let method = request.method().to_string();
+    if let Err(e) = crate::agent_gateway::move_link_token(&path, &mut h) {
+        return e.into_response();
+    }
     if let Err(e) = checkout_shop(&request, &mut h, &path) {
         return e.into_response();
     }

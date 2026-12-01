@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_feed_items i SET deleted=true,valid=false,seq=nextval('product_feed_item_seq'),updated_at=clock_timestamp()\n         WHERE i.tenant=$1 AND i.feed_id=$2 AND NOT i.deleted\n           AND NOT EXISTS (SELECT 1 FROM products p WHERE p.tenant=i.tenant AND p.id=i.item_id AND p.active)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7684337fdc5262bc0c65c85f59e3d0a226519f6c5e47c8a7ec61e9418637a1fb"
+}

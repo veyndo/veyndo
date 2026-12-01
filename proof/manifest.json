@@ -792,8 +792,8 @@
     },
     "components/apps/src/domain/approval.rs": {
       "status": "reviewed-binding",
-      "sha256": "536040da8c719345950c48c7f4cdd476f8c6eea52cee501b85a5e1f9028e7774",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "aa6701553449e142c4fab4d0e43d642fd66ca899f8235212b509c2bc0f7755d4",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/apps/src/domain/build_admission.rs": {
       "status": "unproved",
@@ -802,8 +802,8 @@
     },
     "components/apps/src/domain/bundled_contract_tests.rs": {
       "status": "unproved",
-      "sha256": "22bf59d00dd031aa9c44e5a7a344783474bfef3e7469a7d542d2d0b249daa8c1",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "ddb846e52f54445d64baf24f7586f88ad43c3389fc0e8cdb9a5755eeba55e935",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/apps/src/domain/business_capability_tests.rs": {
       "status": "unproved",
@@ -960,6 +960,11 @@
       "sha256": "bd09125153bdb1f205046f3b6287d2574700d15d4417206900363ad02b27f55b",
       "review": "Configuration, lifecycle, ontology and reference adapters moved into the apps component without changing rules"
     },
+    "components/apps/src/domain/onx_partner.rs": {
+      "status": "unproved",
+      "sha256": "7ceae5e0f68b37fe72cc60c0e2bb48cedc3c07a6a031cdf9e85a8949cd6a4e83",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "components/apps/src/domain/package_contract.rs": {
       "status": "unproved",
       "sha256": "66ffc4a631bced8d98ec51f21b55c7632e530fb1a38c899643bd8eb73522b5c7",
@@ -1057,8 +1062,8 @@
     },
     "components/apps/src/domain.rs": {
       "status": "unproved",
-      "sha256": "b6db1b9d37f27b54f5d529d143cefb9f51a8e52af182e35dccdbe1531ed4bd3d",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "6119e0e5d0d3ffb33113e28168885055bc4847d8c2d3fdd385a8779d7c829200",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/apps/src/http/actions.rs": {
       "status": "unproved",
@@ -1089,6 +1094,11 @@
       "status": "unproved",
       "sha256": "e45ca4142474e72487b3505020403c7b8724cf3162ccc8dc1e107541c00d9f1f",
       "review": "App jobs and private evidence reads moved into the apps component without changing rules"
+    },
+    "components/apps/src/http/onx_partners.rs": {
+      "status": "unproved",
+      "sha256": "4112a4e11e0f86a928159163efffeec2a229c368a9e30f0da435d38abdfaed2a",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/apps/src/http/packages.rs": {
       "status": "unproved",
@@ -1137,8 +1147,8 @@
     },
     "components/apps/src/http.rs": {
       "status": "unproved",
-      "sha256": "ab0b5c313189cf9e72eb954e2e0e57da0915a69ca09b4a0aec760427b4744d76",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "d4f540e61b4a2a427bbcd8439d69f677cfff3c234867422672f51a0d045124f2",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/apps/src/lib.rs": {
       "status": "unproved",
@@ -1222,8 +1232,8 @@
     },
     "components/apps/src/service/external_orders.rs": {
       "status": "reviewed-binding",
-      "sha256": "1b3df5c1999d38e1dcb320ba28e0be75bebed2d418cea3b5a4a79739b3af58e1",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "14a7b93a93ed6553146044f7719c4af7c8b06738f53966950b291f1b5ec92006",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/apps/src/service/flow_apps.rs": {
       "status": "reviewed-binding",
@@ -1259,6 +1269,11 @@
       "status": "unproved",
       "sha256": "51e81fff0d0bec5c463b6c4a53a4e3468ae26cfcbcbbe4eb7861eab967939702",
       "review": "Configuration, lifecycle, ontology and reference adapters moved into the apps component without changing rules"
+    },
+    "components/apps/src/service/onx_partners.rs": {
+      "status": "unproved",
+      "sha256": "889c4110bad103dfbb4f12799ed2c82bf75cf593480bf0b7f9d8c61ed36afd6e",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/apps/src/service/package_verification.rs": {
       "status": "unproved",
@@ -1297,8 +1312,8 @@
     },
     "components/apps/src/service.rs": {
       "status": "unproved",
-      "sha256": "5390d8c3fe37f8599a64b1c851d93c69ea903a5e52fbbace02aa3c046a41c92b",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "88a6a58a7a96157a223b2755c12ec33abf9febb8033fc0e9b47e39815deac488",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/apps/src/store/action_log.rs": {
       "status": "unproved",
@@ -1470,6 +1485,11 @@
       "sha256": "6b2b63b3a321eca0f4afcf0991523a96ee36b62e158bf66453ef872a29d08de8",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/apps/src/store/onx_partners.rs": {
+      "status": "unproved",
+      "sha256": "9cdcfe1d37b84cf44d47deac999f4fc20119044f53b3f46a4f79ea9615b0b892",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "components/apps/src/store/package_contracts.rs": {
       "status": "unproved",
       "sha256": "179a68785ec858d1b33313816ba69e204d8a26e13d9fffc6e8058d824fa9a3cf",
@@ -1587,8 +1607,8 @@
     },
     "components/apps/src/store.rs": {
       "status": "unproved",
-      "sha256": "e409b237bb9b4ef04bdcf390f2a6836c8efc823d0289d7c513deee5a9f26b551",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "2b6c986042cc8b092b3ea905e14f169ea5719f90f382124807adaf7e8867f4ec",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/apps/src/types/events.rs": {
       "status": "unproved",
@@ -1780,6 +1800,11 @@
       "sha256": "348f204d2abdc2666601cb893f859eae1f9be4ab36cd959e174579569149d0af",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/catalog/src/domain/feeds.rs": {
+      "status": "unproved",
+      "sha256": "0f07abdb642d331668c427fcf16c3d2f062a7359a21179007bf25f6cea29414a",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "components/catalog/src/domain/graph_query.rs": {
       "status": "unproved",
       "sha256": "e3fd5f198ea8ae1ae45fb07d065124a9487b13d9ae4bf35f1b87c4fa6eee607f",
@@ -1862,8 +1887,8 @@
     },
     "components/catalog/src/domain.rs": {
       "status": "unproved",
-      "sha256": "a91ab5e23fbb9ccc232a18b63cad12ba0b19c85e7ae81dbf6f85de41021ad10d",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "3805e9d9616a7e792f64d03b721099f576927152dd4ca3b641853a0d6530a5ce",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/catalog/src/http/assets.rs": {
       "status": "unproved",
@@ -1879,6 +1904,11 @@
       "status": "unproved",
       "sha256": "702524f7f79ebad7165e2b7ba01f53e9dd9c7f157407c87aef3a826814fc48c2",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/catalog/src/http/feeds.rs": {
+      "status": "unproved",
+      "sha256": "10ce0fc3adfebdbde82d3f18a366fedf2051241c89893a2f6198effc5d9b3b25",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/catalog/src/http/image_jobs.rs": {
       "status": "unproved",
@@ -1912,8 +1942,8 @@
     },
     "components/catalog/src/http.rs": {
       "status": "unproved",
-      "sha256": "18d84300ac5e6260530228e0e7269e8cb5ee0ffffd03fb498fd2ab70fd73c0d1",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "4c719efb04171689e11bc6c8d231d5b52b19f09a81556eddc5a97e3d0d2dd5f6",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/catalog/src/lib.rs": {
       "status": "unproved",
@@ -1922,8 +1952,8 @@
     },
     "components/catalog/src/ports.rs": {
       "status": "unproved",
-      "sha256": "c3ef484743f7063a6b51f506986599b63ddd31bea23f2826d533217a8a2df913",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "ff9e18c3f5da6075ef3acedd688b6f7fd3e7d7f5abcf77ef82057b6c3b78cf60",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/catalog/src/service/asset_access.rs": {
       "status": "unproved",
@@ -1944,6 +1974,11 @@
       "status": "unproved",
       "sha256": "8502de967b8ef42ed8e9a66244b2acc1cb1efa520fed9e035918085177a2b408",
       "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
+    },
+    "components/catalog/src/service/feeds.rs": {
+      "status": "unproved",
+      "sha256": "f81e571fb6e8a19a2baf38b87bdf31fccb4797d2ad5e162a4c4a71b512ec7876",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/catalog/src/service/image_jobs.rs": {
       "status": "unproved",
@@ -1997,8 +2032,8 @@
     },
     "components/catalog/src/service.rs": {
       "status": "unproved",
-      "sha256": "54f2acd11afcc8e92613f9d7017d04366f526d98a2453259bfbacd9346a24403",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "222a41c088d2e52c6f019a35ec0581523190e568a325d274295dc48dd90eac9f",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/catalog/src/store/app_references.rs": {
       "status": "unproved",
@@ -2039,6 +2074,16 @@
       "status": "unproved",
       "sha256": "0d5ddf345d894a47f795e0107a48d638be54befb90552c6a54933361939cbbf8",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+    },
+    "components/catalog/src/store/exchange_stock.rs": {
+      "status": "unproved",
+      "sha256": "14fb92db14efef964f87c27777f6930a8a4218209c65efb42fa1ebb351e58c5b",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "components/catalog/src/store/feeds.rs": {
+      "status": "unproved",
+      "sha256": "edb01ee969e63651cdcee56cf9009b7b241f308a35fa7209182264c314aa63e7",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/catalog/src/store/imported_lines.rs": {
       "status": "unproved",
@@ -2162,8 +2207,8 @@
     },
     "components/catalog/src/store.rs": {
       "status": "unproved",
-      "sha256": "8d30f26ae9cbef5c6e0e8b8a3700067fe88d017e8ec8d3bdc29aab27ed9daab1",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "ec6e68f421c2ca888d3417cead5b467c8d28bf38f776591d37134d044620e841",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/catalog/src/types/asset.rs": {
       "status": "unproved",
@@ -2184,6 +2229,11 @@
       "status": "unproved",
       "sha256": "49ea59ff5e714356d1f8d3f1ba58f15db45f3febd7ebb8843272136745b0e19e",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+    },
+    "components/catalog/src/types/feeds.rs": {
+      "status": "unproved",
+      "sha256": "78711a04786aadcb5cca77c66b6448c19a6f52a05bf69dd1d7700d3e03ce562f",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/catalog/src/types/listing.rs": {
       "status": "unproved",
@@ -2217,8 +2267,8 @@
     },
     "components/catalog/src/types.rs": {
       "status": "unproved",
-      "sha256": "07b7de2d416fc9bba2ed28ec4da8ddf09ffe9fd96f33c99cd333d4ffea8d6b65",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "860f9e37300dee56e46e5fd84e236fad260c87613c618cd6551ac04cf16ce0f1",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/catalog/tests/port_adapters.rs": {
       "status": "unproved",
@@ -2327,8 +2377,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "8afaa64085d3782474c1b2dbf3fe97c95b9024ec5c792d29cdffa9e28e30fbaa",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "048c4b744d738d325b2ddd69b642085d988cbaa942083ee4afd65fc41886a937",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -2372,8 +2422,8 @@
     },
     "components/checkout/src/store/cart_create.rs": {
       "status": "unproved",
-      "sha256": "ce6dcd5c1bc4c8ca623bd65dbadf066fe1513f8e7ba149deef1757ee61b98d26",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "695e078f5b1749261d25f98e5f301e3777aa81a52c3962508c13084ef8a8109b",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/checkout/src/store/cart_edit.rs": {
       "status": "unproved",
@@ -2527,8 +2577,8 @@
     },
     "components/core/src/agent_purchase.rs": {
       "status": "unproved",
-      "sha256": "01eb9efd1116ba20d6e052d90877383c7b2e0a3830bc0afb0515ed56443f39e0",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "afdacab94aebf75af2996e91fe40c62a76eb7d2a819b8bb9529fba9acbeb51d4",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/core/src/cache.rs": {
       "status": "unproved",
@@ -2567,8 +2617,8 @@
     },
     "components/core/src/host_names.rs": {
       "status": "unproved",
-      "sha256": "eb09af2947b814c5b5773c2b53c7664db6d5c36d4219462df4ec420a8b7e9204",
-      "review": "F11: server wiring assigned to host; remaining server SQL moved into component stores"
+      "sha256": "539428220ce7af26b4ea646f62bf92e6a6a826f266b3f8539d4b27dd3024ae93",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/core/src/http_limits.rs": {
       "status": "unproved",
@@ -2632,18 +2682,18 @@
     },
     "components/core/src/rate_limit/tests.rs": {
       "status": "unproved",
-      "sha256": "724f800d469d826f239774f55f87c82ab93e4c1adc65d3b5e24931dc7e565d20",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "b460ee08652184825a4354e3113beeb4fc05bdf9a9d213e0d24f6eeb3d966f3c",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/core/src/rate_limit.rs": {
       "status": "unproved",
-      "sha256": "e01c1005b612fdfd2b1eb53ebb7ea25750f8a6d981e9173fdaddd92e96d1425c",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "0b9ca3696829f8cc64d61419559c0598d18de0d23b14f6f0ce9cafdd2937ce79",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/core/src/request_context.rs": {
       "status": "unproved",
-      "sha256": "2b2236068dd519ee56ab2dde5b9007ae8b616df711992f3c0d7053d34ffb9f90",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "d73979cddd72e2e90c94b677863eb18ff3613ea99f3c98bcf7e0f8d4d635c146",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/core/src/shop_scope.rs": {
       "status": "unproved",
@@ -2805,6 +2855,11 @@
       "sha256": "43278481afd65222ac1a7e6c26a5450aa67a5b09072f02b3146def25cb6214f2",
       "review": "Shop resolution (default shop, tenant header, customer token), request tracing, bounded HTTP bodies and the worker wake-up signal moved unchanged into components/core; the default shop keeps the same environment rule and validation. Nightly workflow opens an issue when a scheduled run fails. No rule changed."
     },
+    "components/customers/src/domain/agent_links.rs": {
+      "status": "unproved",
+      "sha256": "40adb425d8b0bf7588845341a69d53343f7b798cafec520f0cacf4a85d0a95a9",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "components/customers/src/domain/profile.rs": {
       "status": "unproved",
       "sha256": "7a8de9fb8163bc956906929e2e7b757fb798303b92c03354895ea6e01145b40e",
@@ -2817,8 +2872,8 @@
     },
     "components/customers/src/domain.rs": {
       "status": "unproved",
-      "sha256": "ce4f5aa3006377227434e5b9cfbdab9b8e12754c07592826ba8c9837deaad513",
-      "review": "customers component crate created; no kernel binding changed"
+      "sha256": "e0c7dd62259746a69918ab5a0dbb9143337e6f949f6fe92382612a23a7711ead",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/customers/src/http/account.rs": {
       "status": "unproved",
@@ -2829,6 +2884,11 @@
       "status": "unproved",
       "sha256": "205ba94d2e734865d1758b610bffb1631504be952c225f5d19f6551f483227c0",
       "review": "F40 typed inputs (automatic, accessor-equivalent): proof bindings unchanged"
+    },
+    "components/customers/src/http/agent_links.rs": {
+      "status": "unproved",
+      "sha256": "9255faa0c39e505bb40e7547fde8dd4f128c05a434f67b4a420eedaba29799db",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/customers/src/http/browser.rs": {
       "status": "unproved",
@@ -2847,8 +2907,8 @@
     },
     "components/customers/src/http.rs": {
       "status": "unproved",
-      "sha256": "bec8d3c72c73d785795ae605dbd363b3090b6f91c7fd3aa7839e4f20d3eee082",
-      "review": "Batch D: back office lists, product editor, workflow, workspace and grid plan moved into studio; settings writes into shop behind the settings port; merchant CRM writes into customers"
+      "sha256": "345ffd25c9261f136e95ea3bac0622d556355bd0c227f22f6a03f2f2d6707683",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/customers/src/lib.rs": {
       "status": "unproved",
@@ -2870,6 +2930,11 @@
       "sha256": "4dff543b157bd605428d603f9354b28630767cf277dae3a55f7894a82c9f6f9f",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "components/customers/src/service/agent_links.rs": {
+      "status": "unproved",
+      "sha256": "c19e9ff799c3cfed0aada0070c6a89e697f4fe939a3c7cca434f800d435575c9",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "components/customers/src/service/directory.rs": {
       "status": "unproved",
       "sha256": "c14d962e99fced1c0dc9e21913cd6dfff92182960deeeff46af9a1cc81e1b1be",
@@ -2887,8 +2952,8 @@
     },
     "components/customers/src/service.rs": {
       "status": "unproved",
-      "sha256": "355c3e70c85a4a07151b87657895789b5c14cc83060d3c7dfff433ce41cccdac",
-      "review": "F11: server wiring assigned to host; remaining server SQL moved into component stores"
+      "sha256": "b1ef0dc918cb81d5d5307cfe4423324ea354b50b8dde707efa3a3ed24f0ffee2",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/customers/src/store/accounts.rs": {
       "status": "unproved",
@@ -2904,6 +2969,11 @@
       "status": "unproved",
       "sha256": "7a286ec105bd708dcecd6d1afbd36665c0765ae4eaacccb0523189e74675326c",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "components/customers/src/store/agent_links.rs": {
+      "status": "unproved",
+      "sha256": "e305f2a784217e49b66da06a9eedd0eeebb6e09e165a08628e241bb3cda2fcba",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/customers/src/store/app_references.rs": {
       "status": "unproved",
@@ -2972,8 +3042,8 @@
     },
     "components/customers/src/store.rs": {
       "status": "unproved",
-      "sha256": "aef8b4f9cc188b8e4c551e851b7b0b48673786ad01b962834983e40e022d13eb",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "14d7821120419e5d530bfb32646a3580ab00ae2f3b77297ee1276b60ffc450e0",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/customers/src/types/events.rs": {
       "status": "unproved",
@@ -2992,8 +3062,8 @@
     },
     "components/identity/src/domain/agent_signature.rs": {
       "status": "unproved",
-      "sha256": "c1ab45b05142b80a64d4cba816dce6a147ce882589baefd520e335c9d3f926c7",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "5d8e7b2016513222eee5bc85bea10cff520f28983a9757a335d9062746df8267",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/identity/src/domain/clock.rs": {
       "status": "unproved",
@@ -3007,8 +3077,8 @@
     },
     "components/identity/src/domain/jwk.rs": {
       "status": "unproved",
-      "sha256": "4f194ff266937f647af4c3bdba2133237128ab6917ba3ce1e42d827bae2cc59a",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "5b696ea902716a8f9cfb607061ec1c003d5f52f9884591020b8408cfd26fcf78",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/identity/src/domain/permissions.rs": {
       "status": "reviewed-binding",
@@ -3087,8 +3157,8 @@
     },
     "components/identity/src/ports.rs": {
       "status": "unproved",
-      "sha256": "dd6ef0407b64b5ef70cc0e9fcb669846703117c716a6b531b67826a4b6071f41",
-      "review": "Batch A: customer accounts, account orders, sign-in throttle, handoff and roles move into customers, orders and identity"
+      "sha256": "8a84e0f17bdf820d5ca800cf0dc37520c00816b7d6252bf85101cd9223a41f41",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/identity/src/route_policy.rs": {
       "status": "unproved",
@@ -3097,8 +3167,8 @@
     },
     "components/identity/src/service/agent_identity.rs": {
       "status": "unproved",
-      "sha256": "6001f9bf716ef09a6f56234b43f7b1c5f8cfa47af9af7097d65b8a66e820573f",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "eb86d62fb74457b6674678d76312739f01930190cb9a08b8e5fb6341b17e8565",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/identity/src/service/bootstrap.rs": {
       "status": "unproved",
@@ -4312,13 +4382,13 @@
     },
     "components/orders/src/domain/order_transitions.rs": {
       "status": "reviewed-binding",
-      "sha256": "4133168a81a82096e7e03c8bad0e881f00545af3ef9679e719ec9488e3b32ca7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "03fb923735fd41e8bdd32c138e0d005aef5dfddd2d5dbf386d613276ba13a7de",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/orders/src/domain/order_workflow.rs": {
       "status": "reviewed-binding",
-      "sha256": "b3a15fd3bb2e9c7f97a8f17ede4819c0c0317d88ca9b0fe72055c2c23206b747",
-      "review": "Phase 8 (2026-11-25): rustfmt of order_workflow::admitted_edge and the domain proof inventory check (scripts/formal/domain_inventory.py, --check, mutation controls); no rule or binding call changed."
+      "sha256": "0dc4d8679d6fee43ff6cb52779c6bb45fb066da575e050b85c2df23e934c42e6",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/orders/src/domain/receipt_instructions.rs": {
       "status": "unproved",
@@ -4440,6 +4510,11 @@
       "sha256": "27336518c3aa2c84f964e107a76b4f24ab9be187b56a801885477a6dda7ca3f5",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
+    "components/orders/src/store/exchange_reads.rs": {
+      "status": "unproved",
+      "sha256": "6d74a4e41685a652b4863105fc721eb0566cc9f2203eb384e4df867f451cb63a",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "components/orders/src/store/imports.rs": {
       "status": "unproved",
       "sha256": "c5fe83bdde98edcbdf069cc3ac259706f2708bf1552a1440f28882b8b544bd06",
@@ -4522,8 +4597,8 @@
     },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "dbe70cf5bf830179e23caa51d111c93461670ab906bd15e46bea1b7a5782946a",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "c2d103e261ca76dbaf7895963c80124d644e2b74ae18d6dfe9efc582de04a042",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
@@ -4660,6 +4735,11 @@
       "sha256": "efcaa709ae41985d38ded7b5599f65d756dd413ab69c17c85647e810b817aa10",
       "review": "Unit tests for every public domain function of the components; no production code changed"
     },
+    "components/payments/src/domain/risk.rs": {
+      "status": "unproved",
+      "sha256": "dec2450e064c37316a83cc67247d7ceab9b08521892ac0918f6e6ae39efc6b01",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "components/payments/src/domain/service_config.rs": {
       "status": "unproved",
       "sha256": "9167b28f97f367c2a15835ef5b17b7cf1739b74758f1d3f9de7ff0ec9a9a23ac",
@@ -4682,8 +4762,8 @@
     },
     "components/payments/src/domain.rs": {
       "status": "unproved",
-      "sha256": "2f14492d52a9e82691710a0207ff2750b37ce21236492558ed1ec514d49ad534",
-      "review": "Batch Q release merge: module order formatting in payments domain; no rule change"
+      "sha256": "b2923caf31a3f27d568f699391ef1e2bb0f68d5696b43ff34c73f61cf689dfd2",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/payments/src/http/agent_payments.rs": {
       "status": "unproved",
@@ -4732,8 +4812,8 @@
     },
     "components/payments/src/service/disputes.rs": {
       "status": "unproved",
-      "sha256": "496a8139cc1def316dcd2481678645cf64b27a34521e9e30ffa3bc06522265b0",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "bbfe5b7c3d11289b6548be95ead3ce99b8401984bb821567eb602ad1957a73d2",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/payments/src/service/funding.rs": {
       "status": "unproved",
@@ -4772,13 +4852,18 @@
     },
     "components/payments/src/service/receipts.rs": {
       "status": "unproved",
-      "sha256": "31905500608b4b81e538f4b8df21961bf10d15c937112aca794da6c702122afd",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "0248ee05fcfe767053d4e42bdd9d0f5ea20b91988e964d52ea86735293fa3091",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/payments/src/service/remote.rs": {
       "status": "unproved",
       "sha256": "52d4a05c3bfb8252e8de6f28a3df38853fb26265cf0e290fdaf3c6c44b1aae2a",
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "components/payments/src/service/risk.rs": {
+      "status": "unproved",
+      "sha256": "211581ef874e16777543e61be82111e87015a11552d432db167f9bff4c16527e",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/payments/src/service/sessions.rs": {
       "status": "unproved",
@@ -4797,13 +4882,13 @@
     },
     "components/payments/src/service/worker.rs": {
       "status": "unproved",
-      "sha256": "3f5b56455e8193e426fa1562a30b9658190d70a0df11bc55331925bc02efb819",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "7c0393e91955413217e7ba7d34a93a4ecdb3c84e90f74dab1ba94b39970a3fbf",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/payments/src/service.rs": {
       "status": "unproved",
-      "sha256": "6ec27fec11a9e7cd29378c1275627c0650710efaee527e7b145c8649f5509bbf",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "ff7336e487cfce5494c4ae4b049648129f7df187354212123dc00c167000ee93",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/payments/src/store/agent_payments.rs": {
       "status": "unproved",
@@ -4827,8 +4912,8 @@
     },
     "components/payments/src/store/commands.rs": {
       "status": "reviewed-binding",
-      "sha256": "0f54890062ecdd3f6ad21b1d4268934c622131d7a56e14a7dea65740f95a9642",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "d764630eda3cab0fb13b9bfc5d2a6ba75ebf47867e4ae4de7b38bfd2ca35a812",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/payments/src/store/disputes.rs": {
       "status": "unproved",
@@ -4857,8 +4942,8 @@
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
-      "sha256": "0fc3d3c36d18158c199634201ec47d7c75c63d88a5ff06f62b64d5c7ac3140d5",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "6c48d77fe0848f57c7144a027a56fe46027d34a62016884926ac3b44b8612ba2",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/payments/src/store/payout_orders.rs": {
       "status": "unproved",
@@ -4890,6 +4975,11 @@
       "sha256": "f6f3ec3276b668322d59ec05a5261838b5ff017d58970f6148677f90d521f2ad",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/payments/src/store/risk.rs": {
+      "status": "unproved",
+      "sha256": "0d6922497df33a7243a1f69209c2331dd325ca7703f7354731767013b412ce39",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "components/payments/src/store/saved_instruments.rs": {
       "status": "unproved",
       "sha256": "763a993835f86db9b2d6a45dcb2e22dc8dda31f4d2f6b8c7924a2c172722fa8c",
@@ -4912,8 +5002,8 @@
     },
     "components/payments/src/store.rs": {
       "status": "unproved",
-      "sha256": "8517d1c91aca157fc140057fad26be42abf3e8d66a24ee4b3d29b908321599b3",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "d923f75ae2565702f2641edc6cd9b73839b4beb6d63c6cebe469b160aef85a5b",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/payments/src/types/agent_payments.rs": {
       "status": "unproved",
@@ -4922,13 +5012,18 @@
     },
     "components/payments/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "e372b4036a5ebfa3085454ab5b448c79c9a4d6bc066904801ba5e1d8833d8081",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "bef15ad9e6a0372b37d6df24d30ce76eb25ea70b5411543169b48966334b91bb",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "components/payments/src/types/risk.rs": {
+      "status": "unproved",
+      "sha256": "9322c0fc58b887bf0e389068a99e62b7ed974a44d4f7de523818aad1f59f0121",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/payments/src/types.rs": {
       "status": "unproved",
-      "sha256": "31f445b0fa805535b11fedf3c2c7ee6a18b43a713c393ee06c860e747e75891d",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "723b9b0115dc48c7023ec01402b11a69d1daf9a075d3cf82a706dc6f5aaa5dd9",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/payments/tests/domain_mutants.rs": {
       "status": "unproved",
@@ -6222,8 +6317,8 @@
     },
     "crates/flow-graph/src/catalog.rs": {
       "status": "unproved",
-      "sha256": "403012cacb9b53314ed33119f6602951e37b73f4c63d14fbeeebb14482032d71",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "d7953cce9f1d6f4d834a599d56fe7fad4d90e241bd0ba56736a72536569e1326",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "crates/flow-graph/src/execution.rs": {
       "status": "unproved",
@@ -6615,6 +6710,21 @@
       "sha256": "ddbd9f15aaddc95287a08af6dc85ebda40c53117c1d95ce805f5e9189ead0e4e",
       "review": "F21: connector service split into runtime, provider crates and service; catalogue import crate"
     },
+    "extensions/apps/google-merchant/src/auth.rs": {
+      "status": "unproved",
+      "sha256": "055d512d0afb20b07c67f4fed645f34ae037891b42695d45e57c42f7c05483d2",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "extensions/apps/google-merchant/src/lib.rs": {
+      "status": "unproved",
+      "sha256": "edeb066c3fcf9af548f8f50eaa896037fbca96f13b2304d6b9fa4e95d34a5070",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "extensions/apps/google-merchant/src/provider.rs": {
+      "status": "unproved",
+      "sha256": "f112199d43b5593dce32e1725942f1b74729d51647ad37014324952a49158178",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "extensions/apps/hubspot/src/lib.rs": {
       "status": "unproved",
       "sha256": "2b1c16e2c4874268e5798733037a75e55a6bf0018e3c2e14b84832b031f0c3a2",
@@ -6709,6 +6819,16 @@
       "status": "unproved",
       "sha256": "526a93fb242b4db514af6d88bd123766517a9125fbdbe3ee34d0e655e51c2180",
       "review": "Identity-only Veyndo namespace and canonical-domain rename; reviewed migration checksum compatibility for six historical SQL versions, unchanged checkout predicates, 42 library and 169 binary tests pass; native component legacy boundary remains configured and guarded."
+    },
+    "extensions/apps/meta-catalog/src/lib.rs": {
+      "status": "unproved",
+      "sha256": "aa9c3d1929c87371a27d39fdfa4b5d7cf6f9c7e355394071cab1d776ee630b92",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "extensions/apps/meta-catalog/src/provider.rs": {
+      "status": "unproved",
+      "sha256": "38e9ee995ad7b29988c1ef0e3689896813e88d9d0d3217ad3ae6bd64cf1f2519",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "extensions/apps/migration/adapters/contacts.rs": {
       "status": "unproved",
@@ -6895,6 +7015,16 @@
       "sha256": "e42f382e45876e9dce70cb7534b1ecfb0cf658d30475e8e2c453d19290e51704",
       "review": "Reviewed optional grouped native job events, unchanged per-action compatibility and package/current actor/lease fences; bounded 32KiB stored rich documents retain strict APP metadata/checkpoints. Actual five-second slow-source RED and native document-depth RED fixed; running cancellation RED fixed with final native progress fence; complete concrete Woo families and private visibility verified through native selected publication and simulated checkout. Focused independent async review found no remaining Important/Critical defects. SQL/network/source parity remain outside pure proof."
     },
+    "extensions/apps/openai-feed/src/lib.rs": {
+      "status": "unproved",
+      "sha256": "54e918754851794bec69472ae2db571a033591499a8798e9ad1f66ec2cb0d0f7",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "extensions/apps/openai-feed/src/provider.rs": {
+      "status": "unproved",
+      "sha256": "3f24a1eae0219a2cdf5b6e2370ee06321b61b1020df7b03fca0f40f942e62331",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "extensions/apps/paypal/src/adapter.rs": {
       "status": "unproved",
       "sha256": "e33cc9b1c2f77bd37430885fe2e4f81573b11151d5527b82e813fb068d7a1800",
@@ -7072,8 +7202,8 @@
     },
     "extensions/apps/stripe/src/receipts.rs": {
       "status": "unproved",
-      "sha256": "da7d6d6c10898b067831eed680a521c336414c638cb65268616b528f350b81da",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "a754fd3eb9305fefc1b7ae25acf836bb7def0b71812c65aac5cae5e95406e559",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "extensions/apps/stripe/src/rpc.rs": {
       "status": "unproved",
@@ -8065,15 +8195,20 @@
       "sha256": "085d1e341cd24df6848d4fd477f7415281df11e9c22ec7589d4258a46f2e415c",
       "review": "F21: connector service split into runtime, provider crates and service; catalogue import crate"
     },
+    "extensions/services/connector-runtime/src/feed.rs": {
+      "status": "unproved",
+      "sha256": "aadad7f0d74ef8c6aedda41f66e546f3d6ac521c48a08c4be00baf4845d26c48",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "extensions/services/connector-runtime/src/lib.rs": {
       "status": "unproved",
-      "sha256": "1b07ced52694a01ab31efcbef297af5c283ccad6772d2ad375d19a9e7ab916aa",
-      "review": "F21: connector service split into runtime, provider crates and service; catalogue import crate"
+      "sha256": "fce7e4350e58ac86ad29fea11f420b52979d2cb4df6857042e55a62cf3823cad",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "extensions/services/connector-runtime/src/network.rs": {
       "status": "unproved",
-      "sha256": "61b5540de167b8b5bec4bf09fefb8f9ca84f35ba9d70970adf5d03f213b73088",
-      "review": "F21: connector service split into runtime, provider crates and service; catalogue import crate"
+      "sha256": "bea9dea7ff3ec603edf13a03178ab8ceddb783ec791a14bb8a83cbab0318ac32",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "extensions/services/connector-runtime/src/oauth.rs": {
       "status": "unproved",
@@ -8092,13 +8227,18 @@
     },
     "extensions/services/connectors/src/actions.rs": {
       "status": "unproved",
-      "sha256": "d6050a461242f2a216affd062ff5849dc05952f7ec70cd8653facad350baace9",
-      "review": "F21: connector service split into runtime, provider crates and service; catalogue import crate"
+      "sha256": "cc7de27cc7e896c8f1f7ef3cec5e768bcb3f535dec49fd89db2aa4e0488d0187",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "extensions/services/connectors/src/events.rs": {
       "status": "unproved",
       "sha256": "671787367189d7ac637631f501293d368a2346607d642d224d01b77ffd8551bd",
       "review": "Reviewed package ownership for email UI, per-app provider actions/OAuth/settings metadata, PayPal receipts and separate connector binary; existing tenant, payment and notification predicates preserved"
+    },
+    "extensions/services/connectors/src/feeds.rs": {
+      "status": "unproved",
+      "sha256": "246417772ac1bdf21550750d0f86be63ab316700055d40d71cb68ce57aaa75c3",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "extensions/services/connectors/src/integration_contracts.rs": {
       "status": "unproved",
@@ -8112,13 +8252,13 @@
     },
     "extensions/services/connectors/src/integrations.rs": {
       "status": "unproved",
-      "sha256": "d51a180453e67d0ae2dbf2b53cbe9ee07dfe28b5d962331f7293b8daa3558842",
-      "review": "F21: connector service split into runtime, provider crates and service; catalogue import crate"
+      "sha256": "8a81ff151828eb0d042c4784f90427b84b38db94783da06d713da64c78ea990f",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "extensions/services/connectors/src/lib.rs": {
       "status": "unproved",
-      "sha256": "8ea3791e876be764a1e5210f87900b96bc78026652da31da7f7dadd4bf231725",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "0b74bde2f9d8ffb1ced6fa703fb6ca05a5eb60f7c4b59a12087daa21a91316f1",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "extensions/services/connectors/src/providers.rs": {
       "status": "unproved",
@@ -8137,8 +8277,8 @@
     },
     "extensions/services/connectors/src/worker.rs": {
       "status": "reviewed-binding",
-      "sha256": "12309d832b17786cdc8a9145c0c29acee4a8e12e9aecf4acdad816cc91e7617e",
-      "review": "F16: path attributes removed from the kernel driver, the capability catalogue, the connector service and component tests"
+      "sha256": "4be8b156aa41f44a75330df950d9b161fe2932fbe603c9eec84d40b52f201b9b",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/accounts/address_store.rs": {
       "status": "unproved",
@@ -8187,8 +8327,33 @@
     },
     "src/agent_checkout.rs": {
       "status": "unproved",
-      "sha256": "73e0878b8f6c2cab6b9117b06981f3e6bf2ab59bacc4a0f793a34754e1f56c2a",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "3c6144f4be8b0f7e46220c87b31d8c054297b9f61f6246aeaac548a2bbbd4bc8",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/agent_gateway/directories.rs": {
+      "status": "unproved",
+      "sha256": "dab186ebc9390740f412080c5d6473adda774182a8a1bc5b2e07369f5e470a1c",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/agent_gateway/metrics.rs": {
+      "status": "unproved",
+      "sha256": "60e7f79bdc8dd5ef7a257e429a2679518417276b6b2e337d102b061d3a5a3342",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/agent_gateway/mod.rs": {
+      "status": "unproved",
+      "sha256": "6927b662ff324956c1dffb860867320ec0b2cc409f9c511ecc1e9f8e29ea55d0",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/agent_gateway/oauth.rs": {
+      "status": "unproved",
+      "sha256": "224c12a84895e34560f3972a433e97239162e41413f2dbd138025e27d7f6a7f4",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/agent_gateway/tools.rs": {
+      "status": "unproved",
+      "sha256": "26017323619cb88d3a932e20c6aaeeea603517b3c3912084521d754ba4b399b8",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/agent_host.rs": {
       "status": "unproved",
@@ -8382,8 +8547,8 @@
     },
     "src/apps/mod.rs": {
       "status": "unproved",
-      "sha256": "d8c7775ec72a5a92959bf4068d866dcede8e434f731773da6338ce153d404989",
-      "review": "F20: site builder and site forms as crates behind the SiteHost port; no path attribute left in src"
+      "sha256": "efb64672557933e9b43f693c04cc80b9f8d94ad3cd7e009c723f8d48dac87597",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/apps/model_contract.rs": {
       "status": "unproved",
@@ -8427,8 +8592,8 @@
     },
     "src/apps/routes.rs": {
       "status": "unproved",
-      "sha256": "de59a6e317ba818720863ebcfa050d1334fac5e8988e7c6451ca5f0572769645",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "d03f68a6201a1f9b7c735433a1ee775d0de6b475c3dfec354d05a918a9f79369",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/apps/schedules.rs": {
       "status": "unproved",
@@ -8632,8 +8797,8 @@
     },
     "src/auth/middleware.rs": {
       "status": "reviewed-binding",
-      "sha256": "ba04beb04fa5d9954ac5267ca1bcf251228ebf99c356eb199a4107ff36190e05",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "c135a6855ed02e55961992361b833f4012d43fc2d420dfb53d626c53b78ba467",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/auth/mod.rs": {
       "status": "unproved",
@@ -8772,8 +8937,8 @@
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
-      "sha256": "bfbabb784638d97f3eb6097d7ce0dd80162e36ca73a5d74334f7a4236f8b999a",
-      "review": "F14: prelude and unused compatibility re-exports removed"
+      "sha256": "d5321c2e80452acc856a2d20661a9a479b3d1cb6a9057739e6eb457bcb72ea1c",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/browser_reads.rs": {
       "status": "unproved",
@@ -8782,8 +8947,8 @@
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "2ad9a5b9a43bd8bc6ca1b91dd1bbdbf5cb18d7ff62fe498afaa02d93c837b9cd",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "e41c9bf06095878caf0fd61f3b7d091cc4ec01346b1d57980e22b87d687ba9f3",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -8792,18 +8957,18 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "7277dde32b52de62bab22e0036866c92799a4d251e471973dcfd66275fc3290e",
-      "review": "Cinematic experiences: element catalogue, scroll scenes, per-command element checks, agent media guard and app elements reviewed in this branch"
+      "sha256": "1313b2509d3260e973763423df83cb477d762d7ba26b762a56f402522963dc0f",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
-      "sha256": "b0686c2f0862f9f1583ab41b32f300b7ab472b26eabaca9b154505a5006ca076",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "81bc4919f0042acc187051680fd1bd24e26d2fa87493392aad83c706563d6d91",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "140acd038a46ee41cb8d9fe7601ab3f554b42305d6eeb1e772de1e11c5dc634d",
-      "review": "WYSIWYG designer: typed page edit commands (commands.rs) and the merchant.site.edit/commands operations (design_agent/edits.rs) validate untrusted commands against the page; covered by the browser/server command fixture and site_commands suite, not formally proved"
+      "sha256": "f4c56e4c556522933a3c474fafb20aa8680d8281784139ac52c624ecc77a297e",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
@@ -8812,13 +8977,13 @@
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "d5568cb1fcb448e2775c11db038ff5b274c7eddfdce4c0c0f0f4068975c5a744",
-      "review": "MCP safety hints derived from typed operation and app facts; admission (readOnly) unchanged; no rule claimed as proved"
+      "sha256": "7d39d3feec2cd1a264868a0f9f14d0fa12b37e087e132439988011f76800a998",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "75644a24cd8f547edaff423362ea25f5fdea3da21fba8b74e3948758a3aa4489",
-      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
+      "sha256": "50c77312c0321a4db218db3c5d73c5379d8221936e80e57488d8c3c8d1498cd5",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -8827,8 +8992,8 @@
     },
     "src/capabilities.rs": {
       "status": "unproved",
-      "sha256": "b7fdd7930e7f21366349ab4a527c6ff91a5fffd403b62a6215cbc4ac6e302b2c",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "dff163c3c94b46a06539ca84c41766279a3933d9f574bfc1135e1d0a603f15c4",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
@@ -9267,8 +9432,8 @@
     },
     "src/events.rs": {
       "status": "unproved",
-      "sha256": "f873311689801e0b2c896f3fefc5620335eff6f2ace4926dbafbdcfb46613221",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "c46d8d82b963a2d45f425dac9d294426ddac352c47e5a2844e88ef721e19059d",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/experience.rs": {
       "status": "unproved",
@@ -9280,10 +9445,45 @@
       "sha256": "afce6457c317a68299831f146abf8247b295304843c2400db1d5115045cbb320",
       "review": "F18: server state composed of component-owned state"
     },
+    "src/feeds.rs": {
+      "status": "unproved",
+      "sha256": "e6aaf22a38f8478df149cedd7927f4841845d89c8cd5367462ab171e5522b975",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "src/foundation.rs": {
       "status": "unproved",
       "sha256": "e9d844dd21db3f6fd1394488e1992462c731d7a551c913b217d4ec2a1fe552d8",
       "review": "F18: server state composed of component-owned state"
+    },
+    "src/graphql/document.rs": {
+      "status": "unproved",
+      "sha256": "f4c2199cf383a63cd1a2764bf61190c7f05b32ec78f535e63174ab5322d4bd06",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/graphql/loaders.rs": {
+      "status": "unproved",
+      "sha256": "eabcc9ae3dd1fd9cd93dcfe2d322efc2d21fd750f81a7f746d0af5b82dfbf9b3",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/graphql/merchant.rs": {
+      "status": "unproved",
+      "sha256": "20df48c70f0fcfc534851dc7c06c310d24925eb86f4c8847db69f87f80cf2aa7",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/graphql/mod.rs": {
+      "status": "unproved",
+      "sha256": "a107b914e905a52311fa8591a28edc6886c7a4e23bce4816974ef82b38697e01",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/graphql/runtime.rs": {
+      "status": "unproved",
+      "sha256": "10e39956823609395bff5364807a4ed2e1a48cc25204fcf731b89f20ab8cd7cf",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/graphql/storefront.rs": {
+      "status": "unproved",
+      "sha256": "7e57307d04ae61702cccd4dfd20162f1dbd5197c948763b3a90ef4a3c6d7a6d6",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/history/capability.rs": {
       "status": "unproved",
@@ -9337,8 +9537,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "089183574f6a82159a2163373a9eff4cd4bca9b5593db6aac9b69a992f2031c9",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "0d0da60e938b647701bf5291c33db516f3413b69cae1e952405a0a4623bb3768",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -9467,13 +9667,13 @@
     },
     "src/mcp/poppy.rs": {
       "status": "unproved",
-      "sha256": "fe89e1e39d64026cbf4e0b618f25e5a0898685c8dd4f47690d3e533bc9006117",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "8475db1e65744890d13c6236675b61f3fa1d07044fbfbdf18dd29a88c6f2960c",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/mcp/protocol.rs": {
       "status": "unproved",
-      "sha256": "360652a7ec85b55c631863e3eeb9194a690238b1d5cb4ea5294573aa86b1b83d",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "aa6a62b7a940112764cadeb0f9209f1da6be98d040d8ebb4ca53bdc0c820b2c7",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/mcp/storefront_views.rs": {
       "status": "unproved",
@@ -9487,18 +9687,48 @@
     },
     "src/mcp.rs": {
       "status": "unproved",
-      "sha256": "a24b6605c1dadbf18ab72f8c6316a936b964a85260d74cebd7691e7c06ffa994",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "75fef232ff711c9047b96d5abf4153fd4f5af6e4adefbb21a039372547d7ad48",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "b109adbadef048c0e9794ffe63bcfb3100ccb8944f753c022950ea2ba22d9638",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "3fa94d715bd4c266dcb0701cabed926be548e6c03819ff270323f014b967be64",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/migrations.rs": {
       "status": "unproved",
       "sha256": "c6c25e5aae95bf27034f7cf9d58168dee319d9772a7e50511fd23cffa4ac2e92",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+    },
+    "src/onx/inbound.rs": {
+      "status": "unproved",
+      "sha256": "144695d0c32a86f90a3cfe19eb1656ccf0c544b2b506f00bbf6b972d3a8c1980",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/onx/mapping.rs": {
+      "status": "unproved",
+      "sha256": "9e552935442a6ac2e408940a18335b66a285ccdc8aa891e4b443c72c4829e791",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/onx/mapping_tests.rs": {
+      "status": "unproved",
+      "sha256": "50737df89e2cce8a406c92a51abf95a8b0994e448d084eeb39f2382c672c7014",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/onx/outbound.rs": {
+      "status": "unproved",
+      "sha256": "c6bfbd6f2e15414ab08d5c398034459d5c7015f92c5adee2179f96f14714cb05",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/onx/tools.rs": {
+      "status": "unproved",
+      "sha256": "98f486f25560a4d4cd6b773abb147c936a2f229ded2316497084c4460c0a658f",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "src/onx.rs": {
+      "status": "unproved",
+      "sha256": "e4b0c1fc929ca53f6e4ba32e98906139152aced70713815e876f62f6bd419461",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/operations/addresses.rs": {
       "status": "unproved",
@@ -9612,8 +9842,8 @@
     },
     "src/outbox.rs": {
       "status": "unproved",
-      "sha256": "f05dc61f3b4978b8cb2af9d588235fd24b0e4d6cafe9d75080549a277144c5b6",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "d25aa6f7c291bac5a92e6cca79599d1038a90a097fbe3bc90fe5a476f5d9eb3a",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/payments/accounts.rs": {
       "status": "unproved",
@@ -9687,8 +9917,8 @@
     },
     "src/payments/mod.rs": {
       "status": "unproved",
-      "sha256": "1926831c58f944948551476a444dc21d971517fd8061768918480f96fdebf61e",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "ae59d505b0318c6ece6be1a49e28316082e7f9ed81ba192c3d9f23aaca732e6f",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/payments/operations.rs": {
       "status": "unproved",
@@ -9720,10 +9950,15 @@
       "sha256": "be1bac2046af78d76541abe41dfa3069376b90628e33af878a0eb398dc556b67",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "src/payments/risk.rs": {
+      "status": "unproved",
+      "sha256": "1a19f8f0469c1eaa1c62f283db80268c7ca1f2169afa4db093f6f3cbe557a3a5",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "src/payments/routes.rs": {
       "status": "unproved",
-      "sha256": "55ca8d1dc9a7bded09f56589ba31cd23fcbd8b0607588aff3d720a8757d867f5",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "0ffaf4bf8d19efc0b830a8816859d0c55fb98962753a4bbc299c32f87c403e20",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/payments/sessions.rs": {
       "status": "unproved",
@@ -9762,13 +9997,13 @@
     },
     "src/performance/mod.rs": {
       "status": "unproved",
-      "sha256": "c23c103b1a47bb8dc20b9edd1428f47d3a35b1b3374b7d5653f65409ee42ded1",
-      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
+      "sha256": "44047358f79257e920eb3e01f314c0afbee9fbfc6c3f55ea55c931f2fb48cc19",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/performance/public_cache.rs": {
       "status": "unproved",
-      "sha256": "963eac0fb3f9122de79beff8f601eeb0305c0d05acdf21b6e0f10ae7c6c4a03e",
-      "review": "R2 public response cache: honour request Cache-Control/Pragma no-cache (render from origin and refresh the entry); periodic counter report behind PUBLIC_CACHE_REPORT_SECONDS for load runs. Unproved adapter; unit tests and public_cache suite."
+      "sha256": "2aa8e39c58920f33157add194aeb3855e68623da189a446015568b590f65fe7b",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/planner.rs": {
       "status": "unproved",
@@ -9790,10 +10025,15 @@
       "sha256": "c344b3736795f74da56ab9b118a55f5101ef06a4d66763e711f1c65de2592db5",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "src/platform/feeds.rs": {
+      "status": "unproved",
+      "sha256": "93f8739f59c023174dcfec7a3b638eb77e812ec7d93839ddaeae09bb8a391837",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "src/platform/infrastructure.rs": {
       "status": "unproved",
-      "sha256": "7921e37c4c90250055588144d98b844fc2d3666b04ea880c7a786fb1c10a17e1",
-      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
+      "sha256": "fef4938df63ac1f4ac2d731109e4b2445e44fdcd88a8ccd6925ffa254a8eb0c2",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/platform/lifecycle.rs": {
       "status": "unproved",
@@ -9807,8 +10047,8 @@
     },
     "src/platform/mod.rs": {
       "status": "unproved",
-      "sha256": "58ff3a199fa0fee86bd17d018e5f89385e9fd891b56eaa5edeccd5fce0e7ee88",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "67d41080e96136f002f72208e2ef76896ae693a0433913f05e9995f8ff023eab",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/platform/outbox.rs": {
       "status": "unproved",
@@ -9830,10 +10070,15 @@
       "sha256": "e20d0faa17d5cd5dd2a66cda6ca1484fe4f44c7fb48796c750b705a8efa4c3ca",
       "review": "Operator control plane (quotas, aggregate metrics, shop dossier, audited lifecycle change, container readings) moved verbatim into the shop component; operator authentication and availability admission stay in the server. Kernel admission calls unchanged."
     },
+    "src/platform/risk.rs": {
+      "status": "unproved",
+      "sha256": "ed89d5b543cbe6c16473a28596c643257a2abc2ae94d442ce1f042317e1d1b1a",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "src/platform/route_metrics.rs": {
       "status": "unproved",
-      "sha256": "01332dde8b5aeab57adaa86afedaeceeae6d37fb00c8813b78b993d5dd081e65",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "38e01f3b657f6a487ddc037e41f18681e14bf2a5343967a09d4daabdf998c72a",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/platform/shop_detail.rs": {
       "status": "unproved",
@@ -9857,8 +10102,8 @@
     },
     "src/ports/catalog.rs": {
       "status": "unproved",
-      "sha256": "e05d99347cbc6852e06d96f8a83d3c2e90b0611c6aec277304694f6ac7814412",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "9573d26d1f5d2f34460e54807539c9224cf9310568dccf63edad6baf888955e3",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/ports/checkout.rs": {
       "status": "unproved",
@@ -9952,13 +10197,13 @@
     },
     "src/routes/http_profile.rs": {
       "status": "unproved",
-      "sha256": "c6f6eba1e1c05d5c335c95b6c3186b63a7a3cf6a163f474a58cbd565a2688af7",
-      "review": "F14: prelude and unused compatibility re-exports removed"
+      "sha256": "68cea8d2da8f61867e035505d43e4d2946dfdee7f9880dfc0e60f48e5b4614f3",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "71feee9d18149aa4f353239e852a68b341979844dd2cc3156040febe4ace8e8d",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "a23e74e02bba2a1ef1f5285e5909f5f83936cbda55af43e9a4285311382acd05",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -10072,8 +10317,8 @@
     },
     "src/studio.rs": {
       "status": "unproved",
-      "sha256": "fbad583517f4490d3ca9a60867d0cfb569cf20fd074bcfe5c4fbd723967a9174",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "21e1937f14dc61c3a06366b42c1d4497ab289ba7fb290bd14ab64fb0c4cd715d",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "src/translations/apply.rs": {
       "status": "unproved",
@@ -10162,8 +10407,8 @@
     },
     "src/workers.rs": {
       "status": "unproved",
-      "sha256": "be3cef4a3c11292cb8e3dc3cf36a22cace9b486f05ce61105b263dfe6fa807e4",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "8bb8d88f9ed15c6c0f48d9ea01a0d559c1c7f7b9cdf8f641fa155f3ef51b2eeb",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     }
   },
   "inputs": {
@@ -10172,12 +10417,12 @@
       "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "37f1962f9640067f3bbbcd1966df4e81f6992e9bb7efc6140f3205bf30a95acf",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "7a66290ca81a2c6ec3e5e6ac5b30d2a3c9995639a15ada73993c3d3026f8453c",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "Cargo.toml": {
-      "sha256": "d65231386afaf39647447e54db304a42fb19a3bc40b76163de46fefa23947603",
-      "review": "R1 dataset tool: new workspace member tools/dataset; Cargo.lock adds only veyndo-dataset; deploy/Dockerfile copies tools/ in the build stage only (reviewed and approved by the owner on 2026-11-30)"
+      "sha256": "c074f983b0175150345626ce1b35d543a30648092122831b15b635aa5259e15b",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -10190,6 +10435,10 @@
     "components/apps/migrations/0003-named-versions.sql": {
       "sha256": "77842923c8776ec3d22ddf5555c92da83238d91df11e0e9e0c3977838ac943fd",
       "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+    },
+    "components/apps/migrations/0011-onx-partners.sql": {
+      "sha256": "615d8fa3c2f19fcc669344bdfa87d11d5c67a300201999b7849303c3c632a542",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/b2b/migrations/0001-baseline.sql": {
       "sha256": "49f76cbb456f844b8b219d95d3a14f4c8d4cbe5b5a06f39d9a58467ec15e58fb",
@@ -10227,6 +10476,10 @@
       "sha256": "9df922fa528058a3901ec2f1072a08fc690b4872681d11ae145df5b0ea543ddd",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
+    "components/catalog/migrations/0011-product-feeds.sql": {
+      "sha256": "fec8a988f63a76b0f2a43ef31a32a168c64dee929d26d68ee0e845e92c22f812",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
     "components/checkout/migrations/0001-baseline.sql": {
       "sha256": "2e379d1de9434ddcf03ec89a43a0b45ce8e0f5e59fc7a14fa1ffb32a4591ff16",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10262,6 +10515,10 @@
     "components/customers/migrations/0006-customer-search.sql": {
       "sha256": "393f79b2e97f1a44fede18dbc628382d2b52712f88de487b7d42a2cd4d13977b",
       "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
+    },
+    "components/customers/migrations/0011-agent-links.sql": {
+      "sha256": "fe7c50f34ccea49bd71a0b1a89caa2f0fa6297fac29df5c4e6acbf25125a0a46",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/identity/migrations/0001-baseline.sql": {
       "sha256": "c66ccb54f7f39c1f42dc273a69fe758e58ac535299cebc1ab858fef516048dd7",
@@ -10314,6 +10571,10 @@
     "components/payments/migrations/0005-agent-payments.sql": {
       "sha256": "04300fef466eced6c07b58b2f600f896f025564ac7e190f5d6999c590af43ffa",
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "components/payments/migrations/0011-risk.sql": {
+      "sha256": "ba721a92b018c3799f5e30f6c1e48c4e4261bd66dc08afab9a3fa9d572c07b8a",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "components/pricing/migrations/0001-baseline.sql": {
       "sha256": "a8f0efd0d6ce7d769c3859fcaca39b8aaac8897cf37095950599441321a928db",
@@ -10604,8 +10865,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "7e757e0f2dd86e0a23280b1441c86799ddb6d194a012f62758f501c3dd4756d4",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "ad9318001f41d425f7b23109ea1a604b9533d67c1796f733126ec994ffd230b2",
+      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",

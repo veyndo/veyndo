@@ -1242,6 +1242,108 @@
     {
       "consumers": [
         "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A risk assessment of a payment changed: decided automatically, waiting for the merchant's review, approved or declined by the merchant, or taught by a chargeback (`outcome`) and a guarantee claim. `action` is what Core did with the payment (`proceed`, `hold`, `cancel`, `void`, `refund`, `none`). No customer data is published.",
+      "file": "risk.approved.v1.json",
+      "kind": "risk.approved",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A risk assessment of a payment changed: decided automatically, waiting for the merchant's review, approved or declined by the merchant, or taught by a chargeback (`outcome`) and a guarantee claim. `action` is what Core did with the payment (`proceed`, `hold`, `cancel`, `void`, `refund`, `none`). No customer data is published.",
+      "file": "risk.assessed.v1.json",
+      "kind": "risk.assessed",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A risk assessment of a payment changed: decided automatically, waiting for the merchant's review, approved or declined by the merchant, or taught by a chargeback (`outcome`) and a guarantee claim. `action` is what Core did with the payment (`proceed`, `hold`, `cancel`, `void`, `refund`, `none`). No customer data is published.",
+      "file": "risk.chargeback.v1.json",
+      "kind": "risk.chargeback",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A risk assessment of a payment changed: decided automatically, waiting for the merchant's review, approved or declined by the merchant, or taught by a chargeback (`outcome`) and a guarantee claim. `action` is what Core did with the payment (`proceed`, `hold`, `cancel`, `void`, `refund`, `none`). No customer data is published.",
+      "file": "risk.claim_submitted.v1.json",
+      "kind": "risk.claim_submitted",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A risk assessment of a payment changed: decided automatically, waiting for the merchant's review, approved or declined by the merchant, or taught by a chargeback (`outcome`) and a guarantee claim. `action` is what Core did with the payment (`proceed`, `hold`, `cancel`, `void`, `refund`, `none`). No customer data is published.",
+      "file": "risk.declined.v1.json",
+      "kind": "risk.declined",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A risk assessment of a payment changed: decided automatically, waiting for the merchant's review, approved or declined by the merchant, or taught by a chargeback (`outcome`) and a guarantee claim. `action` is what Core did with the payment (`proceed`, `hold`, `cancel`, `void`, `refund`, `none`). No customer data is published.",
+      "file": "risk.review_required.v1.json",
+      "kind": "risk.review_required",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps"
       ],
       "description": "The seller master data of the shop or one sales channel was saved. | A staging release published seller master data to the live shop.",

@@ -1,0 +1,10 @@
+[package]
+name = "veyndo-provider-meta-catalog"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "Meta Commerce Manager app: neutral feed items as Catalog Batch API requests and CSV feed rows, with batch diagnostics"
+
+[dependencies]
+serde_json.workspace = true
+veyndo-connector-runtime = { path = "../../services/connector-runtime" }

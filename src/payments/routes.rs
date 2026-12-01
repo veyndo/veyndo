@@ -174,6 +174,7 @@ pub(crate) fn payment_router() -> Router<App> {
             "/store-api/payments/paypal/webhooks",
             post(veyndo_paypal::webhooks::webhook),
         )
+        .merge(super::risk::routes())
 }
 pub(crate) async fn status(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     Ok(Json(

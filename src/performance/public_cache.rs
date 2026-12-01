@@ -53,8 +53,10 @@ pub(crate) const PRICED: &str = "public, max-age=0, s-maxage=2, stale-while-reva
 /// Edge policy for content without prices (navigation, apps, shop facts), bounded at one minute.
 pub(crate) const CONTENT: &str = "public, max-age=0, s-maxage=30, stale-while-revalidate=30";
 /// POST routes under `/api/` and `/mcp` that only read and therefore never invalidate public reads.
-const READ_POSTS: [&str; 9] = [
+const READ_POSTS: [&str; 10] = [
     "/api/search/product",
+    // Its write operations notify through `merchant_wrote`; its reads must not drop the shop's entries.
+    crate::graphql::MERCHANT_PATH,
     "/api/search/order",
     "/api/merchant/quote",
     "/api/knowledge/search",
@@ -74,6 +76,8 @@ pub(crate) enum Read {
     Page,
     Apps,
     Shop,
+    /// A storefront GraphQL read of only public root fields (`graphql::public`); other requests bypass.
+    Graph,
 }
 impl Read {
     /// The registered route template and method of a cacheable read.
@@ -85,11 +89,12 @@ impl Read {
             ("GET", "/products/{id}" | "/products/{id}/{slug}") => Some(Self::Page),
             ("GET", "/store-api/apps/slots") => Some(Self::Apps),
             ("GET", "/store-api/company" | "/store-api/countries") => Some(Self::Shop),
+            ("GET" | "POST", crate::graphql::STOREFRONT_PATH) => Some(Self::Graph),
             _ => None,
         }
     }
     fn priced(self) -> bool {
-        matches!(self, Self::List | Self::Detail | Self::Page)
+        matches!(self, Self::List | Self::Detail | Self::Page | Self::Graph)
     }
     /// The invalidation tags of this read besides the whole shop; a product read also names its product.
     fn tags(self, product: Option<&str>) -> Vec<String> {
@@ -105,6 +110,8 @@ impl Read {
             Self::Navigation => tags.push("navigation".into()),
             Self::Apps => tags.push("apps".into()),
             Self::Shop => {}
+            // A query may combine listings, details and navigation; any of their changes renews it.
+            Self::Graph => tags.extend(["lists".into(), "details".into(), "navigation".into()]),
         }
         tags
     }
@@ -568,7 +575,7 @@ fn merchant_mutation(request: &Request) -> bool {
     !matches!(
         *request.method(),
         Method::GET | Method::HEAD | Method::OPTIONS
-    ) && (path.starts_with("/api/") || path == "/mcp")
+    ) && (path.starts_with("/api/") || path == "/mcp" || path == "/onx/mcp")
         && !READ_POSTS.contains(&path)
         && !path.starts_with("/api/auth/")
         && !path.starts_with("/api/identity/")
@@ -605,6 +612,15 @@ pub(crate) async fn serve(State(a): State<App>, request: Request, next: Next) ->
     let Ok(bytes) = to_bytes(body, MAX_REQUEST).await else {
         return StatusCode::PAYLOAD_TOO_LARGE.into_response();
     };
+    // A GraphQL request is shared only when every root field is a public read.
+    if read == Read::Graph && !crate::graphql::public(&parts.method, &parts.uri, &bytes) {
+        cache.bypasses.fetch_add(1, Relaxed);
+        return mark(
+            next.run(Request::from_parts(parts, Body::from(bytes)))
+                .await,
+            "bypass",
+        );
+    }
     // One authoritative probe: a settings, override, channel or language change is a new key at once.
     let version = match crate::performance::public_version(&a, &tenant, &channel).await {
         Ok(Some(version)) => version,
@@ -754,16 +770,22 @@ async fn after_merchant_write(a: &App, request: Request, next: Next) -> Response
     let tenant = veyndo_core::shop_scope::tenant(&h).ok();
     let response = next.run(request).await;
     if let (true, Some(tenant)) = (merchant && response.status().is_success(), tenant) {
-        let cache = cache();
-        cache.merchant_writes.fetch_add(1, Relaxed);
-        cache.apply(&tenant, Change::Shop, None);
-        if let Err(e) = crate::performance::notice_public(a, &tenant, MERCHANT_WRITE).await {
-            // Other replicas still observe the change within the freshness bound.
-            cache.failures.fetch_add(1, Relaxed);
-            eprintln!("public_cache_notice_failed status={}", e.0.as_u16());
-        }
+        merchant_wrote(a, &tenant).await;
     }
     response
+}
+
+/// A successful merchant write renews the shop's public reads here and, through a notice, on every replica.
+/// `/api/graphql` calls it itself after a write operation, since its reads arrive as POST too.
+pub(crate) async fn merchant_wrote(a: &App, tenant: &str) {
+    let cache = cache();
+    cache.merchant_writes.fetch_add(1, Relaxed);
+    cache.apply(tenant, Change::Shop, None);
+    if let Err(e) = crate::performance::notice_public(a, tenant, MERCHANT_WRITE).await {
+        // Other replicas still observe the change within the freshness bound.
+        cache.failures.fetch_add(1, Relaxed);
+        eprintln!("public_cache_notice_failed status={}", e.0.as_u16());
+    }
 }
 
 #[cfg(test)]
@@ -1062,6 +1084,7 @@ mod tests {
             "/api/merchant/categories/a"
         )));
         assert!(merchant_mutation(&request("POST", "/mcp")));
+        assert!(merchant_mutation(&request("POST", "/onx/mcp")));
         assert!(!merchant_mutation(&request(
             "GET",
             "/api/merchant/products"

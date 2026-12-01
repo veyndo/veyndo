@@ -19,25 +19,27 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | Component | HTTP | MCP tools | Try it |
 | --- | ---: | ---: | ---: |
 | [Identity](identity.md) | 35 | 4 | 0 |
-| [Shop](shop.md) | 35 | 9 | 2 |
-| [Catalog](catalog.md) | 43 | 26 | 4 |
+| [Shop](shop.md) | 37 | 9 | 2 |
+| [Catalog](catalog.md) | 58 | 27 | 4 |
 | [Inventory](inventory.md) | 2 | 0 | 0 |
 | [Pricing](pricing.md) | 7 | 7 | 1 |
 | [Shipping](shipping.md) | 1 | 1 | 1 |
-| [Checkout](checkout.md) | 23 | 8 | 0 |
-| [Customers](customers.md) | 20 | 9 | 0 |
+| [Checkout](checkout.md) | 23 | 9 | 0 |
+| [Customers](customers.md) | 31 | 12 | 0 |
 | [Orders](orders.md) | 26 | 13 | 0 |
-| [Payments](payments.md) | 34 | 8 | 0 |
+| [Payments](payments.md) | 39 | 8 | 0 |
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
-| [Apps](apps.md) | 64 | 9 | 1 |
+| [Apps](apps.md) | 70 | 9 | 1 |
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
 | [Studio](studio.md) | 35 | 16 | 0 |
-| [Protocols](protocols.md) | 18 | 2 | 1 |
+| [Protocols](protocols.md) | 26 | 2 | 1 |
 | [Host](host.md) | 1 | 0 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
+
+[GraphQL](graphql.md): the storefront (`/graphql`) and merchant (`/api/graphql`) schemas over the same routes and operations.
 
 ## Authentication
 
@@ -70,6 +72,9 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 
 | Tool | Component | Audience | Writes | Risk | Approval |
 | --- | --- | --- | --- | --- | --- |
+| [`account.orders`](customers.md#tool-account-orders) | customers | shopper | no | medium | no |
+| [`account.profile`](customers.md#tool-account-profile) | customers | shopper | no | medium | no |
+| [`account.reorder`](customers.md#tool-account-reorder) | customers | shopper | yes | low | no |
 | [`automation.catalog`](marketing.md#tool-automation-catalog) | marketing | merchant | no | low | no |
 | [`automation.compare_history`](marketing.md#tool-automation-compare_history) | marketing | merchant | no | medium | no |
 | [`automation.delete`](marketing.md#tool-automation-delete) | marketing | merchant | yes | high | yes |
@@ -117,8 +122,10 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`cart.replace`](checkout.md#tool-cart-replace) | checkout | shopper | yes | low | no |
 | [`catalog.detail`](catalog.md#tool-catalog-detail) | catalog | shopper | no | low | no |
 | [`catalog.facts`](catalog.md#tool-catalog-facts) | catalog | shopper | no | low | no |
+| [`catalog.lookup`](catalog.md#tool-catalog-lookup) | catalog | shopper | no | low | no |
 | [`catalog.search`](catalog.md#tool-catalog-search) | catalog | shopper | no | low | no |
 | [`checkout.complete`](checkout.md#tool-checkout-complete) | checkout | shopper | yes | high | yes |
+| [`checkout.continue`](checkout.md#tool-checkout-continue) | checkout | shopper | yes | low | no |
 | [`checkout.options`](checkout.md#tool-checkout-options) | checkout | shopper | no | low | no |
 | [`checkout.payment.instructions`](payments.md#tool-checkout-payment-instructions) | payments | shopper | no | medium | no |
 | [`checkout.payment.method.revoke`](payments.md#tool-checkout-payment-method-revoke) | payments | shopper | yes | high | yes |

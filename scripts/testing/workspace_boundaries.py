@@ -46,6 +46,9 @@ OWNERS.update({'veyndo': ROOT, 'veyndo-port-contracts': ROOT / 'crates/port-cont
                'veyndo-provider-klaviyo': ROOT / 'extensions/apps/klaviyo',
                'veyndo-provider-vercel': ROOT / 'extensions/apps/vercel',
                'veyndo-provider-stripe': ROOT / 'extensions/apps/stripe',
+               'veyndo-provider-google-merchant': ROOT / 'extensions/apps/google-merchant',
+               'veyndo-provider-meta-catalog': ROOT / 'extensions/apps/meta-catalog',
+               'veyndo-provider-openai-feed': ROOT / 'extensions/apps/openai-feed',
                # Generated external client: speaks HTTP only, never links a workspace crate.
                'veyndo-sdk': ROOT / 'sdks/rust',
                # Load generator: an HTTP client of the running server, never linked into it.
@@ -69,7 +72,7 @@ ALLOWED = {
     'veyndo-runtime': {'veyndo-app-authority'},
     'veyndo-app-authority': set(),
     # Standard app services: provider code never runs inside commerce request workers.
-    'veyndo-connectors': {'veyndo-kernel', 'veyndo-pricing', 'veyndo-runtime', 'veyndo-connector-runtime', 'veyndo-provider-email', 'veyndo-provider-gmail', 'veyndo-provider-google-analytics', 'veyndo-provider-slack', 'veyndo-provider-algolia', 'veyndo-provider-contentful', 'veyndo-provider-hubspot', 'veyndo-provider-klaviyo', 'veyndo-provider-vercel', 'veyndo-provider-stripe'},
+    'veyndo-connectors': {'veyndo-kernel', 'veyndo-pricing', 'veyndo-runtime', 'veyndo-connector-runtime', 'veyndo-provider-email', 'veyndo-provider-gmail', 'veyndo-provider-google-analytics', 'veyndo-provider-slack', 'veyndo-provider-algolia', 'veyndo-provider-contentful', 'veyndo-provider-hubspot', 'veyndo-provider-klaviyo', 'veyndo-provider-vercel', 'veyndo-provider-stripe', 'veyndo-provider-google-merchant', 'veyndo-provider-meta-catalog', 'veyndo-provider-openai-feed'},
     # Standard app services: runtime, provider crates per app, service on top.
     'veyndo-connector-runtime': {'veyndo-runtime'},
     'veyndo-catalog-import': {'veyndo-core', 'veyndo-catalog', 'veyndo-pricing', 'veyndo-shop'},
@@ -84,6 +87,9 @@ ALLOWED = {
     'veyndo-provider-vercel': {'veyndo-connector-runtime'},
     # The Stripe payment provider: the connector runtime only, never the payments ledger or checkout.
     'veyndo-provider-stripe': {'veyndo-connector-runtime'},
+    'veyndo-provider-google-merchant': {'veyndo-connector-runtime'},
+    'veyndo-provider-meta-catalog': {'veyndo-connector-runtime'},
+    'veyndo-provider-openai-feed': {'veyndo-connector-runtime'},
     # The bundled PayPal adapter works over the payments ledger and its ports only.
     'veyndo-paypal': {'veyndo-core', 'veyndo-payments', 'veyndo-shop'},
     # Bundled site apps: component reads plus the SiteHost port for the server-owned steps.
@@ -96,13 +102,13 @@ ALLOWED = {
     'veyndo-cognition': {'veyndo-runtime', 'veyndo-kernel', 'veyndo-app-authority', 'veyndo-core'},
     'veyndo-core': {'veyndo-kernel', 'veyndo-runtime', 'veyndo-app-model'},
     'veyndo-identity': {'veyndo-core', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-cognition', 'veyndo-runtime'},
-    'veyndo-catalog': {'veyndo-core', 'veyndo-identity', 'veyndo-pricing'},
+    'veyndo-catalog': {'veyndo-core', 'veyndo-identity', 'veyndo-pricing', 'veyndo-runtime'},
     'veyndo-inventory': {'veyndo-core', 'veyndo-catalog', 'veyndo-pricing'},
     'veyndo-shipping': {'veyndo-core', 'veyndo-identity', 'veyndo-pricing'},
     'veyndo-customers': {'veyndo-core', 'veyndo-pricing', 'veyndo-identity', 'veyndo-shipping', 'veyndo-shop', 'veyndo-runtime', 'veyndo-marketing'},
     'veyndo-marketing': {'veyndo-core', 'veyndo-pricing', 'veyndo-catalog', 'veyndo-shop', 'veyndo-app-model', 'veyndo-automation', 'veyndo-cognition', 'veyndo-flow-graph', 'veyndo-identity', 'veyndo-b2b', 'veyndo-kernel', 'veyndo-runtime'},
     'veyndo-orders': {'veyndo-core', 'veyndo-kernel', 'veyndo-b2b', 'veyndo-inventory', 'veyndo-catalog', 'veyndo-identity', 'veyndo-pricing', 'veyndo-shop', 'veyndo-app-model', 'veyndo-runtime', 'veyndo-shipping', 'veyndo-customers'},
-    'veyndo-payments': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-inventory', 'veyndo-orders', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-identity'},
+    'veyndo-payments': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-inventory', 'veyndo-orders', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-identity', 'veyndo-automation'},
     'veyndo-b2b': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-identity', 'veyndo-kernel', 'veyndo-app-model'},
     'veyndo-pos': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-checkout', 'veyndo-customers', 'veyndo-identity', 'veyndo-marketing', 'veyndo-payments', 'veyndo-intelligence', 'veyndo-orders', 'veyndo-catalog', 'veyndo-app-model'},
     'veyndo-checkout': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-shipping', 'veyndo-catalog', 'veyndo-b2b', 'veyndo-identity', 'veyndo-runtime', 'veyndo-marketing', 'veyndo-customers', 'veyndo-inventory', 'veyndo-orders', 'veyndo-payments'},
@@ -128,7 +134,7 @@ EXTERNAL = {
     'veyndo-site-forms': {'serde', 'serde_json', 'sqlx'},
     'veyndo-connectors': {'axum', 'hmac', 'regex', 'serde_json', 'sha2', 'sqlx', 'tokio'},
     'veyndo-catalog-import': {'reqwest', 'serde', 'serde_json'},
-    'veyndo-connector-runtime': {'aes-gcm', 'axum', 'base64', 'chrono', 'regex', 'reqwest', 'serde_json', 'sha2', 'sqlx', 'uuid'},
+    'veyndo-connector-runtime': {'aes-gcm', 'axum', 'base64', 'chrono', 'regex', 'reqwest', 'serde_json', 'sha2', 'sqlx', 'uuid', 'serde'},
     'veyndo-provider-email': {'base64', 'lettre', 'regex', 'rustls-pemfile', 'serde', 'serde_json', 'tokio', 'tokio-rustls', 'webpki-roots'},
     'veyndo-provider-gmail': {'base64', 'regex', 'reqwest', 'scraper', 'serde_json'},
     'veyndo-provider-google-analytics': {'serde_json'},
@@ -139,6 +145,9 @@ EXTERNAL = {
     'veyndo-provider-klaviyo': {'serde_json'},
     'veyndo-provider-vercel': {'regex', 'reqwest', 'serde_json'},
     # Stripe API client, webhook HMAC, signed buyer tokens and its PostgreSQL evidence tables.
+    'veyndo-provider-google-merchant': {'base64', 'ring', 'serde_json'},
+    'veyndo-provider-meta-catalog': {'serde_json'},
+    'veyndo-provider-openai-feed': {'serde_json'},
     'veyndo-provider-stripe': {'axum', 'base64', 'chrono', 'hmac', 'reqwest', 'serde_json', 'sha2', 'sqlx', 'tokio'},
     'veyndo-app-authority': {'zeroize', 'hmac', 'sha2', 'uuid', 'sqlx', 'reqwest', 'serde', 'serde_json', 'aes-gcm', 'base64'},
     'veyndo-marketplaces': {'axum', 'tokio', 'serde', 'serde_json', 'sha2', 'hmac', 'ring', 'chrono', 'reqwest'},

@@ -42,6 +42,21 @@ impl CustomersApi<'_> {
             )
             .await
     }
+    /// `DELETE /store-api/account/agent-links/{id}`
+    pub async fn delete_store_account_agent_links_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::DELETE,
+                "/store-api/account/agent-links/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/customers` · permission `customers.read`
     pub async fn get_merchant_customers(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -101,6 +116,12 @@ impl CustomersApi<'_> {
             .request(Method::GET, "/api/merchant/customers/lookup", &[], options)
             .await
     }
+    /// `GET /api/personal-agents` · permission `customers.read`
+    pub async fn get_personal_agents(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/personal-agents", &[], options)
+            .await
+    }
     /// `GET /store-api/account/addresses`
     pub async fn get_store_account_addresses(
         &self,
@@ -108,6 +129,30 @@ impl CustomersApi<'_> {
     ) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/store-api/account/addresses", &[], options)
+            .await
+    }
+    /// `GET /store-api/account/agent-links`
+    pub async fn get_store_account_agent_links(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/store-api/account/agent-links", &[], options)
+            .await
+    }
+    /// `GET /store-api/account/agent-links/requests/{id}`
+    pub async fn get_store_account_agent_links_requests_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/account/agent-links/requests/{id}",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `GET /store-api/account/profile`
@@ -137,6 +182,21 @@ impl CustomersApi<'_> {
             )
             .await
     }
+    /// `POST /api/personal-agents/links/{id}/revoke` · permission `customers.write`
+    pub async fn post_personal_agents_links_by_id_revoke(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/personal-agents/links/{id}/revoke",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /store-api/account/addresses`
     pub async fn post_store_account_addresses(
         &self,
@@ -144,6 +204,51 @@ impl CustomersApi<'_> {
     ) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/store-api/account/addresses", &[], options)
+            .await
+    }
+    /// `POST /store-api/account/agent-links/{id}/revoke`
+    pub async fn post_store_account_agent_links_by_id_revoke(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/account/agent-links/{id}/revoke",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/account/agent-links/purchases/{id}`
+    pub async fn post_store_account_agent_links_purchases_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/account/agent-links/purchases/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /store-api/account/agent-links/requests/{id}`
+    pub async fn post_store_account_agent_links_requests_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/store-api/account/agent-links/requests/{id}",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `POST /store-api/account/login`
@@ -207,6 +312,30 @@ impl CustomersApi<'_> {
             )
             .await
     }
+    /// `PUT /api/personal-agents/{id}` · permission `customers.write`
+    pub async fn put_personal_agents_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/personal-agents/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/personal-agents/settings` · permission `customers.write`
+    pub async fn put_personal_agents_settings(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::PUT, "/api/personal-agents/settings", &[], options)
+            .await
+    }
     /// `PUT /store-api/account/addresses/{id}`
     pub async fn put_store_account_addresses_by_id(
         &self,
@@ -217,6 +346,21 @@ impl CustomersApi<'_> {
             .request(
                 Method::PUT,
                 "/store-api/account/addresses/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /store-api/account/agent-links/{id}`
+    pub async fn put_store_account_agent_links_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/store-api/account/agent-links/{id}",
                 &[("id", id)],
                 options,
             )

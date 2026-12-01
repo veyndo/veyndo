@@ -4,6 +4,7 @@ import { lazy, Suspense, useState } from "react";
 import type { ComponentProps } from "react";
 import DeveloperView from "./DeveloperView";
 import IntegrationKeys from "../../../../identity/ui/admin/team/IntegrationKeys";
+import OnxPartners from "./OnxPartners";
 import AgentControls from "./api/AgentControls";
 import ApiExplorer from "./api/ApiExplorer";
 import { useApiText } from "./api/api-i18n";
@@ -56,6 +57,7 @@ export default function DeveloperWorkspace(
             <p>{t("intro")}</p>
           </div>
           <IntegrationKeys request={props.request} />
+          <OnxPartners request={props.request} />
           <AgentControls request={props.request} />
           <ApiExplorer request={props.request} workspace={props.workspace} />
         </div>

@@ -156,9 +156,22 @@ present but invalid signature is refused (`agent_signature_invalid`,
 `agent_key_unknown`, `agent_signature_replayed`, …); no signature means an
 unverified agent.
 
-The verdict (`visa_tap:<keyid>`, name, tag) travels with the purchase: your
-rules key on it, the provider receives it with the credential and Studio shows
-it next to each agent payment. Other RFC 9421 schemes plug in at
+A [Web Bot Auth](chatgpt-plugin.md#verified-agents-web-bot-auth) signature
+(`tag="web-bot-auth"`, draft-ietf-webbotauth-httpsig-protocol-01) is verified the
+same way, with two differences: it covers `@authority` and its own
+`Signature-Agent` member instead of `@path`, its `keyid` is the key's RFC 7638
+thumbprint (register it under scheme `web_bot_auth` with that key ID), the
+nonce is optional and the window may be up to an hour. When no registered or
+operator key matches, the key is looked up in the JWK Set at the covered
+`Signature-Agent` URL, and the agent is identified as
+`web_bot_auth:<host of that URL>`. A Web Bot Auth key that neither a registry nor
+that directory knows leaves the agent unverified instead of refusing the request.
+
+The verdict (`visa_tap:<keyid>`, `web_bot_auth:<host or thumbprint>`, name, tag)
+travels with the purchase: your rules key on it, the provider receives it with
+the credential and Studio shows it next to each agent payment. On `/mcp` it is
+also set as the request's verified agent identity for every tool, including the
+personal-agent gateway's identity binding. Other RFC 9421 schemes plug in at
 `components/identity/src/service/agent_identity.rs` (`SCHEMES`). An identity
 never grants a merchant or customer right.
 
@@ -185,6 +198,10 @@ replace checkout's own checks. Above the threshold Core records one approval
 request for exactly this cart, revision, agent and amount. You approve or deny
 it under **Purchases waiting for you**; the agent then retries the same cart,
 and the approval is used once.
+
+These rules refuse a purchase before it is placed. To judge placed agent orders together
+with fraud providers, velocity and chargeback history, and to hold them for a person, use
+[risk rules](risk.md#rules) (`risk_agent_verified`, `risk_mandate_present`, …).
 
 Credential refusals (HTTP 402): `credential_expired`,
 `credential_amount_exceeded`, `credential_seller_mismatch`,

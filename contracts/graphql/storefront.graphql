@@ -1,0 +1,528 @@
+"""
+One page of the signed-in customer's orders.
+"""
+type AccountOrderPage {
+	elements: JSON
+	nextCursor: String
+	hasMore: Boolean
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+A storefront cart with its revision; pass `token` as `sw-context-token` on later requests.
+"""
+type Cart {
+	id: String
+	token: String
+	revision: Int
+	configurationRevision: Int
+	locale: String
+	customerId: String
+	customerEmail: String
+	customerGroup: String
+	lineItems: [LineItem!]!
+	price: CartPrice
+	checkout: CheckoutSelection
+	currencyContext: PriceCurrency
+	availableCurrencies: [String!]!
+	availableCountries: [String!]!
+	availablePaymentMethods: [Method!]!
+	availableShippingMethods: [Method!]!
+	couponCodes: [String!]!
+	discountTotal: Float
+	discounts: JSON
+	deliveries: JSON
+	selectionNeedsConfirmation: Boolean
+	order: JSON
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+One cart line by product (or variant) ID and quantity.
+"""
+input CartItemInput {
+	productId: String!
+	quantity: Int!
+}
+
+"""
+The price of a cart line.
+"""
+type CartLinePrice {
+	unitPrice: Float
+	totalPrice: Float
+	listPrice: JSON
+	referencePrice: JSON
+	regulationPrice: JSON
+	calculatedTaxes: JSON
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+The cart totals in the selected currency; `totalMinor` is the exact amount in minor units.
+"""
+type CartPrice {
+	currency: String
+	currencyScale: Int
+	netPrice: Float
+	positionPrice: Float
+	tax: Float
+	taxStatus: String
+	totalMinor: String
+	totalPrice: Float
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+One navigation category in the request language.
+"""
+type Category {
+	id: String
+	parentId: String
+	name: String
+	description: String
+	slug: String
+	position: Int
+	type: String
+	url: String
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+The buyer's checkout selection.
+"""
+type CheckoutSelection {
+	country: String
+	customerEmail: String
+	paymentMethodId: String
+	shippingMethodId: String
+	shippingAddressId: String
+	billingAddressId: String
+	address: JSON
+	billingAddress: JSON
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+The checkout choices of `PUT /store-api/checkout/context`; omitted fields keep the current choice.
+"""
+input CheckoutSelectionInput {
+	country: String
+	customerEmail: String
+	paymentMethodId: String
+	shippingMethodId: String
+	shippingAddressId: String
+	billingAddressId: String
+	address: JSON
+	billingAddress: JSON
+}
+
+"""
+The signed-in customer's profile and addresses.
+"""
+type Customer {
+	id: String
+	email: String
+	customerNumber: String
+	customerGroup: String
+	guest: Boolean
+	profile: JSON
+	addresses: JSON
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+Facet filters: values of one group match any, groups match all.
+"""
+input FacetFilters {
+	properties: [FacetSelection!]! = []
+	options: [FacetSelection!]! = []
+}
+
+"""
+Counted values of one property or variant-option group (`listing::FacetGroup`).
+"""
+type FacetGroup {
+	name: String
+	values: [FacetValue!]!
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+Selected values of one facet group.
+"""
+input FacetSelection {
+	group: String!
+	values: [String!]!
+}
+
+"""
+One counted facet value (`veyndo_catalog::domain::listing::FacetValue`).
+"""
+type FacetValue {
+	value: String
+	label: String
+	count: Int
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+Facet counts of a listing-projection search (`listing::Facets`).
+"""
+type Facets {
+	complete: Boolean
+	properties: [FacetGroup!]!
+	options: [FacetGroup!]!
+	price: PriceFacet
+	available: Int
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+A scalar that can represent any JSON value.
+"""
+scalar JSON
+
+"""
+One cart line as the cart quote priced it.
+"""
+type LineItem {
+	id: String
+	referencedId: String
+	parentId: String
+	productNumber: String
+	label: String
+	quantity: Int
+	stock: Int
+	minPurchase: Int
+	maxPurchase: Int
+	purchaseSteps: Int
+	discountPercent: Float
+	ruleId: String
+	price: CartLinePrice
+	media: [Media!]!
+	"""
+	The complete line as the cart quote returned it.
+	"""
+	document: JSON!
+	"""
+	The listed catalogue product of this line: the variant's parent, else the product itself. The
+	catalogue lists families, not variants; all lines of a cart load in one catalogue read.
+	"""
+	product: Product
+}
+
+"""
+One product image or file reference.
+"""
+type Media {
+	id: String
+	url: String
+	view: String
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+A shipping or payment method offered to the buyer, with its localized name.
+"""
+type Method {
+	id: String
+	name: String
+	description: String
+	active: Boolean
+	mode: String
+	price: Float
+	minDays: Int
+	maxDays: Int
+	freeAbove: JSON
+	countries: [String!]!
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+type Mutation {
+	"""
+	A new cart (`POST /store-api/checkout/cart`); a current `sw-context-token` carries its consent forward.
+	"""
+	cartCreate(session: String): Cart!
+	"""
+	Adds quantities to the cart of `sw-context-token` (`POST /store-api/checkout/cart/line-item`).
+	"""
+	cartAddItems(items: [CartItemInput!]!): Cart!
+	"""
+	Replaces all lines at the cart revision the client read (`PUT /store-api/checkout/cart`).
+	"""
+	cartSetItems(items: [CartItemInput!]!, revision: Int!): Cart!
+	"""
+	Selects country, addresses, shipping and payment at the cart revision (`PUT /store-api/checkout/context`).
+	"""
+	checkoutSelect(revision: Int!, checkout: CheckoutSelectionInput!): JSON!
+	"""
+	A single-use checkout transfer for the cart (`POST /store-api/checkout/handoff`).
+	"""
+	checkoutHandoff(input: JSON): JSON!
+	"""
+	Places the order of the cart once per idempotency key (`POST /store-api/checkout/order`).
+	"""
+	checkoutComplete(idempotencyKey: String!): JSON!
+}
+
+"""
+The navigation tree as a flat list ordered by parent and position.
+"""
+type Navigation {
+	elements: [Category!]!
+	complete: Boolean
+	locale: String
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+A cursor page position.
+"""
+type Pagination {
+	hasMore: Boolean
+	limit: Int
+	nextCursor: String
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+One price bucket and its count (`listing::PriceBucket`).
+"""
+type PriceBucket {
+	from: String
+	to: String
+	count: Int
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+The currency a response is priced in and how it was converted.
+"""
+type PriceCurrency {
+	code: String
+	baseCurrency: String
+	pricingCurrency: String
+	factor: String
+	pricingFactor: String
+	scale: Int
+	strategy: String
+	rateSource: String
+	rateDate: String
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+The price range of the matching products in the selected currency (`listing::PriceFacet`).
+"""
+type PriceFacet {
+	currency: String
+	min: String
+	max: String
+	buckets: [PriceBucket!]!
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+A storefront product or variant document, priced for the request's channel, currency and customer group.
+"""
+type Product {
+	id: String
+	parentId: String
+	productNumber: String
+	name: String
+	description: String
+	category: String
+	price: Float
+	currency: String
+	listPrice: JSON
+	referencePrice: JSON
+	regulationPrice: JSON
+	calculatedPrice: JSON
+	advancedPrices: JSON
+	taxRate: Float
+	stock: Int
+	minPurchase: Int
+	maxPurchase: Int
+	purchaseSteps: Int
+	deliveryDays: Int
+	options: JSON
+	properties: JSON
+	media: [Media!]!
+	variantLabel: String
+	variantCount: Int
+	revision: Int
+	"""
+	The complete document as the catalogue returned it.
+	"""
+	document: JSON!
+	"""
+	The parent product of a variant; all parents of one response load in one catalogue read.
+	"""
+	parent: Product
+}
+
+"""
+A product detail with its variants page, quantity prices, delivery estimate and reviews.
+"""
+type ProductDetail {
+	product: Product
+	variants: [Product!]!
+	variantsPagination: Pagination
+	familyId: String
+	calculatedPrices: JSON
+	currencyContext: PriceCurrency
+	availableCurrencies: [String!]!
+	country: String
+	taxStatus: String
+	delivery: JSON
+	reviews: JSON
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+One catalogue page with its cursor, the price context and, when requested, facet counts.
+"""
+type ProductPage {
+	elements: [Product!]!
+	total: Int
+	nextCursor: String
+	hasMore: Boolean
+	limit: Int
+	locale: String
+	currencyContext: PriceCurrency
+	availableCurrencies: [String!]!
+	facets: Facets
+	searchMode: String
+	listingSource: String
+	"""
+	The complete document as the owner returned it.
+	"""
+	document: JSON!
+}
+
+"""
+The criteria of `POST /store-api/product`; the catalogue validates every bound.
+"""
+input ProductSearch {
+	search: String
+	categoryId: String
+	category: String
+	ids: [String!]
+	limit: Int
+	after: String
+	"""
+	`id`, `relevance`, `price-asc`, `price-desc`, `newest`, `bestseller` or `name-asc`.
+	"""
+	sort: String
+	filters: FacetFilters
+	minPrice: String
+	maxPrice: String
+	available: Boolean
+	"""
+	Count facets and the exact total (listing projection).
+	"""
+	facets: Boolean
+}
+
+type Query {
+	"""
+	A catalogue page (`POST /store-api/product`); `facets: true` adds listing-projection facet counts.
+	"""
+	products(input: ProductSearch): ProductPage!
+	"""
+	One product with its variants (`GET /store-api/product/{id}`).
+	"""
+	product(id: String!, variantsAfter: String, variantsLimit: Int): ProductDetail!
+	"""
+	The navigation (`GET /store-api/navigation`): one level below `parentId`, a breadcrumb or the tree.
+	"""
+	navigation(parentId: String, categoryId: String, depth: Int): Navigation!
+	"""
+	The channel's currencies and the selected one (`GET /store-api/currencies`).
+	"""
+	currencies: JSON!
+	"""
+	The cart of `sw-context-token`, or a new one without it (`GET /store-api/checkout/cart`).
+	"""
+	cart: Cart!
+	"""
+	Countries, locales, shipping and payment methods of the cart (`GET /store-api/checkout/options`).
+	"""
+	checkoutOptions: JSON!
+	"""
+	The signed-in customer of `x-customer-token` (`GET /store-api/account/profile`).
+	"""
+	customer: Customer!
+	"""
+	The signed-in customer's orders (`GET /store-api/account/orders`).
+	"""
+	customerOrders(after: String): AccountOrderPage!
+}
+
+"""
+Directs the executor to include this field or fragment only when the `if` argument is true.
+"""
+directive @include(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+"""
+Directs the executor to skip this field or fragment when the `if` argument is true.
+"""
+directive @skip(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+schema {
+	query: Query
+	mutation: Mutation
+}

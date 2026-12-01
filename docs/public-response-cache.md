@@ -15,6 +15,13 @@ and merchant reads keep their authoritative paths.
 | Navigation | `GET`/`POST /store-api/navigation` | `public, max-age=0, s-maxage=30, stale-while-revalidate=30` | catalogue and shop changes, merchant writes |
 | Storefront app slots | `GET /store-api/apps/slots` | same | app activation/configuration, shop changes |
 | Company facts, countries | `GET /store-api/company`, `/store-api/countries` | same | shop changes |
+| Storefront GraphQL query of only `products`, `product`, `navigation`, `currencies` | `GET`/`POST /graphql` (`/store-api/graphql`) | as priced reads | product, catalogue, navigation and shop changes, merchant writes |
+
+A GraphQL request is shared only when its selected operation is a query whose root fields are all
+public reads ([GraphQL](reference/graphql.md#caching)); carts, accounts, checkout, mutations and mixed
+queries bypass. A GraphQL response with errors carries `private, no-store` and is never stored.
+Merchant GraphQL reads (`POST /api/graphql`) do not drop entries; its successful write operations send
+the same shop-wide notice as a merchant REST write, except product saves, which publish their own event.
 
 Every other route keeps `no-store`. A response is stored only when it is `200`, has an exact body
 of at most 1 MiB, no `Set-Cookie`, no own `Cache-Control` and no content encoding.

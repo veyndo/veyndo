@@ -182,6 +182,14 @@ model hosts you operate under a public name. A cluster-internal model address
 such as `http://ollama:11434` comes from `OLLAMA_URL`, because the console
 accepts only HTTPS endpoints. [Sovereign AI mode](sovereign-ai.md).
 
+## Personal agents and agent signatures
+
+Account linking for personal agents needs no external account or secret and is
+off per shop until a merchant switches it on. Two optional settings:
+`WEB_BOT_AUTH_DIRECTORIES` (`on` by default; `off` stops fetching agent key
+directories) and `AGENT_IDENTITY_KEYS` (agent keys for every shop). See
+[personal agents](personal-agents.md#for-operators).
+
 ## Optional private experience service
 
 The generic trusted broker, one-use Studio handoff and hosted frontend mount are opt-in. Configure the exact private service issuer/origin and matching runtime-only shared keys; see [experience integration](experience-integration.md). The private service and Storyfront never belong in this public build or repository.

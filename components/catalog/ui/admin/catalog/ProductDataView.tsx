@@ -1,4 +1,4 @@
-/** Central catalog workspace uses shared server-paged grids, existing product editing and hierarchical categories. */
+/** Central catalog workspace uses shared server-paged grids, existing product editing, hierarchical categories and the feeds to shopping surfaces. */
 import {
   useInvalidateRead,
   useRead,
@@ -15,6 +15,8 @@ import CatalogPreparation from "./CatalogPreparation";
 import { usePreparationText } from "./preparation-i18n";
 import CatalogDirectory from "./CatalogDirectory";
 import CategoriesWorkspace from "./CategoriesWorkspace";
+import { useFeedText } from "./feeds-i18n";
+const FeedsWorkspace = lazy(() => import("./FeedsWorkspace"));
 import "./catalog.css";
 import "./catalog-editor.css";
 export default function ProductDataView({
@@ -36,6 +38,7 @@ export default function ProductDataView({
   const [gridCriteria, setGridCriteria] = useState<GridCriteria>({});
   const { c } = useCatalogText();
   const preparation = usePreparationText();
+  const feedText = useFeedText();
   const [initialTab, setInitialTab] = useState("general");
   const [view, setView] = useState("products"),
     [id, setId] = useState<string | null>(null),
@@ -107,6 +110,13 @@ export default function ProductDataView({
         >
           {c("categories")}
         </button>
+        <button
+          role="tab"
+          aria-selected={view === "feeds"}
+          onClick={() => setView("feeds")}
+        >
+          {feedText("tab")}
+        </button>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
       {view === "preparation" ? (
@@ -117,6 +127,12 @@ export default function ProductDataView({
             if (onEntity) onEntity("productData", id);
             else setId(id);
           }}
+        />
+      ) : view === "feeds" ? (
+        <FeedsWorkspace
+          request={request}
+          categories={categories}
+          canWrite={canWrite}
         />
       ) : view === "categories" ? (
         <CategoriesWorkspace

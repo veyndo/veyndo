@@ -237,6 +237,56 @@ fn instructions(next: &Value) -> Option<Value> {
     }))
 }
 
+/// Stripe Radar's verdict on the PaymentIntent's latest charge as the core's receipt `risk` signals (docs/risk.md):
+/// `outcome.risk_score` (Radar for Fraud Teams) as the score, the risk level and Radar rule as reasons, a
+/// manual-review outcome as `review` and a Radar block as `decline`, the card fingerprint as the instrument key.
+/// `None` while the charge has no outcome yet; nothing about the cardholder is copied.
+pub fn radar(pi: &Value) -> Option<Value> {
+    let charge = &pi["latest_charge"];
+    let outcome = charge.get("outcome").filter(|o| o.is_object())?;
+    let code = |s: &str| {
+        s.chars()
+            .map(|c| c.to_ascii_lowercase())
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .take(40)
+            .collect::<String>()
+    };
+    let mut reasons = vec![];
+    if let Some(level) = outcome["risk_level"].as_str().filter(|l| !l.is_empty()) {
+        reasons.push(format!("radar_level_{}", code(level)));
+    }
+    if let Some(reason) = outcome["reason"].as_str().filter(|r| !r.is_empty()) {
+        reasons.push(format!("radar_{}", code(reason)));
+    }
+    let mut risk = Map::new();
+    if let Some(score) = outcome["risk_score"].as_u64().filter(|s| *s <= 100) {
+        risk.insert("score".into(), json!(score));
+    }
+    match outcome["type"].as_str() {
+        Some("manual_review") => {
+            risk.insert("decision".into(), json!("review"));
+        }
+        Some("blocked") => {
+            risk.insert("decision".into(), json!("decline"));
+        }
+        _ => {}
+    }
+    if risk.is_empty() && reasons.is_empty() {
+        return None;
+    }
+    risk.insert("reasons".into(), json!(reasons));
+    if let Some(id) = charge["id"].as_str().filter(|s| s.len() <= 200) {
+        risk.insert("reference".into(), json!(id));
+    }
+    if let Some(fp) = charge["payment_method_details"]["card"]["fingerprint"]
+        .as_str()
+        .filter(|s| !s.is_empty() && s.len() <= 200)
+    {
+        risk.insert("instrumentFingerprint".into(), json!(fp));
+    }
+    Some(Value::Object(risk))
+}
+
 /// The receipt for the current PaymentIntent state.
 pub fn financial(
     inv: &Invoice,
@@ -340,6 +390,9 @@ pub fn financial(
         }
         _ => return Err(Failure::Rejected("Unknown PaymentIntent status")),
     }
+    if let Some(risk) = radar(pi) {
+        v["risk"] = risk;
+    }
     Ok(v)
 }
 
@@ -385,6 +438,34 @@ pub(crate) mod tests {
     }
     pub fn intent(status: &str) -> Value {
         json!({"id":"pi_1","object":"payment_intent","amount":1999,"amount_received":0,"currency":"eur","status":status,"capture_method":"automatic_async","latest_charge":null,"metadata":{"veyndo_attempt":"att1","veyndo_tenant":"workshop"}})
+    }
+
+    #[test]
+    fn radar_outcomes_become_bounded_risk_signals() {
+        // Recorded shape of a Stripe test-mode charge reviewed by Radar for Fraud Teams.
+        let mut pi = intent("succeeded");
+        pi["amount_received"] = json!(1999);
+        pi["latest_charge"] = json!({"id":"ch_1","outcome":{"type":"manual_review","risk_level":"elevated","risk_score":72,"reason":"elevated_risk_level","network_status":"approved_by_network"},
+            "payment_method_details":{"card":{"brand":"visa","last4":"4242","fingerprint":"Xt5EWLLDS7FJjR1c"}},"billing_details":{"email":"buyer@example.test"}});
+        let v = financial(&invoice(), &pi, &[], &[], None).unwrap();
+        assert_eq!(
+            v["risk"],
+            json!({"score":72,"decision":"review","reasons":["radar_level_elevated","radar_elevated_risk_level"],"reference":"ch_1","instrumentFingerprint":"Xt5EWLLDS7FJjR1c"})
+        );
+        assert!(
+            !v["risk"].to_string().contains("buyer@"),
+            "no cardholder data"
+        );
+        // Standard Radar: level only, no score; a block is a decline.
+        let blocked = json!({"latest_charge":{"id":"ch_2","outcome":{"type":"blocked","risk_level":"highest","reason":"highest_risk_level"}}});
+        let r = radar(&blocked).unwrap();
+        assert_eq!((r.get("score"), &r["decision"]), (None, &json!("decline")));
+        // No outcome yet (or an unexpanded charge ID): no signals.
+        assert!(radar(&json!({"latest_charge":"ch_3"})).is_none());
+        assert!(radar(&json!({"latest_charge":{"id":"ch_4"}})).is_none());
+        // An out-of-range score is dropped, never forwarded.
+        let odd = json!({"latest_charge":{"outcome":{"risk_score":250,"risk_level":"normal"}}});
+        assert!(radar(&odd).unwrap().get("score").is_none());
     }
 
     #[test]

@@ -216,6 +216,22 @@ try:
     seen = eventually(lambda: ('Cache category ' + run).encode() in http(second[2], '/store-api/navigation')[2], FRESH,
                       'category without an event')
     print(f'PASS merchant writes without their own event (categories) reach the other replica after {seen*1000:.0f} ms')
+    # GraphQL: anonymous catalogue queries share the cache; merchant GraphQL reads keep it, its writes renew it everywhere.
+    tree = {'query': '{ navigation { elements { name } } }'}
+    for server in (first, second):
+        http(server[2], '/graphql', tree)
+        assert http(server[2], '/graphql', tree)[1]['x-veyndo-cache'] == 'hit'
+    assert http(second[2], '/graphql', {'query': '{ cart { id } }'})[1]['x-veyndo-cache'] == 'bypass'
+    call(first[2], '/api/graphql', {'query': '{ categories(input: {search: "Cache"}) { elements { id } } }'}, merchant[shop_a])
+    assert http(second[2], '/graphql', tree)[1]['x-veyndo-cache'] == 'hit', 'a merchant GraphQL read dropped public reads'
+    created = call(first[2], '/api/graphql', {'query': 'mutation($c: JSON!) { categoryCreate(category: $c) }', 'variables': {'c': {
+        'parentId': 'catalog-root', 'position': 1, 'data': {**category, 'translations': {
+            l: {'name': 'GraphQL category ' + run, 'description': '', 'slug': 'graphql-' + run + '-' + l} for l in ['en', 'de', 'fr', 'es']}}}}},
+        merchant[shop_a])
+    assert not created.get('errors'), created
+    seen = eventually(lambda: ('GraphQL category ' + run).encode() in http(second[2], '/graphql', tree)[2], FRESH,
+                      'category created through GraphQL')
+    print(f'PASS GraphQL public queries are cached; a GraphQL merchant write reaches the other replica after {seen*1000:.0f} ms')
     # Configuration: direct SQL without an event is exact through the per-read version probe.
     for server in (first, second):
         call(server[2], detail)

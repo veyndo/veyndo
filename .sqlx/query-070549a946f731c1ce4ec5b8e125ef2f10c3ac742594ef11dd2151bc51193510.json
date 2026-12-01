@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agent_links l SET status='revoked',revoked_at=now(),updated_at=now(),access_digest=NULL,refresh_digest=NULL,session_digest=NULL,access_expires_at=NULL,code_digest=NULL,revision=l.revision+1 FROM (SELECT id,session_digest FROM agent_links WHERE tenant=$1 AND id=$2 AND ($3::text IS NULL OR customer_id=$3) AND status='active' FOR UPDATE) o WHERE l.tenant=$1 AND l.id=o.id RETURNING o.session_digest",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "session_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "session_digest"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "070549a946f731c1ce4ec5b8e125ef2f10c3ac742594ef11dd2151bc51193510"
+}

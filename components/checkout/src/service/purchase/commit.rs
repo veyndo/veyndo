@@ -65,6 +65,8 @@ async fn prepare_external<P: Purchase>(
         )?;
     }
     prepare_funding(port, tx, h, c, order).await?;
+    // The risk snapshot of the payment; fulfillment stays held until its decision.
+    veyndo_payments::service::risk::open(tx, h, c, order).await?;
     order_fields(order);
     let id = view::<OrderRef>(order).id;
     placement::update_order(tx, id.as_str(), order).await?;

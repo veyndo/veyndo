@@ -18,3 +18,4 @@ sqlx.workspace = true
 veyndo-core = { path = "../core" }
 veyndo-identity = { path = "../identity" }
 veyndo-pricing = { path = "../pricing" }
+veyndo-runtime = { path = "../../crates/runtime" }

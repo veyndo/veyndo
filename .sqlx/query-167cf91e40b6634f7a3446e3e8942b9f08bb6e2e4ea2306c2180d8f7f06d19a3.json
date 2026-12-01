@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO customer_sessions(digest,tenant,email,expires_at) SELECT $1,c.tenant,c.email,now() + interval '1 hour' FROM customers c WHERE c.tenant=$2 AND c.id=$3 AND c.active",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "167cf91e40b6634f7a3446e3e8942b9f08bb6e2e4ea2306c2180d8f7f06d19a3"
+}

@@ -67,6 +67,12 @@ const words = {
     "Projection catalogue limitée ; paiement natif conservé",
     "Catálogo limitado; compra nativa conservada",
   ],
+  feeds: [
+    "Product feed for shopping surfaces; set up under Catalog → Feeds",
+    "Produktfeed für Shopping-Flächen; Einrichtung unter Katalog → Feeds",
+    "Flux produits pour surfaces d’achat ; configuration sous Catalogue → Flux",
+    "Feed de productos para superficies de compra; configúralo en Catálogo → Feeds",
+  ],
   open: ["Open app", "App öffnen", "Ouvrir l’app", "Abrir app"],
   setup: ["Set up app", "App einrichten", "Configurer l’app", "Configurar app"],
   guide: [

@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pushed_seq,full_cursor FROM product_feeds WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pushed_seq",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "product_feeds",
+            "name": "pushed_seq"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "full_cursor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "product_feeds",
+            "name": "full_cursor"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "bd0825802138cb9ace47c037a923295a5f1a97bf3109550121bde995aa9e69ff"
+}

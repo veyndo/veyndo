@@ -1,0 +1,111 @@
+[
+  {
+    "contentLanguage": "de",
+    "feedLabel": "DE",
+    "offerId": "fd-lamp",
+    "productAttributes": {
+      "additionalImageLinks": [],
+      "availability": "IN_STOCK",
+      "brand": "Lumo",
+      "color": "Silver",
+      "condition": "NEW",
+      "description": "Brushed steel desk lamp with linen shade.",
+      "identifierExists": true,
+      "imageLink": "https://shop.example.test/media/lamp.jpg",
+      "link": "https://shop.example.test/products/fd-lamp?language=de-DE",
+      "mpn": "LMP-1",
+      "price": {
+        "amountMicros": "21000000",
+        "currencyCode": "EUR"
+      },
+      "productTypes": [
+        "Lighting"
+      ],
+      "shipping": [
+        {
+          "country": "DE",
+          "price": {
+            "amountMicros": "4900000",
+            "currencyCode": "EUR"
+          },
+          "service": "Standard"
+        }
+      ],
+      "title": "Schreibtischlampe"
+    }
+  },
+  {
+    "contentLanguage": "de",
+    "feedLabel": "DE",
+    "offerId": "fd-mug",
+    "productAttributes": {
+      "additionalImageLinks": [],
+      "availability": "IN_STOCK",
+      "condition": "NEW",
+      "description": "Made by Hearth from glazed stoneware.",
+      "identifierExists": false,
+      "imageLink": "https://shop.example.test/media/mug.jpg",
+      "link": "https://shop.example.test/products/fd-mug?language=de-DE",
+      "price": {
+        "amountMicros": "12000000",
+        "currencyCode": "EUR"
+      },
+      "productTypes": [
+        "Kitchen"
+      ],
+      "shipping": [
+        {
+          "country": "DE",
+          "price": {
+            "amountMicros": "4900000",
+            "currencyCode": "EUR"
+          },
+          "service": "Standard"
+        }
+      ],
+      "title": "Stoneware mug"
+    }
+  },
+  {
+    "contentLanguage": "de",
+    "feedLabel": "DE",
+    "offerId": "fd-sofa-red",
+    "productAttributes": {
+      "additionalImageLinks": [],
+      "availability": "IN_STOCK",
+      "brand": "Acme",
+      "color": "Rot",
+      "condition": "NEW",
+      "description": "Ein modulares Dreisitzer-Sofa.",
+      "gtins": [
+        "4006381333931"
+      ],
+      "identifierExists": true,
+      "imageLink": "https://shop.example.test/media/sofa-red.jpg",
+      "itemGroupId": "fd-sofa",
+      "link": "https://shop.example.test/products/fd-sofa-red/modulsofa?language=de-DE",
+      "price": {
+        "amountMicros": "129000000",
+        "currencyCode": "EUR"
+      },
+      "productTypes": [
+        "Furniture > Sofas"
+      ],
+      "salePrice": {
+        "amountMicros": "99000000",
+        "currencyCode": "EUR"
+      },
+      "shipping": [
+        {
+          "country": "DE",
+          "price": {
+            "amountMicros": "4900000",
+            "currencyCode": "EUR"
+          },
+          "service": "Standard"
+        }
+      ],
+      "title": "Modulsofa rot"
+    }
+  }
+]

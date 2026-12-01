@@ -31,6 +31,7 @@ explains how the handbook is built and which pages are generated.
 | Using one component from your own system; repositories | [One shop, composable parts](one-shop-components.md), [component repositories](commerce-components.md) |
 | Standalone component mirrors | [Component mirrors](component-mirrors.md) |
 | OpenAPI contracts and generated TypeScript, Python and Rust clients | [Contracts and SDKs](sdks.md) |
+| GraphQL for storefronts and merchant tools | [GraphQL](graphql.md), [GraphQL reference](reference/graphql.md) |
 | The `veyndo` command-line client for merchants and developers | [CLI](cli.md) |
 | Connector service, schema baselines, checked queries, Python boundary | [Rust services](rust-services.md) |
 | Suites, CI cadence, coverage | [Testing](testing.md) |
@@ -44,7 +45,10 @@ explains how the handbook is built and which pages are generated.
 | Topic | Owner page |
 | --- | --- |
 | Shopping agents, cart transfer, signed offers | [Agentic commerce](agentic-commerce.md), [let an agent buy](agent-purchase.md) |
+| Product feeds to Google, Meta and OpenAI shopping surfaces | [Product feeds](product-feeds.md) |
 | Agents paying with their own credential (ACP, UCP/AP2, Visa TAP, limits) | [Agent payments](agent-payments.md) |
+| Let shoppers link a personal assistant with limits and approvals | [Personal agents](personal-agents.md) |
+| Connect ChatGPT or another assistant: MCP tools, OAuth linking, Web Bot Auth | [ChatGPT plugin and personal agents](chatgpt-plugin.md) |
 | Chat clients and MCP | [Connectors](connectors.md) |
 | Storefront and Studio experience | [UI experience](ui-experience.md) |
 | Checkout and the payment boundary | [Checkout](checkout.md) |
@@ -94,10 +98,11 @@ explains how the handbook is built and which pages are generated.
 | Accounts, orders, documents | [Merchant operations](merchant-operations.md) |
 | Shipping | [Shipping workflows](shipping-workflows.md) |
 | Payments after checkout | [Payments](payments.md), [provider acceptance](shopware-payments-acceptance.md) |
+| Fraud and risk: review queue, rules for agents, fraud providers, chargebacks | [Fraud and risk](risk.md) |
 | Currencies, countries, taxes, languages | [Currencies](currencies.md), [international commerce](international-commerce.md), [localization](localization.md) |
 | Company data | [Company settings](company-settings.md) |
 | Sales channels, domains, previews | [Channel management](channel-management.md) |
-| POS, B2B, EDI, marketplaces, reorder network | [POS](pos.md), [B2B](b2b-commerce.md), [EDI](edi.md), [marketplaces](marketplaces.md), [trade network](trade-network.md) |
+| POS, B2B, EDI, marketplaces, onX, reorder network | [POS](pos.md), [B2B](b2b-commerce.md), [EDI](edi.md), [marketplaces](marketplaces.md), [onX](onx.md), [trade network](trade-network.md) |
 | CRM and history | [Entity history](entity-history.md) |
 | European privacy and consumer rights | [European operation](european-operation.md) |
 | Demo catalogues | [Fashion demo](fashion-demo.md), [playground](playground.md) |

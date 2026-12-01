@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE onx_deliveries SET state='acknowledged',acknowledged_at=now() WHERE tenant=$1 AND partner_id=$2 AND event_id=ANY($3) AND state='delivered'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f04e833f94fe9bf138242180dd71e1a13cd7c309d33a9d51cae10ed8f7649ffb"
+}

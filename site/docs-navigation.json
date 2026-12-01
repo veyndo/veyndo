@@ -49,7 +49,10 @@
       },
       "sources": [
         "docs/agentic-commerce.md",
+        "docs/product-feeds.md",
         "docs/agent-payments.md",
+        "docs/chatgpt-plugin.md",
+        "docs/personal-agents.md",
         "docs/connectors.md",
         "docs/ui-experience.md",
         "docs/product-guide-mcp-app.md",
@@ -156,6 +159,7 @@
       },
       "sources": [
         "docs/reference/README.md",
+        "docs/reference/graphql.md",
         "docs/reference/catalog.md",
         "docs/reference/checkout.md",
         "docs/reference/shop.md",
@@ -197,6 +201,7 @@
         "docs/merchant-operations.md",
         "docs/shipping-workflows.md",
         "docs/payments.md",
+        "docs/risk.md",
         "docs/email-delivery.md",
         "docs/currencies.md",
         "docs/international-commerce.md",
@@ -209,6 +214,7 @@
         "docs/b2b-commerce.md",
         "docs/edi.md",
         "docs/marketplaces.md",
+        "docs/onx.md",
         "docs/european-operation.md"
       ]
     },
@@ -262,6 +268,7 @@
         "docs/component-dependencies.md",
         "docs/component-mirrors.md",
         "docs/sdks.md",
+        "docs/graphql.md",
         "docs/cli.md",
         "docs/rust-services.md",
         "docs/testing.md",

@@ -1,4 +1,4 @@
-//! Personal Agent Protocol discovery: a configured shop domain publishes poppy.json naming its guest MCP endpoint; no sign-in, session or UCP entry is claimed.
+//! Personal Agent Protocol discovery: a configured shop domain publishes poppy.json naming its guest MCP endpoint and, in a Veyndo extension, the agent signatures it verifies (Web Bot Auth, Visa TAP) and its personal-agent account linking; no Poppy sign-in, session or UCP entry is claimed.
 use crate::foundation::App;
 use crate::{runtime_config, shop_domains};
 use axum::Json;
@@ -16,11 +16,21 @@ pub(crate) fn published_url(shop: &str) -> Option<String> {
     let suffix = &runtime_config::get().shop_domain_suffix;
     (!suffix.is_empty()).then(|| format!("https://{shop}.{suffix}{PATH}"))
 }
+/// The Poppy extension name of Veyndo's agent identity and linking announcement; Poppy reserves undotted names, so it carries the publisher's domain.
+pub(crate) const EXTENSION: &str = "veyndo.ai/agent-identity";
+
 /// Poppy 1.0 requires `domain` to be the serving host, with its port when that is not 443, and HTTPS endpoints.
+/// Poppy 1.0 has no field for Web Bot Auth or OAuth account linking outside its own sign-in, so both are announced in a domain-named extension that Personal Agents may ignore.
 fn document(name: &str, domain: &str) -> Value {
     json!({"protocol_version":"1.0","organization":{"name":name,"domain":domain},
         "apis":[{"type":"mcp","url":format!("https://{domain}/mcp"),
-            "description":"Guest shopping over MCP: search the catalog, read product details and signed facts, build a cart, get a signed offer and place an order through the shop's own checkout. No sign-in is offered; merchant tools need a merchant credential."}]})
+            "description":"Shopping over MCP: search the catalog, look up price and availability for a delivery country, build a cart, get a signed offer and place an order through the shop's own checkout or hand over with a continue_url. A personal agent the shopper links to their account (OAuth with PKCE) may also read order history and reorder within the scopes and spending limits the shopper grants. Merchant tools need a merchant credential."}],
+        "extensions":{EXTENSION:[{"version":"1",
+            "signatures":{"web_bot_auth":{"profile":"draft-ietf-webbotauth-httpsig-protocol-01","tag":"web-bot-auth","signature_agent":"required","key_directory":"fetched from the covered Signature-Agent URL"},
+                "visa_tap":{"tags":["agent-browser-auth","agent-payer-auth"]}},
+            "account_linking":{"authorization_server":format!("https://{domain}/.well-known/oauth-authorization-server"),
+                "protected_resource":format!("https://{domain}/.well-known/oauth-protected-resource/mcp"),
+                "scopes":veyndo_core::agent_purchase::LINK_SCOPES,"registration":"merchant"}}]}})
 }
 /// Only the exact configured shop host is answered; legacy aliases, the API host and unbound hosts publish nothing.
 fn serving_domain(host: &str, alias: &str, suffix: &str) -> Option<String> {
@@ -82,7 +92,7 @@ pub(crate) async fn discovery(State(a): State<App>, request: axum::extract::Requ
 mod tests {
     use super::*;
     #[test]
-    fn document_is_a_valid_minimal_poppy_file_without_sign_in_or_ucp_claims() {
+    fn document_is_a_valid_poppy_file_without_sign_in_or_ucp_claims_and_a_named_extension() {
         let doc = document("Nord Atelier", "nord.veyndo.ai");
         assert_eq!(doc["protocol_version"], "1.0");
         assert_eq!(
@@ -96,9 +106,18 @@ mod tests {
                 .as_str()
                 .is_some_and(|d| !d.is_empty())
         );
-        for absent in ["auth", "agent", "web", "tasks", "extensions"] {
+        for absent in ["auth", "agent", "web", "tasks"] {
             assert!(doc.get(absent).is_none(), "{absent}");
         }
+        // Only a domain-named extension: Poppy reserves undotted names for itself.
+        let ext = &doc["extensions"][EXTENSION][0];
+        assert!(EXTENSION.contains('.'));
+        assert_eq!(ext["version"], "1");
+        assert_eq!(ext["signatures"]["web_bot_auth"]["tag"], "web-bot-auth");
+        assert_eq!(
+            ext["account_linking"]["authorization_server"],
+            "https://nord.veyndo.ai/.well-known/oauth-authorization-server"
+        );
     }
     #[test]
     fn only_the_exact_configured_shop_host_is_served_and_a_non_default_port_is_kept() {

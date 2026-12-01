@@ -1,0 +1,10 @@
+[package]
+name = "veyndo-provider-openai-feed"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "OpenAI Agentic Commerce app: neutral feed items as JSONL product feed rows"
+
+[dependencies]
+serde_json.workspace = true
+veyndo-connector-runtime = { path = "../../services/connector-runtime" }

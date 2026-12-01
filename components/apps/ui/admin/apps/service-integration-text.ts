@@ -129,6 +129,19 @@ export const integrationWords = {
     "Échec ; vérifiez la connexion et les données.",
     "Error; comprueba conexión y datos.",
   ],
+  merchantId: [
+    "Merchant Center account ID",
+    "Merchant-Center-Konto-ID",
+    "ID du compte Merchant Center",
+    "ID de cuenta de Merchant Center",
+  ],
+  dataSource: [
+    "API data source ID",
+    "ID der API-Datenquelle",
+    "ID de la source de données API",
+    "ID de la fuente de datos de la API",
+  ],
+  catalogId: ["Catalog ID", "Katalog-ID", "ID du catalogue", "ID del catálogo"],
   applicationId: [
     "Application ID",
     "Anwendungs-ID",

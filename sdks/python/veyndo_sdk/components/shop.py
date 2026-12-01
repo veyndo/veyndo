@@ -48,6 +48,11 @@ class ShopApi:
         """`GET /api/platform/audit`. Permission `platform`."""
         return self._transport.request("GET", "/api/platform/audit", {}, body=body, query=query, headers=headers)
 
+    def get_platform_feeds(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/platform/feeds`. Permission `platform`."""
+        return self._transport.request("GET", "/api/platform/feeds", {}, body=body, query=query, headers=headers)
+
     def get_platform_infrastructure(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/platform/infrastructure`. Permission `platform`."""
@@ -67,6 +72,11 @@ class ShopApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/platform/overview`. Permission `platform`."""
         return self._transport.request("GET", "/api/platform/overview", {}, body=body, query=query, headers=headers)
+
+    def get_platform_risk(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/platform/risk`. Permission `platform`."""
+        return self._transport.request("GET", "/api/platform/risk", {}, body=body, query=query, headers=headers)
 
     def get_platform_session(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

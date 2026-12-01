@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_risk_assessments SET status=$3,decision=$4,review=$5,action=$6,score=$7,reasons=$8,sources=$9,guarantee=$10,held_operation=$11,decided_by=$12,decided_at=now(),updated_at=now(),revision=revision+1 WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int2",
+        "Jsonb",
+        "Jsonb",
+        "Jsonb",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d735edd090acb0ed7a0dcac5970213725841d5c41fa81d473417e39898fec779"
+}

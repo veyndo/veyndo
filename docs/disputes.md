@@ -108,6 +108,12 @@ Evidence is text only and bounded: long fields 20 000 characters, short explanat
 its 64 KiB limit. Unknown fields are refused. A dispute ID owned by another payment or
 shop is refused (`payment_disputes` is unique per provider, environment and account).
 
+## Risk history
+
+A dispute of a payment with a [risk assessment](risk.md#chargeback-loop) also records its
+outcome there: risk providers receive feedback, rules can count earlier chargebacks and a
+provider that guaranteed the order receives one claim.
+
 ## Tests
 
 `scripts/payment_merchant.py` (suite `payment_merchant`) runs the lifecycle against

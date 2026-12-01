@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agent_links SET last_used_at=now() WHERE tenant=$1 AND id=$2 AND (last_used_at IS NULL OR last_used_at<now() - interval '1 minute')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8bab21294e87f1d2ddc226f07022689c962c7afd3a83f8e7f25e7b2a4bdf76a1"
+}

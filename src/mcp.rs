@@ -18,7 +18,7 @@ use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::header;
 mod catalog_documents;
 pub(crate) mod poppy;
-mod protocol;
+pub(crate) mod protocol;
 mod storefront_views;
 mod transport;
 use protocol::RpcError;
@@ -57,7 +57,7 @@ struct ServerCapabilities {
 }
 
 /// The configured public HTTPS origin of this deployment, if any.
-fn public_origin() -> Option<String> {
+pub(crate) fn public_origin() -> Option<String> {
     env::var("COMMERCE_PUBLIC_ORIGIN").ok().and_then(|v| {
         reqwest::Url::parse(&v)
             .ok()
@@ -74,6 +74,11 @@ fn public_origin() -> Option<String> {
 }
 
 pub(crate) async fn mcp(State(a): State<App>, h: RequestContext, Json(v): Json<Value>) -> Response {
+    // Verified agent identity and a shopper's agent link, before any tool is listed or called.
+    let h = match crate::agent_gateway::admit(&a, h).await {
+        Ok(h) => h,
+        Err(response) => return *response,
+    };
     let public = public_origin();
     if let Some(origin) = header(&h, "origin") {
         // Trust only explicit deployment configuration, never Host or forwarded headers.

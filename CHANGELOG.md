@@ -1,5 +1,85 @@
 # Changelog
 
+## GraphQL for storefronts and merchants
+
+- `POST`/`GET /graphql` (served as `/store-api/graphql`) for catalogue pages with listing facets,
+  product detail with variants, navigation, currencies, cart, checkout selection, idempotent order
+  placement and the customer account; `/api/graphql` for merchant products with prices and stock,
+  categories, orders and customers ([GraphQL](docs/reference/graphql.md)).
+- Fields call the Store API handlers and native operations they name, with the same credentials,
+  scopes, tenant and channel admission, rate limits, revisions and idempotency keys; failures carry
+  the REST Problem as GraphQL `extensions` (`code`, `pointer`, `currentRevision`).
+- Depth, complexity and per-request delegation limits; list relations load in one batched read.
+  Anonymous catalogue queries use the public response cache.
+- Committed SDL in `contracts/graphql/`, the `graphql` integration suite and a typed TypeScript
+  example (`sdks/typescript/examples/graphql.ts`).
+- Operator settings `GRAPHQL`, `GRAPHQL_INTROSPECTION` and `GRAPHQL_MAX_DEPTH|COMPLEXITY|CALLS`
+  (validated at startup, limits only lower) and `process.graphql` counters in the platform
+  infrastructure view ([GraphQL guide](docs/graphql.md)).
+## onX order exchange
+
+- Serve onX (Order Network eXchange) 1.0.0 at `POST /onx/mcp` ([onX](docs/onx.md)): the twelve
+  onX tools with the published input schemas; `create-sales-order`, `fulfill-order`,
+  `cancel-order`, `create-return` and the order, fulfilment, return and inventory reads call the
+  existing intake, delivery transition, split, workflow and Returns workspace operations.
+- Exact mapping between onX decimal money and native minor units, addresses, lines and statuses;
+  per-line tax through the `veyndo:taxRate`/`veyndo:taxAmount` custom fields; fields Veyndo cannot
+  act on are reported in `unsupportedFields` and kept with a captured order.
+- Studio **Developer → API & integrations → onX partners**: connect a partner with its own scoped
+  integration key, subscribe to order events, pause, revoke, and read or redeliver its event log.
+  Partners fetch and acknowledge events with `x-veyndo-get-events` and `x-veyndo-ack-events`
+  (onX 1.0.0 defines no events); the existing `apps` outbox lane queues them once per partner.
+- Forward migration `apps/0011-onx-partners`; the `onx` suite.
+## Personal agents, ChatGPT plugin readiness and Web Bot Auth
+
+- Let shoppers link a personal assistant to their account with OAuth 2.1 and PKCE: each
+  permission (catalog, cart, purchase, order history, profile) granted separately, limits per
+  order and per day/week/month, approval modes `always`, `over_limit` and `never`, approvals,
+  revocation and profile deletion in the storefront account ([personal agents](docs/personal-agents.md)).
+- Studio **Personal agents**: a per-shop switch (off by default), the registry of accepted
+  assistants with an optional required verified identity, and every shopper link.
+- MCP tools `catalog.lookup`, `checkout.continue` (`continue_url`), `account.orders`,
+  `account.reorder` and `account.profile`; cart tools accept `cartToken`; personal data is
+  removed from tool results without the profile scope ([ChatGPT plugin](docs/chatgpt-plugin.md)).
+- Verify Web Bot Auth signatures (draft-ietf-webbotauth-httpsig-protocol-01) with registered,
+  operator or key-directory keys (`WEB_BOT_AUTH_DIRECTORIES`); unknown keys stay unverified.
+  Poppy announces signatures and account linking in the `veyndo.ai/agent-identity` extension.
+- Operator metrics `veyndo_agent_*_total`; OAuth endpoints are rate limited with the store
+  surface; forward migration `customers/0011-agent-links`; suite `agent_gateway`.
+## Fraud and risk before capture
+
+- Assess every payment of a shop that enables it before Core captures or authorizes: risk
+  provider apps (`POST /v1/risk/assess`), payment provider receipt signals (Stripe Radar's
+  score, level and card fingerprint) and merchant Rule Builder rules over agent, velocity
+  and chargeback signals, strictest wins, a failed source never approves
+  ([fraud and risk](docs/risk.md)).
+- Hold the capture and fulfillment of orders under review; cancel, void or refund declined
+  ones through the existing payment jobs and the shared refund admission.
+- Studio **Payments → Risk**: review queue, assessment detail with sources and signals,
+  approve/decline, the risk policy and its rules.
+- Feed dispute outcomes back to the providers and into the rules; file one guarantee claim
+  for a guaranteed order charged back for fraud.
+- `risk.*` events and Flow triggers; operator gauges at `/api/platform/risk`; forward
+  migration `payments/0011-risk`; the `risk` suite against contract fixtures.
+## Product feeds to Google, Meta and OpenAI shopping surfaces
+
+- Publish a sales channel's products to Google Merchant Center, Meta Commerce Manager and OpenAI's
+  Agentic Commerce product feed ([product feeds](docs/product-feeds.md)): one feed per surface and
+  target country, currency and language, with inclusion rules, field mapping, shipping and seller
+  facts, per-product inclusion and search/checkout switches, and per-item validation.
+- Keep feeds current from committed product changes (statement triggers, forward migration
+  `catalog/0011-product-feeds`); full and delta exports with tombstones at
+  `GET /api/merchant/feeds/{id}/export`; a signed, rotatable public file URL per feed (TSV, CSV
+  or JSONL).
+- New bundled apps `google_merchant` (Merchant API product inputs, service-account auth, item
+  issues), `meta_catalog` (Catalog Batch API, batch status) and `openai_feed` (JSONL, pull only),
+  hosted by the connector service; pushes run as durable connector jobs.
+- Optional reviewed enrichment: the shop's model proposes a Google product category, brand,
+  colour, material, gender or age group with evidence; nothing is published before approval.
+- Studio **Catalog → Feeds & shopping surfaces**; operator view `GET /api/platform/feeds` with
+  Prometheus gauges; emergency stop `PRODUCT_FEEDS_PUBLISH=off`; suite `product_feeds` with
+  recorded fixtures.
+
 ## Storefront listing projection: facets, sorts and typo-tolerant search
 
 - Serve storefront list, category and search reads from a maintained projection (one row per root

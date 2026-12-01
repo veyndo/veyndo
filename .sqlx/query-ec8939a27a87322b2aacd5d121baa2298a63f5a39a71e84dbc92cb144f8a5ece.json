@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agent_links SET customer_id=$3,scopes=$4,order_limit_minor=$5,period=$6,period_limit_minor=$7,currency=$8,approval_mode=$9,code_digest=$10,code_expires_at=now() + interval '1 minute',updated_at=now() WHERE tenant=$1 AND id=$2 AND status='requested' AND code_digest IS NULL AND request_expires_at>now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "TextArray",
+        "Int8",
+        "Text",
+        "Int8",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ec8939a27a87322b2aacd5d121baa2298a63f5a39a71e84dbc92cb144f8a5ece"
+}

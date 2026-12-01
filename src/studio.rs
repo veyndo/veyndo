@@ -69,6 +69,8 @@ pub(super) async fn track_channels(State(a): State<App>, request: Request, next:
     let path = request.uri().path();
     let channel = if path == "/mcp" {
         Some("mcp")
+    } else if path == "/onx/mcp" {
+        Some("onx")
     } else if path.starts_with("/ucp/") {
         Some("ucp")
     } else if path.starts_with("/store-api/") {

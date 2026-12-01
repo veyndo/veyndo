@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE onx_partners SET active=false,revision=revision+1,updated_at=now() WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1b9f97290957f8b86ee4c133169b758b0c2d9a83905e9d1e3854d4966d6e5a20"
+}

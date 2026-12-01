@@ -4153,7 +4153,13 @@
                           },
                           "arguments": {
                             "additionalProperties": false,
-                            "properties": {},
+                            "properties": {
+                              "cartToken": {
+                                "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+                                "maxLength": 200,
+                                "type": "string"
+                              }
+                            },
                             "required": [],
                             "type": "object"
                           }
@@ -4197,6 +4203,11 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "cartToken": {
+                                "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+                                "maxLength": 200,
+                                "type": "string"
+                              },
                               "checkout": {
                                 "additionalProperties": false,
                                 "properties": {
@@ -5004,6 +5015,11 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "cartToken": {
+                                "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+                                "maxLength": 200,
+                                "type": "string"
+                              },
                               "items": {
                                 "items": {
                                   "properties": {
@@ -5072,7 +5088,13 @@
                           },
                           "arguments": {
                             "additionalProperties": false,
-                            "properties": {},
+                            "properties": {
+                              "cartToken": {
+                                "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+                                "maxLength": 200,
+                                "type": "string"
+                              }
+                            },
                             "required": [],
                             "type": "object"
                           }
@@ -5115,7 +5137,13 @@
                           },
                           "arguments": {
                             "additionalProperties": false,
-                            "properties": {},
+                            "properties": {
+                              "cartToken": {
+                                "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+                                "maxLength": 200,
+                                "type": "string"
+                              }
+                            },
                             "required": [],
                             "type": "object"
                           }
@@ -5214,6 +5242,11 @@
                           "arguments": {
                             "additionalProperties": false,
                             "properties": {
+                              "cartToken": {
+                                "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+                                "maxLength": 200,
+                                "type": "string"
+                              },
                               "idempotency_key": {
                                 "type": "string"
                               }
@@ -8860,6 +8893,278 @@
                               }
                             },
                             "required": [],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "catalog.lookup"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "country": {
+                                "description": "ISO 3166-1 alpha-2 delivery country",
+                                "pattern": "^[A-Z]{2}$",
+                                "type": "string"
+                              },
+                              "limit": {
+                                "maximum": 100,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "postalCode": {
+                                "maxLength": 16,
+                                "type": "string"
+                              },
+                              "productId": {
+                                "maxLength": 200,
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "productId"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "checkout.continue"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "cartToken": {
+                                "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+                                "maxLength": 200,
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "account.orders"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "after": {
+                                "maxLength": 200,
+                                "type": "string"
+                              },
+                              "query": {
+                                "description": "Only orders with an item whose name contains this text",
+                                "maxLength": 200,
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "account.reorder"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "cartToken": {
+                                "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+                                "maxLength": 200,
+                                "type": "string"
+                              },
+                              "lineItemId": {
+                                "maxLength": 200,
+                                "type": "string"
+                              },
+                              "orderId": {
+                                "maxLength": 200,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "maximum": 999,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "orderId"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "account.profile"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {},
                             "type": "object"
                           }
                         }

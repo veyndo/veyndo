@@ -7,6 +7,8 @@ pub mod categories;
 pub mod channels;
 pub mod demo_template;
 pub mod exact;
+pub mod exchange_stock;
+pub mod feeds;
 pub mod imported_lines;
 pub mod imports;
 pub mod intelligence_reads;

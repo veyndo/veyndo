@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE onx_partners SET name=$4,events=$5,sales_channel_id=$6,locale=$7,active=$8,revision=revision+1,updated_at=now() WHERE tenant=$1 AND id=$2 AND revision=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e999515dfa98d4b77e07ff2b77f97b95b9aa6940d9cf6f9de7ca67dfe602a7c1"
+}

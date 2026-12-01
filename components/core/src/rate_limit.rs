@@ -34,9 +34,12 @@ impl Surface {
     /// The surface of a request path; `None` for paths outside rate limiting (health, assets,
     /// sign-in with its own persistent throttles, and the operator control plane).
     pub fn of(path: &str) -> Option<Surface> {
-        if path == "/mcp" {
+        if path == "/mcp" || path == "/onx/mcp" {
             Some(Surface::Mcp)
-        } else if path.starts_with("/store-api/") || path.starts_with("/ucp/") {
+        } else if path.starts_with("/store-api/")
+            || path.starts_with("/ucp/")
+            || path.starts_with("/oauth/agent/")
+        {
             Some(Surface::Store)
         } else if path.starts_with("/api/")
             && !path.starts_with("/api/platform/")

@@ -9,30 +9,30 @@ use veyndo_core::Error;
 use veyndo_core::bad;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
-pub(super) struct RpcError {
+pub(crate) struct RpcError {
     code: i32,
     error: Error,
 }
 impl RpcError {
-    pub(super) fn invalid(message: &str) -> Self {
+    pub(crate) fn invalid(message: &str) -> Self {
         Self {
             code: -32602,
             error: bad(message),
         }
     }
-    pub(super) fn method() -> Self {
+    pub(crate) fn method() -> Self {
         Self {
             code: -32601,
             error: bad("Method not supported"),
         }
     }
-    pub(super) fn server(error: Error) -> Self {
+    pub(crate) fn server(error: Error) -> Self {
         Self {
             code: -32603,
             error,
         }
     }
-    pub(super) fn response(self, id: Value) -> Value {
+    pub(crate) fn response(self, id: Value) -> Value {
         json!({"jsonrpc":"2.0","id":id,"error":{"code":self.code,"message":self.error.1,"data":self.error.problem()}})
     }
 }
@@ -47,7 +47,7 @@ struct Envelope {
     #[serde(deserialize_with = "keep_present")]
     params: Option<Value>,
 }
-pub(super) fn envelope(value: &Value) -> std::result::Result<(Value, String), RpcError> {
+pub(crate) fn envelope(value: &Value) -> std::result::Result<(Value, String), RpcError> {
     let request: Envelope = view(value);
     if !value.is_object()
         || request.jsonrpc != "2.0"
@@ -142,6 +142,12 @@ pub(super) async fn call(
     {
         return Err(RpcError::invalid("Unknown or unavailable tool"));
     }
+    // A client that cannot send the cart header passes the cart token as an argument.
+    let moved = crate::agent_gateway::cart_argument(h, name, input).map_err(RpcError::server)?;
+    let (h, input) = match &moved {
+        Some((h, input)) => (h, input),
+        None => (h, input),
+    };
     let result = if let Some(uri) = params.meta.resource_uri.as_deref() {
         // A first-party iframe can only rerun the single read tool of its pinned view.
         apps::invoke_mcp_read(a, h, name, input, Some(uri)).await
@@ -149,7 +155,11 @@ pub(super) async fn call(
         super::transport::invoke_transport(a, h, name, input).await
     };
     Ok(match result {
-        Ok(value) => ToolResult::json(value),
+        Ok(mut value) => {
+            // A linked agent without the profile scope never sees the shopper's personal data.
+            crate::agent_gateway::redact(h, &mut value);
+            ToolResult::json(value)
+        }
         Err(error) => error.tool_result(),
     })
 }

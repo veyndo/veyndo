@@ -90,6 +90,8 @@ pub async fn payment_once(host: &dyn Host, gateway: &dyn Gateway, a: &State) -> 
         .contains(&p.state.as_str())
     {
         Err(conflict("Payment cannot be captured in this state"))
+    } else if crate::service::risk::OPERATIONS.contains(&op.as_str()) {
+        crate::service::risk::remote(gateway, a, &p, &op, &id, &input).await
     } else if op == "cancel" && p.provider == "paypal" {
         if p.provider_order.is_some() {
             gateway.dispatch(&p, "reconcile", &id, &input).await
@@ -166,7 +168,7 @@ pub async fn payment_once(host: &dyn Host, gateway: &dyn Gateway, a: &State) -> 
                         }
                     })
                 } else {
-                    admit(gateway, &mut tx, &current, (&op, &input), &v).await
+                    admit((host, gateway), &mut tx, &current, (&op, &input), &v).await
                 };
             if let Err(e) = result {
                 if e.0 == StatusCode::ACCEPTED && generation < 8 {
@@ -198,9 +200,9 @@ pub async fn payment_once(host: &dyn Host, gateway: &dyn Gateway, a: &State) -> 
     tx.commit().await?;
     Ok(true)
 }
-/// Admits a provider answer: dispute operations into the dispute records, everything else through the ledger receipt, then any disputes a reconciliation also reported.
+/// Admits a provider answer: dispute operations into the dispute records, risk operations into the risk assessment, everything else through the ledger receipt, then any disputes a reconciliation also reported.
 async fn admit(
-    gateway: &dyn Gateway,
+    (host, gateway): (&dyn Host, &dyn Gateway),
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     current: &crate::domain::attempt::Attempt,
     (op, input): (&str, &Value),
@@ -208,6 +210,9 @@ async fn admit(
 ) -> Result<()> {
     if disputes::OPERATIONS.contains(&op) {
         return disputes::admit(tx, current, op, v).await;
+    }
+    if crate::service::risk::OPERATIONS.contains(&op) {
+        return crate::service::risk::admit(host, tx, current, op, input, v).await;
     }
     gateway.persist(tx, current, op, input, v).await?;
     // A reconciliation may also report disputes; they are admitted against the updated ledger.

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_feeds SET file_frame=$3,last_error=NULL,retry_at=NULL WHERE tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "49b498c8dc9f6cfc27c23c44a6426235b02dc38b9d60dd23daa5eac02571d715"
+}

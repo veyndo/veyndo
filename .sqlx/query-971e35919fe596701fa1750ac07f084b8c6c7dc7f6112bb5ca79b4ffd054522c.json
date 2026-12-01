@@ -1,0 +1,328 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id,r.attempt_id,r.order_id,NULL::text AS order_number,r.status,r.decision,r.review,r.action,r.score,r.reasons,r.signals,r.sources,r.guarantee,r.outcome,r.claim,r.amount_minor,r.currency,r.currency_scale,r.agent_key,r.instrument_key,r.customer_key,r.held_operation,r.revision,r.decided_by,to_jsonb(r.created_at)#>>'{}' AS \"created_at!\",to_jsonb(r.decided_at)#>>'{}' AS decided_at,'' AS \"payment_state!\",'' AS \"provider!\"\n           FROM payment_risk_assessments r WHERE r.tenant=$1 AND r.attempt_id=$2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "attempt_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "attempt_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "order_number",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "decision",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "decision"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "review",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "review"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "action",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "action"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "score",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "score"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "reasons",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "reasons"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "signals",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "signals"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "sources",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "sources"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "guarantee",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "guarantee"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "outcome",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "outcome"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "claim",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "claim"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "amount_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "amount_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "currency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "currency_scale",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "currency_scale"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "agent_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "agent_key"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "instrument_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "instrument_key"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "customer_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "customer_key"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "held_operation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "held_operation"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "decided_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_risk_assessments",
+            "name": "decided_by"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 25,
+        "name": "decided_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 26,
+        "name": "payment_state!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 27,
+        "name": "provider!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "971e35919fe596701fa1750ac07f084b8c6c7dc7f6112bb5ca79b4ffd054522c"
+}

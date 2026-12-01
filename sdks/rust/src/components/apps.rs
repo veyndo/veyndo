@@ -57,6 +57,21 @@ impl AppsApi<'_> {
             )
             .await
     }
+    /// `DELETE /api/onx/partners/{id}` · permission `team.manage`
+    pub async fn delete_onx_partners_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::DELETE,
+                "/api/onx/partners/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /app-ui/{id}/{digest}`
     pub async fn get_app_ui_by_id_by_digest(
         &self,
@@ -263,6 +278,27 @@ impl AppsApi<'_> {
     pub async fn get_extensions(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/extensions", &[], options)
+            .await
+    }
+    /// `GET /api/onx/partners` · permission `team.manage`
+    pub async fn get_onx_partners(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/onx/partners", &[], options)
+            .await
+    }
+    /// `GET /api/onx/partners/{id}/events` · permission `team.manage`
+    pub async fn get_onx_partners_by_id_events(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/onx/partners/{id}/events",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `GET /store-api/apps/analytics.js`
@@ -645,6 +681,28 @@ impl AppsApi<'_> {
             .request(Method::POST, "/api/extensions/activate", &[], options)
             .await
     }
+    /// `POST /api/onx/partners` · permission `team.manage`
+    pub async fn post_onx_partners(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/onx/partners", &[], options)
+            .await
+    }
+    /// `POST /api/onx/partners/{id}/events/{event}/redeliver` · permission `team.manage`
+    pub async fn post_onx_partners_by_id_events_by_event_redeliver(
+        &self,
+        id: &str,
+        event: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/onx/partners/{id}/events/{event}/redeliver",
+                &[("id", id), ("event", event)],
+                options,
+            )
+            .await
+    }
     /// `POST /store-api/apps/{id}/actions/{action}`
     pub async fn post_store_apps_by_id_actions_by_action(
         &self,
@@ -828,6 +886,21 @@ impl AppsApi<'_> {
             .request(
                 Method::PUT,
                 "/api/developer/drafts/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/onx/partners/{id}` · permission `team.manage`
+    pub async fn put_onx_partners_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/onx/partners/{id}",
                 &[("id", id)],
                 options,
             )

@@ -1,4 +1,4 @@
-/** Ten explicit service routes reuse native app consent or the documented HTTP setup; no fake connected state. */
+/** Thirteen explicit service routes reuse native app consent or the documented HTTP setup; no fake connected state. */
 import { Button } from "../../../../../frontend/src/kit/ui";
 import type { Package } from "./app-types";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
@@ -15,6 +15,9 @@ export const integrationRoutes = [
   { name: "Slack", app: "slack", kind: "notifications" },
   { name: "Contentful", app: "contentful", kind: "knowledge" },
   { name: "Algolia", app: "algolia", kind: "search" },
+  { name: "Google Merchant Center", app: "google_merchant", kind: "feeds" },
+  { name: "Meta Commerce Manager", app: "meta_catalog", kind: "feeds" },
+  { name: "OpenAI Agentic Commerce", app: "openai_feed", kind: "feeds" },
 ] as const;
 export default function IntegrationDirectory({
   packages,
