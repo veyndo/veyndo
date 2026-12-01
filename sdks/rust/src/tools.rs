@@ -711,6 +711,29 @@ impl Tool for CatalogFactsInput {
     type Output = Value;
 }
 
+/// Input of `catalog.lookup`: Look up one product for a delivery country and postal code: price, availability, variants and shipping
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CatalogLookupInput {
+    /// ISO 3166-1 alpha-2 delivery country
+    #[serde(rename = "country", default, skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
+    #[serde(rename = "limit", default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    #[serde(
+        rename = "postalCode",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub postal_code: Option<String>,
+    #[serde(rename = "productId")]
+    pub product_id: String,
+}
+
+impl Tool for CatalogLookupInput {
+    const NAME: &'static str = "catalog.lookup";
+    type Output = Value;
+}
+
 /// Input of `merchant.catalog.context`: Read current catalogue intake language, currency, taxes and sandbox status
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantCatalogContextInput {}
@@ -923,7 +946,11 @@ impl Tool for MerchantDeliverySplitInput {
 
 /// Input of `checkout.options`: Read available shipping and payment methods
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CheckoutOptionsInput {}
+pub struct CheckoutOptionsInput {
+    /// The cart token from cart.create, when the client cannot send the sw-context-token header
+    #[serde(rename = "cartToken", default, skip_serializing_if = "Option::is_none")]
+    pub cart_token: Option<String>,
+}
 
 impl Tool for CheckoutOptionsInput {
     const NAME: &'static str = "checkout.options";
@@ -978,6 +1005,9 @@ pub struct CheckoutSelectInputCheckout {
 /// Input of `checkout.select`: Update country, delivery address, shipping and payment with cart revision
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CheckoutSelectInput {
+    /// The cart token from cart.create, when the client cannot send the sw-context-token header
+    #[serde(rename = "cartToken", default, skip_serializing_if = "Option::is_none")]
+    pub cart_token: Option<String>,
     #[serde(rename = "checkout")]
     pub checkout: CheckoutSelectInputCheckout,
     #[serde(rename = "revision")]
@@ -1016,6 +1046,9 @@ pub struct CartReplaceInputItemsItem {
 /// Input of `cart.replace`: Replace cart items using optimistic revision
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CartReplaceInput {
+    /// The cart token from cart.create, when the client cannot send the sw-context-token header
+    #[serde(rename = "cartToken", default, skip_serializing_if = "Option::is_none")]
+    pub cart_token: Option<String>,
     #[serde(rename = "items")]
     pub items: Vec<CartReplaceInputItemsItem>,
     #[serde(rename = "revision")]
@@ -1029,7 +1062,11 @@ impl Tool for CartReplaceInput {
 
 /// Input of `cart.quote`: Calculate authoritative cart
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CartQuoteInput {}
+pub struct CartQuoteInput {
+    /// The cart token from cart.create, when the client cannot send the sw-context-token header
+    #[serde(rename = "cartToken", default, skip_serializing_if = "Option::is_none")]
+    pub cart_token: Option<String>,
+}
 
 impl Tool for CartQuoteInput {
     const NAME: &'static str = "cart.quote";
@@ -1038,7 +1075,11 @@ impl Tool for CartQuoteInput {
 
 /// Input of `cart.offer`: Sign the current cart quote so a buying agent can verify it offline
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CartOfferInput {}
+pub struct CartOfferInput {
+    /// The cart token from cart.create, when the client cannot send the sw-context-token header
+    #[serde(rename = "cartToken", default, skip_serializing_if = "Option::is_none")]
+    pub cart_token: Option<String>,
+}
 
 impl Tool for CartOfferInput {
     const NAME: &'static str = "cart.offer";
@@ -1062,12 +1103,28 @@ impl Tool for OfferVerifyInput {
 /// Input of `checkout.complete`: Place order with simulated/manual payment and Idempotency-Key
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CheckoutCompleteInput {
+    /// The cart token from cart.create, when the client cannot send the sw-context-token header
+    #[serde(rename = "cartToken", default, skip_serializing_if = "Option::is_none")]
+    pub cart_token: Option<String>,
     #[serde(rename = "idempotency_key")]
     pub idempotency_key: String,
 }
 
 impl Tool for CheckoutCompleteInput {
     const NAME: &'static str = "checkout.complete";
+    type Output = Value;
+}
+
+/// Input of `checkout.continue`: Hand the cart over to the shop's own checkout page with a single-use continue_url
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CheckoutContinueInput {
+    /// The cart token from cart.create, when the client cannot send the sw-context-token header
+    #[serde(rename = "cartToken", default, skip_serializing_if = "Option::is_none")]
+    pub cart_token: Option<String>,
+}
+
+impl Tool for CheckoutContinueInput {
+    const NAME: &'static str = "checkout.continue";
     type Output = Value;
 }
 
@@ -1196,6 +1253,53 @@ pub struct MerchantCustomerLookupInput {
 
 impl Tool for MerchantCustomerLookupInput {
     const NAME: &'static str = "merchant.customer.lookup";
+    type Output = Value;
+}
+
+/// Input of `account.orders`: Read the linked shopper's order history (needs the orders scope)
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AccountOrdersInput {
+    #[serde(rename = "after", default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+    /// Only orders with an item whose name contains this text
+    #[serde(rename = "query", default, skip_serializing_if = "Option::is_none")]
+    pub query: Option<String>,
+}
+
+impl Tool for AccountOrdersInput {
+    const NAME: &'static str = "account.orders";
+    type Output = Value;
+}
+
+/// Input of `account.reorder`: Add an item of a past order to the shopper's cart at its current price (needs orders and cart)
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AccountReorderInput {
+    /// The cart token from cart.create, when the client cannot send the sw-context-token header
+    #[serde(rename = "cartToken", default, skip_serializing_if = "Option::is_none")]
+    pub cart_token: Option<String>,
+    #[serde(
+        rename = "lineItemId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub line_item_id: Option<String>,
+    #[serde(rename = "orderId")]
+    pub order_id: String,
+    #[serde(rename = "quantity", default, skip_serializing_if = "Option::is_none")]
+    pub quantity: Option<i64>,
+}
+
+impl Tool for AccountReorderInput {
+    const NAME: &'static str = "account.reorder";
+    type Output = Value;
+}
+
+/// Input of `account.profile`: Read the linked shopper's name, email and addresses (needs the profile scope)
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AccountProfileInput {}
+
+impl Tool for AccountProfileInput {
+    const NAME: &'static str = "account.profile";
     type Output = Value;
 }
 
@@ -5670,6 +5774,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("catalog.detail", "catalog", true),
     ("merchant.media.caption", "catalog", false),
     ("catalog.facts", "catalog", true),
+    ("catalog.lookup", "catalog", false),
     ("merchant.catalog.context", "catalog", true),
     ("merchant.catalog.prepare", "catalog", false),
     ("merchant.catalog.save", "catalog", false),
@@ -5689,6 +5794,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("cart.offer", "checkout", true),
     ("offer.verify", "checkout", true),
     ("checkout.complete", "checkout", false),
+    ("checkout.continue", "checkout", false),
     ("merchant.customer.addresses", "customers", false),
     ("merchant.customer.address.save", "customers", false),
     ("merchant.customer.address.delete", "customers", false),
@@ -5696,6 +5802,9 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.customer", "customers", false),
     ("merchant.customer.save", "customers", false),
     ("merchant.customer.lookup", "customers", false),
+    ("account.orders", "customers", false),
+    ("account.reorder", "customers", false),
+    ("account.profile", "customers", false),
     ("merchant.customer.creation", "customers", false),
     ("merchant.customer.create", "customers", false),
     ("merchant.company", "orders", true),

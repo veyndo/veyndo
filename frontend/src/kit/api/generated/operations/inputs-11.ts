@@ -30,46 +30,19 @@ export interface Inputs11 {
     operation?: "start" | "status" | "disconnect";
     requestKey?: string;
   };
-  "merchant.app.history": {
-    app: string;
-    approve?: boolean;
-    entity: string;
-    id: string;
-    revision?: number;
-    version?: number;
+  "catalog.lookup": {
+    country?: string;
+    limit?: number;
+    postalCode?: string;
+    productId: string;
   };
-  "merchant.app.restore": {
-    app: string;
-    approve: boolean;
-    entity: string;
-    id: string;
-    revision: number;
-    version: number;
+  "checkout.continue": { cartToken?: string };
+  "account.orders": { after?: string; query?: string };
+  "account.reorder": {
+    cartToken?: string;
+    lineItemId?: string;
+    orderId: string;
+    quantity?: number;
   };
-  "merchant.site.task": {
-    agent?: "codex" | "claude_code";
-    id: string;
-    instruction: string;
-    revision: number;
-    selected?: string;
-  };
-  "merchant.site.propose": {
-    fields: JsonValue;
-    id: string;
-    instruction: string;
-    revision: number;
-    selected?: string;
-    summary?: string;
-  };
-  "merchant.site.plan": {
-    content?: boolean;
-    id: string;
-    images?: Array<string>;
-    instruction: string;
-    revision: number;
-    selected?: string;
-    structure?: boolean;
-    style?: boolean;
-    urls?: Array<string>;
-  };
+  "account.profile": JsonValue;
 }

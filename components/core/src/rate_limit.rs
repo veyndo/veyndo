@@ -36,7 +36,10 @@ impl Surface {
     pub fn of(path: &str) -> Option<Surface> {
         if path == "/mcp" || path == "/onx/mcp" {
             Some(Surface::Mcp)
-        } else if path.starts_with("/store-api/") || path.starts_with("/ucp/") {
+        } else if path.starts_with("/store-api/")
+            || path.starts_with("/ucp/")
+            || path.starts_with("/oauth/agent/")
+        {
             Some(Surface::Store)
         } else if path.starts_with("/api/")
             && !path.starts_with("/api/platform/")

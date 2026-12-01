@@ -72,7 +72,10 @@ export function useStorefrontController({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [bag, setBag] = useState(false);
-  const [account, setAccount] = useState<AccountPage | false>(false);
+  // A personal agent's authorization redirect opens the account at its consent request.
+  const [account, setAccount] = useState<AccountPage | false>(() =>
+    new URLSearchParams(location.search).has("agent_link") ? "agents" : false,
+  );
   const [order, setOrder] = useState<Order>();
   const [wish, setWish] = useState("");
   const [advice, setAdvice, adviceContext, shortlist] = useShopperAdvice(

@@ -107,7 +107,9 @@ pub async fn new_cart_context(
     let locale = language_context(a, h).await?.0;
     let channel = channel_id(h);
     channels::channel(a, h, channel, &locale).await?;
-    let identity = if header(h, "x-customer-token").is_some() {
+    // A personal agent with the `cart` scope builds carts for its shopper through the gateway's server-side buyer session.
+    let linked = h.agent_link.as_ref().is_some_and(|l| l.grants("cart"));
+    let identity = if header(h, "x-customer-token").is_some() || linked {
         Some(sessions::identify(a, &t, &session_digest(h)?).await?)
     } else {
         None

@@ -26,6 +26,9 @@ pub(super) fn output(name: &str) -> Option<Value> {
 
 /// Schemas that the owning module of an operation publishes itself.
 fn owned(name: &str) -> Option<Value> {
+    if let Some(schema) = crate::agent_gateway::schema(name) {
+        return Some(schema);
+    }
     if let Some(schema) = super::planner::schema(name) {
         return Some(schema);
     }
@@ -321,7 +324,16 @@ pub(crate) fn input(name: &str) -> Value {
     if let Some(schema) = owned(name) {
         return schema;
     }
-    let props = merchant_properties(name).unwrap_or_else(|| other_properties(name));
+    let mut props = merchant_properties(name).unwrap_or_else(|| other_properties(name));
+    // Cart tools also take the cart token as an argument for MCP clients without custom headers.
+    if crate::agent_gateway::CART_TOOLS.contains(&name)
+        && let Some(map) = props.as_object_mut()
+    {
+        map.insert(
+            "cartToken".into(),
+            crate::agent_gateway::cart_token_property(),
+        );
+    }
     let required = required(name);
     json!({"type":"object","properties":props,"required":required,"additionalProperties":false})
 }

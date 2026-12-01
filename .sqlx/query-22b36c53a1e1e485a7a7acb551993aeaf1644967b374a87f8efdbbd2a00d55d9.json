@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(sum(amount_minor),0)::bigint AS \"spent!\" FROM agent_link_purchases WHERE tenant=$1 AND link_id=$2 AND currency=$3 AND status IN ('reserved','placed') AND created_at>=date_trunc($4,now())",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "spent!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "22b36c53a1e1e485a7a7acb551993aeaf1644967b374a87f8efdbbd2a00d55d9"
+}

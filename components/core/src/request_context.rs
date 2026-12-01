@@ -57,6 +57,10 @@ pub struct RequestContext {
     reason: Option<String>,
     /// Set only by the ACP/UCP/MCP protocol adapters after they verified the agent and its mandates.
     pub agent_purchase: Option<crate::agent_purchase::AgentPurchase>,
+    /// Set only by the personal-agent gateway after it checked the link token and the agent's identity binding.
+    pub agent_link: Option<crate::agent_purchase::AgentLink>,
+    /// The verified agent identity of the request (Visa TAP, Web Bot Auth), set only by the gateway's verifier.
+    pub agent_identity: Option<crate::agent_purchase::AgentIdentity>,
 }
 pub trait HeaderReader {
     fn value(&self, key: &str) -> Option<&str>;

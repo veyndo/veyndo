@@ -20,12 +20,12 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | --- | ---: | ---: | ---: |
 | [Identity](identity.md) | 35 | 4 | 0 |
 | [Shop](shop.md) | 35 | 9 | 2 |
-| [Catalog](catalog.md) | 43 | 26 | 4 |
+| [Catalog](catalog.md) | 43 | 27 | 4 |
 | [Inventory](inventory.md) | 2 | 0 | 0 |
 | [Pricing](pricing.md) | 7 | 7 | 1 |
 | [Shipping](shipping.md) | 1 | 1 | 1 |
-| [Checkout](checkout.md) | 23 | 8 | 0 |
-| [Customers](customers.md) | 20 | 9 | 0 |
+| [Checkout](checkout.md) | 23 | 9 | 0 |
+| [Customers](customers.md) | 31 | 12 | 0 |
 | [Orders](orders.md) | 26 | 13 | 0 |
 | [Payments](payments.md) | 34 | 8 | 0 |
 | [Marketing](marketing.md) | 14 | 9 | 0 |
@@ -72,6 +72,9 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 
 | Tool | Component | Audience | Writes | Risk | Approval |
 | --- | --- | --- | --- | --- | --- |
+| [`account.orders`](customers.md#tool-account-orders) | customers | shopper | no | medium | no |
+| [`account.profile`](customers.md#tool-account-profile) | customers | shopper | no | medium | no |
+| [`account.reorder`](customers.md#tool-account-reorder) | customers | shopper | yes | low | no |
 | [`automation.catalog`](marketing.md#tool-automation-catalog) | marketing | merchant | no | low | no |
 | [`automation.compare_history`](marketing.md#tool-automation-compare_history) | marketing | merchant | no | medium | no |
 | [`automation.delete`](marketing.md#tool-automation-delete) | marketing | merchant | yes | high | yes |
@@ -119,8 +122,10 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`cart.replace`](checkout.md#tool-cart-replace) | checkout | shopper | yes | low | no |
 | [`catalog.detail`](catalog.md#tool-catalog-detail) | catalog | shopper | no | low | no |
 | [`catalog.facts`](catalog.md#tool-catalog-facts) | catalog | shopper | no | low | no |
+| [`catalog.lookup`](catalog.md#tool-catalog-lookup) | catalog | shopper | no | low | no |
 | [`catalog.search`](catalog.md#tool-catalog-search) | catalog | shopper | no | low | no |
 | [`checkout.complete`](checkout.md#tool-checkout-complete) | checkout | shopper | yes | high | yes |
+| [`checkout.continue`](checkout.md#tool-checkout-continue) | checkout | shopper | yes | low | no |
 | [`checkout.options`](checkout.md#tool-checkout-options) | checkout | shopper | no | low | no |
 | [`checkout.payment.instructions`](payments.md#tool-checkout-payment-instructions) | payments | shopper | no | medium | no |
 | [`checkout.payment.method.revoke`](payments.md#tool-checkout-payment-method-revoke) | payments | shopper | yes | high | yes |

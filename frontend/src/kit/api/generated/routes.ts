@@ -282,6 +282,10 @@ export const routeSources = {
   "GET /api/payments/{id}/details": "src/payments/routes.rs",
   "GET /api/payments/{id}/instructions": "src/payments/routes.rs",
   "POST /api/payments/{id}/{operation}": "src/payments/routes.rs",
+  "GET /api/personal-agents": "src/agent_gateway/mod.rs",
+  "POST /api/personal-agents/links/{id}/revoke": "src/agent_gateway/mod.rs",
+  "PUT /api/personal-agents/settings": "src/agent_gateway/mod.rs",
+  "PUT /api/personal-agents/{id}": "src/agent_gateway/mod.rs",
   "GET /api/platform/ai": "src/platform/mod.rs",
   "PUT /api/platform/ai": "src/platform/mod.rs",
   "POST /api/platform/ai/test": "src/platform/mod.rs",
@@ -348,6 +352,16 @@ export const routeSources = {
   "POST /store-api/account/addresses": "src/accounts/mod.rs",
   "DELETE /store-api/account/addresses/{id}": "src/accounts/mod.rs",
   "PUT /store-api/account/addresses/{id}": "src/accounts/mod.rs",
+  "GET /store-api/account/agent-links": "src/agent_gateway/mod.rs",
+  "POST /store-api/account/agent-links/purchases/{id}":
+    "src/agent_gateway/mod.rs",
+  "GET /store-api/account/agent-links/requests/{id}":
+    "src/agent_gateway/mod.rs",
+  "POST /store-api/account/agent-links/requests/{id}":
+    "src/agent_gateway/mod.rs",
+  "DELETE /store-api/account/agent-links/{id}": "src/agent_gateway/mod.rs",
+  "PUT /store-api/account/agent-links/{id}": "src/agent_gateway/mod.rs",
+  "POST /store-api/account/agent-links/{id}/revoke": "src/agent_gateway/mod.rs",
   "GET /store-api/account/downloads": "src/assets/mod.rs",
   "POST /store-api/account/login": "src/routes.rs",
   "POST /store-api/account/logout": "src/accounts/mod.rs",

@@ -129,6 +129,25 @@
       "evidence": "docs/evidence/signed-offers-2026-11-18.md"
     },
     {
+      "id": "personal-agents",
+      "status": "local",
+      "title": {
+        "en": "Personal agents shoppers link to their account",
+        "de": "Persönliche Agenten, die Kunden mit ihrem Konto verbinden",
+        "fr": "Des agents personnels liés au compte client",
+        "es": "Agentes personales vinculados a la cuenta del cliente"
+      },
+      "summary": {
+        "en": "A shopper links an assistant such as ChatGPT to their account, grants each permission separately and sets spending limits and approvals. The shop checks the assistant's signature, keeps personal data back without permission and lets the shopper revoke or delete the link at any time.",
+        "de": "Ein Kunde verbindet einen Assistenten wie ChatGPT mit seinem Konto, erteilt jede Berechtigung einzeln und legt Ausgabengrenzen und Freigaben fest. Der Shop prüft die Signatur des Assistenten, hält persönliche Daten ohne Berechtigung zurück, und der Kunde kann die Verbindung jederzeit widerrufen oder löschen.",
+        "fr": "Un client lie un assistant comme ChatGPT à son compte, accorde chaque permission séparément et fixe des limites de dépenses et des validations. La boutique vérifie la signature de l’assistant, retient les données personnelles sans permission et le client peut révoquer ou supprimer le lien à tout moment.",
+        "es": "Un cliente vincula un asistente como ChatGPT a su cuenta, concede cada permiso por separado y fija límites de gasto y aprobaciones. La tienda comprueba la firma del asistente, retiene los datos personales sin permiso y el cliente puede revocar o eliminar el vínculo en cualquier momento."
+      },
+      "buildsOn": "MCP guest shopping, agent payment rules, Visa TAP verification, customer accounts",
+      "guide": "docs/personal-agents.md",
+      "evidence": "docs/evidence/personal-agents-2026-12-01.md"
+    },
+    {
       "id": "trade-network",
       "status": "local",
       "title": {

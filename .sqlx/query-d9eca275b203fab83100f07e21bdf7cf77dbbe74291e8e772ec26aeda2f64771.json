@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS \"agent_bound!\",l.requested_scopes,l.redirect_uri,l.client_state FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id WHERE l.tenant=$1 AND l.id=$2 AND l.status='requested' AND l.code_digest IS NULL AND l.request_expires_at>now() AND a.active",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "agent_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "agent_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "agent_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "personal_agents",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "agent_bound!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "requested_scopes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "requested_scopes"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "redirect_uri",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "redirect_uri"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "client_state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agent_links",
+            "name": "client_state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "d9eca275b203fab83100f07e21bdf7cf77dbbe74291e8e772ec26aeda2f64771"
+}

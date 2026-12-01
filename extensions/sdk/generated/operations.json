@@ -4041,7 +4041,13 @@
       },
       "inputSchema": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
@@ -4082,6 +4088,11 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          },
           "checkout": {
             "additionalProperties": false,
             "properties": {
@@ -4874,6 +4885,11 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          },
           "items": {
             "items": {
               "properties": {
@@ -4939,7 +4955,13 @@
       },
       "inputSchema": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
@@ -4979,7 +5001,13 @@
       },
       "inputSchema": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
@@ -5080,6 +5108,11 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          },
           "idempotency_key": {
             "type": "string"
           }
@@ -8805,6 +8838,261 @@
       },
       "readOnly": false,
       "requiresApproval": true
+    },
+    {
+      "cost": "free",
+      "description": "Look up one product for a delivery country and postal code: price, availability, variants and shipping",
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "product",
+            "settings"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "description": "ISO 3166-1 alpha-2 delivery country",
+            "pattern": "^[A-Z]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "postalCode": {
+            "maxLength": 16,
+            "type": "string"
+          },
+          "productId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "productId"
+        ],
+        "type": "object"
+      },
+      "name": "catalog.lookup",
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Hand the cart over to the shop's own checkout page with a single-use continue_url",
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "cart"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "cart.create"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "checkout.continue",
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Read the linked shopper's order history (needs the orders scope)",
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "customer"
+          ],
+          "money": true,
+          "pii": true,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "query": {
+            "description": "Only orders with an item whose name contains this text",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "account.orders",
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Add an item of a past order to the shopper's cart at its current price (needs orders and cart)",
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "cart",
+            "order"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "cart.create",
+          "account.orders"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cartToken": {
+            "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "lineItemId": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "orderId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "quantity": {
+            "maximum": 999,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "orderId"
+        ],
+        "type": "object"
+      },
+      "name": "account.reorder",
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Read the linked shopper's name, email and addresses (needs the profile scope)",
+      "facts": {
+        "audience": "shopper",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "customer"
+          ],
+          "money": false,
+          "pii": true,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "account.profile",
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
     },
     {
       "cost": "free",

@@ -325,6 +325,15 @@ export interface CatalogFactsInput {
   "productId"?: string;
 }
 
+/** Input of `catalog.lookup`. */
+export interface CatalogLookupInput {
+  /** ISO 3166-1 alpha-2 delivery country */
+  "country"?: string;
+  "limit"?: number;
+  "postalCode"?: string;
+  "productId": string;
+}
+
 /** Input of `merchant.catalog.context`. */
 export interface MerchantCatalogContextInput {
 }
@@ -425,6 +434,8 @@ export interface MerchantDeliverySplitInput {
 
 /** Input of `checkout.options`. */
 export interface CheckoutOptionsInput {
+  /** The cart token from cart.create, when the client cannot send the sw-context-token header */
+  "cartToken"?: string;
 }
 
 /** Input of `checkout.select`. */
@@ -441,6 +452,8 @@ export interface CheckoutSelectInputCheckout {
 
 /** Input of `checkout.select`. */
 export interface CheckoutSelectInput {
+  /** The cart token from cart.create, when the client cannot send the sw-context-token header */
+  "cartToken"?: string;
   "checkout": CheckoutSelectInputCheckout;
   "revision": number;
 }
@@ -459,16 +472,22 @@ export interface CartReplaceInputItemsItem {
 
 /** Input of `cart.replace`. */
 export interface CartReplaceInput {
+  /** The cart token from cart.create, when the client cannot send the sw-context-token header */
+  "cartToken"?: string;
   "items": Array<CartReplaceInputItemsItem>;
   "revision": number;
 }
 
 /** Input of `cart.quote`. */
 export interface CartQuoteInput {
+  /** The cart token from cart.create, when the client cannot send the sw-context-token header */
+  "cartToken"?: string;
 }
 
 /** Input of `cart.offer`. */
 export interface CartOfferInput {
+  /** The cart token from cart.create, when the client cannot send the sw-context-token header */
+  "cartToken"?: string;
 }
 
 /** Input of `offer.verify`. */
@@ -479,7 +498,15 @@ export interface OfferVerifyInput {
 
 /** Input of `checkout.complete`. */
 export interface CheckoutCompleteInput {
+  /** The cart token from cart.create, when the client cannot send the sw-context-token header */
+  "cartToken"?: string;
   "idempotency_key": string;
+}
+
+/** Input of `checkout.continue`. */
+export interface CheckoutContinueInput {
+  /** The cart token from cart.create, when the client cannot send the sw-context-token header */
+  "cartToken"?: string;
 }
 
 /** Input of `merchant.customer.addresses`. */
@@ -533,6 +560,26 @@ export interface MerchantCustomerLookupInput {
   "after"?: string;
   "limit"?: number;
   "query"?: string;
+}
+
+/** Input of `account.orders`. */
+export interface AccountOrdersInput {
+  "after"?: string;
+  /** Only orders with an item whose name contains this text */
+  "query"?: string;
+}
+
+/** Input of `account.reorder`. */
+export interface AccountReorderInput {
+  /** The cart token from cart.create, when the client cannot send the sw-context-token header */
+  "cartToken"?: string;
+  "lineItemId"?: string;
+  "orderId": string;
+  "quantity"?: number;
+}
+
+/** Input of `account.profile`. */
+export interface AccountProfileInput {
 }
 
 /** Input of `merchant.customer.creation`. */
@@ -2397,6 +2444,7 @@ export interface ToolInputs {
   "catalog.detail": CatalogDetailInput;
   "merchant.media.caption": MerchantMediaCaptionInput;
   "catalog.facts": CatalogFactsInput;
+  "catalog.lookup": CatalogLookupInput;
   "merchant.catalog.context": MerchantCatalogContextInput;
   "merchant.catalog.prepare": MerchantCatalogPrepareInput;
   "merchant.catalog.save": MerchantCatalogSaveInput;
@@ -2416,6 +2464,7 @@ export interface ToolInputs {
   "cart.offer": CartOfferInput;
   "offer.verify": OfferVerifyInput;
   "checkout.complete": CheckoutCompleteInput;
+  "checkout.continue": CheckoutContinueInput;
   "merchant.customer.addresses": MerchantCustomerAddressesInput;
   "merchant.customer.address.save": MerchantCustomerAddressSaveInput;
   "merchant.customer.address.delete": MerchantCustomerAddressDeleteInput;
@@ -2423,6 +2472,9 @@ export interface ToolInputs {
   "merchant.customer": MerchantCustomerInput;
   "merchant.customer.save": MerchantCustomerSaveInput;
   "merchant.customer.lookup": MerchantCustomerLookupInput;
+  "account.orders": AccountOrdersInput;
+  "account.reorder": AccountReorderInput;
+  "account.profile": AccountProfileInput;
   "merchant.customer.creation": MerchantCustomerCreationInput;
   "merchant.customer.create": MerchantCustomerCreateInput;
   "merchant.company": MerchantCompanyInput;
@@ -2625,6 +2677,7 @@ export const toolCatalog = {
   "catalog.detail": { component: "catalog", readOnly: true, description: "Read SKU family, media, properties, approved reviews and context prices" },
   "merchant.media.caption": { component: "catalog", readOnly: false, description: "Prepare a localized image caption and alt text for explicit editor review" },
   "catalog.facts": { component: "catalog", readOnly: true, description: "Verify short-lived channel-scoped native product facts" },
+  "catalog.lookup": { component: "catalog", readOnly: false, description: "Look up one product for a delivery country and postal code: price, availability, variants and shipping" },
   "merchant.catalog.context": { component: "catalog", readOnly: true, description: "Read current catalogue intake language, currency, taxes and sandbox status" },
   "merchant.catalog.prepare": { component: "catalog", readOnly: false, description: "Prepare CSV, public URL or described demo products without saving" },
   "merchant.catalog.save": { component: "catalog", readOnly: false, description: "Explicitly save one reviewed new product in the current private sandbox" },
@@ -2644,6 +2697,7 @@ export const toolCatalog = {
   "cart.offer": { component: "checkout", readOnly: true, description: "Sign the current cart quote so a buying agent can verify it offline" },
   "offer.verify": { component: "checkout", readOnly: true, description: "Check a signed offer's signature, expiry and whether checkout would still confirm it" },
   "checkout.complete": { component: "checkout", readOnly: false, description: "Place order with simulated/manual payment and Idempotency-Key" },
+  "checkout.continue": { component: "checkout", readOnly: false, description: "Hand the cart over to the shop's own checkout page with a single-use continue_url" },
   "merchant.customer.addresses": { component: "customers", readOnly: false, description: "List owning customer address book" },
   "merchant.customer.address.save": { component: "customers", readOnly: false, description: "Create/update customer address and defaults with revision" },
   "merchant.customer.address.delete": { component: "customers", readOnly: false, description: "Delete customer address with revision" },
@@ -2651,6 +2705,9 @@ export const toolCatalog = {
   "merchant.customer": { component: "customers", readOnly: false, description: "Read customer details" },
   "merchant.customer.save": { component: "customers", readOnly: false, description: "Revision-checked customer update" },
   "merchant.customer.lookup": { component: "customers", readOnly: false, description: "Search existing customers by name, email or number" },
+  "account.orders": { component: "customers", readOnly: false, description: "Read the linked shopper's order history (needs the orders scope)" },
+  "account.reorder": { component: "customers", readOnly: false, description: "Add an item of a past order to the shopper's cart at its current price (needs orders and cart)" },
+  "account.profile": { component: "customers", readOnly: false, description: "Read the linked shopper's name, email and addresses (needs the profile scope)" },
   "merchant.customer.creation": { component: "customers", readOnly: false, description: "Read safe customer-creation groups and countries without granting settings access" },
   "merchant.customer.create": { component: "customers", readOnly: false, description: "Create a tenant customer profile and default addresses without issuing login credentials" },
   "merchant.company": { component: "orders", readOnly: true, description: "Read company basis or one sales channel and its inheritance" },

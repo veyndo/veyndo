@@ -30,6 +30,22 @@
   Partners fetch and acknowledge events with `x-veyndo-get-events` and `x-veyndo-ack-events`
   (onX 1.0.0 defines no events); the existing `apps` outbox lane queues them once per partner.
 - Forward migration `apps/0011-onx-partners`; the `onx` suite.
+## Personal agents, ChatGPT plugin readiness and Web Bot Auth
+
+- Let shoppers link a personal assistant to their account with OAuth 2.1 and PKCE: each
+  permission (catalog, cart, purchase, order history, profile) granted separately, limits per
+  order and per day/week/month, approval modes `always`, `over_limit` and `never`, approvals,
+  revocation and profile deletion in the storefront account ([personal agents](docs/personal-agents.md)).
+- Studio **Personal agents**: a per-shop switch (off by default), the registry of accepted
+  assistants with an optional required verified identity, and every shopper link.
+- MCP tools `catalog.lookup`, `checkout.continue` (`continue_url`), `account.orders`,
+  `account.reorder` and `account.profile`; cart tools accept `cartToken`; personal data is
+  removed from tool results without the profile scope ([ChatGPT plugin](docs/chatgpt-plugin.md)).
+- Verify Web Bot Auth signatures (draft-ietf-webbotauth-httpsig-protocol-01) with registered,
+  operator or key-directory keys (`WEB_BOT_AUTH_DIRECTORIES`); unknown keys stay unverified.
+  Poppy announces signatures and account linking in the `veyndo.ai/agent-identity` extension.
+- Operator metrics `veyndo_agent_*_total`; OAuth endpoints are rate limited with the store
+  surface; forward migration `customers/0011-agent-links`; suite `agent_gateway`.
 
 ## Storefront listing projection: facets, sorts and typo-tolerant search
 

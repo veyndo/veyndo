@@ -51,7 +51,8 @@ export type AccountPage =
   | "addresses"
   | "orders"
   | "downloads"
-  | "security";
+  | "security"
+  | "agents";
 
 export type CustomerOrderPage = {
   elements: CustomerOrder[];

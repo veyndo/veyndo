@@ -45,12 +45,15 @@ pub(super) enum Owner {
     Developer,
     Knowledge,
     Planner,
+    Gateway,
     Native,
 }
 impl Owner {
     pub(super) fn for_name(name: &str) -> Self {
         if super::planner::schema(name).is_some() {
             Self::Planner
+        } else if crate::agent_gateway::owns(name) {
+            Self::Gateway
         } else if ["checkout.payment.methods", "checkout.payment.method.revoke"].contains(&name) {
             Self::PaymentMethods
         } else if name == "checkout.payment.instructions" {
@@ -157,6 +160,7 @@ impl Owner {
             Self::Developer => Box::pin(developer::invoke(a, h, name, v)),
             Self::Knowledge => Box::pin(documents::knowledge_invoke(a, h, name, v)),
             Self::Planner => Box::pin(super::planner::invoke(a, h, name, v)),
+            Self::Gateway => Box::pin(crate::agent_gateway::invoke(a, h, name, v)),
             Self::Native => Box::pin(invoke_native(a, h, name, v)),
         }
     }

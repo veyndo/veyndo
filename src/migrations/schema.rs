@@ -171,5 +171,7 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
     (
         "apps/0011-onx-partners",
         include_str!("../../components/apps/migrations/0011-onx-partners.sql"),
+        "customers/0011-agent-links",
+        include_str!("../../components/customers/migrations/0011-agent-links.sql"),
     ),
 ];

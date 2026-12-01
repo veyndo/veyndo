@@ -408,6 +408,16 @@ class CatalogFactsInput:
 
 
 @dataclass
+class CatalogLookupInput:
+    """Input of the `catalog.lookup` tool contract."""
+    TOOL: ClassVar[str] = "catalog.lookup"
+    product_id: str = field(metadata={"json": "productId"})
+    country: Optional[str] = field(default=None, metadata={"json": "country"})
+    limit: Optional[int] = field(default=None, metadata={"json": "limit"})
+    postal_code: Optional[str] = field(default=None, metadata={"json": "postalCode"})
+
+
+@dataclass
 class MerchantCatalogContextInput:
     """Input of the `merchant.catalog.context` tool contract."""
     TOOL: ClassVar[str] = "merchant.catalog.context"
@@ -539,7 +549,7 @@ class MerchantDeliverySplitInput:
 class CheckoutOptionsInput:
     """Input of the `checkout.options` tool contract."""
     TOOL: ClassVar[str] = "checkout.options"
-    pass
+    cart_token: Optional[str] = field(default=None, metadata={"json": "cartToken"})
 
 
 @dataclass
@@ -561,6 +571,7 @@ class CheckoutSelectInput:
     TOOL: ClassVar[str] = "checkout.select"
     checkout: CheckoutSelectInputCheckout = field(metadata={"json": "checkout"})
     revision: int = field(metadata={"json": "revision"})
+    cart_token: Optional[str] = field(default=None, metadata={"json": "cartToken"})
 
 
 @dataclass
@@ -584,20 +595,21 @@ class CartReplaceInput:
     TOOL: ClassVar[str] = "cart.replace"
     items: list[CartReplaceInputItemsItem] = field(metadata={"json": "items"})
     revision: int = field(metadata={"json": "revision"})
+    cart_token: Optional[str] = field(default=None, metadata={"json": "cartToken"})
 
 
 @dataclass
 class CartQuoteInput:
     """Input of the `cart.quote` tool contract."""
     TOOL: ClassVar[str] = "cart.quote"
-    pass
+    cart_token: Optional[str] = field(default=None, metadata={"json": "cartToken"})
 
 
 @dataclass
 class CartOfferInput:
     """Input of the `cart.offer` tool contract."""
     TOOL: ClassVar[str] = "cart.offer"
-    pass
+    cart_token: Optional[str] = field(default=None, metadata={"json": "cartToken"})
 
 
 @dataclass
@@ -613,6 +625,14 @@ class CheckoutCompleteInput:
     """Input of the `checkout.complete` tool contract."""
     TOOL: ClassVar[str] = "checkout.complete"
     idempotency_key: str = field(metadata={"json": "idempotency_key"})
+    cart_token: Optional[str] = field(default=None, metadata={"json": "cartToken"})
+
+
+@dataclass
+class CheckoutContinueInput:
+    """Input of the `checkout.continue` tool contract."""
+    TOOL: ClassVar[str] = "checkout.continue"
+    cart_token: Optional[str] = field(default=None, metadata={"json": "cartToken"})
 
 
 @dataclass
@@ -680,6 +700,31 @@ class MerchantCustomerLookupInput:
     after: Optional[str] = field(default=None, metadata={"json": "after"})
     limit: Optional[int] = field(default=None, metadata={"json": "limit"})
     query: Optional[str] = field(default=None, metadata={"json": "query"})
+
+
+@dataclass
+class AccountOrdersInput:
+    """Input of the `account.orders` tool contract."""
+    TOOL: ClassVar[str] = "account.orders"
+    after: Optional[str] = field(default=None, metadata={"json": "after"})
+    query: Optional[str] = field(default=None, metadata={"json": "query"})
+
+
+@dataclass
+class AccountReorderInput:
+    """Input of the `account.reorder` tool contract."""
+    TOOL: ClassVar[str] = "account.reorder"
+    order_id: str = field(metadata={"json": "orderId"})
+    cart_token: Optional[str] = field(default=None, metadata={"json": "cartToken"})
+    line_item_id: Optional[str] = field(default=None, metadata={"json": "lineItemId"})
+    quantity: Optional[int] = field(default=None, metadata={"json": "quantity"})
+
+
+@dataclass
+class AccountProfileInput:
+    """Input of the `account.profile` tool contract."""
+    TOOL: ClassVar[str] = "account.profile"
+    pass
 
 
 @dataclass
@@ -2934,6 +2979,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "catalog.detail": {"component": "catalog", "read_only": True, "input": CatalogDetailInput, "description": "Read SKU family, media, properties, approved reviews and context prices"},
     "merchant.media.caption": {"component": "catalog", "read_only": False, "input": MerchantMediaCaptionInput, "description": "Prepare a localized image caption and alt text for explicit editor review"},
     "catalog.facts": {"component": "catalog", "read_only": True, "input": CatalogFactsInput, "description": "Verify short-lived channel-scoped native product facts"},
+    "catalog.lookup": {"component": "catalog", "read_only": False, "input": CatalogLookupInput, "description": "Look up one product for a delivery country and postal code: price, availability, variants and shipping"},
     "merchant.catalog.context": {"component": "catalog", "read_only": True, "input": MerchantCatalogContextInput, "description": "Read current catalogue intake language, currency, taxes and sandbox status"},
     "merchant.catalog.prepare": {"component": "catalog", "read_only": False, "input": MerchantCatalogPrepareInput, "description": "Prepare CSV, public URL or described demo products without saving"},
     "merchant.catalog.save": {"component": "catalog", "read_only": False, "input": MerchantCatalogSaveInput, "description": "Explicitly save one reviewed new product in the current private sandbox"},
@@ -2953,6 +2999,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "cart.offer": {"component": "checkout", "read_only": True, "input": CartOfferInput, "description": "Sign the current cart quote so a buying agent can verify it offline"},
     "offer.verify": {"component": "checkout", "read_only": True, "input": OfferVerifyInput, "description": "Check a signed offer's signature, expiry and whether checkout would still confirm it"},
     "checkout.complete": {"component": "checkout", "read_only": False, "input": CheckoutCompleteInput, "description": "Place order with simulated/manual payment and Idempotency-Key"},
+    "checkout.continue": {"component": "checkout", "read_only": False, "input": CheckoutContinueInput, "description": "Hand the cart over to the shop's own checkout page with a single-use continue_url"},
     "merchant.customer.addresses": {"component": "customers", "read_only": False, "input": MerchantCustomerAddressesInput, "description": "List owning customer address book"},
     "merchant.customer.address.save": {"component": "customers", "read_only": False, "input": MerchantCustomerAddressSaveInput, "description": "Create/update customer address and defaults with revision"},
     "merchant.customer.address.delete": {"component": "customers", "read_only": False, "input": MerchantCustomerAddressDeleteInput, "description": "Delete customer address with revision"},
@@ -2960,6 +3007,9 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.customer": {"component": "customers", "read_only": False, "input": MerchantCustomerInput, "description": "Read customer details"},
     "merchant.customer.save": {"component": "customers", "read_only": False, "input": MerchantCustomerSaveInput, "description": "Revision-checked customer update"},
     "merchant.customer.lookup": {"component": "customers", "read_only": False, "input": MerchantCustomerLookupInput, "description": "Search existing customers by name, email or number"},
+    "account.orders": {"component": "customers", "read_only": False, "input": AccountOrdersInput, "description": "Read the linked shopper's order history (needs the orders scope)"},
+    "account.reorder": {"component": "customers", "read_only": False, "input": AccountReorderInput, "description": "Add an item of a past order to the shopper's cart at its current price (needs orders and cart)"},
+    "account.profile": {"component": "customers", "read_only": False, "input": AccountProfileInput, "description": "Read the linked shopper's name, email and addresses (needs the profile scope)"},
     "merchant.customer.creation": {"component": "customers", "read_only": False, "input": MerchantCustomerCreationInput, "description": "Read safe customer-creation groups and countries without granting settings access"},
     "merchant.customer.create": {"component": "customers", "read_only": False, "input": MerchantCustomerCreateInput, "description": "Create a tenant customer profile and default addresses without issuing login credentials"},
     "merchant.company": {"component": "orders", "read_only": True, "input": MerchantCompanyInput, "description": "Read company basis or one sales channel and its inheritance"},

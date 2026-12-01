@@ -127,9 +127,26 @@ Poppy requires the file on the shop's own host.
     {
       "type": "mcp",
       "url": "https://roadmap-lab.example.com/mcp",
-      "description": "Guest shopping over MCP: search the catalog, read product details and signed facts, build a cart, get a signed offer and place an order through the shop's own checkout. No sign-in is offered; merchant tools need a merchant credential."
+      "description": "Shopping over MCP: search the catalog, look up price and availability for a delivery country, build a cart, … A personal agent the shopper links to their account (OAuth with PKCE) may also read order history and reorder within the scopes and spending limits the shopper grants. …"
     }
-  ]
+  ],
+  "extensions": {
+    "veyndo.ai/agent-identity": [
+      {
+        "version": "1",
+        "signatures": {
+          "web_bot_auth": { "profile": "draft-ietf-webbotauth-httpsig-protocol-01", "tag": "web-bot-auth", "signature_agent": "required", "key_directory": "fetched from the covered Signature-Agent URL" },
+          "visa_tap": { "tags": ["agent-browser-auth", "agent-payer-auth"] }
+        },
+        "account_linking": {
+          "authorization_server": "https://roadmap-lab.example.com/.well-known/oauth-authorization-server",
+          "protected_resource": "https://roadmap-lab.example.com/.well-known/oauth-protected-resource/mcp",
+          "scopes": ["catalog", "cart", "purchase", "orders", "profile"],
+          "registration": "merchant"
+        }
+      }
+    ]
+  }
 }
 ```
 
@@ -138,14 +155,19 @@ the MCP endpoint is on the same host. The file is answered only on the exact
 configured shop domain. Other hosts, former domains and a request that merely
 sends a shop header get 404.
 
-**What is deliberately not published yet.**
+Poppy 1.0 has no field for Web Bot Auth (it only recommends signing Poppy
+session requests) and no way to announce OAuth account linking outside its own
+sign-in. Both are therefore announced in an extension named after a domain, as
+Poppy requires for non-protocol extensions; a Personal Agent may ignore it. See
+[ChatGPT plugin and personal agents](chatgpt-plugin.md).
+
+**What is deliberately not published.**
 
 | Part of Poppy | Why it is missing |
 | --- | --- |
-| Sign-in for customers through an agent (`auth`, sessions) | Veyndo has no OAuth authorization server for agents. Guests only. |
-| The `ucp` entry and extension | Poppy allows it only when the UCP profile offers `dev.ucp.common.ask`, which Veyndo does not implement yet. |
+| Poppy sign-in (`auth`, sessions, delegations) | Poppy agents authenticate with private_key_jwt client assertions and session JWTs, which Veyndo's agent authorization server does not accept yet. Account linking for registered agents is announced in the extension instead. |
+| A `ucp` entry | Poppy 1.0 defines only `openapi` and `mcp` API entries. UCP's `dev.ucp.common.ask` is public (ucp.dev 2026-08-25) but would not add a Poppy entry; it is not implemented. |
 | Browser sessions and tasks | Not implemented. |
-| Recognizing signed agent requests (Web Bot Auth) | Not announced through Poppy. Checkout verifies Visa Trusted Agent Protocol signatures on ACP and UCP completions; see [agent identity](agent-payments.md#agent-identity). |
 
 A shop with a UCP profile is still reachable over UCP as before; it is just not
 announced through Poppy.

@@ -2,6 +2,8 @@
   "description": "Which component owns each public HTTP route and native MCP operation. Longest prefix wins. scripts/sdks/contracts.py fails when a route or operation has no owner, and when a handler that names a component crate (veyndo_<crate>::...) disagrees with this table.",
   "routes": {
     "/.well-known/commerce-facts.json": "intelligence",
+    "/.well-known/oauth-authorization-server": "customers",
+    "/.well-known/oauth-protected-resource": "customers",
     "/.well-known/ucp": "protocols",
     "/api/agent": "intelligence",
     "/api/agent-payments": "payments",
@@ -49,6 +51,7 @@
     "/api/onx": "apps",
     "/api/payment-providers": "payments",
     "/api/payments": "payments",
+    "/api/personal-agents": "customers",
     "/api/platform": "shop",
     "/api/policy": "checkout",
     "/api/pos": "pos",
@@ -65,6 +68,7 @@
     "/checkout": "checkout",
     "/health": "host",
     "/mcp": "protocols",
+    "/oauth/agent": "customers",
     "/onx": "protocols",
     "/products": "catalog",
     "/store-api/account": "customers",
@@ -98,6 +102,7 @@
     "/webhooks/apps": "apps"
   },
   "operations": {
+    "account.": "customers",
     "automation.": "marketing",
     "b2b.": "b2b",
     "cart.": "checkout",

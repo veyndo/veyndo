@@ -22,8 +22,36 @@ pub struct AgentIdentity {
     /// The agent's display name from the registered key, if any.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// The interaction the agent declared (`agent-browser-auth`, `agent-payer-auth`).
+    /// The interaction the agent declared (`agent-browser-auth`, `agent-payer-auth`, `web-bot-auth`).
     pub tag: String,
+    /// Web Bot Auth: the `Signature-Agent` key directory the verified key was found in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub directory: Option<String>,
+}
+
+/// The consent scopes a shopper can grant a personal agent, each explicitly.
+pub const LINK_SCOPES: &[&str] = &["catalog", "cart", "purchase", "orders", "profile"];
+
+/// A shopper's link of a personal agent to their account, as the gateway admitted it for this request; set only by the gateway after the link token and the agent identity binding were checked.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentLink {
+    pub link_id: String,
+    /// The registered personal agent of the shop.
+    pub agent: String,
+    pub agent_name: String,
+    /// The customer's stable ID (never their email).
+    pub customer_id: String,
+    pub scopes: Vec<String>,
+    /// `always`, `over_limit` or `never`.
+    pub approval_mode: String,
+}
+
+impl AgentLink {
+    /// The shopper granted this scope to the agent.
+    pub fn grants(&self, scope: &str) -> bool {
+        self.scopes.iter().any(|s| s == scope)
+    }
 }
 
 /// The limits an issuer bound the credential to; checked by Core before any provider call.
@@ -81,6 +109,8 @@ pub struct AgentPurchase {
     pub mandates: Option<VerifiedMandates>,
     /// The operations graph marks the purchase operation as needing a person's approval (high risk or irreversible).
     pub operation_requires_approval: bool,
+    /// The shopper's personal-agent link the purchase is made under, if any.
+    pub link: Option<AgentLink>,
 }
 
 impl AgentPurchase {

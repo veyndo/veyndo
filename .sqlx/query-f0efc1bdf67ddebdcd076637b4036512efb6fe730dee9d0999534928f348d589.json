@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM agent_link_purchases WHERE tenant=$1 AND id=$2 AND order_id IS NULL AND status<>'placed'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f0efc1bdf67ddebdcd076637b4036512efb6fe730dee9d0999534928f348d589"
+}

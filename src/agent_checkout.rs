@@ -13,14 +13,14 @@ use veyndo_core::request_context::RequestContext;
 use veyndo_core::{Result, bad};
 use veyndo_shop::types::cart::StoredCart;
 
-/// Verifies an RFC 9421 agent signature (Visa TAP and other registered schemes); `None` without a signature.
+/// Verifies an RFC 9421 agent signature (Visa TAP, Web Bot Auth with its key directory); `None` without a signature.
 pub(crate) async fn identify(
     a: &App,
     h: &RequestContext,
     path: &str,
     method: &str,
 ) -> Result<Option<AgentIdentity>> {
-    veyndo_identity::service::agent_identity::identify(&a.core, h, path, method).await
+    crate::agent_gateway::identify(a, h, path, method).await
 }
 
 /// The native payment method of this channel whose provider charges credentials of `kind`.
