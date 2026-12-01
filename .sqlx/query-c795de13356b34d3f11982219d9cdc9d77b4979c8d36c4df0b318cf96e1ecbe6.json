@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT public.order_totals_fold($1,$2) AS \"folded!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "folded!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c795de13356b34d3f11982219d9cdc9d77b4979c8d36c4df0b318cf96e1ecbe6"
+}

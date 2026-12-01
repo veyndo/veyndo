@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.variant FROM carts c JOIN exposures e ON e.tenant=c.tenant AND e.session=c.data->>'session' WHERE c.tenant=$1 AND c.id=$2 AND e.rewarded_order=$3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "variant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "exposures",
+            "name": "variant"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "662516e197f07f0efaf933069dc2ff6bfcdb0cc4226affc360f0e89d5da5f7d5"
+}

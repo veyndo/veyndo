@@ -65,6 +65,45 @@ impl StudioApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/catalog-imports` · permission `catalog.read`
+    pub async fn get_merchant_catalog_imports(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/catalog-imports", &[], options)
+            .await
+    }
+    /// `GET /api/merchant/catalog-imports/{id}` · permission `catalog.read`
+    pub async fn get_merchant_catalog_imports_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/catalog-imports/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/catalog-imports/{id}/errors` · permission `catalog.read`
+    pub async fn get_merchant_catalog_imports_by_id_errors(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/catalog-imports/{id}/errors",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/overview` · permission `read`
     pub async fn get_merchant_overview(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -81,6 +120,15 @@ impl StudioApi<'_> {
     pub async fn get_runtime(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/runtime", &[], options)
+            .await
+    }
+    /// `GET /api/runtime/outbox/quarantine` · permission `settings.read`
+    pub async fn get_runtime_outbox_quarantine(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/runtime/outbox/quarantine", &[], options)
             .await
     }
     /// `GET /api/studio/work` · permission `read`
@@ -129,6 +177,75 @@ impl StudioApi<'_> {
                 Method::POST,
                 "/api/history/{entity}/{id}/{version}/restore",
                 &[("entity", entity), ("id", id), ("version", version)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/catalog-imports` · permission `catalog.write`
+    pub async fn post_merchant_catalog_imports(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/merchant/catalog-imports", &[], options)
+            .await
+    }
+    /// `POST /api/merchant/catalog-imports/{id}/cancel` · permission `catalog.write`
+    pub async fn post_merchant_catalog_imports_by_id_cancel(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/catalog-imports/{id}/cancel",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/catalog-imports/{id}/publish` · permission `catalog.write`
+    pub async fn post_merchant_catalog_imports_by_id_publish(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/catalog-imports/{id}/publish",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/catalog-imports/{id}/rows` · permission `catalog.write`
+    pub async fn post_merchant_catalog_imports_by_id_rows(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/catalog-imports/{id}/rows",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/catalog-imports/{id}/validate` · permission `catalog.write`
+    pub async fn post_merchant_catalog_imports_by_id_validate(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/catalog-imports/{id}/validate",
+                &[("id", id)],
                 options,
             )
             .await

@@ -45,3 +45,14 @@ pub struct StoredFile {
     pub filename: String,
     pub content: Vec<u8>,
 }
+
+/// A stored file without its content: what object delivery needs to check, address and name it.
+pub struct FileObject {
+    /// The product the file belongs to; empty when the read did not need it.
+    pub product_id: String,
+    pub mime: String,
+    pub filename: String,
+    pub digest: String,
+    /// The object key once the bytes were copied to object storage.
+    pub object_key: Option<String>,
+}

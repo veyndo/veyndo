@@ -99,6 +99,12 @@ impl ShopApi<'_> {
             .request(Method::GET, "/api/platform/metrics", &[], options)
             .await
     }
+    /// `GET /api/platform/outbox` · permission `platform`
+    pub async fn get_platform_outbox(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/platform/outbox", &[], options)
+            .await
+    }
     /// `GET /api/platform/overview` · permission `platform`
     pub async fn get_platform_overview(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -147,6 +153,21 @@ impl ShopApi<'_> {
             )
             .await
     }
+    /// `GET /api/platform/shops/{id}/rate-limits` · permission `platform`
+    pub async fn get_platform_shops_by_id_rate_limits(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/platform/shops/{id}/rate-limits",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/settings/frontends` · permission `settings.read`
     pub async fn get_settings_frontends(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -190,6 +211,22 @@ impl ShopApi<'_> {
     pub async fn post_platform_ai_test(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/platform/ai/test", &[], options)
+            .await
+    }
+    /// `POST /api/platform/outbox/{tenant}/{id}/replay` · permission `platform`
+    pub async fn post_platform_outbox_by_tenant_by_id_replay(
+        &self,
+        tenant: &str,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/platform/outbox/{tenant}/{id}/replay",
+                &[("tenant", tenant), ("id", id)],
+                options,
+            )
             .await
     }
     /// `POST /api/platform/shops` · permission `platform`
@@ -271,6 +308,21 @@ impl ShopApi<'_> {
             .request(
                 Method::PUT,
                 "/api/platform/shops/{id}/quotas",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/platform/shops/{id}/rate-limits` · permission `platform`
+    pub async fn put_platform_shops_by_id_rate_limits(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/platform/shops/{id}/rate-limits",
                 &[("id", id)],
                 options,
             )

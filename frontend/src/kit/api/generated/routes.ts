@@ -155,6 +155,19 @@ export const routeSources = {
   "GET /api/knowledge/workspace": "src/documents/mod.rs",
   "GET /api/merchant/assets/{id}": "src/assets/mod.rs",
   "PUT /api/merchant/assets/{id}": "src/assets/mod.rs",
+  "GET /api/merchant/catalog-imports": "src/commerce/product_admin.rs",
+  "POST /api/merchant/catalog-imports": "src/commerce/product_admin.rs",
+  "GET /api/merchant/catalog-imports/{id}": "src/commerce/product_admin.rs",
+  "POST /api/merchant/catalog-imports/{id}/cancel":
+    "src/commerce/product_admin.rs",
+  "GET /api/merchant/catalog-imports/{id}/errors":
+    "src/commerce/product_admin.rs",
+  "POST /api/merchant/catalog-imports/{id}/publish":
+    "src/commerce/product_admin.rs",
+  "POST /api/merchant/catalog-imports/{id}/rows":
+    "src/commerce/product_admin.rs",
+  "POST /api/merchant/catalog-imports/{id}/validate":
+    "src/commerce/product_admin.rs",
   "GET /api/merchant/catalog/intake": "src/commerce/catalog_intake/mod.rs",
   "POST /api/merchant/catalog/intake": "src/commerce/catalog_intake/mod.rs",
   "POST /api/merchant/catalog/intake/save":
@@ -266,6 +279,8 @@ export const routeSources = {
   "GET /api/platform/audit": "src/platform/mod.rs",
   "GET /api/platform/infrastructure": "src/platform/mod.rs",
   "GET /api/platform/metrics": "src/platform/mod.rs",
+  "GET /api/platform/outbox": "src/platform/mod.rs",
+  "POST /api/platform/outbox/{tenant}/{id}/replay": "src/platform/mod.rs",
   "GET /api/platform/overview": "src/platform/mod.rs",
   "GET /api/platform/session": "src/platform/mod.rs",
   "GET /api/platform/shops": "src/platform/mod.rs",
@@ -273,11 +288,14 @@ export const routeSources = {
   "GET /api/platform/shops/{id}": "src/platform/mod.rs",
   "GET /api/platform/shops/{id}/quotas": "src/platform/mod.rs",
   "PUT /api/platform/shops/{id}/quotas": "src/platform/mod.rs",
+  "GET /api/platform/shops/{id}/rate-limits": "src/platform/mod.rs",
+  "PUT /api/platform/shops/{id}/rate-limits": "src/platform/mod.rs",
   "POST /api/platform/shops/{id}/status": "src/platform/mod.rs",
   "GET /api/policy": "src/routes.rs",
   "GET /api/pos/channels": "src/pos/mod.rs",
   "POST /api/pos/{channel}/{operation}": "src/pos/mod.rs",
   "GET /api/runtime": "src/routes.rs",
+  "GET /api/runtime/outbox/quarantine": "src/routes.rs",
   "POST /api/runtime/outbox/{id}/retry": "src/routes.rs",
   "POST /api/search/order": "src/routes.rs",
   "POST /api/search/product": "src/routes.rs",

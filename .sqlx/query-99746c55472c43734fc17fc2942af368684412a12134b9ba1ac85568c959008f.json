@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (coalesce(max(b.indexed_products),0)+coalesce(sum(d.indexed_products),0))::bigint AS \"indexed_products!\",(coalesce(max(b.pending_jobs),0)+coalesce(sum(d.pending_jobs),0))::bigint AS \"pending_jobs!\" FROM (SELECT $1::text AS tenant) k LEFT JOIN knowledge_index_status b ON b.tenant=k.tenant LEFT JOIN knowledge_index_deltas d ON d.tenant=k.tenant HAVING count(b.tenant)+count(d.tenant)>0",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "indexed_products!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "pending_jobs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "99746c55472c43734fc17fc2942af368684412a12134b9ba1ac85568c959008f"
+}

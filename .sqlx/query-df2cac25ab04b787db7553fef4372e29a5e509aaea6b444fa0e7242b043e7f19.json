@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT jsonb_build_object('id',s.id,'before',s.before_state,'after',s.after_state) AS \"record!\" FROM entity_history_states($1,$2,$3,$4::bigint+1,1,false) s WHERE s.id=$4::bigint",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "record!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "df2cac25ab04b787db7553fef4372e29a5e509aaea6b444fa0e7242b043e7f19"
+}

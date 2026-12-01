@@ -108,7 +108,8 @@ pub struct Phase {
     pub chunk: u64,
     pub render: Render,
     pub moves: &'static [&'static str],
-    /// Phases whose rows lock one per-shop row (the embedding queue counter) gain nothing from parallel writers.
+    /// Phases that must run on one connection. Catalogue phases no longer need it: the index
+    /// status counts statements in an append-only delta table instead of one per-shop row.
     pub serial: bool,
 }
 
@@ -232,7 +233,7 @@ pub fn phases(plan: &Plan) -> Vec<&'static Phase> {
             chunk: 2_000,
             render: parents,
             moves: &[PRODUCT_MOVE],
-            serial: true,
+            serial: false,
         }),
         // Variant chunks are counted in parents so a family never splits across transactions.
         leak(Phase {
@@ -241,7 +242,7 @@ pub fn phases(plan: &Plan) -> Vec<&'static Phase> {
             chunk: 500,
             render: variants,
             moves: &[PRODUCT_MOVE],
-            serial: true,
+            serial: false,
         }),
         leak(Phase {
             name: "translations",

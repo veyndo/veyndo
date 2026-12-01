@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH staged AS (INSERT INTO catalog_import_rows(tenant,import_id,row_no,product_id,product_number,parent_id,payload) SELECT $1,$2,r.row_no,r.product_id,r.product_number,r.parent_id,r.payload FROM jsonb_to_recordset($3::jsonb) AS r(row_no integer,product_id text,product_number text,parent_id text,payload jsonb) ON CONFLICT(tenant,import_id,row_no) DO UPDATE SET product_id=EXCLUDED.product_id,product_number=EXCLUDED.product_number,parent_id=EXCLUDED.parent_id,payload=EXCLUDED.payload,state='staged',errors=NULL RETURNING (xmax=0) AS inserted)\nUPDATE catalog_imports SET rows_total=rows_total+(SELECT count(*) FILTER (WHERE inserted) FROM staged)::integer,updated_at=now() WHERE tenant=$1 AND id=$2 RETURNING rows_total",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "rows_total",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "catalog_imports",
+            "name": "rows_total"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "26ba54564a37376c72d923de96774e14eb5b8848fc783418ab7f4072b8be1732"
+}

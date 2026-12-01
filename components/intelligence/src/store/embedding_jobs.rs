@@ -149,3 +149,11 @@ async fn acknowledge(a: &State, job: &Job) -> Result<()> {
         job.tenant, job.kind, job.object_id, job.revision, job.lease).execute(&a.db).await?;
     Ok(())
 }
+
+/// Folds up to 10 000 appended index deltas into the shops' status rows; each delta is deleted in
+/// the statement that adds it, so concurrent folds never count one twice.
+pub async fn fold_status(a: &State) -> Result<u64> {
+    // Counters cannot be negative; clamping keeps one shop's purge from stopping every fold.
+    Ok(sqlx::query!("WITH d AS (DELETE FROM knowledge_index_deltas WHERE id IN (SELECT id FROM knowledge_index_deltas ORDER BY id LIMIT 10000 FOR UPDATE SKIP LOCKED) RETURNING tenant,indexed_products,pending_jobs), s AS (SELECT tenant,sum(indexed_products)::bigint AS i,sum(pending_jobs)::bigint AS p FROM d GROUP BY tenant) INSERT INTO knowledge_index_status AS k(tenant,indexed_products,pending_jobs) SELECT tenant,greatest(i,0),greatest(p,0) FROM s ON CONFLICT(tenant) DO UPDATE SET indexed_products=greatest(k.indexed_products+(SELECT s.i FROM s WHERE s.tenant=k.tenant),0),pending_jobs=greatest(k.pending_jobs+(SELECT s.p FROM s WHERE s.tenant=k.tenant),0)")
+        .execute(&a.db).await?.rows_affected())
+}

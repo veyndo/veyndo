@@ -17,6 +17,13 @@ pub struct Delivered {
     pub content: Vec<u8>,
 }
 
+/// One image without its bytes, for object delivery.
+pub struct DeliveredObject {
+    pub mime: String,
+    pub digest: String,
+    pub object_key: Option<String>,
+}
+
 /// The newest images of a shop, without content.
 pub async fn list(a: &State, tenant: &str, limit: i64) -> Result<Vec<Listed>> {
     Ok(sqlx::query_as!(Listed, r#"SELECT id,filename,mime,digest,octet_length(content) AS "bytes!" FROM page_media WHERE tenant=$1 ORDER BY created_at DESC, id LIMIT $2"#, tenant, limit)
@@ -66,6 +73,40 @@ pub async fn delivered(a: &State, tenant: &str, id: &str) -> Result<Option<Deliv
     )
     .fetch_optional(&a.db)
     .await?)
+}
+/// An image for object delivery, without its bytes.
+pub async fn delivered_object(
+    a: &State,
+    tenant: &str,
+    id: &str,
+) -> Result<Option<DeliveredObject>> {
+    Ok(sqlx::query_as!(
+        DeliveredObject,
+        "SELECT mime,digest,object_key FROM page_media WHERE tenant=$1 AND id=$2",
+        tenant,
+        id
+    )
+    .fetch_optional(&a.db)
+    .await?)
+}
+/// Records the object copy of an image whose content still has `digest`.
+pub async fn set_object_key(
+    a: &State,
+    tenant: &str,
+    id: &str,
+    digest: &str,
+    key: &str,
+) -> Result<()> {
+    sqlx::query!(
+        "UPDATE page_media SET object_key=$4 WHERE tenant=$1 AND id=$2 AND digest=$3",
+        tenant,
+        id,
+        digest,
+        key
+    )
+    .execute(&a.db)
+    .await?;
+    Ok(())
 }
 /// Every image of a shop as a release unit (identity and digest, never the bytes).
 pub async fn snapshot(c: &mut PgConnection, tenant: &str) -> Result<Vec<Value>> {

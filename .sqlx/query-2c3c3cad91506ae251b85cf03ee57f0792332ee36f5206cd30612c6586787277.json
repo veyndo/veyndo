@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE exposures SET rewarded=true,rewarded_order=$3 WHERE tenant=$1 AND session=$2 AND rewarded=false",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2c3c3cad91506ae251b85cf03ee57f0792332ee36f5206cd30612c6586787277"
+}

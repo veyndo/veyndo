@@ -44,6 +44,10 @@ export class ShopApi {
   getPlatformMetrics(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/metrics", {}, options);
   }
+  /** `GET /api/platform/outbox` · permission `platform` */
+  getPlatformOutbox(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/outbox", {}, options);
+  }
   /** `GET /api/platform/overview` · permission `platform` */
   getPlatformOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/overview", {}, options);
@@ -63,6 +67,10 @@ export class ShopApi {
   /** `GET /api/platform/shops/{id}/quotas` · permission `platform` */
   getPlatformShopsByIdQuotas(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/shops/{id}/quotas", params, options);
+  }
+  /** `GET /api/platform/shops/{id}/rate-limits` · permission `platform` */
+  getPlatformShopsByIdRateLimits(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/shops/{id}/rate-limits", params, options);
   }
   /** `GET /api/settings/frontends` · permission `settings.read` */
   getSettingsFrontends(options?: RequestOptions): Promise<JsonValue> {
@@ -87,6 +95,10 @@ export class ShopApi {
   /** `POST /api/platform/ai/test` · permission `platform` */
   postPlatformAiTest(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/platform/ai/test", {}, options);
+  }
+  /** `POST /api/platform/outbox/{tenant}/{id}/replay` · permission `platform` */
+  postPlatformOutboxByTenantByIdReplay(params: { "tenant": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/platform/outbox/{tenant}/{id}/replay", params, options);
   }
   /** `POST /api/platform/shops` · permission `platform` */
   postPlatformShops(options?: RequestOptions): Promise<JsonValue> {
@@ -119,6 +131,10 @@ export class ShopApi {
   /** `PUT /api/platform/shops/{id}/quotas` · permission `platform` */
   putPlatformShopsByIdQuotas(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/api/platform/shops/{id}/quotas", params, options);
+  }
+  /** `PUT /api/platform/shops/{id}/rate-limits` · permission `platform` */
+  putPlatformShopsByIdRateLimits(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/platform/shops/{id}/rate-limits", params, options);
   }
   /** `PUT /api/settings/frontends` · permission `settings.write` */
   putSettingsFrontends(options?: RequestOptions): Promise<JsonValue> {

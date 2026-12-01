@@ -17,7 +17,17 @@
       "p99": 120
     },
     "search": {
+      "label": "Search (substring, ID order)",
+      "p95": 120,
+      "p99": 250
+    },
+    "search-facets": {
       "label": "Search with facets",
+      "p95": 120,
+      "p99": 250
+    },
+    "category-facets": {
+      "label": "Category page with facets, by price",
       "p95": 120,
       "p99": 250
     },
@@ -50,6 +60,11 @@
       "label": "Merchant order list",
       "p95": 120,
       "p99": 250
+    },
+    "merchant-overview": {
+      "label": "Merchant dashboard (overview)",
+      "p95": 150,
+      "p99": 300
     }
   }
 }

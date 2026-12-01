@@ -9,6 +9,7 @@ use veyndo_core::Result;
 pub(crate) mod access_snapshot;
 pub(crate) use veyndo_core::store::lease as cluster_lease;
 pub(crate) mod delivery;
+pub(crate) mod public_cache;
 pub(crate) use veyndo_core::admission::{Admission, AiStreamAdmission, reserve_ai_attempt};
 mod invalidation;
 pub(crate) use invalidation::start as start_invalidations;
@@ -23,6 +24,14 @@ pub(crate) async fn settings(
     channel: &str,
 ) -> Result<(Arc<commerce::Settings>, i64)> {
     veyndo_shop::service::read_cache::settings(&a.core, tenant, channel).await
+}
+/// The configuration identity of a channel's public reads (settings, override, channel, languages).
+pub(crate) async fn public_version(a: &App, tenant: &str, channel: &str) -> Result<Option<String>> {
+    veyndo_shop::service::read_cache::public_version(&a.core, tenant, channel).await
+}
+/// Tells every replica that a committed merchant change may alter a shop's public reads.
+pub(crate) async fn notice_public(a: &App, tenant: &str, kind: &str) -> Result<()> {
+    veyndo_core::store::outbox::notice_public(&a.db, tenant, kind).await
 }
 /// The global language registry through the shop read cache.
 pub(crate) async fn languages(a: &App) -> Result<Arc<Vec<LanguageRow>>> {

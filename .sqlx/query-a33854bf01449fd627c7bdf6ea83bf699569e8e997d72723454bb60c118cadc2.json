@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT public.order_totals_rebuild_start($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order_totals_rebuild_start",
+        "type_info": "Void",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a33854bf01449fd627c7bdf6ea83bf699569e8e997d72723454bb60c118cadc2"
+}

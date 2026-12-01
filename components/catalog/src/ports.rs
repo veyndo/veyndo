@@ -136,3 +136,39 @@ pub fn registries() -> veyndo_core::Result<&'static dyn Registries> {
         )
     })
 }
+
+/// One content-language chain the storefront listing is projected for.
+pub struct ListingChain {
+    /// The language IDs of the chain joined by commas: the key of its projected rows.
+    pub key: String,
+    /// The language IDs, most specific first.
+    pub ids: Vec<String>,
+    /// The locales of the chain, in the same order.
+    pub locales: Vec<String>,
+}
+
+/// What the storefront listing of a shop is projected for: its content-language chains and the
+/// currency configuration of its default sales channel.
+pub struct ListingConfig {
+    pub chains: Vec<ListingChain>,
+    pub currencies: veyndo_pricing::types::currency::Config,
+    /// Changes whenever the chains or the currency configuration change.
+    pub digest: String,
+}
+
+/// The shop configuration the storefront listing projection depends on.
+pub trait ListingSettings: Send + Sync {
+    fn listing<'a>(&'a self, tenant: &'a str) -> PortFuture<'a, ListingConfig>;
+}
+
+static LISTING: std::sync::OnceLock<Arc<dyn ListingSettings>> = std::sync::OnceLock::new();
+
+/// Registers the server's listing settings at startup; the first registration wins.
+pub fn register_listing(settings: Arc<dyn ListingSettings>) {
+    let _ = LISTING.set(settings);
+}
+
+/// The registered listing settings; `None` before registration (reads then stay live).
+pub fn listing_settings() -> Option<&'static dyn ListingSettings> {
+    LISTING.get().map(|s| &**s)
+}

@@ -32,7 +32,13 @@ pub async fn persist(
     if assets::count(&mut tx, &tenant, product).await? >= 50 {
         return Err(bad("Maximum 50 assets per product"));
     }
+    // Only object storage needs a second copy of the bytes.
+    let copy =
+        super::media_objects::configured().map(|_| (upload.mime.clone(), upload.bytes.clone()));
     assets::insert(&mut tx, &tenant, &id, product, upload, &digest).await?;
     tx.commit().await?;
+    if let Some((mime, bytes)) = copy {
+        super::media_objects::copy_new(&c.core, &tenant, &id, &mime, &bytes, &digest).await;
+    }
     Ok(json!({"id":id,"shop":tenant,"digest":digest,"public":false}))
 }

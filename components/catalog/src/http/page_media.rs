@@ -1,5 +1,6 @@
-//! Page media routes: merchant upload and library, public image delivery by shop scope.
+//! Page media routes: merchant upload and library, public image delivery by shop scope (a CDN redirect when object storage is configured).
 use crate::http::ingestion;
+use crate::service::media_objects;
 use crate::service::page_media as service;
 use crate::store::page_media;
 use axum::Json;
@@ -28,6 +29,15 @@ pub async fn image(
     Path(id): Path<String>,
 ) -> Result<Response> {
     let tenant = tenant(&h)?;
+    if let Some(store) = media_objects::configured() {
+        let image = page_media::delivered_object(&a, &tenant, &id)
+            .await?
+            .ok_or(Error(StatusCode::NOT_FOUND, "Image not found".into()))?;
+        // Content-addressed: the redirect and the CDN copy stay valid as long as the image exists.
+        if let Ok(url) = media_objects::page_image_url(&a, store, &tenant, &id, &image).await {
+            return Ok(media_objects::redirect(&url, "public, max-age=3600"));
+        }
+    }
     let file = page_media::delivered(&a, &tenant, &id)
         .await?
         .ok_or(Error(StatusCode::NOT_FOUND, "Image not found".into()))?;

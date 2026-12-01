@@ -24,7 +24,7 @@ from the next architecture stages.
 | Category tree | `category_tree` projection; one level, breadcrumb, search or chosen IDs per read | Navigation without parameters stops after 2,000 entries at a complete level; whole-tree merchant read only within 2,000 categories |
 | Studio searches | Trigram candidates (`order_search_text`, `customer_directory_text`, `order_guest_contact_text`) before the unchanged exact `strpos` filters | Orders without an order email stay candidates (their email lives in the cart) |
 | Decoded settings ownership | Warm reads borrow `Arc<Settings>`; mutations clone only at their actual mutable boundary | Existing version checks, checkout locks and cache weight limits remain authoritative |
-| SQL pool | Validated max/min connection count and queue deadline per process; overload returns HTTP 503 | A deployment must budget all HTTP replicas and workers together |
+| SQL pool | Validated max/min connection count and queue deadline per process; overload returns HTTP 503; acquire-wait and saturation metrics | One fleet budget formula, checked against the server at startup ([capacity](capacity.md#connection-budget)) |
 
 The cache's byte budget is an estimate based on serialized payload size, not a
 proof of exact allocator/RSS usage. Cold concurrent misses can duplicate decoding;
@@ -41,8 +41,9 @@ changes even if the new outbox notification listener is unavailable. The SQL sta
 
 Within an admitted read request the first loaded context is reused. A concurrent
 change is observed by the next request; this is not a whole-request transactional
-snapshot of products, carts and every other table. Stock, prices and orders are
-not response-cached. Checkout validates current canonical data under its existing
+snapshot of products, carts and every other table. Anonymous catalogue reads are
+response-cached for at most 5 s with event invalidation
+([public response cache](public-response-cache.md)); carts, accounts and orders are not. Checkout validates current canonical data under its existing
 transaction and locks. Authentication, membership, revocation and app action
 permissions continue to use their current checks.
 
@@ -155,6 +156,8 @@ The search, list and Studio search responses are byte-identical before and after
 5. *Storefront search for a very common term*: the trigram estimate (48 rows for 18,000
    matches) picks a bitmap scan over all hits instead of the ID-ordered scan that would stop
    after one page. A search projection or a two-phase query is needed.
+   **R2:** the [storefront listing projection](storefront-listing.md) answers it: `cotton` with
+   75,897 hits on L went from 692 to 33 ms p95 (one client), with facets, sorts and typo tolerance.
 6. *Navigation without parameters* still returns up to 2,000 entries (53 KB here) for
    storefronts that render the whole tree; `CatalogNavigation.tsx` and the remaining Studio
    pickers (product categories, catalogue filter, channel root, automation, agent views) still
@@ -278,9 +281,10 @@ do not transfer the small-fixture percentage improvement to that dataset.
    include tenant/domain, channel, effective locale, currency and relevant
    content/app/configuration revisions. Never place personalized B2B responses,
    cart tokens or private knowledge in a public cache. Content invalidation comes
-   from committed events; cache failure falls back to the origin. No such public
-   response cache is delivered. The new settings eviction listener is separate
-   from those proposed public content projections.
+   from committed events; cache failure falls back to the origin. **Delivered as
+   an in-process public response cache with edge headers**, see
+   [public response cache](public-response-cache.md); separate content
+   projections and an edge cache remain open.
 3. **One fleet connection budget.** Keep PostgreSQL as the transactional primary;
    avoid multiplying connections indefinitely with Rust replicas. For example,
    four HTTP replicas with 12 connections and three workers with four connections

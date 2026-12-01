@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH e AS (INSERT INTO outbox(tenant,kind,data) VALUES($1,$2,$3) RETURNING id,tenant,kind,data->>'productId' AS product)\n               SELECT e.id AS \"id!\" FROM e, pg_notify($4::text, json_strip_nulls(json_build_object('tenant',e.tenant,'kind',e.kind,'productId',e.product))::text)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "outbox",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6450eaa02731b5f8379fb6ed259c9cedc325718e0e9dcd201edd161d1467d3df"
+}

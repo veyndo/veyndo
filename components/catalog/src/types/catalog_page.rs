@@ -1,5 +1,6 @@
 //! The filters and cursor of a storefront catalogue read, and one page of products.
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use veyndo_core::{Result, bad};
 use veyndo_pricing::catalog::Product;
 
@@ -15,10 +16,72 @@ pub struct CatalogCriteria {
     pub search: Option<String>,
     #[serde(rename = "ids")]
     pub product_ids: Option<Vec<String>>,
+    /// `id` (default), `relevance`, `price-asc`, `price-desc`, `newest`, `bestseller`, `name-asc`.
+    pub sort: Option<String>,
+    /// Facet filters: values of one group match any, groups match all.
+    #[serde(default)]
+    pub filters: FacetFilters,
+    /// Inclusive price bounds in the selected currency, as decimal text or a JSON number.
+    #[serde(rename = "minPrice", default, deserialize_with = "price_bound")]
+    pub min_price: Option<String>,
+    #[serde(rename = "maxPrice", default, deserialize_with = "price_bound")]
+    pub max_price: Option<String>,
+    /// Only products that can be bought now (`true`) or only sold-out ones (`false`).
+    pub available: Option<bool>,
+    /// Whether the response counts facets and the exact total of the matching products.
+    #[serde(default)]
+    pub facets: bool,
     #[serde(skip)]
     pub channel_id: String,
     #[serde(skip)]
     pub b2b_unit: Option<String>,
+    /// The currency the price bounds, price sort and price facet use; set by the server.
+    #[serde(skip)]
+    pub currency: String,
+    /// The currency configuration of the request's sales channel; set by the server.
+    #[serde(skip)]
+    pub currencies: Option<veyndo_pricing::types::currency::Config>,
+}
+
+/// Selected facet values: group → values, for properties and variant options.
+#[derive(Default, Deserialize)]
+pub struct FacetFilters {
+    #[serde(default)]
+    pub properties: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    pub options: BTreeMap<String, Vec<String>>,
+}
+
+impl FacetFilters {
+    pub fn is_empty(&self) -> bool {
+        self.properties.is_empty() && self.options.is_empty()
+    }
+}
+
+fn price_bound<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<Option<String>, D::Error> {
+    Ok(match Option::<serde_json::Value>::deserialize(d)? {
+        None | Some(serde_json::Value::Null) => None,
+        Some(serde_json::Value::String(s)) => Some(s),
+        Some(serde_json::Value::Number(n)) => Some(n.to_string()),
+        Some(_) => return Err(serde::de::Error::custom("price bound must be a decimal")),
+    })
+}
+
+impl CatalogCriteria {
+    /// Whether the request uses what only the listing projection answers: a sort, facet or
+    /// price filters, availability or facet counts.
+    pub fn needs_projection(&self) -> bool {
+        self.sort
+            .as_deref()
+            .is_some_and(|s| !s.is_empty() && s != "id")
+            || !self.filters.is_empty()
+            || self.min_price.is_some()
+            || self.max_price.is_some()
+            || self.available.is_some()
+            || self.facets
+    }
 }
 
 impl CatalogCriteria {
@@ -45,11 +108,13 @@ impl CatalogCriteria {
     }
 }
 
-/// One page in ID order; `next_cursor` is set when more products follow.
+/// One page in the requested order; `next_cursor` is set when more products follow.
 pub struct CatalogPage {
     pub products: Vec<Product>,
     pub next_cursor: Option<String>,
     pub limit: usize,
+    /// What only a projected read knows: facets, the exact total and how a search matched.
+    pub listing: Option<crate::types::listing::ListingExtras>,
 }
 
 #[cfg(test)]

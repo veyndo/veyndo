@@ -24,6 +24,18 @@ export class StudioApi {
   getHistoryByEntityByIdByVersion(params: { "entity": string; "id": string; "version": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/history/{entity}/{id}/{version}", params, options);
   }
+  /** `GET /api/merchant/catalog-imports` · permission `catalog.read` */
+  getMerchantCatalogImports(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/catalog-imports", {}, options);
+  }
+  /** `GET /api/merchant/catalog-imports/{id}` · permission `catalog.read` */
+  getMerchantCatalogImportsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/catalog-imports/{id}", params, options);
+  }
+  /** `GET /api/merchant/catalog-imports/{id}/errors` · permission `catalog.read` */
+  getMerchantCatalogImportsByIdErrors(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/catalog-imports/{id}/errors", params, options);
+  }
   /** `GET /api/merchant/overview` · permission `read` */
   getMerchantOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/overview", {}, options);
@@ -35,6 +47,10 @@ export class StudioApi {
   /** `GET /api/runtime` · permission `settings.read` */
   getRuntime(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/runtime", {}, options);
+  }
+  /** `GET /api/runtime/outbox/quarantine` · permission `settings.read` */
+  getRuntimeOutboxQuarantine(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/runtime/outbox/quarantine", {}, options);
   }
   /** `GET /api/studio/work` · permission `read` */
   getStudioWork(options?: RequestOptions): Promise<JsonValue> {
@@ -55,6 +71,26 @@ export class StudioApi {
   /** `POST /api/history/{entity}/{id}/{version}/restore` · permission `read` */
   postHistoryByEntityByIdByVersionRestore(params: { "entity": string; "id": string; "version": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/history/{entity}/{id}/{version}/restore", params, options);
+  }
+  /** `POST /api/merchant/catalog-imports` · permission `catalog.write` */
+  postMerchantCatalogImports(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/catalog-imports", {}, options);
+  }
+  /** `POST /api/merchant/catalog-imports/{id}/cancel` · permission `catalog.write` */
+  postMerchantCatalogImportsByIdCancel(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/catalog-imports/{id}/cancel", params, options);
+  }
+  /** `POST /api/merchant/catalog-imports/{id}/publish` · permission `catalog.write` */
+  postMerchantCatalogImportsByIdPublish(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/catalog-imports/{id}/publish", params, options);
+  }
+  /** `POST /api/merchant/catalog-imports/{id}/rows` · permission `catalog.write` */
+  postMerchantCatalogImportsByIdRows(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/catalog-imports/{id}/rows", params, options);
+  }
+  /** `POST /api/merchant/catalog-imports/{id}/validate` · permission `catalog.write` */
+  postMerchantCatalogImportsByIdValidate(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/catalog-imports/{id}/validate", params, options);
   }
   /** `POST /api/merchant/grid/plan` · permission `assistant.use` */
   postMerchantGridPlan(options?: RequestOptions): Promise<JsonValue> {

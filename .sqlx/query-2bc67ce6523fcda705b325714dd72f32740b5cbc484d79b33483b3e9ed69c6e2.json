@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH taken AS (DELETE FROM order_product_sales WHERE id IN (SELECT id FROM order_product_sales ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $1) RETURNING tenant,product_id,units), sums AS (SELECT tenant,product_id,sum(units)::bigint AS units FROM taken GROUP BY 1,2), counted AS (INSERT INTO storefront_listing_sales AS x(tenant,product_id,units) SELECT tenant,product_id,units FROM sums ON CONFLICT (tenant,product_id) DO UPDATE SET units=x.units+EXCLUDED.units RETURNING x.tenant,x.product_id,x.units) UPDATE storefront_listing l SET sales=c.units FROM counted c WHERE l.tenant=c.tenant AND l.product_id=c.product_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2bc67ce6523fcda705b325714dd72f32740b5cbc484d79b33483b3e9ed69c6e2"
+}

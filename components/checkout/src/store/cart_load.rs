@@ -8,7 +8,7 @@ use veyndo_shop::types::cart::StoredCart;
 pub async fn load(a: &State, h: &RequestContext) -> Result<StoredCart> {
     let c = sqlx::query_as!(
         CartRow,
-        "SELECT id,tenant,token,data,revision,status FROM carts WHERE tenant=$1 AND token=$2",
+        r#"SELECT id,tenant,token,cart_document(tenant,status,data) AS "data!",revision,status FROM carts WHERE tenant=$1 AND token=$2"#,
         tenant(h)?,
         token(h)?
     )

@@ -1,4 +1,4 @@
-//! The purchase transaction: native preparation, ordered locks with replay admission, the authoritative locked quote, and one atomic order commit; no external provider call.
+//! The purchase transaction: native preparation, ordered locks with replay admission, the authoritative quote, and one atomic order commit whose product stock locks come last; no external provider call.
 mod commit;
 mod lock;
 mod price;
@@ -38,6 +38,8 @@ struct Priced {
     minor: i64,
     selected: CheckoutSelection,
     legal_snapshot: Value,
+    /// The content clock of every priced product and parent, in id order.
+    clocks: Vec<(String, i64)>,
 }
 /// A placed order with its cart and the payment method that paid it.
 pub struct Placed {

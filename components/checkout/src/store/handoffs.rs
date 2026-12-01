@@ -46,7 +46,7 @@ pub async fn recovered_cart(
     Ok(if lock {
         sqlx::query_as!(
             CartRow,
-            "SELECT c.id,c.tenant,c.token,c.data,c.revision,c.status FROM carts c JOIN checkout_handoffs h ON h.cart_id=c.id AND h.tenant=c.tenant WHERE c.tenant=$1 AND c.id=$2 AND h.recovery_digest=$3 AND h.recovery_origin=$4 AND h.recovery_expires_at>clock_timestamp() FOR UPDATE OF c",
+            r#"SELECT c.id,c.tenant,c.token,cart_document(c.tenant,c.status,c.data) AS "data!",c.revision,c.status FROM carts c JOIN checkout_handoffs h ON h.cart_id=c.id AND h.tenant=c.tenant WHERE c.tenant=$1 AND c.id=$2 AND h.recovery_digest=$3 AND h.recovery_origin=$4 AND h.recovery_expires_at>clock_timestamp() FOR UPDATE OF c"#,
             k.tenant,
             k.cart,
             k.digest,
@@ -57,7 +57,7 @@ pub async fn recovered_cart(
     } else {
         sqlx::query_as!(
             CartRow,
-            "SELECT c.id,c.tenant,c.token,c.data,c.revision,c.status FROM carts c JOIN checkout_handoffs h ON h.cart_id=c.id AND h.tenant=c.tenant WHERE c.tenant=$1 AND c.id=$2 AND h.recovery_digest=$3 AND h.recovery_origin=$4 AND h.recovery_expires_at>clock_timestamp()",
+            r#"SELECT c.id,c.tenant,c.token,cart_document(c.tenant,c.status,c.data) AS "data!",c.revision,c.status FROM carts c JOIN checkout_handoffs h ON h.cart_id=c.id AND h.tenant=c.tenant WHERE c.tenant=$1 AND c.id=$2 AND h.recovery_digest=$3 AND h.recovery_origin=$4 AND h.recovery_expires_at>clock_timestamp()"#,
             k.tenant,
             k.cart,
             k.digest,
@@ -91,7 +91,7 @@ pub async fn lock_ticket_cart(
 ) -> Result<Option<CartRow>> {
     Ok(sqlx::query_as!(
         CartRow,
-        "SELECT c.id,c.tenant,c.token,c.data,c.revision,c.status FROM carts c JOIN checkout_handoffs h ON h.cart_id=c.id AND h.tenant=c.tenant WHERE h.tenant=$1 AND h.digest=$2 AND h.expires_at>now() AND h.consumed_at IS NULL FOR UPDATE OF c",
+        r#"SELECT c.id,c.tenant,c.token,cart_document(c.tenant,c.status,c.data) AS "data!",c.revision,c.status FROM carts c JOIN checkout_handoffs h ON h.cart_id=c.id AND h.tenant=c.tenant WHERE h.tenant=$1 AND h.digest=$2 AND h.expires_at>now() AND h.consumed_at IS NULL FOR UPDATE OF c"#,
         tenant,
         digest
     )

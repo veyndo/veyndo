@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id AS \"id!\",to_jsonb(s.created_at)#>>'{}' AS \"created_at!\",s.after_state#>>'{payment,state}' AS state,s.after_state#>'{payment,capturedMinor}' AS captured,s.after_state#>'{payment,refundedMinor}' AS refunded FROM entity_history_states($1,'order',$2,9223372036854775807,1000,true) s WHERE (s.before_state->'payment') IS DISTINCT FROM (s.after_state->'payment') ORDER BY s.id DESC LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "state",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "captured",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "refunded",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "c0627b66416baf29faa174ceec47f4e1e1bcb4235973c13e09562d467a9237e0"
+}

@@ -7,6 +7,10 @@ ALTER SEQUENCE public.entity_history_id_seq OWNED BY public.entity_history.id;
 
 ALTER SEQUENCE public.order_activity_id_seq OWNED BY public.order_activity.id;
 
+ALTER SEQUENCE public.order_product_sales_id_seq OWNED BY public.order_product_sales.id;
+
+ALTER SEQUENCE public.order_total_deltas_id_seq OWNED BY public.order_total_deltas.id;
+
 ALTER SEQUENCE public.outbox_dispatch_sequence OWNED BY public.outbox_tenant_dispatch.served_order;
 
 ALTER SEQUENCE public.outbox_id_seq OWNED BY public.outbox.id;
@@ -379,6 +383,22 @@ ALTER TABLE ONLY public.carts
 
 ALTER TABLE ONLY public.carts FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.catalog_import_rows
+    ADD CONSTRAINT catalog_import_rows_import_fkey FOREIGN KEY (tenant, import_id) REFERENCES public.catalog_imports(tenant, id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.catalog_import_rows
+    ADD CONSTRAINT catalog_import_rows_pkey PRIMARY KEY (tenant, import_id, row_no);
+
+ALTER TABLE ONLY public.catalog_import_rows FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.catalog_imports
+    ADD CONSTRAINT catalog_imports_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.catalog_imports
+    ADD CONSTRAINT catalog_imports_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.catalog_imports FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.categories
     ADD CONSTRAINT categories_pkey PRIMARY KEY (tenant, id);
 
@@ -696,6 +716,14 @@ ALTER TABLE ONLY public.embedding_jobs
 
 ALTER TABLE ONLY public.embedding_jobs FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.embedding_turns
+    ADD CONSTRAINT embedding_turns_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.embedding_turns
+    ADD CONSTRAINT embedding_turns_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.embedding_turns FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.entity_history
     ADD CONSTRAINT entity_history_pkey PRIMARY KEY (id);
 
@@ -842,6 +870,14 @@ ALTER TABLE ONLY public.knowledge_hypotheses
     ADD CONSTRAINT knowledge_hypotheses_pkey PRIMARY KEY (tenant, id);
 
 ALTER TABLE ONLY public.knowledge_hypotheses FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.knowledge_index_deltas
+    ADD CONSTRAINT knowledge_index_deltas_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.knowledge_index_deltas
+    ADD CONSTRAINT knowledge_index_deltas_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.knowledge_index_deltas FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.knowledge_index_status
     ADD CONSTRAINT knowledge_index_status_pkey PRIMARY KEY (tenant);
@@ -1013,6 +1049,11 @@ ALTER TABLE ONLY public.order_activity ALTER COLUMN id SET DEFAULT nextval('publ
 
 ALTER TABLE ONLY public.order_activity FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.order_daily_totals
+    ADD CONSTRAINT order_daily_totals_pkey PRIMARY KEY (tenant, day, currency);
+
+ALTER TABLE ONLY public.order_daily_totals FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.order_downloads
     ADD CONSTRAINT downloads_order_scope FOREIGN KEY (tenant, order_id) REFERENCES public.orders(tenant, id);
 
@@ -1041,6 +1082,18 @@ ALTER TABLE ONLY public.order_inventory_reservations
 
 ALTER TABLE ONLY public.order_inventory_reservations FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.order_product_sales
+    ADD CONSTRAINT order_product_sales_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.order_product_sales ALTER COLUMN id SET DEFAULT nextval('public.order_product_sales_id_seq'::regclass);
+
+ALTER TABLE ONLY public.order_product_sales FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.order_projection_state
+    ADD CONSTRAINT order_projection_state_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.order_projection_state FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.order_receipts
     ADD CONSTRAINT order_document_app_scope FOREIGN KEY (tenant, source_app) REFERENCES public.app_packages(tenant, id);
 
@@ -1068,6 +1121,18 @@ ALTER TABLE ONLY public.order_state_machines
     ADD CONSTRAINT order_state_machines_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id);
 
 ALTER TABLE ONLY public.order_state_machines FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.order_total_deltas
+    ADD CONSTRAINT order_total_deltas_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.order_total_deltas ALTER COLUMN id SET DEFAULT nextval('public.order_total_deltas_id_seq'::regclass);
+
+ALTER TABLE ONLY public.order_total_deltas FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.order_totals
+    ADD CONSTRAINT order_totals_pkey PRIMARY KEY (tenant, currency);
+
+ALTER TABLE ONLY public.order_totals FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.order_transition_requests
     ADD CONSTRAINT order_transition_requests_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.orders(id);
@@ -1392,6 +1457,11 @@ ALTER TABLE ONLY public.product_channel_visibility
 
 ALTER TABLE ONLY public.product_channel_visibility FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.product_review_stats
+    ADD CONSTRAINT product_review_stats_pkey PRIMARY KEY (tenant, family_id);
+
+ALTER TABLE ONLY public.product_review_stats FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.product_reviews
     ADD CONSTRAINT product_reviews_pkey PRIMARY KEY (id);
 
@@ -1529,6 +1599,33 @@ ALTER TABLE ONLY public.shop_releases
 ALTER TABLE ONLY public.shop_releases
     ADD CONSTRAINT shop_releases_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.storefront_listing
+    ADD CONSTRAINT storefront_listing_pkey PRIMARY KEY (tenant, chain_key, product_id);
+
+ALTER TABLE ONLY public.storefront_listing ALTER COLUMN search_text SET STATISTICS 1000;
+
+ALTER TABLE ONLY public.storefront_listing FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.storefront_listing_dirty
+    ADD CONSTRAINT storefront_listing_dirty_pkey PRIMARY KEY (tenant, product_id);
+
+ALTER TABLE ONLY public.storefront_listing_dirty FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.storefront_listing_names
+    ADD CONSTRAINT storefront_listing_names_pkey PRIMARY KEY (tenant, chain_key, facet_key);
+
+ALTER TABLE ONLY public.storefront_listing_names FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.storefront_listing_sales
+    ADD CONSTRAINT storefront_listing_sales_pkey PRIMARY KEY (tenant, product_id);
+
+ALTER TABLE ONLY public.storefront_listing_sales FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.storefront_listing_state
+    ADD CONSTRAINT storefront_listing_state_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.storefront_listing_state FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.studio_workspace_versions
     ADD CONSTRAINT studio_workspace_versions_pkey PRIMARY KEY (tenant, user_id, revision);
 
@@ -1563,6 +1660,14 @@ ALTER TABLE ONLY public.tenant_ai_usage
     ADD CONSTRAINT tenant_ai_usage_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id);
 
 ALTER TABLE ONLY public.tenant_ai_usage FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.tenant_rate_limits
+    ADD CONSTRAINT tenant_rate_limits_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.tenant_rate_limits
+    ADD CONSTRAINT tenant_rate_limits_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id);
+
+ALTER TABLE ONLY public.tenant_rate_limits FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.tenant_resource_limits
     ADD CONSTRAINT tenant_resource_limits_pkey PRIMARY KEY (tenant);
@@ -1708,6 +1813,10 @@ ALTER TABLE public.b2b_units ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.catalog_import_rows ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.catalog_imports ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.category_tree ENABLE ROW LEVEL SECURITY;
@@ -1789,6 +1898,8 @@ ALTER TABLE public.embedding_generations ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.embedding_jobs ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.embedding_turns ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.entity_history ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.experiences ENABLE ROW LEVEL SECURITY;
@@ -1816,6 +1927,17 @@ ALTER TABLE public.knowledge_chunks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.knowledge_documents ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.knowledge_hypotheses ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.knowledge_index_deltas ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.knowledge_index_deltas_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+ALTER TABLE public.knowledge_index_deltas ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.knowledge_index_status ENABLE ROW LEVEL SECURITY;
 
@@ -1847,13 +1969,23 @@ ALTER TABLE public.observed_pairs ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_activity ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.order_daily_totals ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.order_downloads ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_inventory_reservations ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.order_product_sales ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.order_projection_state ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.order_receipts ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_state_machines ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.order_total_deltas ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.order_totals ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_transition_requests ENABLE ROW LEVEL SECURITY;
 
@@ -1922,6 +2054,8 @@ ALTER TABLE public.product_categories ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.product_channel_visibility ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.product_review_stats ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.product_reviews ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.product_translations ENABLE ROW LEVEL SECURITY;
@@ -1948,6 +2082,16 @@ ALTER TABLE public.session_signals ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.shop_environments ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.storefront_listing ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.storefront_listing_dirty ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.storefront_listing_names ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.storefront_listing_sales ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.storefront_listing_state ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.studio_workspace_versions ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.studio_workspaces ENABLE ROW LEVEL SECURITY;
@@ -1955,6 +2099,8 @@ ALTER TABLE public.studio_workspaces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.tenant_ai_usage ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.tenant_rate_limits ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.tenant_resource_limits ENABLE ROW LEVEL SECURITY;
 
@@ -2143,22 +2289,49 @@ END $_$;
 CREATE FUNCTION public.capture_entity_history() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
-DECLARE rowdata jsonb;t text;k text;s jsonb;kind text;
+DECLARE rowdata jsonb;t text;k text;s jsonb;a jsonb;p jsonb;kind text;h record;relative integer;
 BEGIN
  rowdata:=CASE WHEN TG_OP='DELETE' THEN to_jsonb(OLD) ELSE to_jsonb(NEW) END;
  t:=rowdata->>'tenant';kind:=TG_ARGV[0];k:=CASE WHEN TG_ARGV[1]='tenant' THEN 'base' ELSE rowdata->>TG_ARGV[1] END;
  IF TG_WHEN='BEFORE' THEN
   IF NOT EXISTS(SELECT 1 FROM entity_history WHERE tenant=t AND entity=kind AND entity_id=k AND transaction_id=txid_current()) THEN
    s:=entity_history_snapshot(kind,t,k);
-   INSERT INTO entity_history(tenant,entity,entity_id,transaction_id,actor,source,reason,before_state)
-   VALUES(t,kind,k,txid_current(),nullif(current_setting('veyndo.actor',true),''),coalesce(nullif(current_setting('veyndo.source',true),''),'system'),nullif(current_setting('veyndo.reason',true),''),s);
+   -- A creation needs nothing at commit: its after state is derived.
+   INSERT INTO entity_history(tenant,entity,entity_id,transaction_id,actor,source,reason,before_state,compact,finalized,batch_id)
+   VALUES(t,kind,k,txid_current(),nullif(current_setting('veyndo.actor',true),''),coalesce(nullif(current_setting('veyndo.source',true),''),'system'),nullif(current_setting('veyndo.reason',true),''),s,true,s IS NULL,nullif(current_setting('veyndo.history_batch',true),''));
   END IF;
- ELSIF EXISTS(SELECT 1 FROM entity_history WHERE tenant=t AND entity=kind AND entity_id=k AND transaction_id=txid_current() AND NOT finalized) THEN
-  s:=entity_history_snapshot(kind,t,k);
-  UPDATE entity_history SET after_state=s,finalized=true WHERE tenant=t AND entity=kind AND entity_id=k AND transaction_id=txid_current();
+ ELSE
+  SELECT id,before_state,compact INTO h FROM entity_history WHERE tenant=t AND entity=kind AND entity_id=k AND transaction_id=txid_current() AND NOT finalized;
+  IF NOT FOUND THEN RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END; END IF;
+  a:=entity_history_snapshot(kind,t,k);
+  IF NOT h.compact THEN
+   UPDATE entity_history SET after_state=a,finalized=true WHERE id=h.id;
+  ELSIF a IS NOT DISTINCT FROM h.before_state THEN
+   UPDATE entity_history SET before_state=NULL,before_patch='{}',finalized=true WHERE id=h.id;
+  ELSIF a IS NULL THEN
+   UPDATE entity_history SET finalized=true WHERE id=h.id;
+  ELSE
+   SELECT count(*) FILTER (WHERE x.compact AND x.before_patch IS NOT NULL) INTO relative
+   FROM (SELECT e.compact,e.before_patch FROM entity_history e WHERE e.tenant=t AND e.entity=kind AND e.entity_id=k AND e.id<h.id ORDER BY e.id DESC LIMIT 15) x
+   HAVING count(*)=15;
+   p:=entity_history_diff(a,h.before_state);
+   IF coalesce(relative,0)>=15 OR pg_column_size(p)>=pg_column_size(h.before_state) THEN
+    UPDATE entity_history SET finalized=true WHERE id=h.id;
+   ELSE
+    UPDATE entity_history SET before_state=NULL,before_patch=p,finalized=true WHERE id=h.id;
+   END IF;
+  END IF;
  END IF;
  RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
 END $$;
+
+CREATE FUNCTION public.cart_document(p_tenant text, p_status text, p_data jsonb) RETURNS jsonb
+    LANGUAGE sql STABLE
+    AS $$
+SELECT CASE WHEN p_status='completed' AND p_data->'order'->>'compact'='true'
+ THEN jsonb_set(p_data,'{order}',coalesce((SELECT o.data FROM public.orders o WHERE o.tenant=p_tenant AND o.id=p_data->'order'->>'id'),p_data->'order'))
+ ELSE p_data END
+$$;
 
 CREATE FUNCTION public.category_tree_count(p_tenant text, p_id text) RETURNS void
     LANGUAGE sql
@@ -2249,6 +2422,24 @@ BEGIN
  RETURN NULL;
 END $$;
 
+CREATE FUNCTION public.cognitive_products_changed() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF TG_OP='INSERT' THEN
+  INSERT INTO embedding_jobs(tenant,kind,object_id)
+  SELECT DISTINCT n.tenant,'product',n.id FROM changed_new n ORDER BY 1,3
+  ON CONFLICT(tenant,kind,object_id) DO UPDATE SET revision=embedding_jobs.revision+1,attempts=0,available_at=now(),lease=NULL,lease_until=NULL,error_code=NULL;
+ ELSE
+  INSERT INTO embedding_jobs(tenant,kind,object_id)
+  SELECT DISTINCT n.tenant,'product',n.id FROM changed_new n JOIN changed_old o ON o.tenant=n.tenant AND o.id=n.id
+  WHERE n.name IS DISTINCT FROM o.name OR n.description IS DISTINCT FROM o.description OR n.category IS DISTINCT FROM o.category
+  ORDER BY 1,3
+  ON CONFLICT(tenant,kind,object_id) DO UPDATE SET revision=embedding_jobs.revision+1,attempts=0,available_at=now(),lease=NULL,lease_until=NULL,error_code=NULL;
+ END IF;
+ RETURN NULL;
+END $$;
+
 CREATE FUNCTION public.cognitive_relation_write() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -2282,6 +2473,19 @@ BEGIN
  INSERT INTO embedding_jobs(tenant,kind,object_id) VALUES(NEW.tenant,TG_ARGV[0],object_key)
  ON CONFLICT(tenant,kind,object_id) DO UPDATE SET revision=embedding_jobs.revision+1,attempts=0,available_at=now(),lease=NULL,lease_until=NULL,error_code=NULL;
  RETURN NEW;
+END $$;
+
+CREATE FUNCTION public.cognitive_status_batch() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE sign integer := CASE WHEN TG_OP='DELETE' THEN -1 ELSE 1 END;
+BEGIN
+ INSERT INTO knowledge_index_deltas(tenant,indexed_products,pending_jobs)
+ SELECT tenant,
+  CASE WHEN TG_TABLE_NAME='semantic_products' THEN sign*count(*) ELSE 0 END,
+  CASE WHEN TG_TABLE_NAME='embedding_jobs' THEN sign*count(*) ELSE 0 END
+ FROM changed GROUP BY tenant;
+ RETURN NULL;
 END $$;
 
 CREATE FUNCTION public.cognitive_status_delta() RETURNS trigger
@@ -2323,6 +2527,49 @@ BEGIN
  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
  INSERT INTO outbox(tenant,kind,data) VALUES(NEW.tenant,'cache.invalidate',jsonb_build_object('namespace',TG_TABLE_NAME));
  RETURN NEW;
+END $$;
+
+CREATE FUNCTION public.entity_history_apply(base jsonb, patch jsonb) RETURNS jsonb
+    LANGUAGE plpgsql IMMUTABLE
+    AS $$
+DECLARE result jsonb; k text; v jsonb;
+BEGIN
+ IF patch IS NULL THEN RETURN base; END IF;
+ IF patch ? 'n' THEN RETURN NULL; END IF;
+ IF patch ? 'v' THEN RETURN patch->'v'; END IF;
+ IF NOT (patch ? 'o' OR patch ? 'd') THEN RETURN base; END IF;
+ result:=CASE WHEN jsonb_typeof(base)='object' THEN base ELSE '{}' END;
+ FOR k,v IN SELECT * FROM jsonb_each(coalesce(patch->'o','{}')) LOOP
+  result:=jsonb_set(result,ARRAY[k],coalesce(public.entity_history_apply(result->k,v),'null'),true);
+  IF v ? 'n' THEN result:=result-k; END IF;
+ END LOOP;
+ FOR k IN SELECT * FROM jsonb_array_elements_text(coalesce(patch->'d','[]')) LOOP
+  result:=result-k;
+ END LOOP;
+ RETURN result;
+END $$;
+
+CREATE FUNCTION public.entity_history_diff(source jsonb, target jsonb) RETURNS jsonb
+    LANGUAGE plpgsql IMMUTABLE
+    AS $$
+DECLARE changed jsonb := '{}'; removed jsonb := '[]'; k text; v jsonb; result jsonb := '{}';
+BEGIN
+ IF target IS NULL THEN RETURN '{"n":true}'; END IF;
+ IF source IS NOT DISTINCT FROM target THEN RETURN '{}'; END IF;
+ IF source IS NULL OR jsonb_typeof(source)<>'object' OR jsonb_typeof(target)<>'object' THEN
+  RETURN jsonb_build_object('v',target);
+ END IF;
+ FOR k,v IN SELECT * FROM jsonb_each(target) LOOP
+  IF NOT source ? k OR source->k IS DISTINCT FROM v THEN
+   changed:=changed||jsonb_build_object(k,public.entity_history_diff(source->k,v));
+  END IF;
+ END LOOP;
+ FOR k IN SELECT * FROM jsonb_object_keys(source) LOOP
+  IF NOT target ? k THEN removed:=removed||to_jsonb(k); END IF;
+ END LOOP;
+ IF changed<>'{}' THEN result:=result||jsonb_build_object('o',changed); END IF;
+ IF removed<>'[]' THEN result:=result||jsonb_build_object('d',removed); END IF;
+ RETURN result;
 END $$;
 
 CREATE FUNCTION public.entity_history_snapshot(kind text, t text, k text) RETURNS jsonb
@@ -2398,6 +2645,40 @@ BEGIN
  RETURN state;
 END $_$;
 
+CREATE FUNCTION public.entity_history_states(p_tenant text, p_entity text, p_id text, upper bigint, wanted integer, changes_only boolean) RETURNS TABLE(id bigint, actor text, source text, reason text, created_at timestamp with time zone, batch_id text, before_state jsonb, after_state jsonb)
+    LANGUAGE plpgsql STABLE
+    AS $$
+DECLARE anchor_id bigint; anchor_state jsonb; r record; cur jsonb; b jsonb; a jsonb; emitted integer := 0; started boolean := false;
+BEGIN
+ -- The nearest version above the window whose before state is stored in full.
+ SELECT e.id,e.before_state INTO anchor_id,anchor_state FROM entity_history e
+ WHERE e.tenant=p_tenant AND e.entity=p_entity AND e.entity_id=p_id AND e.id>=upper
+   AND (NOT e.compact OR e.before_patch IS NULL)
+ ORDER BY e.id LIMIT 1;
+ IF anchor_id IS NOT NULL THEN cur:=anchor_state; started:=true; END IF;
+ FOR r IN SELECT e.id,e.actor,e.source,e.reason,e.created_at,e.batch_id,e.compact,e.before_state,e.before_patch,e.after_state
+  FROM entity_history e
+  WHERE e.tenant=p_tenant AND e.entity=p_entity AND e.entity_id=p_id AND e.id<coalesce(anchor_id,9223372036854775807)
+  ORDER BY e.id DESC
+ LOOP
+  IF NOT started THEN cur:=entity_history_snapshot(p_entity,p_tenant,p_id); started:=true; END IF;
+  IF r.compact THEN
+   a:=cur;
+   b:=CASE WHEN r.before_patch IS NULL THEN r.before_state ELSE entity_history_apply(a,r.before_patch) END;
+  ELSE
+   a:=r.after_state; b:=r.before_state;
+  END IF;
+  cur:=b;
+  CONTINUE WHEN r.id>=upper;
+  CONTINUE WHEN changes_only AND b IS NOT DISTINCT FROM a;
+  id:=r.id; actor:=r.actor; source:=r.source; reason:=r.reason; created_at:=r.created_at; batch_id:=r.batch_id;
+  before_state:=b; after_state:=a;
+  RETURN NEXT;
+  emitted:=emitted+1;
+  EXIT WHEN emitted>=wanted;
+ END LOOP;
+END $$;
+
 CREATE FUNCTION public.initialize_workspace_roles() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -2467,6 +2748,128 @@ BEGIN
  RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
 END $$;
 
+CREATE FUNCTION public.order_product_sales_log() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $_$
+BEGIN
+ INSERT INTO public.order_product_sales(tenant, product_id, units)
+ SELECT n.tenant, coalesce(li->>'parentId', li->>'id'), sum((li->>'quantity')::bigint)
+ FROM new_rows n
+ CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(n.data->'lineItems') = 'array' THEN n.data->'lineItems' ELSE '[]'::jsonb END) li
+ WHERE jsonb_typeof(li) = 'object' AND li->>'id' IS NOT NULL AND (li->>'quantity') ~ '^[0-9]{1,9}$'
+ GROUP BY n.id, n.tenant, 2;
+ RETURN NULL;
+END $_$;
+
+CREATE FUNCTION public.order_total_amount(data jsonb) RETURNS numeric
+    LANGUAGE sql IMMUTABLE
+    AS $$ SELECT coalesce((data->'cart'->'price'->>'totalPrice')::numeric,0) $$;
+
+CREATE FUNCTION public.order_total_currency(data jsonb) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    AS $$ SELECT coalesce(data->'cart'->'price'->>'currency','EUR') $$;
+
+CREATE FUNCTION public.order_totals_capture() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF TG_OP = 'UPDATE' AND NEW.tenant = OLD.tenant AND NEW.created_at = OLD.created_at
+    AND public.order_total_currency(NEW.data) = public.order_total_currency(OLD.data)
+    AND public.order_total_amount(NEW.data) = public.order_total_amount(OLD.data) THEN
+  RETURN NEW;
+ END IF;
+ IF TG_OP IN ('UPDATE', 'DELETE') THEN
+  INSERT INTO public.order_total_deltas(tenant, order_id, order_created_at, day, currency, orders, revenue)
+  VALUES (OLD.tenant, OLD.id, OLD.created_at, (OLD.created_at AT TIME ZONE 'UTC')::date,
+          public.order_total_currency(OLD.data), -1, -public.order_total_amount(OLD.data));
+ END IF;
+ IF TG_OP IN ('UPDATE', 'INSERT') THEN
+  INSERT INTO public.order_total_deltas(tenant, order_id, order_created_at, day, currency, orders, revenue)
+  VALUES (NEW.tenant, NEW.id, NEW.created_at, (NEW.created_at AT TIME ZONE 'UTC')::date,
+          public.order_total_currency(NEW.data), 1, public.order_total_amount(NEW.data));
+ END IF;
+ RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.order_totals_fold(p_tenant text, p_limit integer) RETURNS integer
+    LANGUAGE plpgsql
+    AS $$
+DECLARE st public.order_projection_state; folded integer;
+BEGIN
+ SELECT * INTO st FROM public.order_projection_state WHERE tenant = p_tenant FOR UPDATE;
+ WITH picked AS (
+  DELETE FROM public.order_total_deltas d WHERE d.id IN (
+   SELECT x.id FROM public.order_total_deltas x WHERE x.tenant = p_tenant
+    AND (st.status IS DISTINCT FROM 'rebuilding'
+         OR (st.cursor_created_at IS NOT NULL AND (x.order_created_at, x.order_id) <= (st.cursor_created_at, st.cursor_id)))
+   ORDER BY x.id LIMIT p_limit)
+  RETURNING d.day, d.currency, d.orders, d.revenue
+ ), totals AS (
+  INSERT INTO public.order_totals AS t(tenant, currency, orders, revenue)
+  SELECT p_tenant, currency, sum(orders), sum(revenue) FROM picked GROUP BY currency
+  ON CONFLICT (tenant, currency) DO UPDATE SET orders = t.orders + EXCLUDED.orders, revenue = t.revenue + EXCLUDED.revenue
+ ), daily AS (
+  INSERT INTO public.order_daily_totals AS t(tenant, day, currency, orders, revenue)
+  SELECT p_tenant, day, currency, sum(orders), sum(revenue) FROM picked GROUP BY day, currency
+  ON CONFLICT (tenant, day, currency) DO UPDATE SET orders = t.orders + EXCLUDED.orders, revenue = t.revenue + EXCLUDED.revenue
+ )
+ SELECT count(*) INTO folded FROM picked;
+ RETURN folded;
+END $$;
+
+CREATE FUNCTION public.order_totals_rebuild_batch(p_tenant text, p_limit integer) RETURNS text
+    LANGUAGE plpgsql
+    AS $$
+DECLARE st public.order_projection_state; result text;
+BEGIN
+ SELECT * INTO st FROM public.order_projection_state WHERE tenant = p_tenant AND status = 'rebuilding' FOR UPDATE;
+ IF NOT FOUND THEN RETURN 'ready'; END IF;
+ -- One statement, one snapshot: the scanned orders and the dropped deltas agree.
+ WITH batch AS (
+  SELECT o.id, o.created_at, public.order_total_currency(o.data) AS currency, public.order_total_amount(o.data) AS amount
+  FROM public.orders o WHERE o.tenant = p_tenant
+   AND (st.cursor_created_at IS NULL OR (o.created_at, o.id) > (st.cursor_created_at, st.cursor_id))
+  ORDER BY o.created_at, o.id LIMIT p_limit
+ ), last AS (
+  SELECT created_at, id FROM batch ORDER BY created_at DESC, id DESC LIMIT 1
+ ), complete AS (
+  SELECT (SELECT count(*) FROM batch) < p_limit AS done
+ ), dropped AS (
+  DELETE FROM public.order_total_deltas d USING complete
+  WHERE d.tenant = p_tenant
+   AND (st.cursor_created_at IS NULL OR (d.order_created_at, d.order_id) > (st.cursor_created_at, st.cursor_id))
+   AND (complete.done OR (d.order_created_at, d.order_id) <= (SELECT created_at, id FROM last))
+ ), totals AS (
+  INSERT INTO public.order_totals AS t(tenant, currency, orders, revenue)
+  SELECT p_tenant, currency, count(*), sum(amount) FROM batch GROUP BY currency
+  ON CONFLICT (tenant, currency) DO UPDATE SET orders = t.orders + EXCLUDED.orders, revenue = t.revenue + EXCLUDED.revenue
+ ), daily AS (
+  INSERT INTO public.order_daily_totals AS t(tenant, day, currency, orders, revenue)
+  SELECT p_tenant, (created_at AT TIME ZONE 'UTC')::date, currency, count(*), sum(amount) FROM batch GROUP BY 2, 3
+  ON CONFLICT (tenant, day, currency) DO UPDATE SET orders = t.orders + EXCLUDED.orders, revenue = t.revenue + EXCLUDED.revenue
+ )
+ UPDATE public.order_projection_state s SET
+  status = CASE WHEN complete.done THEN 'ready' ELSE 'rebuilding' END,
+  cursor_created_at = coalesce((SELECT created_at FROM last), s.cursor_created_at),
+  cursor_id = coalesce((SELECT id FROM last), s.cursor_id),
+  updated_at = now()
+ FROM complete WHERE s.tenant = p_tenant
+ RETURNING s.status INTO result;
+ RETURN result;
+END $$;
+
+CREATE FUNCTION public.order_totals_rebuild_start(p_tenant text) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ INSERT INTO public.order_projection_state(tenant, status) VALUES (p_tenant, 'rebuilding')
+ ON CONFLICT (tenant) DO UPDATE SET status = 'rebuilding', cursor_created_at = NULL, cursor_id = NULL,
+  started_at = now(), updated_at = now();
+ PERFORM 1 FROM public.order_projection_state WHERE tenant = p_tenant FOR UPDATE;
+ DELETE FROM public.order_totals WHERE tenant = p_tenant;
+ DELETE FROM public.order_daily_totals WHERE tenant = p_tenant;
+END $$;
+
 CREATE FUNCTION public.prepare_outbox_delivery() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'pg_catalog', 'public'
@@ -2493,6 +2896,73 @@ BEGIN
  RETURN NEW;
 END;
 $$;
+
+CREATE FUNCTION public.product_review_family(p_tenant text, p_product text) RETURNS text
+    LANGUAGE sql STABLE
+    AS $$ SELECT coalesce((SELECT p.parent_id FROM public.products p WHERE p.tenant = p_tenant AND p.id = p_product), p_product) $$;
+
+CREATE FUNCTION public.product_review_stats_capture() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF TG_OP = 'UPDATE' AND NEW.tenant = OLD.tenant AND NEW.product_id = OLD.product_id
+    AND NEW.approved = OLD.approved AND NEW.rating = OLD.rating THEN
+  RETURN NULL;
+ END IF;
+ IF TG_OP IN ('UPDATE', 'DELETE') AND OLD.approved THEN
+  INSERT INTO public.product_review_stats AS s(tenant, family_id, reviews, rating_sum)
+  VALUES (OLD.tenant, public.product_review_family(OLD.tenant, OLD.product_id), -1, -OLD.rating)
+  ON CONFLICT (tenant, family_id) DO UPDATE SET reviews = s.reviews - 1, rating_sum = s.rating_sum - OLD.rating;
+ END IF;
+ IF TG_OP IN ('UPDATE', 'INSERT') AND NEW.approved THEN
+  INSERT INTO public.product_review_stats AS s(tenant, family_id, reviews, rating_sum)
+  VALUES (NEW.tenant, public.product_review_family(NEW.tenant, NEW.product_id), 1, NEW.rating)
+  ON CONFLICT (tenant, family_id) DO UPDATE SET reviews = s.reviews + 1, rating_sum = s.rating_sum + NEW.rating;
+ END IF;
+ RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.product_review_stats_rebuild(p_tenant text, p_after text, p_limit integer) RETURNS text
+    LANGUAGE plpgsql
+    AS $$
+DECLARE families text[];
+BEGIN
+ families := ARRAY(SELECT p.id FROM public.products p WHERE p.tenant = p_tenant AND p.parent_id IS NULL
+  AND p.id > coalesce(p_after, '') ORDER BY p.id LIMIT p_limit);
+ IF cardinality(families) = 0 THEN RETURN NULL; END IF;
+ PERFORM public.product_review_stats_recount(p_tenant, families);
+ RETURN CASE WHEN cardinality(families) < p_limit THEN NULL ELSE families[cardinality(families)] END;
+END $$;
+
+CREATE FUNCTION public.product_review_stats_recount(p_tenant text, p_families text[]) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ INSERT INTO public.product_review_stats(tenant, family_id) SELECT p_tenant, f FROM unnest(p_families) f
+ ON CONFLICT DO NOTHING;
+ PERFORM 1 FROM public.product_review_stats WHERE tenant = p_tenant AND family_id = ANY(p_families)
+ ORDER BY family_id FOR UPDATE;
+ -- A new statement: its snapshot includes every review committed before the locks were granted.
+ UPDATE public.product_review_stats s SET reviews = coalesce(c.reviews, 0), rating_sum = coalesce(c.rating_sum, 0)
+ FROM unnest(p_families) f LEFT JOIN LATERAL (
+  SELECT count(*) AS reviews, sum(r.rating) AS rating_sum FROM public.product_reviews r
+  WHERE r.tenant = p_tenant AND r.approved AND r.product_id = ANY(ARRAY(
+   SELECT p.id FROM public.products p WHERE p.tenant = p_tenant AND (p.id = f OR p.parent_id = f)
+   UNION SELECT f))
+ ) c ON true
+ WHERE s.tenant = p_tenant AND s.family_id = f;
+END $$;
+
+CREATE FUNCTION public.product_review_stats_regroup() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ IF EXISTS (SELECT 1 FROM public.product_reviews r WHERE r.tenant = NEW.tenant AND r.product_id = NEW.id) THEN
+  PERFORM public.product_review_stats_recount(NEW.tenant,
+   ARRAY(SELECT DISTINCT f FROM unnest(ARRAY[coalesce(OLD.parent_id, OLD.id), coalesce(NEW.parent_id, NEW.id)]) f));
+ END IF;
+ RETURN NULL;
+END $$;
 
 CREATE FUNCTION public.products_exact_prices() RETURNS trigger
     LANGUAGE plpgsql
@@ -2639,6 +3109,69 @@ BEGIN
     NEW.cache_version := gen_random_uuid();
     RETURN NEW;
 END;
+$$;
+
+CREATE FUNCTION public.storefront_listing_mark_products() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE marked bigint;
+BEGIN
+ IF TG_OP = 'INSERT' THEN
+  INSERT INTO public.storefront_listing_dirty(tenant, product_id)
+  SELECT DISTINCT n.tenant, coalesce(n.parent_id, n.id) FROM new_rows n
+  ON CONFLICT DO NOTHING;
+ ELSIF TG_OP = 'DELETE' THEN
+  INSERT INTO public.storefront_listing_dirty(tenant, product_id)
+  SELECT DISTINCT o.tenant, coalesce(o.parent_id, o.id) FROM old_rows o
+  ON CONFLICT DO NOTHING;
+ ELSE
+  INSERT INTO public.storefront_listing_dirty(tenant, product_id)
+  SELECT DISTINCT c.tenant, c.root FROM (
+   SELECT n.tenant, coalesce(n.parent_id, n.id) AS root FROM new_rows n
+   WHERE NOT EXISTS (SELECT 1 FROM old_rows o WHERE o.tenant = n.tenant AND o.id = n.id
+    AND (o.parent_id, o.name, o.category, o.description, o.price_decimal, o.list_price_decimal, o.active,
+         o.options, o.properties, o.extra, o.stock > 0, o.created_at, o.product_number)
+    IS NOT DISTINCT FROM
+        (n.parent_id, n.name, n.category, n.description, n.price_decimal, n.list_price_decimal, n.active,
+         n.options, n.properties, n.extra, n.stock > 0, n.created_at, n.product_number))
+   UNION ALL
+   SELECT o.tenant, coalesce(o.parent_id, o.id) FROM old_rows o
+   WHERE NOT EXISTS (SELECT 1 FROM new_rows n WHERE n.tenant = o.tenant AND n.id = o.id
+    AND n.parent_id IS NOT DISTINCT FROM o.parent_id)
+  ) c
+  ON CONFLICT DO NOTHING;
+ END IF;
+ GET DIAGNOSTICS marked = ROW_COUNT;
+ -- Wakes idle workers on commit (one notification per transaction); polling repairs a lost one.
+ IF marked > 0 THEN PERFORM pg_notify('veyndo_work_ready', ''); END IF;
+ RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.storefront_listing_mark_related() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ PERFORM pg_notify('veyndo_work_ready', '');
+ IF TG_OP IN ('INSERT', 'UPDATE') THEN
+  INSERT INTO public.storefront_listing_dirty(tenant, product_id)
+  SELECT DISTINCT n.tenant, coalesce(p.parent_id, n.product_id) FROM new_rows n
+  LEFT JOIN public.products p ON p.tenant = n.tenant AND p.id = n.product_id
+  ON CONFLICT DO NOTHING;
+ END IF;
+ IF TG_OP IN ('DELETE', 'UPDATE') THEN
+  INSERT INTO public.storefront_listing_dirty(tenant, product_id)
+  SELECT DISTINCT o.tenant, coalesce(p.parent_id, o.product_id) FROM old_rows o
+  LEFT JOIN public.products p ON p.tenant = o.tenant AND p.id = o.product_id
+  ON CONFLICT DO NOTHING;
+ END IF;
+ RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.storefront_listing_rebuild(p_tenant text) RETURNS void
+    LANGUAGE sql
+    AS $$
+UPDATE public.storefront_listing_state SET status = 'building', cursor = '', started_at = clock_timestamp(), ready_at = NULL
+WHERE tenant = p_tenant;
 $$;
 
 CREATE FUNCTION public.veyndo_activate_scope() RETURNS void
@@ -2931,7 +3464,17 @@ CREATE INDEX behavior_journey ON public.session_signal_events USING btree (tenan
 
 CREATE INDEX behavior_window ON public.session_signal_events USING btree (tenant, purpose, created_at DESC) WHERE (purpose = 'analytics'::text);
 
+CREATE INDEX carts_completed_with_order ON public.carts USING btree (created_at) WHERE ((status = 'completed'::text) AND ((data -> 'order'::text) ? 'cart'::text));
+
 CREATE INDEX carts_sales_channel_lookup ON public.carts USING btree (tenant, sales_channel_id);
+
+CREATE INDEX catalog_import_rows_number ON public.catalog_import_rows USING btree (tenant, import_id, product_number, row_no);
+
+CREATE INDEX catalog_import_rows_product ON public.catalog_import_rows USING btree (tenant, import_id, product_id, row_no);
+
+CREATE INDEX catalog_import_rows_work ON public.catalog_import_rows USING btree (tenant, import_id, state, ((parent_id IS NOT NULL)), row_no);
+
+CREATE INDEX catalog_imports_runnable ON public.catalog_imports USING btree (updated_at) WHERE (state = ANY (ARRAY['validating'::text, 'publishing'::text]));
 
 CREATE INDEX category_children ON public.categories USING btree (tenant, parent_id, "position", id);
 
@@ -2985,6 +3528,8 @@ CREATE INDEX embedding_jobs_diagnostics ON public.embedding_jobs USING btree (te
 
 CREATE INDEX embedding_jobs_ready ON public.embedding_jobs USING btree (available_at, tenant) WHERE (attempts < 8);
 
+CREATE INDEX embedding_jobs_tenant_ready ON public.embedding_jobs USING btree (tenant, available_at) WHERE (attempts < 8);
+
 CREATE INDEX entity_history_lookup ON public.entity_history USING btree (tenant, entity, entity_id, id DESC);
 
 CREATE INDEX environments_live ON public.shop_environments USING btree (live_tenant);
@@ -3023,6 +3568,8 @@ CREATE INDEX knowledge_confirmed_query_type ON public.knowledge_relations USING 
 
 CREATE INDEX knowledge_documents_workspace ON public.knowledge_documents USING btree (tenant, archived, id);
 
+CREATE INDEX knowledge_index_deltas_tenant ON public.knowledge_index_deltas USING btree (tenant, id);
+
 CREATE INDEX knowledge_product_lexemes_source ON public.knowledge_product_lexemes USING btree (tenant, product_id);
 
 CREATE INDEX knowledge_receipts_event_retention ON public.knowledge_receipts USING btree (event_id);
@@ -3056,6 +3603,8 @@ END || (data -> 'orderCustomer'::text)) ->> 'name'::text), ''::text)) || ' '::te
 CREATE INDEX order_receipts_scope ON public.order_receipts USING btree (tenant, order_id, created_at);
 
 CREATE INDEX order_search_text ON public.orders USING gin (lower(((((((((((COALESCE((data ->> 'orderNumber'::text), ''::text) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'email'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'name'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'firstName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'lastName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'billingAddress'::text) ->> 'name'::text), ''::text))) public.gin_trgm_ops);
+
+CREATE INDEX order_total_deltas_pending ON public.order_total_deltas USING btree (tenant, id);
 
 CREATE INDEX order_without_email ON public.orders USING btree (tenant, id) WHERE (((data -> 'orderCustomer'::text) ->> 'email'::text) IS NULL);
 
@@ -3146,6 +3695,30 @@ CREATE INDEX products_search ON public.products USING gin (to_tsvector('simple':
 CREATE INDEX resource_lease_scope ON public.resource_leases USING btree (tenant, class, expires_at);
 
 CREATE INDEX review_customer_rule_history ON public.product_reviews USING btree (tenant, session);
+
+CREATE INDEX storefront_listing_bestseller ON public.storefront_listing USING btree (tenant, chain_key, sales DESC, product_id);
+
+CREATE INDEX storefront_listing_categories ON public.storefront_listing USING gin (category_ids);
+
+CREATE INDEX storefront_listing_dirty_queue ON public.storefront_listing_dirty USING btree (queued_at);
+
+CREATE INDEX storefront_listing_document ON public.storefront_listing USING gin (document);
+
+CREATE INDEX storefront_listing_facets ON public.storefront_listing USING gin (facets);
+
+CREATE INDEX storefront_listing_name ON public.storefront_listing USING btree (tenant, chain_key, name_sort, product_id);
+
+CREATE INDEX storefront_listing_name_text ON public.storefront_listing USING gin (name_sort public.gin_trgm_ops);
+
+CREATE INDEX storefront_listing_newest ON public.storefront_listing USING btree (tenant, chain_key, created_at DESC, product_id);
+
+CREATE INDEX storefront_listing_options ON public.storefront_listing USING gin (option_text public.gin_trgm_ops) WHERE (option_text <> ''::text);
+
+CREATE INDEX storefront_listing_price ON public.storefront_listing USING btree (tenant, chain_key, price_min, product_id);
+
+CREATE INDEX storefront_listing_state_building ON public.storefront_listing_state USING btree (started_at) WHERE (status <> 'ready'::text);
+
+CREATE INDEX storefront_listing_text ON public.storefront_listing USING gin (search_text public.gin_trgm_ops);
 
 CREATE INDEX tasks_actor_recent ON public.tasks USING btree (tenant, run_actor, created_at DESC);
 
@@ -3243,6 +3816,10 @@ CREATE POLICY authenticated_scope ON public.b2b_units AS RESTRICTIVE USING ((COA
 
 CREATE POLICY authenticated_scope ON public.carts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.catalog_import_rows AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.catalog_imports AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.categories AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.category_tree AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -3293,6 +3870,8 @@ CREATE POLICY authenticated_scope ON public.embedding_generations AS RESTRICTIVE
 
 CREATE POLICY authenticated_scope ON public.embedding_jobs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.embedding_turns AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.entity_history AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.experiences AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -3321,6 +3900,8 @@ CREATE POLICY authenticated_scope ON public.knowledge_documents AS RESTRICTIVE U
 
 CREATE POLICY authenticated_scope ON public.knowledge_hypotheses AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.knowledge_index_deltas AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.knowledge_index_status AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.knowledge_nodes AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -3347,13 +3928,23 @@ CREATE POLICY authenticated_scope ON public.observed_pairs AS RESTRICTIVE USING 
 
 CREATE POLICY authenticated_scope ON public.order_activity AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.order_daily_totals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.order_downloads AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.order_inventory_reservations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.order_product_sales AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.order_projection_state AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.order_receipts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.order_state_machines AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.order_total_deltas AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.order_totals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.order_transition_requests AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -3413,6 +4004,8 @@ CREATE POLICY authenticated_scope ON public.product_categories AS RESTRICTIVE US
 
 CREATE POLICY authenticated_scope ON public.product_channel_visibility AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.product_review_stats AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.product_reviews AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.product_translations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -3439,6 +4032,16 @@ CREATE POLICY authenticated_scope ON public.session_signals AS RESTRICTIVE USING
 
 CREATE POLICY authenticated_scope ON public.shop_environments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.storefront_listing AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.storefront_listing_dirty AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.storefront_listing_names AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.storefront_listing_sales AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.storefront_listing_state AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.studio_workspace_versions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR ((tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))) AND (user_id = ( SELECT (public.veyndo_scope_guard() ->> 'personalActor'::text)))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR ((tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))) AND (user_id = ( SELECT (public.veyndo_scope_guard() ->> 'personalActor'::text))))));
 
 CREATE POLICY authenticated_scope ON public.studio_workspaces AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR ((tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))) AND (user_id = ( SELECT (public.veyndo_scope_guard() ->> 'personalActor'::text)))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR ((tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))) AND (user_id = ( SELECT (public.veyndo_scope_guard() ->> 'personalActor'::text))))));
@@ -3446,6 +4049,8 @@ CREATE POLICY authenticated_scope ON public.studio_workspaces AS RESTRICTIVE USI
 CREATE POLICY authenticated_scope ON public.tasks AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.tenant_ai_usage AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.tenant_rate_limits AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.tenant_resource_limits AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -3539,6 +4144,10 @@ CREATE POLICY core_tenant_scope ON public.b2b_units USING (((current_setting('ra
 
 CREATE POLICY core_tenant_scope ON public.carts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.catalog_import_rows USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.catalog_imports USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.categories USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.category_tree USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -3583,6 +4192,8 @@ CREATE POLICY core_tenant_scope ON public.embedding_generations USING (((current
 
 CREATE POLICY core_tenant_scope ON public.embedding_jobs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.embedding_turns USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.entity_history USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.experiences USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -3611,6 +4222,8 @@ CREATE POLICY core_tenant_scope ON public.knowledge_documents USING (((current_s
 
 CREATE POLICY core_tenant_scope ON public.knowledge_hypotheses USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.knowledge_index_deltas USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.knowledge_index_status USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.knowledge_nodes USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -3637,13 +4250,23 @@ CREATE POLICY core_tenant_scope ON public.observed_pairs USING (((current_settin
 
 CREATE POLICY core_tenant_scope ON public.order_activity USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.order_daily_totals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.order_downloads USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_inventory_reservations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.order_product_sales USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.order_projection_state USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.order_receipts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_state_machines USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.order_total_deltas USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.order_totals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_transition_requests USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -3703,6 +4326,8 @@ CREATE POLICY core_tenant_scope ON public.product_categories USING (((current_se
 
 CREATE POLICY core_tenant_scope ON public.product_channel_visibility USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.product_review_stats USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.product_reviews USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.product_translations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -3729,9 +4354,21 @@ CREATE POLICY core_tenant_scope ON public.session_signals USING (((current_setti
 
 CREATE POLICY core_tenant_scope ON public.shop_environments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.storefront_listing USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.storefront_listing_dirty USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.storefront_listing_names USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.storefront_listing_sales USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.storefront_listing_state USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.tasks USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.tenant_ai_usage USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.tenant_rate_limits USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK ((current_setting('rac.system'::text, true) = 'on'::text));
 
 CREATE POLICY core_tenant_scope ON public.tenant_resource_limits USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK ((current_setting('rac.system'::text, true) = 'on'::text));
 
@@ -3809,6 +4446,20 @@ CREATE SEQUENCE public.entity_history_id_seq
     CACHE 1;
 
 CREATE SEQUENCE public.order_activity_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE SEQUENCE public.order_product_sales_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE SEQUENCE public.order_total_deltas_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -4288,6 +4939,42 @@ CREATE TABLE public.carts (
     sales_channel_id text GENERATED ALWAYS AS (COALESCE((data ->> 'sales_channel'::text), 'default'::text)) STORED
 );
 
+CREATE TABLE public.catalog_import_rows (
+    tenant text NOT NULL,
+    import_id text NOT NULL,
+    row_no integer NOT NULL,
+    product_id text,
+    product_number text,
+    parent_id text,
+    payload jsonb NOT NULL,
+    state text DEFAULT 'staged'::text NOT NULL,
+    errors jsonb,
+    CONSTRAINT catalog_import_rows_row_check CHECK ((row_no >= 0)),
+    CONSTRAINT catalog_import_rows_state_check CHECK ((state = ANY (ARRAY['staged'::text, 'valid'::text, 'invalid'::text])))
+);
+
+CREATE TABLE public.catalog_imports (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    state text DEFAULT 'uploading'::text NOT NULL,
+    source text,
+    actor text,
+    approved_by text,
+    rows_total integer DEFAULT 0 NOT NULL,
+    rows_valid integer DEFAULT 0 NOT NULL,
+    rows_invalid integer DEFAULT 0 NOT NULL,
+    rows_published integer DEFAULT 0 NOT NULL,
+    reported_percent integer DEFAULT 0 NOT NULL,
+    lease text,
+    lease_until timestamp with time zone,
+    error text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    finished_at timestamp with time zone,
+    CONSTRAINT catalog_imports_counts_check CHECK (((rows_total >= 0) AND (rows_valid >= 0) AND (rows_invalid >= 0) AND (rows_published >= 0))),
+    CONSTRAINT catalog_imports_state_check CHECK ((state = ANY (ARRAY['uploading'::text, 'validating'::text, 'prepared'::text, 'publishing'::text, 'published'::text, 'failed'::text, 'cancelled'::text])))
+);
+
 CREATE TABLE public.categories (
     tenant text NOT NULL,
     id text NOT NULL,
@@ -4686,6 +5373,11 @@ CREATE TABLE public.embedding_jobs (
     CONSTRAINT embedding_jobs_kind_check CHECK ((kind = ANY (ARRAY['product'::text, 'document'::text])))
 );
 
+CREATE TABLE public.embedding_turns (
+    tenant text NOT NULL,
+    claimed_at timestamp with time zone NOT NULL
+);
+
 CREATE TABLE public.entity_history (
     id bigint NOT NULL,
     tenant text NOT NULL,
@@ -4698,7 +5390,10 @@ CREATE TABLE public.entity_history (
     before_state jsonb,
     after_state jsonb,
     created_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
-    finalized boolean DEFAULT false NOT NULL
+    finalized boolean DEFAULT false NOT NULL,
+    compact boolean DEFAULT false NOT NULL,
+    before_patch jsonb,
+    batch_id text
 );
 
 CREATE TABLE public.experiences (
@@ -4713,7 +5408,8 @@ CREATE TABLE public.exposures (
     variant text NOT NULL,
     propensity double precision NOT NULL,
     rewarded boolean DEFAULT false NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    rewarded_order text
 );
 
 CREATE TABLE public.extensions (
@@ -4877,6 +5573,13 @@ CREATE TABLE public.knowledge_hypotheses (
     CONSTRAINT knowledge_hypotheses_state_check CHECK ((state = ANY (ARRAY['proposed'::text, 'dismissed'::text, 'experiment'::text, 'published'::text])))
 );
 
+CREATE TABLE public.knowledge_index_deltas (
+    id bigint NOT NULL,
+    tenant text NOT NULL,
+    indexed_products bigint DEFAULT 0 NOT NULL,
+    pending_jobs bigint DEFAULT 0 NOT NULL
+);
+
 CREATE TABLE public.knowledge_index_status (
     tenant text NOT NULL,
     indexed_products bigint DEFAULT 0 NOT NULL,
@@ -5037,6 +5740,14 @@ CREATE TABLE public.order_activity (
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE public.order_daily_totals (
+    tenant text NOT NULL,
+    day date NOT NULL,
+    currency text NOT NULL,
+    orders bigint DEFAULT 0 NOT NULL,
+    revenue numeric DEFAULT 0 NOT NULL
+);
+
 CREATE TABLE public.order_downloads (
     tenant text NOT NULL,
     order_id text NOT NULL,
@@ -5050,6 +5761,23 @@ CREATE TABLE public.order_inventory_reservations (
     quantity integer NOT NULL,
     released_at timestamp with time zone,
     CONSTRAINT order_inventory_reservations_quantity_check CHECK ((quantity > 0))
+);
+
+CREATE TABLE public.order_product_sales (
+    id bigint NOT NULL,
+    tenant text NOT NULL,
+    product_id text NOT NULL,
+    units bigint NOT NULL
+);
+
+CREATE TABLE public.order_projection_state (
+    tenant text NOT NULL,
+    status text NOT NULL,
+    cursor_created_at timestamp with time zone,
+    cursor_id text,
+    started_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT order_projection_state_status_check CHECK ((status = ANY (ARRAY['ready'::text, 'rebuilding'::text])))
 );
 
 CREATE TABLE public.order_receipts (
@@ -5073,6 +5801,24 @@ CREATE TABLE public.order_state_machines (
     tenant text NOT NULL,
     data jsonb NOT NULL,
     revision bigint DEFAULT 1 NOT NULL
+);
+
+CREATE TABLE public.order_total_deltas (
+    id bigint NOT NULL,
+    tenant text NOT NULL,
+    order_id text NOT NULL,
+    order_created_at timestamp with time zone NOT NULL,
+    day date NOT NULL,
+    currency text NOT NULL,
+    orders integer NOT NULL,
+    revenue numeric NOT NULL
+);
+
+CREATE TABLE public.order_totals (
+    tenant text NOT NULL,
+    currency text NOT NULL,
+    orders bigint DEFAULT 0 NOT NULL,
+    revenue numeric DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE public.order_transition_requests (
@@ -5151,6 +5897,7 @@ CREATE TABLE public.page_media (
     digest text NOT NULL,
     created_by text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    object_key text,
     CONSTRAINT page_media_mime_check CHECK ((mime = ANY (ARRAY['image/png'::text, 'image/jpeg'::text, 'image/webp'::text]))),
     CONSTRAINT page_media_size_check CHECK (((octet_length(content) >= 1) AND (octet_length(content) <= 8388608)))
 );
@@ -5481,6 +6228,7 @@ CREATE TABLE public.product_assets (
     content bytea NOT NULL,
     digest text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    object_key text,
     CONSTRAINT product_assets_kind_check CHECK ((kind = ANY (ARRAY['attachment'::text, 'download'::text])))
 );
 
@@ -5495,6 +6243,13 @@ CREATE TABLE public.product_channel_visibility (
     product_id text NOT NULL,
     channel_id text NOT NULL,
     visible boolean NOT NULL
+);
+
+CREATE TABLE public.product_review_stats (
+    tenant text NOT NULL,
+    family_id text NOT NULL,
+    reviews bigint DEFAULT 0 NOT NULL,
+    rating_sum bigint DEFAULT 0 NOT NULL
 );
 
 CREATE TABLE public.product_reviews (
@@ -5673,6 +6428,59 @@ CREATE TABLE public.shop_releases (
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE public.storefront_listing (
+    tenant text NOT NULL,
+    chain_key text NOT NULL,
+    product_id text NOT NULL,
+    hidden_channels text[] DEFAULT '{}'::text[] NOT NULL,
+    category text NOT NULL,
+    category_ids text[] DEFAULT '{}'::text[] NOT NULL,
+    name_sort text NOT NULL,
+    search_text text NOT NULL,
+    option_text text DEFAULT ''::text NOT NULL,
+    document tsvector NOT NULL,
+    prices jsonb DEFAULT '{}'::jsonb NOT NULL,
+    price_min numeric,
+    price_max numeric,
+    available boolean NOT NULL,
+    facets text[] DEFAULT '{}'::text[] NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    sales bigint DEFAULT 0 NOT NULL,
+    source_revision bigint NOT NULL,
+    projected_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL
+);
+
+CREATE TABLE public.storefront_listing_dirty (
+    tenant text NOT NULL,
+    product_id text NOT NULL,
+    queued_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL
+);
+
+CREATE TABLE public.storefront_listing_names (
+    tenant text NOT NULL,
+    chain_key text NOT NULL,
+    facet_key text NOT NULL,
+    name text NOT NULL
+);
+
+CREATE TABLE public.storefront_listing_sales (
+    tenant text NOT NULL,
+    product_id text NOT NULL,
+    units bigint DEFAULT 0 NOT NULL
+);
+
+CREATE TABLE public.storefront_listing_state (
+    tenant text NOT NULL,
+    digest text NOT NULL,
+    status text NOT NULL,
+    chains jsonb DEFAULT '[]'::jsonb NOT NULL,
+    served_chains jsonb DEFAULT '[]'::jsonb NOT NULL,
+    cursor text DEFAULT ''::text NOT NULL,
+    started_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    ready_at timestamp with time zone,
+    CONSTRAINT storefront_listing_state_status_check CHECK ((status = ANY (ARRAY['building'::text, 'sweeping'::text, 'ready'::text])))
+);
+
 CREATE TABLE public.studio_workspace_versions (
     tenant text NOT NULL,
     user_id text NOT NULL,
@@ -5727,6 +6535,17 @@ CREATE TABLE public.tenant_ai_usage (
     day date NOT NULL,
     attempts bigint NOT NULL,
     CONSTRAINT tenant_ai_usage_attempts_check CHECK ((attempts > 0))
+);
+
+CREATE TABLE public.tenant_rate_limits (
+    tenant text NOT NULL,
+    plan text DEFAULT 'standard'::text NOT NULL,
+    overrides jsonb DEFAULT '{}'::jsonb NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT tenant_rate_limits_overrides_check CHECK ((jsonb_typeof(overrides) = 'object'::text)),
+    CONSTRAINT tenant_rate_limits_plan_check CHECK ((plan = ANY (ARRAY['starter'::text, 'standard'::text, 'growth'::text, 'enterprise'::text]))),
+    CONSTRAINT tenant_rate_limits_revision_check CHECK ((revision > 0))
 );
 
 CREATE TABLE public.tenant_resource_limits (
@@ -5854,15 +6673,21 @@ CREATE TRIGGER category_tree_sync AFTER INSERT OR DELETE OR UPDATE ON public.cat
 
 CREATE TRIGGER cognitive_document_intake AFTER INSERT OR UPDATE ON public.knowledge_chunks FOR EACH ROW EXECUTE FUNCTION public.cognitive_source_changed('document');
 
-CREATE TRIGGER cognitive_product_intake AFTER INSERT OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.cognitive_source_changed('product');
+CREATE TRIGGER cognitive_product_insert AFTER INSERT ON public.products REFERENCING NEW TABLE AS changed_new FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_products_changed();
+
+CREATE TRIGGER cognitive_product_update AFTER UPDATE ON public.products REFERENCING OLD TABLE AS changed_old NEW TABLE AS changed_new FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_products_changed();
 
 CREATE TRIGGER cognitive_relation_write BEFORE INSERT OR DELETE OR UPDATE ON public.knowledge_relations FOR EACH ROW EXECUTE FUNCTION public.cognitive_relation_write();
 
 CREATE TRIGGER cognitive_status_errors AFTER INSERT OR DELETE OR UPDATE OF error_code, tenant ON public.embedding_jobs FOR EACH ROW EXECUTE FUNCTION public.cognitive_error_delta();
 
-CREATE TRIGGER cognitive_status_index AFTER INSERT OR DELETE ON public.semantic_products FOR EACH ROW EXECUTE FUNCTION public.cognitive_status_delta();
+CREATE TRIGGER cognitive_status_index_delete AFTER DELETE ON public.semantic_products REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_status_batch();
 
-CREATE TRIGGER cognitive_status_pending AFTER INSERT OR DELETE ON public.embedding_jobs FOR EACH ROW EXECUTE FUNCTION public.cognitive_status_delta();
+CREATE TRIGGER cognitive_status_index_insert AFTER INSERT ON public.semantic_products REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_status_batch();
+
+CREATE TRIGGER cognitive_status_pending_delete AFTER DELETE ON public.embedding_jobs REFERENCING OLD TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_status_batch();
+
+CREATE TRIGGER cognitive_status_pending_insert AFTER INSERT ON public.embedding_jobs REFERENCING NEW TABLE AS changed FOR EACH STATEMENT EXECUTE FUNCTION public.cognitive_status_batch();
 
 CREATE TRIGGER cognitive_vector_digest BEFORE INSERT OR UPDATE OF embedding ON public.semantic_products FOR EACH ROW EXECUTE FUNCTION public.cognitive_vector_digest();
 
@@ -5952,6 +6777,10 @@ CREATE TRIGGER languages_insert_cache_version AFTER INSERT ON public.languages R
 
 CREATE TRIGGER order_document_quota AFTER INSERT OR DELETE OR UPDATE ON public.order_receipts FOR EACH ROW EXECUTE FUNCTION public.order_document_accounting();
 
+CREATE TRIGGER order_product_sales AFTER INSERT ON public.orders REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.order_product_sales_log();
+
+CREATE TRIGGER order_totals_capture AFTER INSERT OR DELETE OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.order_totals_capture();
+
 CREATE TRIGGER outbox_cache_notification AFTER INSERT ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.notify_outbox_cache();
 
 CREATE TRIGGER overrides_cache_event AFTER INSERT OR UPDATE ON public.commerce_overrides FOR EACH ROW EXECUTE FUNCTION public.emit_read_cache_event();
@@ -5959,6 +6788,10 @@ CREATE TRIGGER overrides_cache_event AFTER INSERT OR UPDATE ON public.commerce_o
 CREATE TRIGGER prepare_outbox_delivery BEFORE INSERT ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.prepare_outbox_delivery();
 
 CREATE TRIGGER product_content_clock BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.product_content_clock();
+
+CREATE TRIGGER product_review_stats_capture AFTER INSERT OR DELETE OR UPDATE ON public.product_reviews FOR EACH ROW EXECUTE FUNCTION public.product_review_stats_capture();
+
+CREATE TRIGGER product_review_stats_regroup AFTER UPDATE OF parent_id ON public.products FOR EACH ROW WHEN ((old.parent_id IS DISTINCT FROM new.parent_id)) EXECUTE FUNCTION public.product_review_stats_regroup();
 
 CREATE TRIGGER register_outbox_subscribers AFTER INSERT ON public.tenants FOR EACH ROW EXECUTE FUNCTION public.register_outbox_subscribers();
 
@@ -5968,7 +6801,33 @@ CREATE TRIGGER semantic_index_outbox AFTER INSERT OR DELETE OR UPDATE ON public.
 
 CREATE TRIGGER settings_cache_event AFTER INSERT OR UPDATE ON public.commerce_settings FOR EACH ROW EXECUTE FUNCTION public.emit_read_cache_event();
 
+CREATE TRIGGER storefront_listing_delete AFTER DELETE ON public.product_categories REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_delete AFTER DELETE ON public.product_channel_visibility REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_delete AFTER DELETE ON public.product_translations REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_delete AFTER DELETE ON public.products REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_products();
+
+CREATE TRIGGER storefront_listing_insert AFTER INSERT ON public.product_categories REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_insert AFTER INSERT ON public.product_channel_visibility REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_insert AFTER INSERT ON public.product_translations REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_insert AFTER INSERT ON public.products REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_products();
+
+CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.product_categories REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.product_channel_visibility REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.product_translations REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.products REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_products();
+
 CREATE TRIGGER tasks_run_progress AFTER INSERT OR UPDATE OF run_state ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.emit_agent_run_state();
+
+CREATE TRIGGER work_ready AFTER INSERT ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 
 CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.app_deliveries FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 
@@ -5977,8 +6836,6 @@ CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.currency_price_jobs F
 CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.flow_jobs FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 
 CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.media_jobs FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
-
-CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 
 CREATE TRIGGER work_ready AFTER INSERT OR UPDATE ON public.payment_jobs FOR EACH ROW EXECUTE FUNCTION public.notify_work_ready();
 
@@ -6153,6 +7010,12 @@ COPY public.b2b_units (tenant, id, company_id, parent_id, data, revision) FROM s
 COPY public.carts (id, tenant, token, data, revision, status, created_at) FROM stdin;
 
 
+COPY public.catalog_import_rows (tenant, import_id, row_no, product_id, product_number, parent_id, payload, state, errors) FROM stdin;
+
+
+COPY public.catalog_imports (tenant, id, state, source, actor, approved_by, rows_total, rows_valid, rows_invalid, rows_published, reported_percent, lease, lease_until, error, created_at, updated_at, finished_at) FROM stdin;
+
+
 COPY public.categories (tenant, id, parent_id, "position", data, revision) FROM stdin;
 
 
@@ -6261,13 +7124,16 @@ COPY public.embedding_generations (tenant, model, phase, cursor, updated_at, mod
 COPY public.embedding_jobs (tenant, kind, object_id, revision, attempts, available_at, lease, lease_until, error_code) FROM stdin;
 
 
-COPY public.entity_history (id, tenant, entity, entity_id, transaction_id, actor, source, reason, before_state, after_state, created_at, finalized) FROM stdin;
+COPY public.embedding_turns (tenant, claimed_at) FROM stdin;
+
+
+COPY public.entity_history (id, tenant, entity, entity_id, transaction_id, actor, source, reason, before_state, after_state, created_at, finalized, compact, before_patch, batch_id) FROM stdin;
 
 
 COPY public.experiences (tenant, data, revision) FROM stdin;
 
 
-COPY public.exposures (tenant, session, variant, propensity, rewarded, created_at) FROM stdin;
+COPY public.exposures (tenant, session, variant, propensity, rewarded, created_at, rewarded_order) FROM stdin;
 
 
 COPY public.extensions (tenant, wat, digest, revision) FROM stdin;
@@ -6310,6 +7176,9 @@ COPY public.knowledge_documents (tenant, id, product_id, title, content_hash, co
 
 
 COPY public.knowledge_hypotheses (tenant, id, kind, evidence, state, revision, updated_at) FROM stdin;
+
+
+COPY public.knowledge_index_deltas (id, tenant, indexed_products, pending_jobs) FROM stdin;
 
 
 COPY public.knowledge_index_status (tenant, indexed_products, pending_jobs, errors) FROM stdin;
@@ -6368,16 +7237,31 @@ COPY public.observed_pairs (tenant, left_id, right_id, orders, last_event, updat
 COPY public.order_activity (id, tenant, order_id, actor, kind, data, created_at) FROM stdin;
 
 
+COPY public.order_daily_totals (tenant, day, currency, orders, revenue) FROM stdin;
+
+
 COPY public.order_downloads (tenant, order_id, asset_id) FROM stdin;
 
 
 COPY public.order_inventory_reservations (tenant, order_id, product_id, quantity, released_at) FROM stdin;
 
 
+COPY public.order_product_sales (id, tenant, product_id, units) FROM stdin;
+
+
+COPY public.order_projection_state (tenant, status, cursor_created_at, cursor_id, started_at, updated_at) FROM stdin;
+
+
 COPY public.order_receipts (id, tenant, order_id, kind, number, locale, snapshot, request_key, fingerprint, created_at, content, source_app, customer_visible) FROM stdin;
 
 
 COPY public.order_state_machines (tenant, data, revision) FROM stdin;
+
+
+COPY public.order_total_deltas (id, tenant, order_id, order_created_at, day, currency, orders, revenue) FROM stdin;
+
+
+COPY public.order_totals (tenant, currency, orders, revenue) FROM stdin;
 
 
 COPY public.order_transition_requests (tenant, request_key, order_id, fingerprint, response, created_at) FROM stdin;
@@ -6405,7 +7289,7 @@ COPY public.outbox_subscriber_failures (tenant, event_id, subscriber, attempts, 
 COPY public.outbox_tenant_dispatch (tenant, served_order) FROM stdin;
 
 
-COPY public.page_media (tenant, id, filename, mime, content, digest, created_by, created_at) FROM stdin;
+COPY public.page_media (tenant, id, filename, mime, content, digest, created_by, created_at, object_key) FROM stdin;
 
 
 COPY public.pair_evidence (tenant, left_id, right_id, order_id, event_id, simulated) FROM stdin;
@@ -6471,13 +7355,16 @@ COPY public.privacy_consents (tenant, cart_id, channel_id, policy_version, data,
 COPY public.private_preferences (tenant, cart_id, data, revision, updated_at) FROM stdin;
 
 
-COPY public.product_assets (tenant, id, product_id, title, filename, mime, kind, public, content, digest, created_at) FROM stdin;
+COPY public.product_assets (tenant, id, product_id, title, filename, mime, kind, public, content, digest, created_at, object_key) FROM stdin;
 
 
 COPY public.product_categories (tenant, product_id, category_id) FROM stdin;
 
 
 COPY public.product_channel_visibility (tenant, product_id, channel_id, visible) FROM stdin;
+
+
+COPY public.product_review_stats (tenant, family_id, reviews, rating_sum) FROM stdin;
 
 
 COPY public.product_reviews (id, tenant, product_id, session, author, rating, title, content, approved, verified, demo, created_at, source_import) FROM stdin;
@@ -6525,6 +7412,21 @@ COPY public.shop_environments (tenant, live_tenant, name, baseline, created_at, 
 COPY public.shop_releases (id, live_tenant, environment, selections, actor, created_at) FROM stdin;
 
 
+COPY public.storefront_listing (tenant, chain_key, product_id, hidden_channels, category, category_ids, name_sort, search_text, option_text, document, prices, price_min, price_max, available, facets, created_at, sales, source_revision, projected_at) FROM stdin;
+
+
+COPY public.storefront_listing_dirty (tenant, product_id, queued_at) FROM stdin;
+
+
+COPY public.storefront_listing_names (tenant, chain_key, facet_key, name) FROM stdin;
+
+
+COPY public.storefront_listing_sales (tenant, product_id, units) FROM stdin;
+
+
+COPY public.storefront_listing_state (tenant, digest, status, chains, served_chains, cursor, started_at, ready_at) FROM stdin;
+
+
 COPY public.studio_workspace_versions (tenant, user_id, revision, data, created_at) FROM stdin;
 
 
@@ -6535,6 +7437,9 @@ COPY public.tasks (id, tenant, proposal, applied, created_at, applied_at, run_st
 
 
 COPY public.tenant_ai_usage (tenant, day, attempts) FROM stdin;
+
+
+COPY public.tenant_rate_limits (tenant, plan, overrides, revision, updated_at) FROM stdin;
 
 
 COPY public.tenant_resource_limits (tenant, daily_ai, revision) FROM stdin;

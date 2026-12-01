@@ -2,10 +2,11 @@
 use crate::domain::family::inherit;
 use crate::domain::hydration::hydrate;
 use crate::ports::Catalog;
+use crate::service::listing;
 use crate::store::{catalog_reads, translations};
 use crate::types::catalog_page::{CatalogCriteria, CatalogPage};
 use std::collections::HashMap;
-use veyndo_core::{Error, Result, StatusCode};
+use veyndo_core::{Error, Result, StatusCode, bad};
 use veyndo_pricing::catalog::Product;
 
 /// Translates products along the language chain; each field falls back on its own.
@@ -24,7 +25,9 @@ pub async fn localize(
     Ok(hydrate(products, &texts, chain, &locales))
 }
 
-/// One page of the storefront listing.
+/// One page of the storefront listing: from the listing projection when it is ready for the
+/// shop and the language chain, otherwise from the live queries (which answer the ID-ordered
+/// list, category and search reads without sorts, facet or price filters).
 pub async fn page(
     c: &Catalog,
     tenant: &str,
@@ -32,6 +35,57 @@ pub async fn page(
     criteria: &CatalogCriteria,
 ) -> Result<CatalogPage> {
     let limit = criteria.page_size()?;
+    if criteria.b2b_unit.is_none() {
+        let chain_key = chain.join(",");
+        if let Some(config) =
+            listing::ready(&c.core, tenant, &chain_key, !criteria.needs_projection()).await?
+        {
+            let locale = c
+                .shop
+                .locales(&chain[..chain.len().min(1)])
+                .await?
+                .into_iter()
+                .next()
+                .unwrap_or_default();
+            let projected = listing::Projected {
+                tenant,
+                chain_key: &chain_key,
+                locale: &locale,
+                config: &config,
+                currency_matches: criteria
+                    .currencies
+                    .as_ref()
+                    .is_none_or(|cur| *cur == config.currencies),
+            };
+            if let Some((ids, next_cursor, extras)) =
+                listing::page(&c.core, &projected, criteria).await?
+            {
+                let rows = catalog_reads::listed_by_ids(&c.core, tenant, &ids).await?;
+                let mut by_id: HashMap<String, Product> =
+                    rows.into_iter().map(|p| (p.id.clone(), p)).collect();
+                // Hydrate in the projected order; a product deleted since it was projected is left out.
+                let ordered = ids.iter().filter_map(|id| by_id.remove(id)).collect();
+                return Ok(CatalogPage {
+                    products: localize(c, tenant, chain, ordered).await?,
+                    next_cursor,
+                    limit,
+                    listing: Some(extras),
+                });
+            }
+            if criteria.needs_projection() {
+                return Err(bad(
+                    "Sorting, facet and price filters are not available on category pages selected by a fact query",
+                ));
+            }
+        }
+    } else if criteria.needs_projection() {
+        return Err(bad(
+            "Sorting, facet and price filters are not available in B2B catalogues",
+        ));
+    }
+    if criteria.needs_projection() {
+        return Err(listing::unavailable());
+    }
     let (locale, main) = if criteria.category_id.is_some() {
         let main = c.shop.languages(tenant).await?.main;
         let locale = c
@@ -75,6 +129,7 @@ pub async fn page(
         products,
         next_cursor,
         limit,
+        listing: None,
     })
 }
 

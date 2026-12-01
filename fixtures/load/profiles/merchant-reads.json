@@ -1,0 +1,12 @@
+{
+  "schema": "veyndo-load-profile/1",
+  "name": "merchant-reads",
+  "description": "Merchant lists and dashboard alone at a fixed rate for 60 seconds (R2 read-side measurement)",
+  "durationSeconds": 60,
+  "streams": [
+    {
+      "scenario": "merchant",
+      "rate": 10
+    }
+  ]
+}

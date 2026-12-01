@@ -11,6 +11,7 @@ mod ai;
 mod infrastructure;
 mod lifecycle;
 mod metrics;
+mod outbox;
 mod quotas;
 mod resources;
 mod route_metrics;
@@ -52,6 +53,11 @@ pub(crate) fn router() -> Router<App> {
             get(quotas::get).put(quotas::save),
         )
         .secure_route(
+            "/api/platform/shops/{id}/rate-limits",
+            &[("GET", "platform"), ("PUT", "platform")],
+            get(quotas::rate_limits).put(quotas::save_rate_limits),
+        )
+        .secure_route(
             "/api/platform/ai",
             &[("GET", "platform"), ("PUT", "platform")],
             get(ai::get).put(ai::save),
@@ -70,6 +76,16 @@ pub(crate) fn router() -> Router<App> {
             "/api/platform/metrics",
             &[("GET", "platform")],
             get(route_metrics::metrics),
+        )
+        .secure_route(
+            "/api/platform/outbox",
+            &[("GET", "platform")],
+            get(outbox::snapshot),
+        )
+        .secure_route(
+            "/api/platform/outbox/{tenant}/{id}/replay",
+            &[("POST", "platform")],
+            post(outbox::replay),
         )
         .secure_route("/api/platform/audit", &[("GET", "platform")], get(audit))
 }

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT product_id AS \"id!\" FROM catalog_import_rows WHERE tenant=$1 AND import_id=$2 AND product_id=ANY($3) AND parent_id IS NULL AND state<>'invalid'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "catalog_import_rows",
+            "name": "product_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "8e39b42b93d90e38b7063d1692848ec2327480be3c3a931954ea7556d789b05f"
+}

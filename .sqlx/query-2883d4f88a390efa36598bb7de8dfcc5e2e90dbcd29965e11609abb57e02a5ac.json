@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(max(reviews),0) AS \"count!\",coalesce(max(rating_sum)::double precision/nullif(max(reviews),0),0) AS \"rating!\" FROM product_review_stats WHERE tenant=$1 AND family_id=$2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "rating!",
+        "type_info": "Float8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "2883d4f88a390efa36598bb7de8dfcc5e2e90dbcd29965e11609abb57e02a5ac"
+}

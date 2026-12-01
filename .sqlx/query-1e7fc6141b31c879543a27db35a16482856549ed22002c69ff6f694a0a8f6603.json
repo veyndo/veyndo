@@ -1,0 +1,51 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.subscriber AS \"subscriber!\",\n (SELECT count(*) FROM (SELECT 1 FROM outbox o WHERE o.delivered_at IS NULL AND o.payload_retired_at IS NULL AND (o.subscriber_mask & s.bit)=0 LIMIT $1) x) AS \"pending!\",\n (SELECT extract(epoch FROM now()-o.created_at)::float8 FROM outbox o WHERE o.delivered_at IS NULL AND o.payload_retired_at IS NULL AND (o.subscriber_mask & s.bit)=0 ORDER BY o.id LIMIT 1) AS oldest_pending_seconds,\n (SELECT count(*) FROM outbox_subscriber_failures f WHERE f.subscriber=s.subscriber AND f.dead_letter_at IS NULL) AS \"retrying!\",\n (SELECT count(*) FROM outbox_subscriber_failures f WHERE f.subscriber=s.subscriber AND f.dead_letter_at IS NOT NULL) AS \"quarantined!\"\nFROM (VALUES ('cognition',1::smallint,1),('apps',2::smallint,2),('flows',4::smallint,3),('audit',8::smallint,4)) s(subscriber,bit,position) ORDER BY s.position",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "subscriber!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "pending!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "oldest_pending_seconds",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "retrying!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "quarantined!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "1e7fc6141b31c879543a27db35a16482856549ed22002c69ff6f694a0a8f6603"
+}

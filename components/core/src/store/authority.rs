@@ -12,6 +12,30 @@ struct ScopeStatus {
     enforced: Option<bool>,
 }
 
+/// Adds the configured read replica. It connects lazily, so an unreachable replica never blocks
+/// startup: marked reads use the primary until the lag monitor has a fresh measurement.
+fn replica(db: ScopedPool, tenant_login: Option<String>) -> ScopedPool {
+    let config = super::config::get();
+    let db = match &config.read {
+        Some(read) => {
+            let pool = super::pool::options(read.pool_max, 0)
+                .connect_lazy(&read.url)
+                .expect("read replica URL");
+            db.with_replica(
+                veyndo_runtime::read_replica::Replica::new(
+                    pool,
+                    std::time::Duration::from_millis(read.max_lag_ms.into()),
+                    read.pool_max,
+                ),
+                tenant_login,
+            )
+        }
+        None => db,
+    };
+    veyndo_runtime::read_replica::register(db.clone(), config.pool_max);
+    db
+}
+
 pub async fn connect(fallback: &str) -> ScopedPool {
     let system_url = env::var("DATABASE_RUNTIME_URL").unwrap_or_else(|_| fallback.to_owned());
     let Some(tenant_url) = env::var("DATABASE_TENANT_URL").ok() else {
@@ -22,7 +46,10 @@ pub async fn connect(fallback: &str) -> ScopedPool {
         let raw = super::pool::connect(super::pool::pool_options(), &system_url)
             .await
             .expect("commerce connection");
-        return ScopedPool::new(raw, super::config::get().transaction_pooling);
+        return replica(
+            ScopedPool::new(raw, super::config::get().transaction_pooling),
+            None,
+        );
     };
     assert!(
         super::config::get().strict,
@@ -95,7 +122,10 @@ pub async fn connect(fallback: &str) -> ScopedPool {
     let signer = Signer::load(&system, &tenant_role)
         .await
         .expect("database scope signing authority");
-    let db = ScopedPool::with_authority(tenant, system, signer);
+    let db = replica(
+        ScopedPool::with_authority(tenant, system, signer),
+        Some(tenant_role),
+    );
     let refresh = db.clone();
     tokio::spawn(async move {
         let mut timer = tokio::time::interval(std::time::Duration::from_secs(60));

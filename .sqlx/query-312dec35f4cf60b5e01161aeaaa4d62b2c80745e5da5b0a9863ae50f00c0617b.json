@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO storefront_listing_state(tenant,digest,status,chains,cursor,started_at) VALUES($1,$2,'building',$3,'',clock_timestamp()) ON CONFLICT (tenant) DO UPDATE SET digest=EXCLUDED.digest,status='building',chains=EXCLUDED.chains,cursor='',started_at=clock_timestamp(),ready_at=NULL WHERE storefront_listing_state.digest IS DISTINCT FROM EXCLUDED.digest",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "312dec35f4cf60b5e01161aeaaa4d62b2c80745e5da5b0a9863ae50f00c0617b"
+}

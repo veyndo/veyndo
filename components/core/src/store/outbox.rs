@@ -1,4 +1,4 @@
-//! The transactional outbox consumer: each subscriber lane acknowledges an event and commits its effects in one transaction.
+//! The transactional outbox consumer: each subscriber lane acknowledges an event and commits its effects in one transaction; lanes lock their batch without waiting for each other, in event order.
 use crate::{Result, State, bad};
 use serde_json::Value;
 use sqlx::{Postgres, Row, Transaction};
@@ -55,6 +55,24 @@ pub async fn consume(a: &State, subscriber: &str, projector: &dyn Projector) -> 
         .await?;
     sqlx::query!("UPDATE outbox_checkpoints SET served_order=nextval('public.outbox_dispatch_sequence') WHERE tenant=$1 AND subscriber=$2", &t, subscriber).execute(&mut *tx).await?;
     let worked = !rows.is_empty();
+    // The four lanes acknowledge on the same event rows. Lock this batch without waiting and keep
+    // only its in-order prefix: a lane never queues behind another lane's open batch (holding a
+    // pooled connection), and never skips ahead of an event it could not lock, so each lane still
+    // projects in event order. The rest stays for the next pass (`worked` keeps polling fast).
+    let ids: Vec<i64> = rows.iter().map(|r| r.get::<i64, _>("id")).collect();
+    let free: std::collections::HashSet<i64> = sqlx::query_scalar!(
+        "SELECT id FROM outbox WHERE tenant=$1 AND id=ANY($2) FOR NO KEY UPDATE SKIP LOCKED",
+        &t,
+        &ids
+    )
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .collect();
+    let rows: Vec<_> = rows
+        .into_iter()
+        .take_while(|r| free.contains(&r.get::<i64, _>("id")))
+        .collect();
     for r in rows {
         let id = r.get::<i64, _>("id");
         let kind = r.get::<String, _>("kind");
@@ -98,12 +116,27 @@ pub async fn consume(a: &State, subscriber: &str, projector: &dyn Projector) -> 
 
 /// Records an event on any executor: in the caller's transaction, or on the pool when the change already committed.
 /// Components publish through the typed `veyndo_core::events::emit*` functions, which call this.
+/// An event that changes public storefront reads also queues a notice in the same statement; PostgreSQL
+/// delivers it to every replica's listener only when the transaction commits.
 pub async fn publish_on<'e>(
     db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
     tenant: &str,
     kind: &str,
     data: &serde_json::Value,
 ) -> Result<()> {
+    if crate::public_reads::change(kind).is_some() {
+        sqlx::query!(
+            r#"WITH e AS (INSERT INTO outbox(tenant,kind,data) VALUES($1,$2,$3) RETURNING tenant,kind,data->>'productId' AS product)
+               SELECT 1 AS "noticed!" FROM e, pg_notify($4::text, json_strip_nulls(json_build_object('tenant',e.tenant,'kind',e.kind,'productId',e.product))::text)"#,
+            tenant,
+            kind,
+            data,
+            crate::public_reads::NOTICE_CHANNEL
+        )
+        .fetch_one(db)
+        .await?;
+        return Ok(());
+    }
     sqlx::query!(
         "INSERT INTO outbox(tenant,kind,data) VALUES($1,$2,$3)",
         tenant,
@@ -122,6 +155,18 @@ pub async fn publish_id_on<'e>(
     kind: &str,
     data: &serde_json::Value,
 ) -> Result<i64> {
+    if crate::public_reads::change(kind).is_some() {
+        return Ok(sqlx::query_scalar!(
+            r#"WITH e AS (INSERT INTO outbox(tenant,kind,data) VALUES($1,$2,$3) RETURNING id,tenant,kind,data->>'productId' AS product)
+               SELECT e.id AS "id!" FROM e, pg_notify($4::text, json_strip_nulls(json_build_object('tenant',e.tenant,'kind',e.kind,'productId',e.product))::text)"#,
+            tenant,
+            kind,
+            data,
+            crate::public_reads::NOTICE_CHANNEL
+        )
+        .fetch_one(db)
+        .await?);
+    }
     Ok(sqlx::query_scalar!(
         "INSERT INTO outbox(tenant,kind,data) VALUES($1,$2,$3) RETURNING id",
         tenant,
@@ -130,4 +175,22 @@ pub async fn publish_id_on<'e>(
     )
     .fetch_one(db)
     .await?)
+}
+
+/// Tells every replica that a committed change without its own event (for example a merchant
+/// category or import write) may alter the shop's public reads. Sent after the change committed.
+pub async fn notice_public<'e>(
+    db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
+    tenant: &str,
+    kind: &str,
+) -> Result<()> {
+    sqlx::query!(
+        r#"SELECT 1 AS "noticed!" FROM pg_notify($1::text, json_build_object('tenant',$2::text,'kind',$3::text)::text)"#,
+        crate::public_reads::NOTICE_CHANNEL,
+        tenant,
+        kind
+    )
+    .fetch_one(db)
+    .await?;
+    Ok(())
 }

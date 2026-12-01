@@ -16,6 +16,8 @@ pub mod model_contract;
 pub mod observability;
 pub mod operation_facts;
 pub mod process_config;
+pub mod public_reads;
+pub mod rate_limit;
 pub mod request_context;
 pub mod shop_scope;
 mod state;

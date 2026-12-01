@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH RECURSIVE tree AS (\n SELECT id,data FROM categories WHERE tenant=$1 AND id=$2 AND data->>'active'='true'\n UNION ALL SELECT c.id,c.data FROM categories c JOIN tree p ON c.parent_id=p.id\n WHERE c.tenant=$1 AND c.data->>'active'='true' AND coalesce((SELECT data->>'displayNestedProducts' FROM categories WHERE tenant=$1 AND id=$2),'true')='true'\n) SELECT coalesce(array_agg(id),'{}') AS \"ids!\", coalesce(bool_or(data->>'type'='page' AND data ? 'graphQuery'),false) AS \"graph!\" FROM tree",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ids!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "graph!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "0d9bff2dc45f5c4b3d6c85eb0d61c04bf0eb7700f2fc2548b8242dfb54e54c0c"
+}

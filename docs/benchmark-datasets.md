@@ -149,11 +149,12 @@ started from an empty shop and finished with every check passing.
 | B2B onboarding, ANALYZE, shop setup | 15 | 27 | |
 | **Total** | **282** | **1,394** | |
 
-The product and variant phases run on one connection. Every product insert
-enqueues an embedding job, and the queue's trigger updates the shop's single
-`knowledge_index_status` row. That row lock serializes all catalogue writes of
-one shop: with 12 parallel loaders M's variants ran at 626 rows per second,
-with one loader at 1,399. Real catalogue imports of one shop share this limit.
+Before R3 the product and variant phases ran on one connection: every product insert enqueued
+an embedding job, and the queue's row trigger updated the shop's single `knowledge_index_status`
+row, so all catalogue writes of one shop serialized on that row (12 loaders: 626 variant rows per
+second, one loader: 1,399). Since `intelligence/0007` the status counts statements in an
+append-only delta table and the phases run in parallel; see
+[history and storage after R3](#history-and-storage-after-r3).
 
 Database growth, from `pg_database_size` before VACUUM (L is the difference
 between the database with M and L and the database with M):
@@ -188,3 +189,52 @@ database snapshot of the seeded shop is faster than a purge for repeated XL runs
 The current staging template gives `staging-postgres` 6 GB of storage on
 `nf-compute-50`. That is too small even for M. Seeding staging needs a larger
 addon first: about 15 GB for M, 50 GB for L and 250 GB for XL.
+
+## History and storage after R3
+
+Measured on 30 November 2026 on the same MacBook with a release Core and release tools, but a
+smaller PostgreSQL 17 container (`shared_buffers=512MB`, the Docker VM's 7.6 GB were shared with
+other benchmark databases), 6 loader connections. Before: the R1 database above (old triggers).
+
+| | Before (R1, old code) | After (R3) |
+| --- | ---: | ---: |
+| Product phase, 250,000 parents | serial, ≈1,400 rows/s | 5,988 rows/s (6 loaders; 8,548 with 8) |
+| Variant phase, 1,000,000 rows | serial | 4,213 rows/s (6 loaders) |
+| `entity_history` per row (table, TOAST, indexes) | 7,863 B (41.6 GB / 5.28 M rows) | 489 B (2.08 GB / 4.26 M rows) |
+| History row of an update (5,000 price changes) | two full snapshots, ≈2 × 2,057 B compressed | 248 B (patch 148 B) |
+| Completed cart, live tuple (compressed) | 3,352 B incl. the order copy | 1,260 B after compaction (worker: ≈740 carts/s) |
+| `knowledge_index_status.pending_jobs` vs jobs after the load | drifted below the job count | equal (1,250,001) |
+
+The import of 1,000,000 catalogue rows (250,000 products with three variants each, five content
+languages, exact prices, stock, one category) through the staged import API
+([catalogue imports](catalog-imports.md)) into a second shop of the same database while L was
+loaded:
+
+| Phase | Duration | Rows/s |
+| --- | ---: | ---: |
+| Upload, 1,000 rows per request, 4 clients | 55 s | 18,276 |
+| Validation, 1,000 rows per step | 416 s | 2,402 |
+| Publication, 500 rows per transaction | 1,229 s | 814 |
+| **Total** | **1,700 s (28.3 min)** | **588** |
+
+All 1,000,000 rows were published, the staging table was empty afterwards, the history holds one
+211-byte row per product with the import as `batch_id`, the embedding queue holds exactly one job
+per product and the status counter matches it, and 22 progress events were published.
+
+Read latencies of the `normal` load profile at scale 0.2 (62 requests/s, 3 minutes) on `r1-l`, p95 in
+ms; absolute values are above the SLOs on this constrained local database, the comparison is the
+point:
+
+| Endpoint | No import | During validation | During publication |
+| --- | ---: | ---: | ---: |
+| Product list | 36 | 41 | 45 |
+| Category page | 41 | 53 | 58 |
+| Product detail | 60 | 70 | 73 |
+| Navigation subtree | 32 | 40 | 43 |
+| Search | 896 | 914 | 804 |
+| Cart add | 192 | 207 | 215 |
+| Order placement | 127 | 138 | 146 |
+
+No request failed in any run. p99 rose more during publication (product list 76 → 257 ms). Search
+is slow without an import as well (the storefront listing projection is separate work).
+

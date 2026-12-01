@@ -20,6 +20,7 @@
         "resource_leases",
         "shop_environments",
         "tenant_ai_usage",
+        "tenant_rate_limits",
         "tenant_resource_limits",
         "tenants",
         "veyndo_authority"
@@ -106,7 +107,8 @@
       "foreign_tables": {
         "company_logos": "write: stays: the sandbox copy and release copy company logos with the settings they belong to inside the staging transaction (staging.rs)",
         "company_overrides": "write: stays: the sandbox copy and release copy per-channel company data with the channel settings inside the staging transaction; channel deletion counts them under the same lock (staging.rs, channel_settings.rs)",
-        "sales_channels": "read: stays: access_snapshot.sql and settings_snapshot.sql admit the request channel inside one statement with the shop status and settings; the operator list counts active channels with each shop page (access_snapshot.sql, operator_control.rs, operator_metrics.rs, settings.rs, settings_snapshot.sql)",
+        "read_context_versions": "read: stays: public_version.sql combines the language registry version with the settings, override and channel versions in the one statement a cached public response is keyed on (public_version.sql)",
+      "sales_channels": "read: stays: access_snapshot.sql and settings_snapshot.sql admit the request channel inside one statement with the shop status and settings; public_version.sql keys public responses on the channel revision; the operator list counts active channels with each shop page (access_snapshot.sql, operator_control.rs, operator_metrics.rs, public_version.sql, settings.rs, settings_snapshot.sql)",
         "shop_environments": "read: stays: access_snapshot.sql scopes a stage or preview to its live shop inside the request snapshot; operator views exclude sandboxes from live shops (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)",
         "tenants": "write: stays: the access snapshot reads the live shop status in one statement; operator lifecycle locks and changes the status and status revision of a live shop next to the sandbox check (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)"
       },
@@ -129,9 +131,15 @@
         "product_assets",
         "product_categories",
         "product_channel_visibility",
+        "product_review_stats",
         "product_reviews",
         "product_translations",
         "products",
+        "storefront_listing",
+        "storefront_listing_dirty",
+        "storefront_listing_names",
+        "storefront_listing_sales",
+        "storefront_listing_state",
         "translation_items",
         "translation_jobs"
       ],
@@ -145,13 +153,14 @@
         "knowledge_documents": "read: stays: category pages with a saved fact query select confirmed public claims inside the paginated listing (category_listing.sql)",
         "knowledge_relations": "read: stays: category pages with a saved fact query select confirmed public claims inside the paginated listing (category_listing.sql)",
         "languages": "read: stays: product translation reads join the global language registry to map locales inside the paginated or locked catalogue statement (app_references.rs, translation_runs.rs, workspace.rs, imported_lines/labels.sql)",
+        "order_product_sales": "write: stays: the storefront listing worker consumes (reads and deletes) the append-only sales log in the statement that folds it into the bestseller key (listing.rs)",
         "shop_environments": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)",
         "tenants": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
-      "runtime_sql": 1
+      "runtime_sql": 2
     },
     "inventory": {
       "title": "Stock, reservations and supply",
@@ -236,6 +245,7 @@
       "foreign_tables": {
         "customer_sessions": "read: reads the customer session to bind a buyer request to its account inside the same statement (buyer_identity.rs)",
         "customers": "read: reads customer identity, group and company in the same statement as its own records to admit or project them (admin_order.rs, buyer_identity.rs, cart_create.rs, customer_snapshot.rs)",
+        "orders": "read: completed-cart compaction keeps the order copy only where the order row exists, and every cart read restores that copy from it through cart_document() (carts.rs)",
         "shop_environments": "read: reads the environment row (live shop, preview owner) to scope sandbox and preview requests to their live shop (buyer_identity.rs)",
         "tenants": "read: reads shop existence, status or the agent stop switch inside a larger claim or join; simple reads go through veyndo_core::tenants (buyer_identity.rs)"
       },
@@ -280,8 +290,13 @@
         "company_logos",
         "company_overrides",
         "order_activity",
+        "order_daily_totals",
+        "order_product_sales",
+        "order_projection_state",
         "order_receipts",
         "order_state_machines",
+        "order_total_deltas",
+        "order_totals",
         "order_transition_requests",
         "orders",
         "receipt_counters",
@@ -537,6 +552,7 @@
         "conversations",
         "embedding_generations",
         "embedding_jobs",
+        "embedding_turns",
         "experiences",
         "intelligence_assignments",
         "intelligence_experiments",
@@ -544,6 +560,7 @@
         "knowledge_chunks",
         "knowledge_documents",
         "knowledge_hypotheses",
+        "knowledge_index_deltas",
         "knowledge_index_status",
         "knowledge_nodes",
         "knowledge_product_lexemes",
@@ -580,6 +597,10 @@
         "commerce_settings": "read: hybrid search reads the shop's search weights inside the ranked retrieval statement (search.sql)",
         "customers": "read: behaviour journeys join the identified customer in the consent-bound composed statement; entity checks of model evidence read customer existence (behavior.rs, product_reads.rs)",
         "exposures": "write: storefront personalization records and reads experiment exposures; the shop overview counts them in its learning timeline (overview.sql, personalization.rs)",
+        "order_daily_totals": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
+        "order_projection_state": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
+        "order_total_deltas": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
+        "order_totals": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
         "orders": "read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence (behavior.rs, experiments_report.sql, observations.rs, overview.sql, product_reads.rs)",
         "payment_attempts": "read: experiment reports and price suggestions join payment attempts of the experiment's orders in one statement (experiments.rs, experiments_report.sql)",
         "privacy_consents": "write: consent receipts are written and the shared consent filter joins them with behaviour events (behavior_eligible.sql, consent.rs)",
@@ -600,6 +621,8 @@
         "components/studio"
       ],
       "tables": [
+        "catalog_import_rows",
+        "catalog_imports",
         "entity_history",
         "shop_releases",
         "studio_workspace_versions",

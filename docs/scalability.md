@@ -18,10 +18,13 @@ and expose configurable connection budgets. Browser in-flight request sharing an
 fingerprinted asset caching, gzip/Brotli delivery, native zero-SQL assets, a fresh
 request admission snapshot, immutable settings handles, batched inventory and
 consolidated overview facts are also delivered. The overview uses at most three
-read branches; its historical sums still require incremental projections at scale.
-Public catalog response caches,
-historical dashboard projections and measured fleet capacity remain
-following stages, with separate capacity measurements required.
+read branches; its order counts and revenue now come from
+[incremental order totals](read-side-scaling.md#2-incremental-projections) instead of
+aggregating the order history. An optional [read replica](read-side-scaling.md#1-read-replica)
+serves explicitly marked public catalog reads and merchant reports within a lag bound, and
+media can be [served from object storage and a CDN](read-side-scaling.md#3-media-from-object-storage).
+Public catalog response caches and measured fleet capacity remain following stages, with
+separate capacity measurements required.
 
 The three workloads need different solutions:
 
@@ -51,8 +54,15 @@ page-scoped stock indicators. Storefront paging and variant loading use the same
 server contract. The response `total` is null when an exact whole-catalog count
 would require extra work; clients use `hasMore` and `nextCursor`.
 
-**Remaining:** order/review aggregates can still scan history; publish incremental
-read models. Cursor traversal is live, not a snapshot under concurrent imports.
+**Listing projection (R2):** list, category and search reads now select, sort, filter and count
+facets from the [storefront listing projection](storefront-listing.md), one row per root product
+and content-language chain maintained from committed writes; the live queries remain the fallback
+and the read-your-writes path.
+
+Overview order totals and product review aggregates are incremental projections
+([read-side scaling](read-side-scaling.md)). **Remaining:** merchant report ranges still
+aggregate the orders of the selected period (bounded by the period, served by the replica when
+configured). Cursor traversal is live, not a snapshot under concurrent imports.
 Very short substring searches or rare unmatched fallback phrases can still scan
 many candidates in PostgreSQL even though returned rows and application memory
 are bounded. Measure these separately before promising arbitrary-search SLOs.
@@ -109,8 +119,13 @@ does not invalidate otherwise unchanged descriptions and media. Public stock
 indications may be bounded-stale; checkout always validates current price,
 eligibility and available inventory against the authoritative writer.
 
+Delivered so far: the in-process public response cache with `ETag`, `s-maxage`,
+`stale-while-revalidate` and surrogate keys ([public response cache](public-response-cache.md));
+the edge cache itself is a pending owner decision.
+
 Use an object store and CDN for media rather than pushing large assets through
-the commerce process. Measure hit and miss paths separately, including a cold
+the commerce process (delivered behind `MEDIA_STORAGE=object`, see
+[read-side scaling](read-side-scaling.md#3-media-from-object-storage)). Measure hit and miss paths separately, including a cold
 cache and invalidation bursts.
 
 ## 4. Scale shops through independent cells
@@ -141,13 +156,24 @@ idempotency and a durable outbox. [Payment workers](../src/payments/worker.rs)
 already use leases, generation checks and external calls outside their claim
 transaction. Preserve these foundations.
 
-Move reward/statistical counter updates from the purchase transaction into
-idempotent projections. Keep app compilation and slow external work outside
-inventory locks. Separate inventory storage from catalog content and keep the
-stock-changing transaction short. All payment methods now persist order allocations;
-release uses those quantities once, and verified payment states have central
-transition admission. Continue testing expiration/failover and multi-location
-inventory before claiming complete production inventory behavior.
+**Delivered (R3, short purchase transaction):** the purchase prices an unlocked product
+snapshot and records each product's and parent's `content_revision`. A sold-out SKU is refused
+before any lock. The product row locks come last: one statement locks the products in id order
+and reads stock, content clock and channel visibility; the purchase then proves that no content
+changed since pricing (otherwise 409 "review again"), allocates and takes the stock and commits.
+The lock therefore covers only the stock statements and the commit instead of the whole
+pricing, app-hook, order and payment preparation. The rest of the transaction waits at most
+3 s for a held lock (`lock_timeout`); a hot SKU then answers 503 "retry" with the same
+idempotency key instead of parking every pooled connection behind one row. The experiment
+reward counter (`policy.purchases`) is no longer a hot row in the purchase: checkout records
+which order rewarded the exposure and the cognition outbox lane counts it exactly once. App
+compilation, provider calls and other slow work were already outside the transaction.
+All payment methods persist order allocations; release uses those quantities once, and
+verified payment states have central transition admission. The `checkout_failures` suite kills
+the server mid-purchase, drops every database connection during a race and lets an outbox lane
+die holding its batch; the payment provider suite expires a provider attempt. Each run checks
+no oversell, one order per idempotency key, one allocation and event per order and exactly-once
+projection. Multi-location inventory is not covered.
 
 A flash sale for one SKU remains a single-inventory contention problem, even
 after shops are distributed across cells. First measure contention with short
@@ -184,9 +210,13 @@ experiment with a relevance acceptance criterion, not a free capacity claim.
 AI conversations and recommendations need bounded retrieval contexts and durable
 cancellable jobs; model calls must not monopolize serving database connections.
 
-Keep the existing outbox with `SKIP LOCKED` initially. Add fair scheduling, retry
-backoff, poison-event quarantine and replay support. Change queue technology only
-when measured requirements exceed this design.
+The outbox keeps `SKIP LOCKED` scheduling. **Delivered:** fair scheduling per shop and lane
+(round-robin `served_order`, at most 50 events per pass), exponential retry backoff per lane
+(2 s up to 300 s), quarantine after the eighth attempt, explicit replay by the merchant or an
+audited operator, and backlog metrics per lane (`/api/platform/outbox`, also as Prometheus
+gauges; see [observability](observability.md)). Lanes lock their batch without waiting for
+each other and keep event order; only a new event wakes the workers. Change queue technology
+only when measured requirements exceed this design.
 
 ## 7. Add the SaaS operating contract
 
@@ -244,7 +274,7 @@ must use an authorized test setup and disclose what cannot be measured externall
 
 1. Delivered: bound catalog/detail and overview product rows, batch per-read
    counters, isolate HTTP startup, and measure a synthetic million-product catalog.
-   Still needed in this stage: historical dashboard read models and interference tests.
+   Historical dashboard read models are delivered; interference tests are still needed.
 2. Delivered for decoded settings/languages: authoritative version invalidation;
    next add public projection caches, short inventory transactions, tenant quotas
    and incremental import/search pipelines. Measure cell capacity and economics.

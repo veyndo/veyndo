@@ -116,4 +116,56 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "orders/0006-order-search",
         include_str!("../../components/orders/migrations/0006-order-search.sql"),
     ),
+    (
+        "core/0007-rate-limits",
+        include_str!("../../components/core/migrations/0007-rate-limits.sql"),
+    ),
+    (
+        "catalog/0007-storefront-listing",
+        include_str!("../../components/catalog/migrations/0007-storefront-listing.sql"),
+    ),
+    (
+        "orders/0007-product-sales",
+        include_str!("../../components/orders/migrations/0007-product-sales.sql"),
+    ),
+    (
+        "checkout/0007-completed-cart-compaction",
+        include_str!("../../components/checkout/migrations/0007-completed-cart-compaction.sql"),
+    ),
+    (
+        "intelligence/0007-index-status-deltas",
+        include_str!("../../components/intelligence/migrations/0007-index-status-deltas.sql"),
+    ),
+    (
+        "studio/0007-compact-history",
+        include_str!("../../components/studio/migrations/0007-compact-history.sql"),
+    ),
+    (
+        "core/0008-outbox-insert-wake",
+        include_str!("../../components/core/migrations/0008-outbox-insert-wake.sql"),
+    ),
+    (
+        "catalog/0008-review-stats",
+        include_str!("../../components/catalog/migrations/0008-review-stats.sql"),
+    ),
+    (
+        "orders/0008-order-totals",
+        include_str!("../../components/orders/migrations/0008-order-totals.sql"),
+    ),
+    (
+        "checkout/0008-exposure-reward-order",
+        include_str!("../../components/checkout/migrations/0008-exposure-reward-order.sql"),
+    ),
+    (
+        "studio/0008-catalog-imports",
+        include_str!("../../components/studio/migrations/0008-catalog-imports.sql"),
+    ),
+    (
+        "catalog/0009-media-objects",
+        include_str!("../../components/catalog/migrations/0009-media-objects.sql"),
+    ),
+    (
+        "catalog/0010-product-embedding-intake",
+        include_str!("../../components/catalog/migrations/0010-product-embedding-intake.sql"),
+    ),
 ];

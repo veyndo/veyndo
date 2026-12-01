@@ -1,8 +1,9 @@
 # Shared read performance
 
 `mod.rs` owns per-process decoded caches, diagnostic counters and a task-local
-context for explicit read requests. No cached response, cart, inventory or identity
-is stored. Authorization remains in the existing middleware before read admission.
+context for explicit read requests. `public_cache.rs` caches anonymous public storefront
+responses only (see `docs/public-response-cache.md`); no cart, account, inventory decision
+or identity is stored. Authorization remains in the existing middleware before read admission.
 
 - `settings.rs` / `settings.sql`: tenant/channel key; one PostgreSQL statement checks
   base and override UUIDs in one MVCC snapshot. Warm reads return only version metadata.

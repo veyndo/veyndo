@@ -35,6 +35,22 @@ format (`veyndo_http_requests_total`, `veyndo_http_request_duration_seconds`,
 curl -s -H "Authorization: Bearer $OPERATOR_SESSION" https://<core>/api/platform/metrics | jq '.routes[:10]'
 ```
 
+The same response carries a `database` object with this process's pool usage
+(`primary`, and `replica` when `DATABASE_READ_URL` is set: lag, admission, marked
+reads served by the replica and primary fallbacks by reason). Prometheus adds
+`veyndo_db_pool_connections`, `veyndo_db_replica_lag_milliseconds`,
+`veyndo_db_replica_admitting` and `veyndo_db_marked_reads_total`; see
+[read-side scaling](read-side-scaling.md#metrics).
+
+The same endpoint also reports, per process, the SQL pools (`pools`: acquire-wait
+histogram, timeouts, waiting callers and sampled saturation), the fleet connection budget
+(`connectionBudget`), the rate limiter (`rateLimits`), the live HTTP replica count and
+whether the replica is draining. In Prometheus text these are
+`veyndo_db_pool_acquire_seconds`, `veyndo_db_pool_timeouts_total`,
+`veyndo_db_pool_waiting`, `veyndo_db_pool_in_use`, `veyndo_db_pool_saturated_samples_total`,
+`veyndo_rate_limit_requests_total{surface,outcome}` and `veyndo_http_replicas`. What they
+mean and which values call for action is in [capacity](capacity.md#pool-wait-and-saturation-metrics).
+
 The per-shop channel counters in the operator console (`/api/platform/infrastructure`,
 shop dossier) are a separate, persisted aggregate and are unchanged.
 
@@ -55,6 +71,33 @@ http_rejection trace=3f… tenant=acme method=PUT route=/api/company status=400 
 Server errors (5xx) keep the existing `http_response tenant=… channel=… route=… status=…`
 line. Errors returned inside an MCP tool result (HTTP 200 with `isError`) are not
 HTTP rejections and are not logged here.
+
+## Background event backlog (outbox)
+
+`GET /api/platform/outbox` (personal platform-operator session, like the route metrics) reads
+the database, not the answering process, so every replica returns the same fleet-wide view:
+
+- `lanes`: per subscriber lane (`cognition`, `apps`, `flows`, `audit`) the undelivered events it
+  has not acknowledged (`pending`, counted up to 100,000), the age of its oldest one
+  (`oldestPendingSeconds`), failed events waiting for their backoff (`retrying`) and events it
+  quarantined after its eighth attempt (`quarantined`).
+- `held`: events held for an explicit dispatch retry.
+- `quarantined`: the newest 50 quarantined events of all shops (`?limit=` up to 200) with shop,
+  event ID, kind, lane, attempts and times — never the payload.
+
+`?format=prometheus` returns the same counts as gauges: `veyndo_outbox_pending_events`,
+`veyndo_outbox_oldest_pending_seconds`, `veyndo_outbox_retrying_events`,
+`veyndo_outbox_quarantined_events` (each with a `subscriber` label) and
+`veyndo_outbox_held_events`. Alert on the oldest pending age, not the count: a lane that stops
+shows a growing age while the count may stay small.
+
+Replay is explicit. An operator replays one event with
+`POST /api/platform/outbox/{shop}/{eventId}/replay`; the action is recorded in the platform
+audit trail as `outbox.replayed`. A merchant sees the own shop's quarantined events with
+`GET /api/runtime/outbox/quarantine` (`settings.read`) and replays one with
+`POST /api/runtime/outbox/{eventId}/retry` (`settings.write`). Delivered or retired events
+cannot be replayed; a replay retries only the quarantined lanes, so other lanes never project
+an event twice.
 
 ## Slow queries
 

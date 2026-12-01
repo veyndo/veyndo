@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real SQL checkout rejects unreviewed changes without orders or stock writes; synthetic fixture only."""
-import json, os, uuid, urllib.request, urllib.error
+import json, os, subprocess, time, uuid, urllib.request, urllib.error
+from testing.database import psql
 BASE = os.environ['BASE_URL']
 checks = []
 def call(path, body=None, headers=None, method=None, expected=200):
@@ -45,6 +46,31 @@ assert next_cart['shippingMethodOptions'] and next_cart['paymentMethodOptions']
 assert all('countries' in p for p in next_cart['paymentMethodOptions'])
 check('Country-edit candidates and native cart media are part of the quote contract')
 
+# A completed cart older than a day drops its order copy; every read restores it from the order.
+def sql(statement):
+    r = subprocess.run(psql(os.environ['TEST_DB_CONTAINER'], 'commerce', os.environ['TEST_DATABASE'], '-qAt', '-v', 'ON_ERROR_STOP=1'), input=statement, text=True, capture_output=True)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip()
+completed = call('/store-api/checkout/cart', headers=h)
+# The order.placed flow records its activity asynchronously through the outbox; compare once it is there.
+deadline = time.time() + 60
+while not (detail := call('/api/merchant/orders/' + order['id'], headers=ah))['activity']:
+    assert time.time() < deadline, 'order.placed flow activity was not recorded'
+    time.sleep(0.5)
+assert completed['order']['id'] == order['id'] and completed['status'] == 'completed'
+sql(f"UPDATE carts SET created_at=now()-interval '2 days' WHERE tenant='atelier' AND data->'order'->>'id'='{order['id']}'")
+deadline = time.time() + 90
+while sql(f"SELECT data->'order'->>'compact' FROM carts WHERE tenant='atelier' AND data->'order'->>'id'='{order['id']}'") != 'true':
+    assert time.time() < deadline, 'completed cart was not compacted'
+    time.sleep(1)
+size = int(sql(f"SELECT pg_column_size(data) FROM carts WHERE tenant='atelier' AND data->'order'->>'id'='{order['id']}'"))
+assert call('/store-api/checkout/cart', headers=h) == completed
+assert call('/api/merchant/orders/' + order['id'], headers=ah) == detail
+call('/api/merchant/orders/' + order['id'] + '/notes', {'revision': detail['revision'], 'text': 'Compacted cart stays compact'}, ah)
+assert sql(f"SELECT data->'order'->>'compact' FROM carts WHERE tenant='atelier' AND data->'order'->>'id'='{order['id']}'") == 'true'
+assert call('/store-api/checkout/cart', headers=h)['order']['id'] == order['id']
+check(f'A day-old completed cart keeps only an order reference ({size} bytes) and reads back unchanged, also after an order change')
+
 # The independent Checkout service calls these three Commerce operations.
 tenant = {'x-tenant': 'atelier'}
 def buyer():
@@ -74,18 +100,19 @@ recovery = {**binding, 'sessionId': str(uuid.uuid4())}
 confirmation = {**current, 'sessionId': recovery['sessionId'], 'confirmed': True,
                 **{field: quote[field] for field in
                    ('locale', 'currency', 'country', 'paymentMethod', 'legalPolicyVersion', 'totalMinor')}}
-stock = call('/store-api/product/lamp', {}, tenant)['product']['stock']
+# Anonymous product reads are public-cached and bounded-stale; the buyer's private read shows the source.
+stock = call('/store-api/product/lamp', {}, credentials)['product']['stock']
 call(host + 'receipt', recovery, identity, expected=404)
 call(host + 'order', {**confirmation, 'legalPolicyVersion': '0' * 64}, credentials, expected=409)
 call(host + 'order', {**confirmation, 'paypalSandbox': True}, credentials, expected=409)
-assert call('/store-api/product/lamp', {}, tenant)['product']['stock'] == stock
+assert call('/store-api/product/lamp', {}, credentials)['product']['stock'] == stock
 check('The host quote matches native price and legal context, and changed policy or unsupported payment cannot reserve stock')
 receipt = call(host + 'order', confirmation, credentials)
 assert call(host + 'order', confirmation, credentials) == receipt
 call(host + 'order', {**confirmation, 'totalMinor': '1'}, credentials, expected=409)
 assert call(host + 'receipt', recovery, identity) == receipt
 call(host + 'receipt', recovery, other, expected=404)
-assert call('/store-api/product/lamp', {}, tenant)['product']['stock'] == stock - 1
+assert call('/store-api/product/lamp', {}, credentials)['product']['stock'] == stock - 1
 check('One host order, one stock change and an exact receipt without the cart token; another buyer cannot recover it')
 if os.getenv('CHECKOUT_IDENTITY_SHOPS'):
     from testing.checkout_buyer_identity import verify

@@ -1,0 +1,73 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT tenant AS \"tenant!\",event_id AS \"event_id!\",kind AS \"kind!\",subscriber,attempts AS \"attempts!\",created_at AS \"created_at!\",quarantined_at,error_code FROM (\n SELECT f.tenant,f.event_id,o.kind,f.subscriber,f.attempts,o.created_at::text AS created_at,f.dead_letter_at::text AS quarantined_at,o.error_code,f.dead_letter_at AS at FROM outbox_subscriber_failures f JOIN outbox o ON o.tenant=f.tenant AND o.id=f.event_id\n  WHERE f.dead_letter_at IS NOT NULL AND o.delivered_at IS NULL AND o.payload_retired_at IS NULL AND ($1::text IS NULL OR f.tenant=$1)\n UNION ALL\n SELECT o.tenant,o.id,o.kind,NULL,o.attempts,o.created_at::text,o.dead_letter_at::text,o.error_code,o.dead_letter_at FROM outbox o\n  WHERE o.delivered_at IS NULL AND o.payload_retired_at IS NULL AND o.dispatch_requires_retry AND ($1::text IS NULL OR o.tenant=$1)\n) q ORDER BY at DESC NULLS LAST,event_id DESC LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "event_id!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "subscriber",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "attempts!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "quarantined_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "error_code",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5ebf119fd6f06c0d5a7fbce57c126096e0c4c42443034b61d87d3483be2d355a"
+}
