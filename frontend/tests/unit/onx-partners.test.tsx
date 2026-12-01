@@ -83,7 +83,7 @@ function setup(permissions = ["team.manage", "settings.read"]) {
     return {};
   });
   render(
-    <QueryProvider>
+    <QueryProvider scope="shop-test">
       <LocaleProvider>
         <OnxPartners request={request} />
       </LocaleProvider>
