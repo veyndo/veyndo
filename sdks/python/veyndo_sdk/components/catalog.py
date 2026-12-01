@@ -13,6 +13,16 @@ class CatalogApi:
     def __init__(self, transport: Transport):
         self._transport = transport
 
+    def delete_merchant_feeds_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`DELETE /api/merchant/feeds/{id}`. Permission `catalog.write`."""
+        return self._transport.request("DELETE", "/api/merchant/feeds/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_feeds_by_tenant_by_id_by_token(self, tenant: str, id: str, token: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /feeds/{tenant}/{id}/{token}`."""
+        return self._transport.request("GET", "/feeds/{tenant}/{id}/{token}", {"tenant": tenant, "id": id, "token": token}, body=body, query=query, headers=headers)
+
     def get_merchant_assets_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/assets/{id}`. Permission `catalog.read`."""
@@ -27,6 +37,36 @@ class CatalogApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/categories`. Permission `catalog.read`."""
         return self._transport.request("GET", "/api/merchant/categories", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_feeds(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/feeds`. Permission `catalog.read`."""
+        return self._transport.request("GET", "/api/merchant/feeds", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_feeds_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/feeds/{id}`. Permission `catalog.read`."""
+        return self._transport.request("GET", "/api/merchant/feeds/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_feeds_by_id_export(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/feeds/{id}/export`. Permission `catalog.read`."""
+        return self._transport.request("GET", "/api/merchant/feeds/{id}/export", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_feeds_by_id_items(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/feeds/{id}/items`. Permission `catalog.read`."""
+        return self._transport.request("GET", "/api/merchant/feeds/{id}/items", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_feeds_by_id_products(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/feeds/{id}/products`. Permission `catalog.read`."""
+        return self._transport.request("GET", "/api/merchant/feeds/{id}/products", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_feeds_by_id_suggestions(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/feeds/{id}/suggestions`. Permission `catalog.read`."""
+        return self._transport.request("GET", "/api/merchant/feeds/{id}/suggestions", {"id": id}, body=body, query=query, headers=headers)
 
     def get_merchant_media_jobs_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -133,6 +173,26 @@ class CatalogApi:
         """`POST /api/merchant/categories`. Permission `catalog.write`."""
         return self._transport.request("POST", "/api/merchant/categories", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_feeds(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/feeds`. Permission `catalog.write`."""
+        return self._transport.request("POST", "/api/merchant/feeds", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_feeds_by_id_enrich(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/feeds/{id}/enrich`. Permission `catalog.write`."""
+        return self._transport.request("POST", "/api/merchant/feeds/{id}/enrich", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_merchant_feeds_by_id_rotate(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/feeds/{id}/rotate`. Permission `catalog.write`."""
+        return self._transport.request("POST", "/api/merchant/feeds/{id}/rotate", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_merchant_feeds_by_id_sync(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/feeds/{id}/sync`. Permission `catalog.write`."""
+        return self._transport.request("POST", "/api/merchant/feeds/{id}/sync", {"id": id}, body=body, query=query, headers=headers)
+
     def post_merchant_media_caption(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/media/caption`. Permission `assistant.use`."""
@@ -212,6 +272,21 @@ class CatalogApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`PUT /api/merchant/categories/{id}`. Permission `catalog.write`."""
         return self._transport.request("PUT", "/api/merchant/categories/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def put_merchant_feeds_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/merchant/feeds/{id}`. Permission `catalog.write`."""
+        return self._transport.request("PUT", "/api/merchant/feeds/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def put_merchant_feeds_by_id_products(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/merchant/feeds/{id}/products`. Permission `catalog.write`."""
+        return self._transport.request("PUT", "/api/merchant/feeds/{id}/products", {"id": id}, body=body, query=query, headers=headers)
+
+    def put_merchant_feeds_by_id_suggestions(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/merchant/feeds/{id}/suggestions`. Permission `catalog.write`."""
+        return self._transport.request("PUT", "/api/merchant/feeds/{id}/suggestions", {"id": id}, body=body, query=query, headers=headers)
 
     def put_merchant_products_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

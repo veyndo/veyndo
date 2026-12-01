@@ -1,0 +1,78 @@
+{
+  "id": "openai_feed",
+  "version": "1.0.0",
+  "coreApi": "1",
+  "runtime": "service",
+  "name": {
+    "en": "OpenAI Agentic Commerce",
+    "de": "OpenAI Agentic Commerce",
+    "fr": "OpenAI Agentic Commerce",
+    "es": "OpenAI Agentic Commerce"
+  },
+  "category": "api",
+  "presentation": {
+    "description": {
+      "en": "Offer your product feed to ChatGPT shopping through a signed feed URL. Veyndo keeps prices, stock and checkout.",
+      "de": "Stelle deinen Produktfeed über eine signierte Feed-URL für das Einkaufen in ChatGPT bereit. Preise, Bestand und Checkout bleiben bei Veyndo.",
+      "fr": "Proposez votre flux produits aux achats ChatGPT via une URL signée. Veyndo garde prix, stock et paiement.",
+      "es": "Ofrece tu feed de productos a las compras en ChatGPT mediante una URL firmada. Veyndo conserva precios, existencias y compra."
+    }
+  },
+  "permissions": [
+    "service.call"
+  ],
+  "entities": [],
+  "slots": [],
+  "events": [],
+  "actions": [
+    {
+      "name": "status",
+      "description": "OpenAI Agentic Commerce status",
+      "handler": "service",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "public": false,
+      "readOnly": true,
+      "permission": "apps.manage",
+      "mcp": true,
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "settings": {
+            "type": "object"
+          },
+          "credentialConfigured": {
+            "type": "boolean"
+          },
+          "jobs": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object"
+            }
+          },
+          "delivery": {
+            "type": "string",
+            "enum": [
+              "pull"
+            ]
+          }
+        },
+        "required": [
+          "revision",
+          "settings",
+          "credentialConfigured",
+          "jobs"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

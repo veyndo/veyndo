@@ -20,7 +20,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | --- | ---: | ---: | ---: |
 | [Identity](identity.md) | 35 | 4 | 0 |
 | [Shop](shop.md) | 35 | 9 | 2 |
-| [Catalog](catalog.md) | 43 | 26 | 4 |
+| [Catalog](catalog.md) | 58 | 26 | 4 |
 | [Inventory](inventory.md) | 2 | 0 | 0 |
 | [Pricing](pricing.md) | 7 | 7 | 1 |
 | [Shipping](shipping.md) | 1 | 1 | 1 |

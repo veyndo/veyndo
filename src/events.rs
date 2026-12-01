@@ -86,6 +86,9 @@ const BUNDLED_APPS: &[&str] = &[
     "hubspot",
     "contentful",
     "algolia",
+    "google_merchant",
+    "meta_catalog",
+    "openai_feed",
 ];
 
 /// The component (`components.json` name) a producing crate belongs to.

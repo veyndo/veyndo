@@ -11,6 +11,38 @@ pub struct CatalogApi<'a> {
 }
 
 impl CatalogApi<'_> {
+    /// `DELETE /api/merchant/feeds/{id}` · permission `catalog.write`
+    pub async fn delete_merchant_feeds_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::DELETE,
+                "/api/merchant/feeds/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /feeds/{tenant}/{id}/{token}`
+    pub async fn get_feeds_by_tenant_by_id_by_token(
+        &self,
+        tenant: &str,
+        id: &str,
+        token: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/feeds/{tenant}/{id}/{token}",
+                &[("tenant", tenant), ("id", id), ("token", token)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/assets/{id}` · permission `catalog.read`
     pub async fn get_merchant_assets_by_id(
         &self,
@@ -39,6 +71,87 @@ impl CatalogApi<'_> {
     pub async fn get_merchant_categories(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/merchant/categories", &[], options)
+            .await
+    }
+    /// `GET /api/merchant/feeds` · permission `catalog.read`
+    pub async fn get_merchant_feeds(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/feeds", &[], options)
+            .await
+    }
+    /// `GET /api/merchant/feeds/{id}` · permission `catalog.read`
+    pub async fn get_merchant_feeds_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/feeds/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/feeds/{id}/export` · permission `catalog.read`
+    pub async fn get_merchant_feeds_by_id_export(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/feeds/{id}/export",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/feeds/{id}/items` · permission `catalog.read`
+    pub async fn get_merchant_feeds_by_id_items(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/feeds/{id}/items",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/feeds/{id}/products` · permission `catalog.read`
+    pub async fn get_merchant_feeds_by_id_products(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/feeds/{id}/products",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/feeds/{id}/suggestions` · permission `catalog.read`
+    pub async fn get_merchant_feeds_by_id_suggestions(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/feeds/{id}/suggestions",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `GET /api/merchant/media/jobs/{id}` · permission `catalog.read`
@@ -294,6 +407,57 @@ impl CatalogApi<'_> {
             .request(Method::POST, "/api/merchant/categories", &[], options)
             .await
     }
+    /// `POST /api/merchant/feeds` · permission `catalog.write`
+    pub async fn post_merchant_feeds(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/merchant/feeds", &[], options)
+            .await
+    }
+    /// `POST /api/merchant/feeds/{id}/enrich` · permission `catalog.write`
+    pub async fn post_merchant_feeds_by_id_enrich(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/feeds/{id}/enrich",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/feeds/{id}/rotate` · permission `catalog.write`
+    pub async fn post_merchant_feeds_by_id_rotate(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/feeds/{id}/rotate",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/feeds/{id}/sync` · permission `catalog.write`
+    pub async fn post_merchant_feeds_by_id_sync(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/feeds/{id}/sync",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/media/caption` · permission `assistant.use`
     pub async fn post_merchant_media_caption(
         &self,
@@ -481,6 +645,51 @@ impl CatalogApi<'_> {
             .request(
                 Method::PUT,
                 "/api/merchant/categories/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/merchant/feeds/{id}` · permission `catalog.write`
+    pub async fn put_merchant_feeds_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/merchant/feeds/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/merchant/feeds/{id}/products` · permission `catalog.write`
+    pub async fn put_merchant_feeds_by_id_products(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/merchant/feeds/{id}/products",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/merchant/feeds/{id}/suggestions` · permission `catalog.write`
+    pub async fn put_merchant_feeds_by_id_suggestions(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/merchant/feeds/{id}/suggestions",
                 &[("id", id)],
                 options,
             )

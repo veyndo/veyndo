@@ -1,7 +1,8 @@
-//! The shared runtime of the standard app services: errors, tenant-scoped encrypted storage and source exports, the delivery queue, pinned network egress, the OAuth flow and the contract types app providers implement.
+//! The shared runtime of the standard app services: errors, tenant-scoped encrypted storage and source exports, the delivery queue, pinned network egress, the OAuth flow and the contract types app providers implement (including the neutral product feed item).
 pub mod crypto;
 pub mod error;
 mod exports;
+pub mod feed;
 pub mod network;
 pub mod oauth;
 pub mod queue;

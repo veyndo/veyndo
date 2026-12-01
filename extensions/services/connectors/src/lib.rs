@@ -1,6 +1,7 @@
-//! Language-neutral app HTTP contract backed by a Rust-only standard connector runtime: the server, the worker, the app action and event dispatch and the app registries over the provider crates.
+//! Language-neutral app HTTP contract backed by a Rust-only standard connector runtime: the server, the worker, the app action and event dispatch, the shopping-surface feed apps and the app registries over the provider crates.
 mod actions;
 mod events;
+mod feeds;
 mod integrations;
 mod providers;
 mod server;
@@ -15,7 +16,7 @@ use veyndo_connector_runtime::{
     queue, secret, text,
 };
 use veyndo_provider_email::{config, email};
-const APPS: [&str; 9] = [
+const APPS: [&str; 12] = [
     "email",
     "gmail",
     "google_analytics",
@@ -25,6 +26,9 @@ const APPS: [&str; 9] = [
     "hubspot",
     "contentful",
     "algolia",
+    "google_merchant",
+    "meta_catalog",
+    "openai_feed",
 ];
 
 #[cfg(test)]

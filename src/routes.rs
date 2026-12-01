@@ -23,7 +23,7 @@ use crate::studio::merchant_overview;
 use crate::studio::track_channels;
 use crate::{
     accounts, agent_runs, apps, assets, auth, b2b, brand_redirect, categories, checkout,
-    checkout_handoff, cognition, commerce, currencies, developer, documents, history, legal,
+    checkout_handoff, cognition, commerce, currencies, developer, documents, feeds, history, legal,
     marketing, mcp, operations, payments, performance, platform, pos, security_headers,
     shop_domains, staging, storefront_pages, studio, translations, ucp,
 };
@@ -76,6 +76,7 @@ fn modules() -> Router<App> {
         .merge(history::router())
         .merge(assets::router())
         .merge(categories::router())
+        .merge(feeds::router())
         .merge(commerce::product_admin_router())
         .merge(marketing::router())
         .merge(pos::router())

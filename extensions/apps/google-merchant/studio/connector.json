@@ -1,0 +1,13 @@
+{
+  "id": "google_merchant",
+  "name": "Google Merchant Center",
+  "fields": ["merchantId", "dataSource"],
+  "operation": [],
+  "summary": [
+    "Publish your product feed to Google Merchant Center and see item issues. Veyndo keeps prices, stock and checkout.",
+    "Veröffentliche deinen Produktfeed im Google Merchant Center und sieh Artikelprobleme. Preise, Bestand und Checkout bleiben bei Veyndo.",
+    "Publiez votre flux produits dans Google Merchant Center et consultez les problèmes. Veyndo garde prix, stock et paiement.",
+    "Publica tu feed de productos en Google Merchant Center y revisa los problemas. Veyndo conserva precios, existencias y compra."
+  ],
+  "connectionOnly": true
+}

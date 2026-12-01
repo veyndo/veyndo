@@ -1,0 +1,12 @@
+{
+  "id": "openai_feed",
+  "name": "OpenAI Agentic Commerce",
+  "fields": [],
+  "operation": [],
+  "summary": [
+    "Offer your product feed to ChatGPT shopping through a signed feed URL. Veyndo keeps prices, stock and checkout.",
+    "Stelle deinen Produktfeed über eine signierte Feed-URL für das Einkaufen in ChatGPT bereit. Preise, Bestand und Checkout bleiben bei Veyndo.",
+    "Proposez votre flux produits aux achats ChatGPT via une URL signée. Veyndo garde prix, stock et paiement.",
+    "Ofrece tu feed de productos a las compras en ChatGPT mediante una URL firmada. Veyndo conserva precios, existencias y compra."
+  ]
+}

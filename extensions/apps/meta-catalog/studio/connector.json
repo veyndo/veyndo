@@ -1,0 +1,13 @@
+{
+  "id": "meta_catalog",
+  "name": "Meta Commerce Manager",
+  "fields": ["catalogId"],
+  "operation": [],
+  "summary": [
+    "Publish your product feed to a Meta catalog (Facebook, Instagram and Meta AI shopping). Veyndo keeps prices, stock and checkout.",
+    "Veröffentliche deinen Produktfeed in einem Meta-Katalog (Facebook, Instagram und Meta-KI-Shopping). Preise, Bestand und Checkout bleiben bei Veyndo.",
+    "Publiez votre flux produits dans un catalogue Meta (Facebook, Instagram, achats Meta AI). Veyndo garde prix, stock et paiement.",
+    "Publica tu feed de productos en un catálogo de Meta (Facebook, Instagram y compras con Meta AI). Veyndo conserva precios, existencias y compra."
+  ],
+  "connectionOnly": true
+}

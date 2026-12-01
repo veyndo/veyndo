@@ -62,6 +62,15 @@ pub fn built_in(id: &str) -> Option<&'static str> {
         "algolia" => Some(include_str!(
             "../../../../extensions/apps/algolia/manifest.json"
         )),
+        "google_merchant" => Some(include_str!(
+            "../../../../extensions/apps/google-merchant/manifest.json"
+        )),
+        "meta_catalog" => Some(include_str!(
+            "../../../../extensions/apps/meta-catalog/manifest.json"
+        )),
+        "openai_feed" => Some(include_str!(
+            "../../../../extensions/apps/openai-feed/manifest.json"
+        )),
         _ => None,
     }
 }

@@ -1,0 +1,62 @@
+[
+  {
+    "data": {
+      "availability": "in stock",
+      "brand": "Lumo",
+      "color": "Silver",
+      "condition": "new",
+      "description": "Brushed steel desk lamp with linen shade.",
+      "id": "fd-lamp",
+      "image_link": "https://shop.example.test/media/lamp.jpg",
+      "link": "https://shop.example.test/products/fd-lamp?language=de-DE",
+      "mpn": "LMP-1",
+      "price": "21.00 EUR",
+      "product_type": "Lighting",
+      "shipping": [
+        {
+          "shipping_country": "DE",
+          "shipping_price_currency": "EUR",
+          "shipping_price_value": "4.90",
+          "shipping_service": "Standard"
+        }
+      ],
+      "status": "active",
+      "title": "Schreibtischlampe"
+    },
+    "method": "UPDATE"
+  },
+  {
+    "data": {
+      "id": "fd-sofa-blue"
+    },
+    "method": "DELETE"
+  },
+  {
+    "data": {
+      "availability": "in stock",
+      "brand": "Acme",
+      "color": "Rot",
+      "condition": "new",
+      "description": "Ein modulares Dreisitzer-Sofa.",
+      "gtin": "4006381333931",
+      "id": "fd-sofa-red",
+      "image_link": "https://shop.example.test/media/sofa-red.jpg",
+      "item_group_id": "fd-sofa",
+      "link": "https://shop.example.test/products/fd-sofa-red/modulsofa?language=de-DE",
+      "price": "129.00 EUR",
+      "product_type": "Furniture > Sofas",
+      "sale_price": "99.00 EUR",
+      "shipping": [
+        {
+          "shipping_country": "DE",
+          "shipping_price_currency": "EUR",
+          "shipping_price_value": "4.90",
+          "shipping_service": "Standard"
+        }
+      ],
+      "status": "active",
+      "title": "Modulsofa rot"
+    },
+    "method": "UPDATE"
+  }
+]

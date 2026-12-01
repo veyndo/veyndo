@@ -1,6 +1,6 @@
 //! API-key app hosting reuses encrypted connector settings, durable jobs and live configuration fences.
 use super::*;
-mod settings;
+pub(crate) mod settings;
 #[cfg(test)]
 pub use contentful::sources as content_sources;
 use veyndo_provider_algolia::provider as algolia;
@@ -13,6 +13,8 @@ pub fn fields(a: &str) -> &'static [&'static str] {
     match a {
         "algolia" => &["applicationId", "index"],
         "contentful" => &["space", "environment", "locale", "region"],
+        "google_merchant" => &["merchantId", "dataSource"],
+        "meta_catalog" => &["catalogId"],
         _ => &[],
     }
 }

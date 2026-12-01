@@ -113,6 +113,7 @@
     "erp_handoff",
     "edi",
     "marketplaces",
+    "product_feeds",
     "shipping_contract",
     "grid_directory",
     "visual_workspace",

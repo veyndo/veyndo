@@ -172,3 +172,52 @@ pub fn register_listing(settings: Arc<dyn ListingSettings>) {
 pub fn listing_settings() -> Option<&'static dyn ListingSettings> {
     LISTING.get().map(|s| &**s)
 }
+
+/// The apps of the shopping surfaces a feed publishes to. The server routes each call through the
+/// permission-aware app gateway to the surface's provider; the catalog never sees credentials.
+pub trait FeedSurfaces: Send + Sync {
+    /// Calls `action` (`map`, `push` or `diagnostics`) of the surface app installed in the shop.
+    fn call<'a>(
+        &'a self,
+        tenant: &'a str,
+        app: &'a str,
+        action: &'a str,
+        input: serde_json::Value,
+    ) -> PortFuture<'a, serde_json::Value>;
+}
+
+/// A structured model answer and the model that gave it.
+pub struct ModelAnswer {
+    pub value: serde_json::Value,
+    pub model: String,
+}
+
+/// The shop's configured model, for optional feed enrichment. Answers are proposals only.
+pub trait FeedModel: Send + Sync {
+    fn propose<'a>(
+        &'a self,
+        tenant: &'a str,
+        choice: serde_json::Value,
+        system: &'a str,
+        user: String,
+        schema: serde_json::Value,
+    ) -> PortFuture<'a, ModelAnswer>;
+}
+
+/// The ports product feeds publish and enrich through.
+pub struct FeedPorts {
+    pub surfaces: Arc<dyn FeedSurfaces>,
+    pub model: Arc<dyn FeedModel>,
+}
+
+static FEEDS: std::sync::OnceLock<FeedPorts> = std::sync::OnceLock::new();
+
+/// Registers the server's feed ports at startup; the first registration wins.
+pub fn register_feeds(ports: FeedPorts) {
+    let _ = FEEDS.set(ports);
+}
+
+/// The registered feed ports; `None` before registration (feeds then only build and validate).
+pub fn feed_ports() -> Option<&'static FeedPorts> {
+    FEEDS.get()
+}

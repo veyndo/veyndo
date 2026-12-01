@@ -17,8 +17,8 @@ pub(crate) fn app_enabled(role: &str) -> bool {
         .expect("APP_WORKER_ENABLED accepts true or false only with PROCESS_ROLE=all")
 }
 
-/// Memory-worker projections: the storefront listing, the overview order totals and the
-/// compaction of completed carts.
+/// Memory-worker projections: the storefront listing, product feeds, the overview order totals
+/// and the compaction of completed carts.
 fn start_projections(a: &App) {
     // The storefront listing projection follows committed product changes and order sales.
     let listing = a.clone();
@@ -29,6 +29,19 @@ fn start_projections(a: &App) {
             match veyndo_catalog::service::listing::work_once(&listing.core).await {
                 Ok(worked) => ticks.worked(worked),
                 Err(e) => eprintln!("listing worker status={}", e.0.as_u16()),
+            }
+        }
+    });
+    // Product feeds follow the same committed product changes, then map, publish and diagnose
+    // through the surface apps.
+    let feeds = a.clone();
+    veyndo::tenant_scope::spawn(async move {
+        let mut ticks = work_signal::subscribe();
+        loop {
+            ticks.tick().await;
+            match veyndo_catalog::service::feeds::work_once(&feeds.core).await {
+                Ok(worked) => ticks.worked(worked),
+                Err(e) => eprintln!("feed worker status={}", e.0.as_u16()),
             }
         }
     });

@@ -1,4 +1,4 @@
-/** Revisioned encrypted connection forms and bounded operations on the existing app action gateway. */
+/** Revisioned encrypted connection forms and bounded operations on the existing app action gateway; connection-only apps (shopping-surface feeds) show no operation form. */
 import type { ApiPath } from "../../../../../frontend/src/kit/api";
 import {
   Button,
@@ -164,109 +164,114 @@ export default function ServiceIntegrationPanel({
             </Button>
           </fieldset>
         </form>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const fields: Record<string, unknown> = {};
-            for (const key of d.operation) {
-              if (key === "properties") continue;
-              if (key === "records") fields.records = records;
-              else if (key === "offset") {
-                if (input.offset) fields.offset = Number(input.offset);
-              } else fields[key] = input[key] ?? "";
-            }
-            void run("run", { requestKey: crypto.randomUUID(), input: fields });
-          }}
-        >
-          <h3>{t("run")}</h3>
-          <p>{t("scope")}</p>
-          {dirty && <p role="status">{t("saveFirst")}</p>}
-          <fieldset
-            disabled={
-              busy ||
-              !status ||
-              settings.enabled !== true ||
-              !status.credentialConfigured ||
-              dirty
-            }
+        {!d.connectionOnly && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fields: Record<string, unknown> = {};
+              for (const key of d.operation) {
+                if (key === "properties") continue;
+                if (key === "records") fields.records = records;
+                else if (key === "offset") {
+                  if (input.offset) fields.offset = Number(input.offset);
+                } else fields[key] = input[key] ?? "";
+              }
+              void run("run", {
+                requestKey: crypto.randomUUID(),
+                input: fields,
+              });
+            }}
           >
-            {d.operation
-              .filter((k) => k !== "properties")
-              .map((key) =>
-                key === "records" ? (
-                  <label key={key}>
-                    {t("file")}
-                    <input
-                      type="file"
-                      accept="application/json,.json"
-                      onChange={async (e) => {
-                        setRecords([]);
-                        const g = generation.current;
-                        const selection = ++fileRead.current;
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > 40000) {
-                          setError(t("fileError"));
-                          return;
-                        }
-                        try {
-                          const raw = await file.text();
-                          if (
-                            g !== generation.current ||
-                            selection !== fileRead.current
-                          )
-                            return;
-                          const value = JSON.parse(raw);
-                          if (
-                            !Array.isArray(value) ||
-                            !value.length ||
-                            value.length > 50
-                          )
-                            throw Error();
-                          setRecords(value);
-                          setError("");
-                        } catch {
-                          if (
-                            g === generation.current &&
-                            selection === fileRead.current
-                          )
-                            setError(t("fileError"));
-                        }
-                      }}
-                    />
-                    <small>
-                      {t("records")}: {records.length}
-                    </small>
-                  </label>
-                ) : (
-                  <label key={key}>
-                    {t(key as IntegrationKey)}
-                    <input
-                      type={
-                        key === "email"
-                          ? "email"
-                          : key === "offset"
-                            ? "number"
-                            : "text"
-                      }
-                      value={input[key] ?? ""}
-                      required={key !== "offset"}
-                      onChange={(e) =>
-                        setInput({ ...input, [key]: e.target.value })
-                      }
-                    />
-                  </label>
-                ),
-              )}
-            <Button
-              tone="primary"
-              type="submit"
-              disabled={app === "algolia" && !records.length}
+            <h3>{t("run")}</h3>
+            <p>{t("scope")}</p>
+            {dirty && <p role="status">{t("saveFirst")}</p>}
+            <fieldset
+              disabled={
+                busy ||
+                !status ||
+                settings.enabled !== true ||
+                !status.credentialConfigured ||
+                dirty
+              }
             >
-              {t("run")}
-            </Button>
-          </fieldset>
-        </form>
+              {d.operation
+                .filter((k) => k !== "properties")
+                .map((key) =>
+                  key === "records" ? (
+                    <label key={key}>
+                      {t("file")}
+                      <input
+                        type="file"
+                        accept="application/json,.json"
+                        onChange={async (e) => {
+                          setRecords([]);
+                          const g = generation.current;
+                          const selection = ++fileRead.current;
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          if (file.size > 40000) {
+                            setError(t("fileError"));
+                            return;
+                          }
+                          try {
+                            const raw = await file.text();
+                            if (
+                              g !== generation.current ||
+                              selection !== fileRead.current
+                            )
+                              return;
+                            const value = JSON.parse(raw);
+                            if (
+                              !Array.isArray(value) ||
+                              !value.length ||
+                              value.length > 50
+                            )
+                              throw Error();
+                            setRecords(value);
+                            setError("");
+                          } catch {
+                            if (
+                              g === generation.current &&
+                              selection === fileRead.current
+                            )
+                              setError(t("fileError"));
+                          }
+                        }}
+                      />
+                      <small>
+                        {t("records")}: {records.length}
+                      </small>
+                    </label>
+                  ) : (
+                    <label key={key}>
+                      {t(key as IntegrationKey)}
+                      <input
+                        type={
+                          key === "email"
+                            ? "email"
+                            : key === "offset"
+                              ? "number"
+                              : "text"
+                        }
+                        value={input[key] ?? ""}
+                        required={key !== "offset"}
+                        onChange={(e) =>
+                          setInput({ ...input, [key]: e.target.value })
+                        }
+                      />
+                    </label>
+                  ),
+                )}
+              <Button
+                tone="primary"
+                type="submit"
+                disabled={app === "algolia" && !records.length}
+              >
+                {t("run")}
+              </Button>
+            </fieldset>
+          </form>
+        )}
       </div>
       <header>
         <h3>{t("jobs")}</h3>
