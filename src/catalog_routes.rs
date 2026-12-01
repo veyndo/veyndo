@@ -82,6 +82,15 @@ pub(crate) struct CatalogPage {
     limit: Value,
     locale: Value,
     language_id_chain: Value,
+    /// Facet counts, when requested and the listing projection answered.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    facets: Option<veyndo_catalog::domain::listing::Facets>,
+    /// How a search matched (`exact`, `relevance`, `fuzzy`), from the listing projection.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    search_mode: Option<&'static str>,
+    /// `projection` when the listing projection answered; absent for the live reads.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    listing_source: Option<&'static str>,
 }
 
 /// The price fields a catalogue element adds to its product document.
@@ -130,9 +139,6 @@ pub(crate) async fn catalog_view(
         (Some(ids), None) => Some(ids),
         (None, scope) => scope,
     };
-    let page = product_page(&a, &t, &chain, &criteria).await?;
-    let ps = &page.products;
-    let mut data = vec![];
     let c = if header(&h, "sw-context-token").is_some() {
         Some(load_cart(&a, &h).await?)
     } else {
@@ -142,6 +148,13 @@ pub(crate) async fn catalog_view(
     let currency = settings
         .currencies
         .selected(&currencies::requested(&h, c.as_ref()))?;
+    // Price filters, the price sort and the price facet use the selected currency.
+    criteria.currency = currency.code.clone();
+    criteria.currencies = Some(settings.currencies.clone());
+    let mut page = product_page(&a, &t, &chain, &criteria).await?;
+    let listing = page.listing.take();
+    let ps = &page.products;
+    let mut data = vec![];
     let selected = c
         .as_ref()
         .map(|c| commerce::selection(&c.data))
@@ -222,16 +235,19 @@ pub(crate) async fn catalog_view(
         currency_context: currencies::context(&settings.currencies, currency),
         available_currencies: json!(settings.currencies.enabled),
         elements: data,
-        total: if criteria.after.is_none() && page.next_cursor.is_none() {
-            Some(ps.len())
-        } else {
-            None
+        total: match listing.as_ref().and_then(|l| l.total) {
+            Some(total) => usize::try_from(total).ok(),
+            None if criteria.after.is_none() && page.next_cursor.is_none() => Some(ps.len()),
+            None => None,
         },
         next_cursor: json!(page.next_cursor),
         has_more: page.next_cursor.is_some(),
         limit: json!(page.limit),
         locale: json!(locale),
         language_id_chain: json!(chain),
+        search_mode: listing.as_ref().and_then(|l| l.search_mode),
+        listing_source: listing.as_ref().map(|l| l.source),
+        facets: listing.and_then(|l| l.facets),
     })
 }
 
@@ -249,6 +265,9 @@ impl CatalogPage {
             limit: json!(8),
             locale: json!("en-GB"),
             language_id_chain: json!(["en-GB"]),
+            facets: None,
+            search_mode: None,
+            listing_source: None,
         }
     }
 }
@@ -303,6 +322,9 @@ mod tests {
             limit: json!(8),
             locale: json!("de-DE"),
             language_id_chain: json!(["de-DE", "en-GB"]),
+            facets: None,
+            search_mode: None,
+            listing_source: None,
         });
         assert_eq!(new, old);
         let _: Value = new;

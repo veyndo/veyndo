@@ -7,6 +7,8 @@ ALTER SEQUENCE public.entity_history_id_seq OWNED BY public.entity_history.id;
 
 ALTER SEQUENCE public.order_activity_id_seq OWNED BY public.order_activity.id;
 
+ALTER SEQUENCE public.order_product_sales_id_seq OWNED BY public.order_product_sales.id;
+
 ALTER SEQUENCE public.outbox_dispatch_sequence OWNED BY public.outbox_tenant_dispatch.served_order;
 
 ALTER SEQUENCE public.outbox_id_seq OWNED BY public.outbox.id;
@@ -1041,6 +1043,13 @@ ALTER TABLE ONLY public.order_inventory_reservations
 
 ALTER TABLE ONLY public.order_inventory_reservations FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.order_product_sales
+    ADD CONSTRAINT order_product_sales_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.order_product_sales ALTER COLUMN id SET DEFAULT nextval('public.order_product_sales_id_seq'::regclass);
+
+ALTER TABLE ONLY public.order_product_sales FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.order_receipts
     ADD CONSTRAINT order_document_app_scope FOREIGN KEY (tenant, source_app) REFERENCES public.app_packages(tenant, id);
 
@@ -1529,6 +1538,33 @@ ALTER TABLE ONLY public.shop_releases
 ALTER TABLE ONLY public.shop_releases
     ADD CONSTRAINT shop_releases_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.storefront_listing
+    ADD CONSTRAINT storefront_listing_pkey PRIMARY KEY (tenant, chain_key, product_id);
+
+ALTER TABLE ONLY public.storefront_listing ALTER COLUMN search_text SET STATISTICS 1000;
+
+ALTER TABLE ONLY public.storefront_listing FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.storefront_listing_dirty
+    ADD CONSTRAINT storefront_listing_dirty_pkey PRIMARY KEY (tenant, product_id);
+
+ALTER TABLE ONLY public.storefront_listing_dirty FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.storefront_listing_names
+    ADD CONSTRAINT storefront_listing_names_pkey PRIMARY KEY (tenant, chain_key, facet_key);
+
+ALTER TABLE ONLY public.storefront_listing_names FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.storefront_listing_sales
+    ADD CONSTRAINT storefront_listing_sales_pkey PRIMARY KEY (tenant, product_id);
+
+ALTER TABLE ONLY public.storefront_listing_sales FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.storefront_listing_state
+    ADD CONSTRAINT storefront_listing_state_pkey PRIMARY KEY (tenant);
+
+ALTER TABLE ONLY public.storefront_listing_state FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.studio_workspace_versions
     ADD CONSTRAINT studio_workspace_versions_pkey PRIMARY KEY (tenant, user_id, revision);
 
@@ -1851,6 +1887,8 @@ ALTER TABLE public.order_downloads ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_inventory_reservations ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.order_product_sales ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.order_receipts ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_state_machines ENABLE ROW LEVEL SECURITY;
@@ -1947,6 +1985,16 @@ ALTER TABLE public.session_signal_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.session_signals ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.shop_environments ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.storefront_listing ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.storefront_listing_dirty ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.storefront_listing_names ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.storefront_listing_sales ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.storefront_listing_state ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.studio_workspace_versions ENABLE ROW LEVEL SECURITY;
 
@@ -2467,6 +2515,19 @@ BEGIN
  RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
 END $$;
 
+CREATE FUNCTION public.order_product_sales_log() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $_$
+BEGIN
+ INSERT INTO public.order_product_sales(tenant, product_id, units)
+ SELECT n.tenant, coalesce(li->>'parentId', li->>'id'), sum((li->>'quantity')::bigint)
+ FROM new_rows n
+ CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(n.data->'lineItems') = 'array' THEN n.data->'lineItems' ELSE '[]'::jsonb END) li
+ WHERE jsonb_typeof(li) = 'object' AND li->>'id' IS NOT NULL AND (li->>'quantity') ~ '^[0-9]{1,9}$'
+ GROUP BY n.id, n.tenant, 2;
+ RETURN NULL;
+END $_$;
+
 CREATE FUNCTION public.prepare_outbox_delivery() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO 'pg_catalog', 'public'
@@ -2639,6 +2700,69 @@ BEGIN
     NEW.cache_version := gen_random_uuid();
     RETURN NEW;
 END;
+$$;
+
+CREATE FUNCTION public.storefront_listing_mark_products() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE marked bigint;
+BEGIN
+ IF TG_OP = 'INSERT' THEN
+  INSERT INTO public.storefront_listing_dirty(tenant, product_id)
+  SELECT DISTINCT n.tenant, coalesce(n.parent_id, n.id) FROM new_rows n
+  ON CONFLICT DO NOTHING;
+ ELSIF TG_OP = 'DELETE' THEN
+  INSERT INTO public.storefront_listing_dirty(tenant, product_id)
+  SELECT DISTINCT o.tenant, coalesce(o.parent_id, o.id) FROM old_rows o
+  ON CONFLICT DO NOTHING;
+ ELSE
+  INSERT INTO public.storefront_listing_dirty(tenant, product_id)
+  SELECT DISTINCT c.tenant, c.root FROM (
+   SELECT n.tenant, coalesce(n.parent_id, n.id) AS root FROM new_rows n
+   WHERE NOT EXISTS (SELECT 1 FROM old_rows o WHERE o.tenant = n.tenant AND o.id = n.id
+    AND (o.parent_id, o.name, o.category, o.description, o.price_decimal, o.list_price_decimal, o.active,
+         o.options, o.properties, o.extra, o.stock > 0, o.created_at, o.product_number)
+    IS NOT DISTINCT FROM
+        (n.parent_id, n.name, n.category, n.description, n.price_decimal, n.list_price_decimal, n.active,
+         n.options, n.properties, n.extra, n.stock > 0, n.created_at, n.product_number))
+   UNION ALL
+   SELECT o.tenant, coalesce(o.parent_id, o.id) FROM old_rows o
+   WHERE NOT EXISTS (SELECT 1 FROM new_rows n WHERE n.tenant = o.tenant AND n.id = o.id
+    AND n.parent_id IS NOT DISTINCT FROM o.parent_id)
+  ) c
+  ON CONFLICT DO NOTHING;
+ END IF;
+ GET DIAGNOSTICS marked = ROW_COUNT;
+ -- Wakes idle workers on commit (one notification per transaction); polling repairs a lost one.
+ IF marked > 0 THEN PERFORM pg_notify('veyndo_work_ready', ''); END IF;
+ RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.storefront_listing_mark_related() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+ PERFORM pg_notify('veyndo_work_ready', '');
+ IF TG_OP IN ('INSERT', 'UPDATE') THEN
+  INSERT INTO public.storefront_listing_dirty(tenant, product_id)
+  SELECT DISTINCT n.tenant, coalesce(p.parent_id, n.product_id) FROM new_rows n
+  LEFT JOIN public.products p ON p.tenant = n.tenant AND p.id = n.product_id
+  ON CONFLICT DO NOTHING;
+ END IF;
+ IF TG_OP IN ('DELETE', 'UPDATE') THEN
+  INSERT INTO public.storefront_listing_dirty(tenant, product_id)
+  SELECT DISTINCT o.tenant, coalesce(p.parent_id, o.product_id) FROM old_rows o
+  LEFT JOIN public.products p ON p.tenant = o.tenant AND p.id = o.product_id
+  ON CONFLICT DO NOTHING;
+ END IF;
+ RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.storefront_listing_rebuild(p_tenant text) RETURNS void
+    LANGUAGE sql
+    AS $$
+UPDATE public.storefront_listing_state SET status = 'building', cursor = '', started_at = clock_timestamp(), ready_at = NULL
+WHERE tenant = p_tenant;
 $$;
 
 CREATE FUNCTION public.veyndo_activate_scope() RETURNS void
@@ -3147,6 +3271,30 @@ CREATE INDEX resource_lease_scope ON public.resource_leases USING btree (tenant,
 
 CREATE INDEX review_customer_rule_history ON public.product_reviews USING btree (tenant, session);
 
+CREATE INDEX storefront_listing_bestseller ON public.storefront_listing USING btree (tenant, chain_key, sales DESC, product_id);
+
+CREATE INDEX storefront_listing_categories ON public.storefront_listing USING gin (category_ids);
+
+CREATE INDEX storefront_listing_dirty_queue ON public.storefront_listing_dirty USING btree (queued_at);
+
+CREATE INDEX storefront_listing_document ON public.storefront_listing USING gin (document);
+
+CREATE INDEX storefront_listing_facets ON public.storefront_listing USING gin (facets);
+
+CREATE INDEX storefront_listing_name ON public.storefront_listing USING btree (tenant, chain_key, name_sort, product_id);
+
+CREATE INDEX storefront_listing_name_text ON public.storefront_listing USING gin (name_sort public.gin_trgm_ops);
+
+CREATE INDEX storefront_listing_newest ON public.storefront_listing USING btree (tenant, chain_key, created_at DESC, product_id);
+
+CREATE INDEX storefront_listing_options ON public.storefront_listing USING gin (option_text public.gin_trgm_ops) WHERE (option_text <> ''::text);
+
+CREATE INDEX storefront_listing_price ON public.storefront_listing USING btree (tenant, chain_key, price_min, product_id);
+
+CREATE INDEX storefront_listing_state_building ON public.storefront_listing_state USING btree (started_at) WHERE (status <> 'ready'::text);
+
+CREATE INDEX storefront_listing_text ON public.storefront_listing USING gin (search_text public.gin_trgm_ops);
+
 CREATE INDEX tasks_actor_recent ON public.tasks USING btree (tenant, run_actor, created_at DESC);
 
 CREATE INDEX tasks_run_claim ON public.tasks USING btree (run_updated, tenant, id) WHERE (run_state = ANY (ARRAY['queued'::text, 'running'::text]));
@@ -3351,6 +3499,8 @@ CREATE POLICY authenticated_scope ON public.order_downloads AS RESTRICTIVE USING
 
 CREATE POLICY authenticated_scope ON public.order_inventory_reservations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.order_product_sales AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.order_receipts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.order_state_machines AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -3438,6 +3588,16 @@ CREATE POLICY authenticated_scope ON public.session_signal_events AS RESTRICTIVE
 CREATE POLICY authenticated_scope ON public.session_signals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.shop_environments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.storefront_listing AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.storefront_listing_dirty AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.storefront_listing_names AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.storefront_listing_sales AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.storefront_listing_state AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.studio_workspace_versions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR ((tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))) AND (user_id = ( SELECT (public.veyndo_scope_guard() ->> 'personalActor'::text)))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR ((tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))) AND (user_id = ( SELECT (public.veyndo_scope_guard() ->> 'personalActor'::text))))));
 
@@ -3641,6 +3801,8 @@ CREATE POLICY core_tenant_scope ON public.order_downloads USING (((current_setti
 
 CREATE POLICY core_tenant_scope ON public.order_inventory_reservations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.order_product_sales USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.order_receipts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_state_machines USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -3729,6 +3891,16 @@ CREATE POLICY core_tenant_scope ON public.session_signals USING (((current_setti
 
 CREATE POLICY core_tenant_scope ON public.shop_environments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.storefront_listing USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.storefront_listing_dirty USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.storefront_listing_names USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.storefront_listing_sales USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.storefront_listing_state USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.tasks USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.tenant_ai_usage USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -3809,6 +3981,13 @@ CREATE SEQUENCE public.entity_history_id_seq
     CACHE 1;
 
 CREATE SEQUENCE public.order_activity_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE SEQUENCE public.order_product_sales_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -5052,6 +5231,13 @@ CREATE TABLE public.order_inventory_reservations (
     CONSTRAINT order_inventory_reservations_quantity_check CHECK ((quantity > 0))
 );
 
+CREATE TABLE public.order_product_sales (
+    id bigint NOT NULL,
+    tenant text NOT NULL,
+    product_id text NOT NULL,
+    units bigint NOT NULL
+);
+
 CREATE TABLE public.order_receipts (
     id text NOT NULL,
     tenant text NOT NULL,
@@ -5673,6 +5859,59 @@ CREATE TABLE public.shop_releases (
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE public.storefront_listing (
+    tenant text NOT NULL,
+    chain_key text NOT NULL,
+    product_id text NOT NULL,
+    hidden_channels text[] DEFAULT '{}'::text[] NOT NULL,
+    category text NOT NULL,
+    category_ids text[] DEFAULT '{}'::text[] NOT NULL,
+    name_sort text NOT NULL,
+    search_text text NOT NULL,
+    option_text text DEFAULT ''::text NOT NULL,
+    document tsvector NOT NULL,
+    prices jsonb DEFAULT '{}'::jsonb NOT NULL,
+    price_min numeric,
+    price_max numeric,
+    available boolean NOT NULL,
+    facets text[] DEFAULT '{}'::text[] NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    sales bigint DEFAULT 0 NOT NULL,
+    source_revision bigint NOT NULL,
+    projected_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL
+);
+
+CREATE TABLE public.storefront_listing_dirty (
+    tenant text NOT NULL,
+    product_id text NOT NULL,
+    queued_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL
+);
+
+CREATE TABLE public.storefront_listing_names (
+    tenant text NOT NULL,
+    chain_key text NOT NULL,
+    facet_key text NOT NULL,
+    name text NOT NULL
+);
+
+CREATE TABLE public.storefront_listing_sales (
+    tenant text NOT NULL,
+    product_id text NOT NULL,
+    units bigint DEFAULT 0 NOT NULL
+);
+
+CREATE TABLE public.storefront_listing_state (
+    tenant text NOT NULL,
+    digest text NOT NULL,
+    status text NOT NULL,
+    chains jsonb DEFAULT '[]'::jsonb NOT NULL,
+    served_chains jsonb DEFAULT '[]'::jsonb NOT NULL,
+    cursor text DEFAULT ''::text NOT NULL,
+    started_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    ready_at timestamp with time zone,
+    CONSTRAINT storefront_listing_state_status_check CHECK ((status = ANY (ARRAY['building'::text, 'sweeping'::text, 'ready'::text])))
+);
+
 CREATE TABLE public.studio_workspace_versions (
     tenant text NOT NULL,
     user_id text NOT NULL,
@@ -5952,6 +6191,8 @@ CREATE TRIGGER languages_insert_cache_version AFTER INSERT ON public.languages R
 
 CREATE TRIGGER order_document_quota AFTER INSERT OR DELETE OR UPDATE ON public.order_receipts FOR EACH ROW EXECUTE FUNCTION public.order_document_accounting();
 
+CREATE TRIGGER order_product_sales AFTER INSERT ON public.orders REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.order_product_sales_log();
+
 CREATE TRIGGER outbox_cache_notification AFTER INSERT ON public.outbox FOR EACH ROW EXECUTE FUNCTION public.notify_outbox_cache();
 
 CREATE TRIGGER overrides_cache_event AFTER INSERT OR UPDATE ON public.commerce_overrides FOR EACH ROW EXECUTE FUNCTION public.emit_read_cache_event();
@@ -5967,6 +6208,30 @@ CREATE TRIGGER register_outbox_tenant AFTER INSERT ON public.outbox FOR EACH ROW
 CREATE TRIGGER semantic_index_outbox AFTER INSERT OR DELETE OR UPDATE ON public.semantic_products FOR EACH ROW EXECUTE FUNCTION public.queue_vector_index('product');
 
 CREATE TRIGGER settings_cache_event AFTER INSERT OR UPDATE ON public.commerce_settings FOR EACH ROW EXECUTE FUNCTION public.emit_read_cache_event();
+
+CREATE TRIGGER storefront_listing_delete AFTER DELETE ON public.product_categories REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_delete AFTER DELETE ON public.product_channel_visibility REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_delete AFTER DELETE ON public.product_translations REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_delete AFTER DELETE ON public.products REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_products();
+
+CREATE TRIGGER storefront_listing_insert AFTER INSERT ON public.product_categories REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_insert AFTER INSERT ON public.product_channel_visibility REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_insert AFTER INSERT ON public.product_translations REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_insert AFTER INSERT ON public.products REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_products();
+
+CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.product_categories REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.product_channel_visibility REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.product_translations REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_related();
+
+CREATE TRIGGER storefront_listing_update AFTER UPDATE ON public.products REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.storefront_listing_mark_products();
 
 CREATE TRIGGER tasks_run_progress AFTER INSERT OR UPDATE OF run_state ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.emit_agent_run_state();
 
@@ -6374,6 +6639,9 @@ COPY public.order_downloads (tenant, order_id, asset_id) FROM stdin;
 COPY public.order_inventory_reservations (tenant, order_id, product_id, quantity, released_at) FROM stdin;
 
 
+COPY public.order_product_sales (id, tenant, product_id, units) FROM stdin;
+
+
 COPY public.order_receipts (id, tenant, order_id, kind, number, locale, snapshot, request_key, fingerprint, created_at, content, source_app, customer_visible) FROM stdin;
 
 
@@ -6523,6 +6791,21 @@ COPY public.shop_environments (tenant, live_tenant, name, baseline, created_at, 
 
 
 COPY public.shop_releases (id, live_tenant, environment, selections, actor, created_at) FROM stdin;
+
+
+COPY public.storefront_listing (tenant, chain_key, product_id, hidden_channels, category, category_ids, name_sort, search_text, option_text, document, prices, price_min, price_max, available, facets, created_at, sales, source_revision, projected_at) FROM stdin;
+
+
+COPY public.storefront_listing_dirty (tenant, product_id, queued_at) FROM stdin;
+
+
+COPY public.storefront_listing_names (tenant, chain_key, facet_key, name) FROM stdin;
+
+
+COPY public.storefront_listing_sales (tenant, product_id, units) FROM stdin;
+
+
+COPY public.storefront_listing_state (tenant, digest, status, chains, served_chains, cursor, started_at, ready_at) FROM stdin;
 
 
 COPY public.studio_workspace_versions (tenant, user_id, revision, data, created_at) FROM stdin;

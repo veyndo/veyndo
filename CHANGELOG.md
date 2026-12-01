@@ -1,5 +1,18 @@
 # Changelog
 
+## Storefront listing projection: facets, sorts and typo-tolerant search
+
+- Serve storefront list, category and search reads from a maintained projection (one row per root
+  product and content-language chain) with the same pages, cursors and language fallback as before
+  ([storefront listing](docs/storefront-listing.md)); forward migrations
+  `catalog/0007-storefront-listing` and `orders/0007-product-sales`.
+- Add optional `sort` (relevance, price, newest, bestseller, name), facet `filters`, price bounds,
+  availability and `facets` (property, option, price and availability counts with an exact total)
+  to `POST /store-api/product`; relevance search adds stemmed matches and a typo-tolerant fallback.
+- Keep the projection current from committed writes through statement triggers and the memory
+  worker; rebuild a shop in bounded batches when its languages or currencies change.
+- `veyndo-load` gains the `search-facets` and `category-facets` workloads and the `listing` profile.
+
 ## Merchant payments: disputes, payouts, subscriptions, card terminals
 
 - Record provider disputes with deadlines, reasons and fees; hold withdrawn money out of

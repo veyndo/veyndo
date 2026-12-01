@@ -350,7 +350,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/port_contracts_tests.rs](../src/port_contracts_tests.rs) | The server's real port implementations against the contract sets of `veyndo-port-contracts`; the test adapters there pass the same sets. |
 | [src/ports/apps.rs](../src/ports/apps.rs) | The app platform's directory: customer existence (customers) and personal preview expiry (studio), owners the app crate may not depend on. |
 | [src/ports/b2b.rs](../src/ports/b2b.rs) | The server side of the B2B records port: carts of checkout, customer accounts, unit orders and product identity, each read or changed by its owner's store on procurement's connection. |
-| [src/ports/catalog.rs](../src/ports/catalog.rs) | The server's implementation of the catalog registries port: languages from the shop store, sales channels from the marketing store. |
+| [src/ports/catalog.rs](../src/ports/catalog.rs) | The server's implementation of the catalog registries port (languages from the shop store, sales |
 | [src/ports/checkout.rs](../src/ports/checkout.rs) | The purchase records of components that build on checkout: the business policy digest (apps), the experiment policy outcome (intelligence) and the funding buyer of a payment (customers for payments), on the purchase connection. |
 | [src/ports/customers.rs](../src/ports/customers.rs) | The server's implementation of the customers purchases port: buyer carts in the checkout store and buyer orders in the orders store. |
 | [src/ports/inference.rs](../src/ports/inference.rs) | The inference component's host: agent key budgets from identity and the operator configuration, read for model admission. |
@@ -865,6 +865,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/migrations/0002-exact-product-prices.sql](../components/catalog/migrations/0002-exact-product-prices.sql) | veyndo:no-transaction |
 | [components/catalog/migrations/0003-page-media.sql](../components/catalog/migrations/0003-page-media.sql) | Page media (expand): images merchants upload for shop pages in the designer. Owned by the |
 | [components/catalog/migrations/0006-category-tree.sql](../components/catalog/migrations/0006-category-tree.sql) | veyndo:no-transaction |
+| [components/catalog/migrations/0007-storefront-listing.sql](../components/catalog/migrations/0007-storefront-listing.sql) | veyndo:no-transaction |
 | [components/catalog/src/domain/asset_file.rs](../components/catalog/src/domain/asset_file.rs) | File admission by content: a declared type is only accepted when the bytes carry its signature. |
 | [components/catalog/src/domain/content.rs](../components/catalog/src/domain/content.rs) | Field-level content fallback: a missing or `null` translation inherits the main language, an empty one stays empty. |
 | [components/catalog/src/domain/csv_rows.rs](../components/catalog/src/domain/csv_rows.rs) | Bounded UTF-8 CSV reader: quoted delimiters, escaped quotes and multiline fields; no formula evaluation or silent row loss. |
@@ -873,6 +874,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/src/domain/hydration.rs](../components/catalog/src/domain/hydration.rs) | Translated product hydration: each field is resolved on its own along the language chain. |
 | [components/catalog/src/domain/image_job.rs](../components/catalog/src/domain/image_job.rs) | What a merchant may ask of an image job, and the instruction the image model receives. |
 | [components/catalog/src/domain/intake_schema.rs](../components/catalog/src/domain/intake_schema.rs) | One catalogue-intake contract is shared by HTTP, MCP and explicit UI review; it cannot publish or overwrite products. |
+| [components/catalog/src/domain/listing.rs](../components/catalog/src/domain/listing.rs) | Storefront listing projection rules without I/O: facet keys, price ranges, sort keys and cursors, |
 | [components/catalog/src/domain/media.rs](../components/catalog/src/domain/media.rs) | Which media a product may reference: images and at most four uploaded 3D models, with safe URLs and bounded labels. |
 | [components/catalog/src/domain/model_format.rs](../components/catalog/src/domain/model_format.rs) | Bounded self-contained GLB 2 admission; remote resources and runtime decoder downloads are forbidden. |
 | [components/catalog/src/domain/navigation.rs](../components/catalog/src/domain/navigation.rs) | Public navigation: a hidden category hides its whole branch, and every entry is shown in the visitor's language. |
@@ -901,6 +903,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/src/service/catalog_reads.rs](../components/catalog/src/service/catalog_reads.rs) | Translated catalogue reads for the storefront, the cart and product pages; variants show their family's texts. |
 | [components/catalog/src/service/categories.rs](../components/catalog/src/service/categories.rs) | Revision-bound category writes, bounded translations and serialized cycle-safe tree moves. |
 | [components/catalog/src/service/image_jobs.rs](../components/catalog/src/service/image_jobs.rs) | Durable image jobs: tenant admission, revision-bound private previews and explicit publication, without automatic paid retries. |
+| [components/catalog/src/service/listing.rs](../components/catalog/src/service/listing.rs) | The storefront listing projection: the worker that keeps it current from the dirty queue and |
 | [components/catalog/src/service/model_media.rs](../components/catalog/src/service/model_media.rs) | Model media references reuse owned immutable product assets, current product CAS and parent variant links. |
 | [components/catalog/src/service/navigation.rs](../components/catalog/src/service/navigation.rs) | Public navigation is localized and restricted to the selected channel's active category ancestry; every read is bounded (levels, one level or one breadcrumb). |
 | [components/catalog/src/service/page_media.rs](../components/catalog/src/service/page_media.rs) | Page media uploads: images only (PNG, JPEG, WebP, sniffed), at most 8 MiB each and 500 per shop; immutable once stored. |
@@ -924,6 +927,8 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/src/store/imported_lines.rs](../components/catalog/src/store/imported_lines.rs) | Products of an external order import: their parents, the locked lines, channel visibility and translated labels. |
 | [components/catalog/src/store/imports.rs](../components/catalog/src/store/imports.rs) | Native catalogue state that reviewed migration imports replay against and compare with: categories, product fields, assets and reviews. |
 | [components/catalog/src/store/intelligence_reads.rs](../components/catalog/src/store/intelligence_reads.rs) | Catalogue reads of shop memory and behaviour reports: owned product images for captions and product names along a language chain. |
+| [components/catalog/src/store/listing.rs](../components/catalog/src/store/listing.rs) | The storefront listing projection: its build state, the dirty queue the worker drains, the row |
+| [components/catalog/src/store/listing_upsert.sql](../components/catalog/src/store/listing_upsert.sql) | One language chain of the storefront listing for the given active root products: the same |
 | [components/catalog/src/store/media_jobs.rs](../components/catalog/src/store/media_jobs.rs) | Image jobs: admission counts, the queue, private results and their publication. |
 | [components/catalog/src/store/order_downloads.rs](../components/catalog/src/store/order_downloads.rs) | Order downloads: a purchased digital product (or its parent) grants its published download assets to the order. |
 | [components/catalog/src/store/page_media.rs](../components/catalog/src/store/page_media.rs) | Stored page media: shop-bound images for designed pages, listed without their bytes. |
@@ -948,6 +953,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/catalog/src/types/catalog_page.rs](../components/catalog/src/types/catalog_page.rs) | The filters and cursor of a storefront catalogue read, and one page of products. |
 | [components/catalog/src/types/category.rs](../components/catalog/src/types/category.rs) | A category write: its place in the tree and its data with translations per content language. |
 | [components/catalog/src/types/events.rs](../components/catalog/src/types/events.rs) | The outbox events the catalog component publishes: typed payloads behind `contracts/events/`. |
+| [components/catalog/src/types/listing.rs](../components/catalog/src/types/listing.rs) | What a storefront listing read from the projection returns besides its products. |
 | [components/catalog/src/types/product_edit.rs](../components/catalog/src/types/product_edit.rs) | The product edit payload: translated texts, multilingual metadata and the optional commerce and identity fields. |
 | [components/catalog/src/types/product_fields.rs](../components/catalog/src/types/product_fields.rs) | The commerce fields of a product as the editor sends them, prices and the tax rate as exact decimals; stock is optional so an untouched quantity is never written back. |
 | [components/catalog/src/types/product_list.rs](../components/catalog/src/types/product_list.rs) | The filters, sort and cursor of the merchant product list, and one listed product. |
@@ -1663,6 +1669,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/marketing/ui/admin/channels/supply.css](../components/marketing/ui/admin/channels/supply.css) | Supplier links and reorder proposals in the sales channel workspace. |
 | [components/orders/migrations/0001-baseline.sql](../components/orders/migrations/0001-baseline.sql) | Baseline schema of the orders component (Order state, fulfilment, receipts, documents and merchant order work): its tables, sequences, functions, |
 | [components/orders/migrations/0006-order-search.sql](../components/orders/migrations/0006-order-search.sql) | veyndo:no-transaction |
+| [components/orders/migrations/0007-product-sales.sql](../components/orders/migrations/0007-product-sales.sql) | Product sales log (expand, R2): the units of every new order's line items, appended per order |
 | [components/orders/src/domain/company_model.rs](../components/orders/src/domain/company_model.rs) | Company profile admission, sparse channel inheritance and structured-address print projection. |
 | [components/orders/src/domain/creation_schema.rs](../components/orders/src/domain/creation_schema.rs) | Domain-owned MCP schemas for safe CRM creation choices and explicitly reviewed manual orders. |
 | [components/orders/src/domain/import_product.rs](../components/orders/src/domain/import_product.rs) | Explicit catalogue-only preview: whitelist current mapped/native fields, bound text/media, reuse native money formatting. |
@@ -3403,6 +3410,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/staging.py](../scripts/staging.py) | Real PG proof: private sandbox, immutable app versions, selective release and conflicts. No paid inference. |
 | [scripts/startup_recovery.py](../scripts/startup_recovery.py) | An actual Core startup survives a briefly unreachable isolated PostgreSQL endpoint. |
 | [scripts/store_isolation.py](../scripts/store_isolation.py) | Store tests per component against an isolated PostgreSQL database under forced row security. |
+| [scripts/storefront_listing.py](../scripts/storefront_listing.py) | Real HTTP/PostgreSQL regression for the storefront listing projection (catalog/0007). |
 | [scripts/storefront_urls.py](../scripts/storefront_urls.py) | Real HTTP product deep links and host isolation in disposable shops. |
 | [scripts/stripe_payments.py](../scripts/stripe_payments.py) | Stripe provider through the real core, the real Rust connector binary, PostgreSQL and a deterministic Stripe API fixture; no real Stripe account or key. |
 | [scripts/structure.py](../scripts/structure.py) | Guard the documented Rust domain split and public extension examples. |

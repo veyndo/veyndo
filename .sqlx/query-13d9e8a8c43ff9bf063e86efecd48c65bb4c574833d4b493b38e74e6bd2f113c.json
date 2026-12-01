@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM storefront_listing l WHERE l.tenant=$1 AND (l.tenant,l.chain_key,l.product_id) IN (SELECT o.tenant,o.chain_key,o.product_id FROM storefront_listing o WHERE o.tenant=$1 AND (o.projected_at<(SELECT started_at FROM storefront_listing_state WHERE tenant=$1) OR NOT o.chain_key=ANY($2)) LIMIT $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "13d9e8a8c43ff9bf063e86efecd48c65bb4c574833d4b493b38e74e6bd2f113c"
+}

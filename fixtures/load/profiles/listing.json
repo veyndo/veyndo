@@ -1,0 +1,20 @@
+{
+  "schema": "veyndo-load-profile/1",
+  "name": "listing",
+  "description": "Storefront listing and search (R2 listing projection): browsing, plain and faceted search at steady read rates for two minutes",
+  "durationSeconds": 120,
+  "streams": [
+    {
+      "scenario": "browse",
+      "rate": 20
+    },
+    {
+      "scenario": "search",
+      "rate": 10
+    },
+    {
+      "scenario": "facets",
+      "rate": 10
+    }
+  ]
+}

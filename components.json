@@ -133,6 +133,11 @@
         "product_reviews",
         "product_translations",
         "products",
+        "storefront_listing",
+        "storefront_listing_dirty",
+        "storefront_listing_names",
+        "storefront_listing_sales",
+        "storefront_listing_state",
         "translation_items",
         "translation_jobs"
       ],
@@ -146,13 +151,14 @@
         "knowledge_documents": "read: stays: category pages with a saved fact query select confirmed public claims inside the paginated listing (category_listing.sql)",
         "knowledge_relations": "read: stays: category pages with a saved fact query select confirmed public claims inside the paginated listing (category_listing.sql)",
         "languages": "read: stays: product translation reads join the global language registry to map locales inside the paginated or locked catalogue statement (app_references.rs, translation_runs.rs, workspace.rs, imported_lines/labels.sql)",
+        "order_product_sales": "write: stays: the storefront listing worker consumes (reads and deletes) the append-only sales log in the statement that folds it into the bestseller key (listing.rs)",
         "shop_environments": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)",
         "tenants": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
-      "runtime_sql": 1
+      "runtime_sql": 2
     },
     "inventory": {
       "title": "Stock, reservations and supply",
@@ -281,6 +287,7 @@
         "company_logos",
         "company_overrides",
         "order_activity",
+        "order_product_sales",
         "order_receipts",
         "order_state_machines",
         "order_transition_requests",

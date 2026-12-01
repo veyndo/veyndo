@@ -224,6 +224,8 @@ impl Ctx {
             | Endpoint::CategoryPage
             | Endpoint::ProductDetail
             | Endpoint::Search
+            | Endpoint::SearchFacets
+            | Endpoint::CategoryFacets
             | Endpoint::Navigation
             | Endpoint::NavigationRoot => self.read(endpoint, j).await,
             Endpoint::CartCreate
@@ -259,6 +261,31 @@ impl Ctx {
                     }
                 }
                 self.request(Method::POST, "/store-api/product").json(&body)
+            }
+            Endpoint::SearchFacets => {
+                let term = self.pick(&self.dataset.search_terms, &mut j.rng).to_owned();
+                return self
+                    .send(
+                        endpoint,
+                        self.request(Method::POST, "/store-api/product")
+                            .json(&json!({"search": term, "limit": 24, "facets": true})),
+                        |v| page(v) && v.get("facets").is_some_and(Value::is_object),
+                    )
+                    .await
+                    .is_some();
+            }
+            Endpoint::CategoryFacets => {
+                let category = self.pick(&self.dataset.categories, &mut j.rng);
+                return self
+                    .send(
+                        endpoint,
+                        self.request(Method::POST, "/store-api/product").json(
+                            &json!({"categoryId": category, "limit": 24, "facets": true, "sort": "price-asc"}),
+                        ),
+                        |v| page(v) && v.get("facets").is_some_and(Value::is_object),
+                    )
+                    .await
+                    .is_some();
             }
             Endpoint::Navigation if !self.dataset.categories.is_empty() => {
                 let parent = self.pick(&self.dataset.categories, &mut j.rng);

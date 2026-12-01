@@ -1,0 +1,11 @@
+{
+  "schema": "veyndo-load-scenario/1",
+  "name": "facets",
+  "description": "Faceted storefront reads from the listing projection: search with facet counts and category pages with facets sorted by price",
+  "readOnly": true,
+  "mode": "pick",
+  "steps": [
+    {"endpoint": "search-facets", "weight": 2},
+    {"endpoint": "category-facets", "weight": 1}
+  ]
+}

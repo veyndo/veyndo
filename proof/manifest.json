@@ -1800,6 +1800,11 @@
       "sha256": "0e07cd4a2291e79ffdbae6f9ceb5720be9b65460d8048394a5b7d21ff163297b",
       "review": "Unit tests for every public domain function of the components; no production code changed"
     },
+    "components/catalog/src/domain/listing.rs": {
+      "status": "unproved",
+      "sha256": "a2508ad903a943875579b231480ce792362e989afb7af46d36aae63083cdcf1f",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+    },
     "components/catalog/src/domain/media.rs": {
       "status": "unproved",
       "sha256": "50498b92319b0df630a0af7b7cf0ba531eb110426414672d6093e27b37e36335",
@@ -1852,8 +1857,8 @@
     },
     "components/catalog/src/domain.rs": {
       "status": "unproved",
-      "sha256": "0f7ccea837f589b0f5ff13dc227e051585b081c5257a0429e2036587eab8e21b",
-      "review": "Localized variant option value names: new pure catalog module option_values (validation, per-locale resolution into extra.optionLabels, display); hydration, cart line labels, product detail variant label and storefront search read it; numbering, pricing and stock unchanged"
+      "sha256": "1a5bdcd3571a0f198f238c8deecd0834f5082f1742031edb8ee1fd658d1c1ef1",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/catalog/src/http/assets.rs": {
       "status": "unproved",
@@ -1912,8 +1917,8 @@
     },
     "components/catalog/src/ports.rs": {
       "status": "unproved",
-      "sha256": "d6d8c041a2d61b17be4eaff861e51f8e1413598296c6c3e5d7211c6fcace97ff",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c3ef484743f7063a6b51f506986599b63ddd31bea23f2826d533217a8a2df913",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/catalog/src/service/asset_access.rs": {
       "status": "unproved",
@@ -1927,8 +1932,8 @@
     },
     "components/catalog/src/service/catalog_reads.rs": {
       "status": "unproved",
-      "sha256": "5b83c2570742a899a006a7c704c109864d2b5969c2186514b39785e383cf2c97",
-      "review": "Localized variant option value names: new pure catalog module option_values (validation, per-locale resolution into extra.optionLabels, display); hydration, cart line labels, product detail variant label and storefront search read it; numbering, pricing and stock unchanged"
+      "sha256": "96341ff65d717cd560cac72a227eac98fc6cd43eb9f0d18df3c6e6ae9b7d9126",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/catalog/src/service/categories.rs": {
       "status": "unproved",
@@ -1939,6 +1944,11 @@
       "status": "unproved",
       "sha256": "3c1611e5eb3fe2a5b40b15a41a993fc46de82f845ecb6101725ec4f072014663",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "components/catalog/src/service/listing.rs": {
+      "status": "unproved",
+      "sha256": "1e10ea202e0e50e93c858839ebdaf35f69aa53f777b1faac7bc191f5c19cf76d",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/catalog/src/service/model_media.rs": {
       "status": "unproved",
@@ -1977,8 +1987,8 @@
     },
     "components/catalog/src/service.rs": {
       "status": "unproved",
-      "sha256": "61851dcb9ad4e86dd58bead9986f2aac0ff58bf421d8f0af18b2df18b075f96a",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "6e6e34c39789fe42d74aa2b483a4620870cf465076c599a0762b97e2900fdb33",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/catalog/src/store/app_references.rs": {
       "status": "unproved",
@@ -2034,6 +2044,11 @@
       "status": "unproved",
       "sha256": "b156c66f84738a7dc7eed19eb8c7a0898f14a60b0a4e4eb74b0611a1852ed663",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/catalog/src/store/listing.rs": {
+      "status": "unproved",
+      "sha256": "84187f95551bf1f933da8fbac8a62ecea111e03927eb9c3c3ddd052e34ec22ff",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/catalog/src/store/media_jobs.rs": {
       "status": "unproved",
@@ -2132,8 +2147,8 @@
     },
     "components/catalog/src/store.rs": {
       "status": "unproved",
-      "sha256": "e87c19c5b684cfe87dff1d6ef2427388d63fad805a9d51f742d46f8e0c0fa622",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "c7b1c08d4e60db85a755eae54ae4aa96594cd531c5879fb72f405ae4eccb5e45",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/catalog/src/types/asset.rs": {
       "status": "unproved",
@@ -2142,8 +2157,8 @@
     },
     "components/catalog/src/types/catalog_page.rs": {
       "status": "unproved",
-      "sha256": "4b98351f7d33eeee2e7a57dab719650129fbab80f1711caa024d1a4964fb6c99",
-      "review": "Storefront catalogue reads and public attachments moved into components/catalog; no rule changed"
+      "sha256": "5eff31d5418b20e6a7a1aabab4ecf08a953286d99a2058aa9de52c6f23ac1fd7",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/catalog/src/types/category.rs": {
       "status": "unproved",
@@ -2154,6 +2169,11 @@
       "status": "unproved",
       "sha256": "49ea59ff5e714356d1f8d3f1ba58f15db45f3febd7ebb8843272136745b0e19e",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+    },
+    "components/catalog/src/types/listing.rs": {
+      "status": "unproved",
+      "sha256": "dc008d12f36bc7a56ca54a9a767540388e893655c0f2a829619395262d6c05e3",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/catalog/src/types/product_edit.rs": {
       "status": "unproved",
@@ -2182,8 +2202,8 @@
     },
     "components/catalog/src/types.rs": {
       "status": "unproved",
-      "sha256": "3fef5fb450ae40be974734a9a8bb0d34895459196f83cb2fa30824d4d935c43e",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "07b7de2d416fc9bba2ed28ec4da8ddf09ffe9fd96f33c99cd333d4ffea8d6b65",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/catalog/tests/port_adapters.rs": {
       "status": "unproved",
@@ -6207,8 +6227,8 @@
     },
     "crates/load/src/config.rs": {
       "status": "unproved",
-      "sha256": "3e2cee59ed64e50e6a31cfbe4674a107a088a49a92e771322a5eb685334b4963",
-      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+      "sha256": "a09d38a05d692cd63bffcd033d959db95d3e70c6735606d3e39cc57af7704078",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "crates/load/src/main.rs": {
       "status": "unproved",
@@ -6217,8 +6237,8 @@
     },
     "crates/load/src/ops.rs": {
       "status": "unproved",
-      "sha256": "08dd4818bd77dc3774e7dc8927255225ac9e30460e6230b5aa8785c0f78f3d3d",
-      "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+      "sha256": "feb1ec0d4752c4d9133573d118f99edaff6761d68f35478293aace0b4c416b91",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "crates/load/src/report.rs": {
       "status": "unproved",
@@ -8762,8 +8782,8 @@
     },
     "src/catalog_routes.rs": {
       "status": "unproved",
-      "sha256": "04c3962719b0dde5492d181b688b1a1f2bef4717873cf26eeb265b75ffbd8817",
-      "review": "health handler reports the non-secret build commit; no commerce rule changes"
+      "sha256": "a2aee408b5250f76241bb16b2c98d7b8db9e21421a70aff35ea99f75135cc00c",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "src/categories/admin.rs": {
       "status": "unproved",
@@ -9392,8 +9412,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "1fb9a4ed3bb5cdd8ae3ff4ec1a55d47b382dd409ab1967126eb870e60c5eebaa",
-      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
+      "sha256": "b9a72eb2ecc969d8ca82dcbbd5f7d623e4cf320d6e2249076bf58d5f8d1d02ba",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -9752,8 +9772,8 @@
     },
     "src/ports/catalog.rs": {
       "status": "unproved",
-      "sha256": "f0befb0e857fe4305d349fec00aeea3413dd7de4d7dde6598eca6079b26b6da3",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "e05d99347cbc6852e06d96f8a83d3c2e90b0611c6aec277304694f6ac7814412",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "src/ports/checkout.rs": {
       "status": "unproved",
@@ -10057,8 +10077,8 @@
     },
     "src/workers.rs": {
       "status": "unproved",
-      "sha256": "4c64f6404ec88afd44e4f4fddf8356499ea6962ecc028314ceeda555862f39f7",
-      "review": "F18: server state composed of component-owned state"
+      "sha256": "4e253d2392baf10a6c910654d224f90a9d1daa5ae02e20d5478b77a1aac18b77",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     }
   },
   "inputs": {
@@ -10105,6 +10125,10 @@
     "components/catalog/migrations/0006-category-tree.sql": {
       "sha256": "ca06c3983db8934b18681b8e95a52d2a7295bbfb0ec1f13f7925c87e22d4f8c8",
       "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
+    },
+    "components/catalog/migrations/0007-storefront-listing.sql": {
+      "sha256": "fdd86d92adf7f218877d2caf57b5407385bb7e6783ceb1ba32147bdc2f09979c",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/checkout/migrations/0001-baseline.sql": {
       "sha256": "2e379d1de9434ddcf03ec89a43a0b45ce8e0f5e59fc7a14fa1ffb32a4591ff16",
@@ -10153,6 +10177,10 @@
     "components/orders/migrations/0006-order-search.sql": {
       "sha256": "fbe84a68112bcce9b6b43ccacc6e592f3e1e15398637885b5525643c04bcb4f9",
       "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
+    },
+    "components/orders/migrations/0007-product-sales.sql": {
+      "sha256": "4457571f63be5783785499ebeeec69c2a482cc6fba215109749d5abbb263b3c6",
+      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
     },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",

@@ -35,7 +35,7 @@ explains how the handbook is built and which pages are generated.
 | Connector service, schema baselines, checked queries, Python boundary | [Rust services](rust-services.md) |
 | Suites, CI cadence, coverage | [Testing](testing.md) |
 | What the Lean proofs cover | [Formal verification](formal-verification.md), [proof coverage](proof-coverage.md) (generated), [domain inventory](formal-coverage.md) (generated) |
-| Measured performance | [Benchmarks](benchmarks.md), [benchmark datasets](benchmark-datasets.md), [read performance](read-performance.md), [scalability](scalability.md), [observability](observability.md) |
+| Measured performance | [Benchmarks](benchmarks.md), [benchmark datasets](benchmark-datasets.md), [read performance](read-performance.md), [storefront listing projection](storefront-listing.md), [scalability](scalability.md), [observability](observability.md) |
 | Every source file (generated) | [Source inventory](module-inventory.md) |
 | The restructuring plan and checklist | [Component architecture plan](plans/2026-11-19-component-architecture.md) |
 
