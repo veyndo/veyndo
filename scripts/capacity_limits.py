@@ -78,6 +78,10 @@ def set_limits(tenant, overrides, plan='standard'):
         f"ON CONFLICT(tenant) DO UPDATE SET plan=excluded.plan,overrides=excluded.overrides,revision=tenant_rate_limits.revision+1;")
 
 
+def budget_leases():
+    return int(sql("SELECT count(*) FROM resource_leases WHERE tenant='__runtime' AND class='db-connections' AND expires_at>now();")[0])
+
+
 def live_replicas():
     return int(sql("SELECT count(*) FROM resource_leases WHERE tenant='__runtime' AND class='http-replicas' AND expires_at>now();")[0])
 
@@ -322,6 +326,8 @@ try:
         futures = [pool.submit(shopper) for _ in range(8)]
         time.sleep(2)
         before = balancer.served[first[2]]
+        # Earlier suites on this database may still hold unexpired budget leases; count the change only.
+        budget_before = budget_leases()
         first[0].terminate()
         code = first[0].wait(timeout=40)
         for future in futures:
@@ -334,8 +340,8 @@ try:
     assert not balancer.failures, balancer.failures[:5]
     assert statuses and set(statuses) == {200}, {s: statuses.count(s) for s in set(statuses)}
     assert live_replicas() == 1, 'the stopped replica released its registration'
-    budget = int(sql("SELECT count(*) FROM resource_leases WHERE tenant='__runtime' AND class='db-connections' AND expires_at>now();")[0])
-    assert budget == 1, budget
+    budget = budget_leases()
+    assert budget == budget_before - 1, (budget_before, budget)
     check(f'graceful shutdown under load: {len(statuses)} requests, 0 failed; SIGTERM replica drained and released its leases')
 finally:
     balancer.close()

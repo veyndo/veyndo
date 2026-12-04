@@ -188,12 +188,15 @@ the whole tree of shops within 2,000 categories (`complete: true`).
 The provider suite `query_plans` (`scripts/query_plans.py`) loads dataset M
 (`scripts/testing/query_plans_dataset.sql`: 20,000 root products, 5,110 categories, 20,000
 orders, 5,000 customers) into its own database, enables `auto_explain` (JSON, no ANALYZE)
-for that database only and sends the requests of the SLO table plus the Studio lists. It
+for that database only and sends the requests of the SLO table plus the Studio lists
+(anonymous requests with `Cache-Control: no-cache`, so the public response cache does not
+answer them without SQL). It
 reads the plans of the statements the code actually runs from the container log and compares
 them with `scripts/testing/query-plans.json`, the 30 most expensive distinct statements:
 
 - it fails on a sequential scan of a large table (at least 5,000 rows in M) unless the
-  snapshot allows it with a reason (today only the Studio overview, item 1 above);
+  snapshot allows it with a reason (today only the Studio overview's live aggregation, which
+  runs only while the incremental order totals are being rebuilt);
 - it fails when a recorded plan's shape (node types, tables and indexes in pre-order) has a
   similarity below 0.75 to the snapshot; statements cheaper than planner cost 20 (lookups on
   tiny tables whose index choice flips on ties) and smaller changes are reported;

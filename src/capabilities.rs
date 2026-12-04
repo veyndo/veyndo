@@ -211,9 +211,11 @@ pub(super) async fn invoke_native(
                 .ok_or(bad("idempotency_key required"))?;
             if h.agent_link.is_some() {
                 // A linked personal agent buys for its shopper through the spending gate and agent policy.
-                return crate::agent_gateway::purchase(a, h, key).await;
+                // Boxed: the gated purchase wraps the whole checkout and would otherwise enlarge this
+                // shared dispatcher future for every native operation (src/AGENTS.md stack boundary).
+                return Box::pin(crate::agent_gateway::purchase(a, h, key)).await;
             }
-            checkout(a, h, key).await
+            Box::pin(checkout(a, h, key)).await
         }
         "merchant.plan" => {
             auth::permit(h, "knowledge.read")?;

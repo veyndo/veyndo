@@ -1512,8 +1512,8 @@
     },
     "components/apps/src/store/planning.rs": {
       "status": "unproved",
-      "sha256": "8dc941633eb2cd3dcf2433d52fd28103c4130d59a2d7e055de5cee0a2e3996da",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "2f87a8c5508e7e6455875c9c13c9d87ca71d0e740902f808ee27eb4790b8b5a2",
+      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
     },
     "components/apps/src/store/policy_lock.rs": {
       "status": "unproved",
@@ -3687,8 +3687,8 @@
     },
     "components/intelligence/src/service/scenarios.rs": {
       "status": "unproved",
-      "sha256": "d1d4599b133db4620539ac12e3de9e5683451b2373ad7bd1c84509b1b65aec31",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b340b331406930f13e25286725fea1b5deecee0c4cef4f2157d195b59144d9e9",
+      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
     },
     "components/intelligence/src/service/signed_offer.rs": {
       "status": "reviewed-binding",
@@ -8342,8 +8342,8 @@
     },
     "src/agent_gateway/mod.rs": {
       "status": "unproved",
-      "sha256": "6927b662ff324956c1dffb860867320ec0b2cc409f9c511ecc1e9f8e29ea55d0",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "06d110ac9c7a55f33b7bec1fd3bf361ceb89dd120e0c2ad3b5c81bcb76625c32",
+      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
     },
     "src/agent_gateway/oauth.rs": {
       "status": "unproved",
@@ -8992,8 +8992,8 @@
     },
     "src/capabilities.rs": {
       "status": "unproved",
-      "sha256": "dff163c3c94b46a06539ca84c41766279a3933d9f574bfc1135e1d0a603f15c4",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "c1fe4645a7407ddf9a0df50635bf9f6c78280f5c9fb1a45a189cc396bc5a8c56",
+      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
@@ -9692,8 +9692,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "3fa94d715bd4c266dcb0701cabed926be548e6c03819ff270323f014b967be64",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "740c704323bcc4dff0f4098d3af7f0e3c095735003f00569ae9afbf59c29b70a",
+      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -10439,6 +10439,10 @@
     "components/apps/migrations/0011-onx-partners.sql": {
       "sha256": "615d8fa3c2f19fcc669344bdfa87d11d5c67a300201999b7849303c3c632a542",
       "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "components/apps/migrations/0012-onx-system-lane.sql": {
+      "sha256": "6109359ca71ec59b3079ed3f42cb044174177ebbee6af07e328938b44903c1b2",
+      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
     },
     "components/b2b/migrations/0001-baseline.sql": {
       "sha256": "49f76cbb456f844b8b219d95d3a14f4c8d4cbe5b5a06f39d9a58467ec15e58fb",

@@ -102,10 +102,10 @@ assert employee('lists',{'unitId':'design'},ah)['elements']==[]
 request=employee('approval.request',{'revision':c['revision']})
 employee('approval.decide',{'id':request['id'],'revision':request['revision'],'state':'approved'},bh,409)
 employee('approval.decide',{'id':request['id'],'revision':request['revision'],'state':'approved'},ah)
-stock=call('/store-api/product/lamp',h=pub)['product']['stock']
+stock=call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock']
 order=call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'capability-'+suffix})
 assert order['cart']['lineItems'][0]['appConfigurations'][0]==config
-assert call('/store-api/product/lamp',h=pub)['product']['stock']==stock-1
+assert call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock']==stock-1
 completed_detail=call('/store-api/product/lamp',h=bh)
 completed_listing=next(p for p in call('/store-api/product',{'productIds':['lamp']},bh)['elements'] if p['id']=='lamp')
 assert completed_listing['stock']==stock-1
@@ -160,7 +160,7 @@ assert c['lineItems'][0]['appConfigurations'][0]['feeMinor']==8800
 assert call('/api/merchant/orders/'+order_id,h=h)['cart']==immutable
 # A reorder is a new purchase: old approval and fee cannot authorize it.
 call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'unapproved-reorder-'+suffix},409)
-assert call('/store-api/product/lamp',h=pub)['product']['stock']==stock-1
+assert call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock']==stock-1
 request=employee('approval.request',{'revision':c['revision']})
 employee('approval.decide',{'id':request['id'],'revision':request['revision'],'state':'approved'},bh,409)
 employee('approval.decide',{'id':request['id'],'revision':request['revision'],'state':'approved'},ah)
@@ -169,7 +169,7 @@ replayed=call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'approved-
 assert replayed['id']==reordered['id'] and reordered['id']!=order_id
 accepted=reordered['cart']['lineItems'][0]['appConfigurations'][0]
 assert accepted['fields']==fields and accepted['feeMinor']==8800 and accepted['appVersion']=='1.1.0'
-assert call('/store-api/product/lamp',h=pub)['product']['stock']==stock-2
+assert call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock']==stock-2
 assert call('/api/merchant/orders/'+order_id,h=h)['cart']==immutable
 orders=call(f'/api/apps/{app}/actions/orders',{},h)['elements']
 assert {row['orderId'] for row in orders}=={order_id,reordered['id']}

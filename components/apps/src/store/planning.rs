@@ -45,7 +45,15 @@ pub async fn planning_context(
                     .is_none_or(|ai| ai.tools.contains(&act.name))
         })
     });
-    manifests.sort_by_key(|m| (std::cmp::Reverse(relevant(m, query)), m.id.clone()));
+    // Equally relevant apps: those declaring a model contract (ontology, tools) come before action-only
+    // apps, so a few payment or fixture apps cannot crowd the planner's bounded context.
+    manifests.sort_by_key(|m| {
+        (
+            std::cmp::Reverse(relevant(m, query)),
+            m.intelligence.is_none(),
+            m.id.clone(),
+        )
+    });
     let mut context = vec![];
     for m in manifests.into_iter().take(8) {
         let mut records = vec![];

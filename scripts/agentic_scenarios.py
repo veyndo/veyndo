@@ -329,24 +329,32 @@ with (ROOT / 'artifacts/scenarios.log').open('w') as log:
             return process
         def release(process):
             process.stdin.write('ROLLBACK;\n\\q\n'); process.stdin.flush(); process.communicate(timeout=5)
-        product_lock = locked(f"SELECT id FROM products WHERE tenant='{stage}' AND id='lamp' FOR UPDATE")
+        # A commerce commit fences its run (task row lock) before it locks stock, so park the next cart
+        # write on its cart row instead, then hold the task row: the write's fence waits on it, the lease
+        # runs out meanwhile, and the fence must check time again after acquiring the lock (its own
+        # statement start is still inside the lease).
+        cart_lock = locked(f"SELECT id FROM carts WHERE tenant='{stage}' FOR UPDATE")
         task_lock = None
         try:
             mode['hold'].set(); mode['hold'] = None
             for _ in range(100):
-                if int(sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT %FROM products%FOR UPDATE%'")): break
+                if int(sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT %FROM carts%FOR UPDATE%'")): break
                 time.sleep(.02)
-            else: raise AssertionError('Checkout did not reach product lock')
-            sql(f"UPDATE tasks SET run_until=clock_timestamp()+interval '1 second' WHERE tenant='{stage}' AND id='{tid}'")
+            else: raise AssertionError('Checkout did not reach the cart lock')
             task_lock = locked(f"SELECT id FROM tasks WHERE tenant='{stage}' AND id='{tid}' FOR UPDATE")
-            release(product_lock); product_lock = None
+            release(cart_lock); cart_lock = None
             for _ in range(100):
                 if int(sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT * FROM tasks%FOR UPDATE%'")): break
-                time.sleep(.01)
+                time.sleep(.02)
             else: raise AssertionError('Checkout did not reach task lock')
+            task_lock.stdin.write(f"UPDATE tasks SET run_until=clock_timestamp()+interval '1 second' WHERE tenant='{stage}' AND id='{tid}'; SELECT 'shortened';\n")
+            task_lock.stdin.flush()
+            while task_lock.stdout.readline().strip() != 'shortened': assert task_lock.poll() is None
             time.sleep(1.1)
+            task_lock.stdin.write('COMMIT;\n\\q\n'); task_lock.stdin.flush(); task_lock.communicate(timeout=5)
+            task_lock = None
         finally:
-            if product_lock: release(product_lock)
+            if cart_lock: release(cart_lock)
             if task_lock: release(task_lock)
             mode['holdCheckout'] = False
         wait(expiring['requestId'], headers)

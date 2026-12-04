@@ -1,5 +1,23 @@
 # Changelog
 
+## Nightly repair after Batches Q and S
+
+- Agent gateway: only storefront cart tools move a `cartToken` argument into the cart header; POS
+  register and merchant order completion tools keep their own `cartToken` argument again.
+- `merchant.scenario.probe` over MCP boxes the probe run, and the shared native dispatcher boxes
+  checkout completion and the personal-agent purchase, so neither overflows the worker stack.
+- onX partner events also reach partners under separately authenticated SQL roles: forward
+  migration `apps/0012-onx-system-lane` lets the system-scope outbox lane read partners and queue
+  deliveries (the restrictive signed-scope guard is unchanged).
+- The planner's bounded app context lists apps that declare a model contract (ontology, tools)
+  before action-only apps of equal relevance.
+- Personal agents in Studio show a loading state instead of an empty registry.
+- Suites: anonymous stock reads right after a write and the query plan guard send
+  `Cache-Control: no-cache`; the fresh-install schema reference no longer depends on a
+  cluster-wide `veyndo_runtime` role; the capacity suite counts the lease its stopped replica
+  releases; expectations follow the Batch Q/S catalogues (flow catalogue v2, 23 workspaces,
+  Poppy agent-identity extension).
+
 ## GraphQL for storefronts and merchants
 
 - `POST`/`GET /graphql` (served as `/store-api/graphql`) for catalogue pages with listing facets,
