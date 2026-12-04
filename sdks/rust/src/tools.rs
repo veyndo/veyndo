@@ -5736,6 +5736,102 @@ impl Tool for MerchantOperationsCheckInput {
     type Output = Value;
 }
 
+/// Input of `merchant.custom.types`: Read custom types and app object extensions with their limits
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantCustomTypesInput {
+    #[serde(rename = "resource", default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<String>,
+}
+
+impl Tool for MerchantCustomTypesInput {
+    const NAME: &'static str = "merchant.custom.types";
+    type Output = Value;
+}
+
+/// Input of `merchant.custom.type.save`: Create a custom type or replace it compatibly at its revision
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantCustomTypeSaveInput {
+    #[serde(rename = "definition")]
+    pub definition: Value,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+}
+
+impl Tool for MerchantCustomTypeSaveInput {
+    const NAME: &'static str = "merchant.custom.type.save";
+    type Output = Value;
+}
+
+/// Input of `merchant.custom.values`: Read the custom field values of one object
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantCustomValuesInput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "resource")]
+    pub resource: String,
+}
+
+impl Tool for MerchantCustomValuesInput {
+    const NAME: &'static str = "merchant.custom.values";
+    type Output = Value;
+}
+
+/// Input of `merchant.custom.values.set`: Set or remove validated custom field values of an object or line item at its revision
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantCustomValuesSetInput {
+    #[serde(rename = "fields", default, skip_serializing_if = "Option::is_none")]
+    pub fields: Option<Value>,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "lineItem", default, skip_serializing_if = "Option::is_none")]
+    pub line_item: Option<String>,
+    #[serde(rename = "resource")]
+    pub resource: String,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "type")]
+    pub type_: Option<String>,
+}
+
+impl Tool for MerchantCustomValuesSetInput {
+    const NAME: &'static str = "merchant.custom.values.set";
+    type Output = Value;
+}
+
+/// Part of the `merchant.custom.search` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantCustomSearchInputFilterItem {
+    #[serde(rename = "field")]
+    pub field: String,
+    #[serde(rename = "value")]
+    pub value: Value,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Input of `merchant.custom.search`: Find objects by exact indexed custom field values with a keyset cursor
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantCustomSearchInput {
+    #[serde(rename = "after", default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+    #[serde(rename = "filter")]
+    pub filter: Vec<MerchantCustomSearchInputFilterItem>,
+    #[serde(rename = "limit", default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    #[serde(rename = "resource")]
+    pub resource: String,
+    #[serde(rename = "type")]
+    pub type_: String,
+}
+
+impl Tool for MerchantCustomSearchInput {
+    const NAME: &'static str = "merchant.custom.search";
+    type Output = Value;
+}
+
 /// Every tool: name, owning component and read-only hint.
 pub const TOOLS: &[(&str, &str, bool)] = &[
     ("team.roles", "identity", false),
@@ -5960,6 +6056,11 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.import.record", "studio", false),
     ("merchant.operations.list", "protocols", true),
     ("merchant.operations.check", "protocols", true),
+    ("merchant.custom.types", "host", false),
+    ("merchant.custom.type.save", "host", false),
+    ("merchant.custom.values", "host", false),
+    ("merchant.custom.values.set", "host", false),
+    ("merchant.custom.search", "host", false),
 ];
 
 /// Keeps the map import used when no contract declares one.

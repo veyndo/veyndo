@@ -2406,6 +2406,50 @@ export interface MerchantOperationsCheckInput {
   "steps": Array<MerchantOperationsCheckInputStepsItem>;
 }
 
+/** Input of `merchant.custom.types`. */
+export interface MerchantCustomTypesInput {
+  "resource"?: "product" | "variant" | "category" | "customer" | "cart" | "order" | "line-item";
+}
+
+/** Input of `merchant.custom.type.save`. */
+export interface MerchantCustomTypeSaveInput {
+  "definition": JsonValue;
+  "id"?: string;
+  "revision"?: number;
+}
+
+/** Input of `merchant.custom.values`. */
+export interface MerchantCustomValuesInput {
+  "id": string;
+  "resource": "product" | "variant" | "category" | "customer" | "cart" | "order";
+}
+
+/** Input of `merchant.custom.values.set`. */
+export interface MerchantCustomValuesSetInput {
+  "fields"?: JsonValue;
+  "id": string;
+  "lineItem"?: string;
+  "resource": "product" | "variant" | "category" | "customer" | "cart" | "order";
+  "revision"?: number;
+  "type": string | null;
+}
+
+/** Input of `merchant.custom.search`. */
+export interface MerchantCustomSearchInputFilterItem {
+  "field": string;
+  "value": JsonValue;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.custom.search`. */
+export interface MerchantCustomSearchInput {
+  "after"?: string;
+  "filter": Array<MerchantCustomSearchInputFilterItem>;
+  "limit"?: number;
+  "resource": "product" | "variant" | "category" | "customer" | "cart" | "order";
+  "type": string;
+}
+
 /** Tool name -> input type. */
 export interface ToolInputs {
   "team.roles": TeamRolesInput;
@@ -2630,6 +2674,11 @@ export interface ToolInputs {
   "merchant.import.record": MerchantImportRecordInput;
   "merchant.operations.list": MerchantOperationsListInput;
   "merchant.operations.check": MerchantOperationsCheckInput;
+  "merchant.custom.types": MerchantCustomTypesInput;
+  "merchant.custom.type.save": MerchantCustomTypeSaveInput;
+  "merchant.custom.values": MerchantCustomValuesInput;
+  "merchant.custom.values.set": MerchantCustomValuesSetInput;
+  "merchant.custom.search": MerchantCustomSearchInput;
 }
 
 /** Tool name -> declared output type (tools without a declared output return any JSON). */
@@ -2863,6 +2912,11 @@ export const toolCatalog = {
   "merchant.import.record": { component: "studio", readOnly: false, description: "Explicitly import a source record through current domain permissions; historical orders have no purchase effects" },
   "merchant.operations.list": { component: "protocols", readOnly: true, description: "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions" },
   "merchant.operations.check": { component: "protocols", readOnly: true, description: "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing" },
+  "merchant.custom.types": { component: "host", readOnly: false, description: "Read custom types and app object extensions with their limits" },
+  "merchant.custom.type.save": { component: "host", readOnly: false, description: "Create a custom type or replace it compatibly at its revision" },
+  "merchant.custom.values": { component: "host", readOnly: false, description: "Read the custom field values of one object" },
+  "merchant.custom.values.set": { component: "host", readOnly: false, description: "Set or remove validated custom field values of an object or line item at its revision" },
+  "merchant.custom.search": { component: "host", readOnly: false, description: "Find objects by exact indexed custom field values with a keyset cursor" },
 } as const;
 
 /** Unused import guard for tools without declared outputs. */

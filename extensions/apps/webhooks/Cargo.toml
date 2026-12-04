@@ -1,0 +1,16 @@
+[package]
+name = "veyndo-provider-webhooks"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "Merchant webhooks without an app: encrypted subscriptions, signed delivery through pinned public egress, retry with backoff, dead letter, replay and test delivery"
+
+[dependencies]
+hmac.workspace = true
+regex.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+veyndo-connector-runtime = { path = "../../services/connector-runtime" }
+veyndo-runtime = { path = "../../../crates/runtime" }

@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE oauth_clients SET revoked_at=now(),revision=revision+1,previous_secret_digest=NULL,previous_expires_at=NULL WHERE tenant=$1 AND id=$2 AND revoked_at IS NULL RETURNING revision,scopes",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "oauth_clients",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "scopes",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "oauth_clients",
+            "name": "scopes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "58009ae172831533a192304ebb517148b7d3df6c21a49500f1976ce4c9aa6f9d"
+}

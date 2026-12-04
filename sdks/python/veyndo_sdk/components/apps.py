@@ -28,6 +28,11 @@ class AppsApi:
         """`DELETE /api/developer/drafts/{id}`. Permission `developer.manage`."""
         return self._transport.request("DELETE", "/api/developer/drafts/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def delete_merchant_webhooks_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`DELETE /api/merchant/webhooks/{id}`. Permission `developer.manage`."""
+        return self._transport.request("DELETE", "/api/merchant/webhooks/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def delete_onx_partners_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`DELETE /api/onx/partners/{id}`. Permission `team.manage`."""
@@ -122,6 +127,21 @@ class AppsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/extensions`. Permission `apps.manage`."""
         return self._transport.request("GET", "/api/extensions", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_webhooks(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/webhooks`. Permission `developer.read`."""
+        return self._transport.request("GET", "/api/merchant/webhooks", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_webhooks_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/webhooks/{id}`. Permission `developer.read`."""
+        return self._transport.request("GET", "/api/merchant/webhooks/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_webhooks_by_id_deliveries(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/webhooks/{id}/deliveries`. Permission `developer.read`."""
+        return self._transport.request("GET", "/api/merchant/webhooks/{id}/deliveries", {"id": id}, body=body, query=query, headers=headers)
 
     def get_onx_partners(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -288,6 +308,26 @@ class AppsApi:
         """`POST /api/extensions/activate`. Permission `apps.manage`."""
         return self._transport.request("POST", "/api/extensions/activate", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_webhooks(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/webhooks`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/merchant/webhooks", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_webhooks_by_id_deliveries_by_event_replay(self, id: str, event: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/webhooks/{id}/deliveries/{event}/replay`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/merchant/webhooks/{id}/deliveries/{event}/replay", {"id": id, "event": event}, body=body, query=query, headers=headers)
+
+    def post_merchant_webhooks_by_id_rotate_secret(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/webhooks/{id}/rotate-secret`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/merchant/webhooks/{id}/rotate-secret", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_merchant_webhooks_by_id_test(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/webhooks/{id}/test`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/merchant/webhooks/{id}/test", {"id": id}, body=body, query=query, headers=headers)
+
     def post_onx_partners(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/onx/partners`. Permission `team.manage`."""
@@ -357,6 +397,11 @@ class AppsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`PUT /api/developer/drafts/{id}`. Permission `developer.manage`."""
         return self._transport.request("PUT", "/api/developer/drafts/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def put_merchant_webhooks_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/merchant/webhooks/{id}`. Permission `developer.manage`."""
+        return self._transport.request("PUT", "/api/merchant/webhooks/{id}", {"id": id}, body=body, query=query, headers=headers)
 
     def put_onx_partners_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

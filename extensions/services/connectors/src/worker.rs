@@ -4,6 +4,21 @@ pub async fn once(store: &Store, a: &str) -> Result<bool> {
     let Some(job) = store.claim(a).await? else {
         return Ok(false);
     };
+    if a == veyndo_provider_webhooks::APP {
+        // The webhooks app classifies its own outcome: retryable, dead letter or uncertain.
+        let o = tokio::time::timeout(
+            Duration::from_secs(30),
+            veyndo_provider_webhooks::deliver(store, &job),
+        )
+        .await
+        .unwrap_or(veyndo_provider_webhooks::Outcome {
+            state: "uncertain",
+            result: json!({"error":"Endpoint outcome not confirmed; replay to resend"}),
+            delay: 0,
+        });
+        store.finish(&job, o.state, &o.result, o.delay).await?;
+        return Ok(true);
+    }
     let result = tokio::time::timeout(Duration::from_secs(60), perform(store, &job))
         .await
         .unwrap_or(Err(Error::Uncertain));

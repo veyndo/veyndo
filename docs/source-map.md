@@ -15,8 +15,8 @@ of a table, look in `tables`. `python3 scripts/components.py` checks both.
 
 | Component | Crate and entry points | Owns these tables and rules | Main checks |
 | --- | --- | --- | --- |
-| core | `components/core` (`veyndo-core`), `crates/kernel`, `crates/runtime` | Tenants, outbox, leases, read-context versions, AI usage and resource limits; request context, database scope (`components/core/src/store/{pool,row_security}.rs`, `crates/runtime/src/scoped_pool.rs`), admission, typed document views (`components/core/src/document.rs`), the verified kernel | `production_foundations`, `transaction_pooler`, `store_isolation`, formal suites |
-| identity | `components/identity` (`veyndo-identity`) | Merchant accounts, memberships, sessions, MFA, invitations, roles, integration keys, agent authority; `components/identity/src/route_policy.rs` | account security and tenant isolation suites |
+| core | `components/core` (`veyndo-core`), `crates/kernel`, `crates/runtime` | Tenants, outbox, leases, custom type registry and value validation (`components/core/src/custom_fields.rs`), read-context versions, AI usage and resource limits; request context, database scope (`components/core/src/store/{pool,row_security}.rs`, `crates/runtime/src/scoped_pool.rs`), admission, typed document views (`components/core/src/document.rs`), the verified kernel | `production_foundations`, `transaction_pooler`, `store_isolation`, formal suites |
+| identity | `components/identity` (`veyndo-identity`) | Merchant accounts, memberships, sessions, MFA, invitations, roles, integration keys, OAuth client credentials and their tokens, agent authority; `components/identity/src/route_policy.rs` | account security and tenant isolation suites |
 | shop | `components/shop` (`veyndo-shop`) | Shop settings and their revisions, domains, languages, legal texts, operator control | international commerce, settings and channel suites |
 | catalog | `components/catalog` (`veyndo-catalog`) | Products, categories, media, reviews, translations, product files, catalogue reads, the neutral product feed model ([product feeds](product-feeds.md)) | catalog, product management, translation and `product_feeds` suites |
 | inventory | `components/inventory` (`veyndo-inventory`) | Stock reservations and supplier links; `InventoryLines` | `production_foundations`, property and mutation tests |
@@ -29,14 +29,14 @@ of a table, look in `tables`. `python3 scripts/components.py` checks both.
 | marketing | `components/marketing` (`veyndo-marketing`) | Rules, coupons, promotions, flows and flow jobs, sales channels | automation and channel suites, promotion properties |
 | b2b | `components/b2b` (`veyndo-b2b`) | Companies, units, budgets, approvals, quotes, shopping lists | B2B and UCP B2B suites |
 | pos | `components/pos` (`veyndo-pos`) | Register adapters over checkout, orders and payments; no tables | POS suite |
-| apps | `components/apps` (`veyndo-app-platform`), `crates/apps` | App packages, managed records, settings, jobs, deliveries, webhooks, surfaces, Wasm extensions | app platform and app storage suites |
+| apps | `components/apps` (`veyndo-app-platform`), `crates/apps` | App packages, managed records, settings, jobs, deliveries, webhooks, app-less webhook subscriptions and their outbox hand-off (`webhook_subscriptions`, `webhook_deliveries`), surfaces, Wasm extensions | app platform and app storage suites |
 | automation | `crates/automation` (vendored, hash-locked), `crates/flow-graph` | Rule evaluation and flow graphs; no tables | `automation`, `automation_lifecycle` suites |
 | inference | `crates/cognition` | Model provider adapters, budgets, prompt provenance, image generation; no commerce writes | inference unit tests |
 | intelligence | `components/intelligence` (`veyndo-intelligence`) | Knowledge, shop memory, agents and runs, proposals, consent, personalization, catalogue intake | knowledge, agent and behaviour suites |
-| studio | `components/studio` (`veyndo-studio`) | Overview, reports, staging shops, history, manual orders, flow work templates, catalogue translation worker | staging, report and history suites |
+| studio | `components/studio` (`veyndo-studio`) | Overview, reports, staging shops, history, manual orders, flow work templates, catalogue translation worker, bulk export jobs and chunks | staging, report and history suites |
 | protocols | `src/mcp`, `src/ucp`, `src/onx`, `src/capabilities` | MCP, UCP, onX and capability dispatch; no tables, no business rule | `schema_contracts`, MCP, UCP and `onx` suites |
 | host | `src/` (everything else), `crates/port-contracts` | Process entry, route registry, worker roles, schema setup, port implementations, provisioning | the HTTP suites, `schema_baseline`, `schema_upgrade` |
-| connectors | `extensions/services/connectors`, `extensions/services/connector-runtime`, `extensions/apps/<app>` | Six `connector_*` tables, the provider delivery queue, five `connector_stripe_*` payment provider tables | `rust_connectors`, `email_tests`, `stripe_payments` |
+| connectors | `extensions/services/connectors`, `extensions/services/connector-runtime`, `extensions/apps/<app>` | Six `connector_*` tables, the provider delivery queue (also signed webhook delivery, `extensions/apps/webhooks`), five `connector_stripe_*` payment provider tables | `rust_connectors`, `email_tests`, `stripe_payments` |
 
 ## Commerce domain owners
 
@@ -116,6 +116,7 @@ responsibility.
 | `src/payments/`, `src/pos/`, `src/b2b/`, `src/marketing/` | Route and host-port layers over the payments, POS, B2B and marketing components |
 | `src/cognition/`, `src/documents/`, `src/agent_runs/`, `src/translations/` | Server execution of runs, ingestion and translation over the intelligence and catalog components |
 | `src/platform/`, `src/staging/`, `src/history/`, `src/studio/` | Operator control plane; route registration for staging shops and history owned by studio |
+| `src/extensibility.rs`, `src/extensibility/` | Routes for custom types and values ([custom fields](custom-fields.md)), webhook subscriptions ([webhooks](webhooks.md)), bulk exports ([bulk exports](bulk-exports.md)) and OAuth clients ([OAuth clients](oauth-clients.md)); custom values compose core's type registry with each owner's `custom` column and typed change event |
 | `src/performance/`, `src/outbox.rs`, `src/outbox/` | Read-context caching with authoritative versions; outbox projection and retention workers |
 | `src/bin/` | `connectors` entry and the verified kernel driver (`verified_kernel/`) |
 

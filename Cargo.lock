@@ -3936,6 +3936,7 @@ dependencies = [
  "cron",
  "hmac 0.12.1",
  "json-patch",
+ "regex",
  "reqwest",
  "ring",
  "semver",
@@ -4154,6 +4155,7 @@ dependencies = [
  "veyndo-provider-slack",
  "veyndo-provider-stripe",
  "veyndo-provider-vercel",
+ "veyndo-provider-webhooks",
  "veyndo-runtime",
 ]
 
@@ -4162,6 +4164,7 @@ name = "veyndo-core"
 version = "0.5.0"
 dependencies = [
  "axum",
+ "chrono",
  "http-body",
  "reqwest",
  "serde",
@@ -4622,6 +4625,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "veyndo-provider-webhooks"
+version = "0.5.0"
+dependencies = [
+ "hmac 0.12.1",
+ "regex",
+ "reqwest",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "veyndo-connector-runtime",
+ "veyndo-runtime",
+]
+
+[[package]]
 name = "veyndo-runtime"
 version = "0.5.0"
 dependencies = [
@@ -4723,6 +4740,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "chrono-tz",
+ "futures-util",
  "reqwest",
  "serde",
  "serde_json",

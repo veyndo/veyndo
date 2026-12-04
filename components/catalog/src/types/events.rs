@@ -21,10 +21,27 @@ event! {
     }
 }
 
+event! {
+    /// The custom field values of a product, variant or category were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).
+    #[event(kinds = ["product.custom_fields_changed", "variant.custom_fields_changed", "category.custom_fields_changed"], version = 1)]
+    pub struct CustomFieldsChanged<'a> {
+        resource: &'a str => "resource",
+        id: &'a str => "id",
+        line_item: Option<&'a str> => "lineItem",
+        type_id: Option<&'a str> => "type",
+        revision: i64 => "revision",
+        custom: serde_json::Value => "custom",
+    }
+}
+
 /// The registry entries of this component.
 pub const EVENTS: &[veyndo_core::events::Spec] = {
     use veyndo_core::events::Event;
-    &[RecordImported::SPEC, TranslationApplied::SPEC]
+    &[
+        CustomFieldsChanged::SPEC,
+        RecordImported::SPEC,
+        TranslationApplied::SPEC,
+    ]
 };
 
 #[cfg(test)]

@@ -57,6 +57,21 @@ impl AppsApi<'_> {
             )
             .await
     }
+    /// `DELETE /api/merchant/webhooks/{id}` · permission `developer.manage`
+    pub async fn delete_merchant_webhooks_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::DELETE,
+                "/api/merchant/webhooks/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `DELETE /api/onx/partners/{id}` · permission `team.manage`
     pub async fn delete_onx_partners_by_id(
         &self,
@@ -278,6 +293,42 @@ impl AppsApi<'_> {
     pub async fn get_extensions(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/extensions", &[], options)
+            .await
+    }
+    /// `GET /api/merchant/webhooks` · permission `developer.read`
+    pub async fn get_merchant_webhooks(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/webhooks", &[], options)
+            .await
+    }
+    /// `GET /api/merchant/webhooks/{id}` · permission `developer.read`
+    pub async fn get_merchant_webhooks_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/webhooks/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/webhooks/{id}/deliveries` · permission `developer.read`
+    pub async fn get_merchant_webhooks_by_id_deliveries(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/webhooks/{id}/deliveries",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `GET /api/onx/partners` · permission `team.manage`
@@ -681,6 +732,58 @@ impl AppsApi<'_> {
             .request(Method::POST, "/api/extensions/activate", &[], options)
             .await
     }
+    /// `POST /api/merchant/webhooks` · permission `developer.manage`
+    pub async fn post_merchant_webhooks(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/merchant/webhooks", &[], options)
+            .await
+    }
+    /// `POST /api/merchant/webhooks/{id}/deliveries/{event}/replay` · permission `developer.manage`
+    pub async fn post_merchant_webhooks_by_id_deliveries_by_event_replay(
+        &self,
+        id: &str,
+        event: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/webhooks/{id}/deliveries/{event}/replay",
+                &[("id", id), ("event", event)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/webhooks/{id}/rotate-secret` · permission `developer.manage`
+    pub async fn post_merchant_webhooks_by_id_rotate_secret(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/webhooks/{id}/rotate-secret",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/webhooks/{id}/test` · permission `developer.manage`
+    pub async fn post_merchant_webhooks_by_id_test(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/webhooks/{id}/test",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/onx/partners` · permission `team.manage`
     pub async fn post_onx_partners(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -886,6 +989,21 @@ impl AppsApi<'_> {
             .request(
                 Method::PUT,
                 "/api/developer/drafts/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/merchant/webhooks/{id}` · permission `developer.manage`
+    pub async fn put_merchant_webhooks_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/merchant/webhooks/{id}",
                 &[("id", id)],
                 options,
             )

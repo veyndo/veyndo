@@ -2,6 +2,19 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs9 {
+  "merchant.apps.search": { after?: string; limit?: number; query?: string };
+  "merchant.apps.read": { action: string; app: string; arguments: JsonValue };
+  "merchant.agents.status": JsonValue;
+  "merchant.agents.control": {
+    approve: true;
+    revision: number;
+    stopped: boolean;
+  };
+  "merchant.grid.plan": {
+    entity: "orders" | "products" | "customers";
+    instruction: string;
+    locale: string;
+  };
   "merchant.customer.lookup": {
     after?: string;
     limit?: number;
@@ -181,21 +194,4 @@ export interface Inputs9 {
   };
   "knowledge.behavior": { days?: number; salesChannelId?: string };
   "knowledge.behavior.journey": { session?: string };
-  "knowledge.experiments": JsonValue;
-  "knowledge.experiment.create": { approve?: boolean; design?: JsonValue };
-  "knowledge.experiment.start": {
-    approve?: boolean;
-    id?: string;
-    revision?: number;
-  };
-  "knowledge.experiment.stop": {
-    approve?: boolean;
-    id?: string;
-    revision?: number;
-  };
-  "knowledge.experiment.finish": {
-    approve?: boolean;
-    id?: string;
-    revision?: number;
-  };
 }

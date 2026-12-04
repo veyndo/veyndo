@@ -18,7 +18,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 
 | Component | HTTP | MCP tools | Try it |
 | --- | ---: | ---: | ---: |
-| [Identity](identity.md) | 35 | 4 | 0 |
+| [Identity](identity.md) | 40 | 4 | 0 |
 | [Shop](shop.md) | 37 | 9 | 2 |
 | [Catalog](catalog.md) | 58 | 27 | 4 |
 | [Inventory](inventory.md) | 2 | 0 | 0 |
@@ -31,11 +31,11 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
-| [Apps](apps.md) | 70 | 9 | 1 |
+| [Apps](apps.md) | 79 | 9 | 1 |
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
-| [Studio](studio.md) | 35 | 16 | 0 |
+| [Studio](studio.md) | 40 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 2 | 1 |
-| [Host](host.md) | 1 | 0 | 1 |
+| [Host](host.md) | 9 | 5 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
 
@@ -191,6 +191,11 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.currencies.job`](pricing.md#tool-merchant-currencies-job) | pricing | merchant | no | low | no |
 | [`merchant.currencies.jobs`](pricing.md#tool-merchant-currencies-jobs) | pricing | merchant | no | low | no |
 | [`merchant.currencies.refresh`](pricing.md#tool-merchant-currencies-refresh) | pricing | merchant | yes | low | no |
+| [`merchant.custom.search`](host.md#tool-merchant-custom-search) | host | merchant | no | medium | no |
+| [`merchant.custom.type.save`](host.md#tool-merchant-custom-type-save) | host | merchant | yes | low | no |
+| [`merchant.custom.types`](host.md#tool-merchant-custom-types) | host | merchant | no | low | no |
+| [`merchant.custom.values`](host.md#tool-merchant-custom-values) | host | merchant | no | medium | no |
+| [`merchant.custom.values.set`](host.md#tool-merchant-custom-values-set) | host | merchant | yes | medium | no |
 | [`merchant.customer`](customers.md#tool-merchant-customer) | customers | merchant | no | medium | no |
 | [`merchant.customer.address.delete`](customers.md#tool-merchant-customer-address-delete) | customers | merchant | yes | medium | yes |
 | [`merchant.customer.address.save`](customers.md#tool-merchant-customer-address-save) | customers | merchant | yes | medium | no |

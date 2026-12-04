@@ -38,6 +38,8 @@ export type SlotContexts = {
   /** The order page hosts the payment ledger of the payments component here. */
   "admin.order.payment": OrderPaymentContext;
   "admin.product.general": { productId: string };
+  /** The developer console (API keys, webhooks, OAuth clients) hosts exports and custom types here. */
+  "admin.developer.console": Record<string, never>;
 };
 export type SlotLocation = keyof SlotContexts;
 
@@ -49,6 +51,7 @@ export const contributionLocations: Record<ContributionKind, SlotLocation[]> = {
     "admin.order",
     "admin.order.general",
     "admin.order.payment",
+    "admin.developer.console",
   ],
   "dashboard-card": ["admin.dashboard"],
   "form-field": ["admin.product.general"],

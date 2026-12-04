@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id!\",jsonb_build_object('id',id,'customerNumber',customer_number,'email',email,'company',company,'group',group_name,'profile',profile,'active',active,'salesChannelId',sales_channel_id,'languageId',language_id,'createdAt',created_at,'lastLogin',last_login,'revision',revision,'custom',custom) AS \"doc!\" FROM customers WHERE tenant=$1 AND id>$2 AND ($4::jsonb IS NULL OR custom @> $4) ORDER BY id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "customers",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "doc!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "29e5689786fa93aaa80b735a3af99aa13a2908e359465289343fc17fc467a8a0"
+}

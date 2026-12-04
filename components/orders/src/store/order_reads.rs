@@ -7,12 +7,15 @@ use veyndo_core::{
     Error, RequestContext, Result, State, StatusCode, bad, conflict, store::history_context,
 };
 
-/// When the order was created and the email of its customer.
+/// When the order was created, the email of its customer and its custom field values.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct DetailFacts<'a> {
     created_at: &'a Option<String>,
     customer_email: &'a Option<String>,
+    /// Omitted when the order has no custom values, so existing order reads stay unchanged.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    custom: &'a Option<Value>,
 }
 
 /// The latest activity of an order, newest first.
@@ -34,7 +37,7 @@ struct ActivityEntry<'a> {
 
 /// The order without its cart token, with creation time and the customer's email.
 pub async fn detail(a: &State, t: &str, id: &str) -> Result<Value> {
-    let r=sqlx::query!(r#"SELECT o.data #- '{cart,token}' AS "data!",o.created_at::text AS created,coalesce(o.data->'orderCustomer'->>'email',c.data->>'email') AS email FROM orders o JOIN carts c ON c.id=o.cart_id WHERE o.tenant=$1 AND o.id=$2"#, t, id).fetch_optional(&a.db).await?.ok_or(Error(StatusCode::NOT_FOUND,"Order not found".into()))?;
+    let r=sqlx::query!(r#"SELECT o.data #- '{cart,token}' AS "data!",o.custom,o.created_at::text AS created,coalesce(o.data->'orderCustomer'->>'email',c.data->>'email') AS email FROM orders o JOIN carts c ON c.id=o.cart_id WHERE o.tenant=$1 AND o.id=$2"#, t, id).fetch_optional(&a.db).await?.ok_or(Error(StatusCode::NOT_FOUND,"Order not found".into()))?;
     let mut v: Value = r.data;
     crate::domain::order_fields::order_fields(&mut v);
     merge(
@@ -42,6 +45,7 @@ pub async fn detail(a: &State, t: &str, id: &str) -> Result<Value> {
         DetailFacts {
             created_at: &r.created,
             customer_email: &r.email,
+            custom: &r.custom,
         },
     )?;
     let rows=sqlx::query!("SELECT id,actor,kind,data,created_at::text AS created FROM order_activity WHERE tenant=$1 AND order_id=$2 ORDER BY id DESC LIMIT 100", t, id).fetch_all(&a.db).await?;
@@ -178,6 +182,7 @@ mod tests {
             DetailFacts {
                 created_at: &created,
                 customer_email: &email,
+                custom: &None,
             },
         )
         .unwrap();

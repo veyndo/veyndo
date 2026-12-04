@@ -28,6 +28,11 @@ class IdentityApi:
         """`DELETE /api/workspace/invitations/{id}`. Permission `team.manage`."""
         return self._transport.request("DELETE", "/api/workspace/invitations/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def delete_workspace_oauth_clients_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`DELETE /api/workspace/oauth-clients/{id}`. Permission `team.manage`."""
+        return self._transport.request("DELETE", "/api/workspace/oauth-clients/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def delete_workspace_roles_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`DELETE /api/workspace/roles/{id}`. Permission `team.manage`."""
@@ -67,6 +72,11 @@ class IdentityApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/workspace/members`. Permission `team.manage`."""
         return self._transport.request("GET", "/api/workspace/members", {}, body=body, query=query, headers=headers)
+
+    def get_workspace_oauth_clients(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/workspace/oauth-clients`. Permission `team.manage`."""
+        return self._transport.request("GET", "/api/workspace/oauth-clients", {}, body=body, query=query, headers=headers)
 
     def get_workspace_roles(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -163,6 +173,11 @@ class IdentityApi:
         """`POST /api/identity/session`. Permission `public`."""
         return self._transport.request("POST", "/api/identity/session", {}, body=body, query=query, headers=headers)
 
+    def post_oauth_token(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/oauth/token`. Permission `public`."""
+        return self._transport.request("POST", "/api/oauth/token", {}, body=body, query=query, headers=headers)
+
     def post_workspace_integrations(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/workspace/integrations`. Permission `team.manage`."""
@@ -172,6 +187,16 @@ class IdentityApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/workspace/invitations`. Permission `team.manage`."""
         return self._transport.request("POST", "/api/workspace/invitations", {}, body=body, query=query, headers=headers)
+
+    def post_workspace_oauth_clients(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/workspace/oauth-clients`. Permission `team.manage`."""
+        return self._transport.request("POST", "/api/workspace/oauth-clients", {}, body=body, query=query, headers=headers)
+
+    def post_workspace_oauth_clients_by_id_rotate(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/workspace/oauth-clients/{id}/rotate`. Permission `team.manage`."""
+        return self._transport.request("POST", "/api/workspace/oauth-clients/{id}/rotate", {"id": id}, body=body, query=query, headers=headers)
 
     def post_workspaces(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

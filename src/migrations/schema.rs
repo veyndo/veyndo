@@ -188,4 +188,36 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "apps/0012-onx-system-lane",
         include_str!("../../components/apps/migrations/0012-onx-system-lane.sql"),
     ),
+    (
+        "core/0013-custom-types",
+        include_str!("../../components/core/migrations/0013-custom-types.sql"),
+    ),
+    (
+        "identity/0013-oauth-clients",
+        include_str!("../../components/identity/migrations/0013-oauth-clients.sql"),
+    ),
+    (
+        "catalog/0013-custom-fields",
+        include_str!("../../components/catalog/migrations/0013-custom-fields.sql"),
+    ),
+    (
+        "customers/0013-custom-fields",
+        include_str!("../../components/customers/migrations/0013-custom-fields.sql"),
+    ),
+    (
+        "orders/0013-custom-fields",
+        include_str!("../../components/orders/migrations/0013-custom-fields.sql"),
+    ),
+    (
+        "checkout/0013-custom-fields",
+        include_str!("../../components/checkout/migrations/0013-custom-fields.sql"),
+    ),
+    (
+        "apps/0013-webhook-subscriptions",
+        include_str!("../../components/apps/migrations/0013-webhook-subscriptions.sql"),
+    ),
+    (
+        "studio/0013-bulk-exports",
+        include_str!("../../components/studio/migrations/0013-bulk-exports.sql"),
+    ),
 ];

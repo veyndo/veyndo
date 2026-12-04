@@ -1,0 +1,188 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT tenant,id,resource,format,state,actor,filter,cursor,rows_written,chunks,bytes,error,created_at::text AS \"created_at!\",updated_at::text AS \"updated_at!\",finished_at::text AS finished_at,expires_at::text AS \"expires_at!\" FROM bulk_exports WHERE tenant=$1 ORDER BY created_at DESC,id LIMIT 50",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "resource",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "resource"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "format",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "format"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "actor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "actor"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "filter",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "filter"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "cursor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "cursor"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "rows_written",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "rows_written"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "chunks",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "chunks"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "bytes",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "bytes"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "updated_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "finished_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "expires_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "28f0f8ce2ede63bea2e9ed5a97700cf24b51b7fb191a34e8c53f83e89c0f221b"
+}

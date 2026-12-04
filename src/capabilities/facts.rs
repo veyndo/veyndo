@@ -528,6 +528,51 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .requires(&["merchant.order"]),
     ),
     (
+        "merchant.custom.types",
+        F::read(Audience::Merchant, &[]).on(&[E::Settings]),
+    ),
+    (
+        "merchant.custom.type.save",
+        F::write(
+            Audience::Merchant,
+            &["developer.manage"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[
+            E::Settings,
+            E::Product,
+            E::Category,
+            E::Customer,
+            E::Cart,
+            E::Order,
+        ]),
+    ),
+    (
+        "merchant.custom.values",
+        F::read(Audience::Merchant, &[])
+            .on(&[E::Product, E::Category, E::Customer, E::Cart, E::Order])
+            .pii(),
+    ),
+    (
+        "merchant.custom.values.set",
+        F::write(
+            Audience::Merchant,
+            &[],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Product, E::Category, E::Customer, E::Cart, E::Order])
+        .pii()
+        .effects(&[S::Event]),
+    ),
+    (
+        "merchant.custom.search",
+        F::read(Audience::Merchant, &[])
+            .on(&[E::Product, E::Category, E::Customer, E::Cart, E::Order])
+            .pii(),
+    ),
+    (
         "developer.archive",
         F::write(
             Audience::Merchant,

@@ -14,4 +14,5 @@ pub mod settings;
 pub mod surface_grants;
 pub mod ui_bundles;
 pub mod ui_documents;
+pub mod webhook_subscriptions;
 pub mod webhooks;

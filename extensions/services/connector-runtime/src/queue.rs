@@ -124,6 +124,42 @@ impl Store {
         Ok(json!(jobs))
     }
 }
+impl Store {
+    /// The newest jobs of an app whose key starts with `prefix` (at most `limit`), with their opened results.
+    pub async fn jobs_with_prefix(
+        &self,
+        t: &str,
+        a: &str,
+        prefix: &str,
+        limit: i64,
+    ) -> Result<Vec<Value>> {
+        checked(
+            !prefix.is_empty() && prefix.len() <= 200,
+            "Invalid job prefix",
+        )?;
+        let mut tx = self.tx(t).await?;
+        let rows = sqlx::query("SELECT id,state,result,attempts,created_at::text AS created,available::text AS next FROM connector_jobs WHERE tenant=$1 AND app=$2 AND left(id,length($3))=$3 ORDER BY created_at DESC,id LIMIT $4").bind(t).bind(a).bind(prefix).bind(limit.clamp(1, 200)).fetch_all(&mut *tx).await?;
+        let mut jobs = vec![];
+        for row in rows {
+            let raw: Option<Vec<u8>> = row.get("result");
+            jobs.push(json!({"id":row.get::<String,_>("id"),"state":row.get::<String,_>("state"),"attempts":row.get::<i32,_>("attempts"),"createdAt":row.get::<String,_>("created"),"availableAt":row.get::<String,_>("next"),"result":raw.map(|b|self.crypto.open(t,a,&b)).transpose()?}));
+        }
+        Ok(jobs)
+    }
+    /// The opened payload of one job.
+    pub async fn job_payload(&self, t: &str, a: &str, key: &str) -> Result<Option<Value>> {
+        let mut tx = self.tx(t).await?;
+        let raw: Option<Vec<u8>> = sqlx::query_scalar(
+            "SELECT payload FROM connector_jobs WHERE tenant=$1 AND app=$2 AND id=$3",
+        )
+        .bind(t)
+        .bind(a)
+        .bind(key)
+        .fetch_optional(&mut *tx)
+        .await?;
+        raw.map(|b| self.crypto.open(t, a, &b)).transpose()
+    }
+}
 fn bound(name: &str, default: i64) -> i64 {
     env::var(name)
         .ok()

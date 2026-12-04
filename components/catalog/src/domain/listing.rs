@@ -73,6 +73,18 @@ pub fn facet_keys(family: &[&Product]) -> Vec<String> {
     keys.into_iter().take(KEYS).collect()
 }
 
+/// Adds the facet keys of public custom fields (`p`, `custom:<field>`, value) to a family's keys,
+/// within the same bound; values the facet grammar cannot carry are left out.
+pub fn with_custom_facets(mut keys: Vec<String>, custom: &[(String, String)]) -> Vec<String> {
+    let mut all: std::collections::BTreeSet<String> = keys.drain(..).collect();
+    for (group, value) in custom {
+        if usable(group) && usable(value) {
+            all.insert(facet_key('p', group, value));
+        }
+    }
+    all.into_iter().take(KEYS).collect()
+}
+
 /// The localized names of the option-value facet keys along the locale chain; only names that
 /// differ from the value key are kept.
 pub fn facet_labels(root: &Product, keys: &[String], locales: &[String]) -> Map<String, Value> {

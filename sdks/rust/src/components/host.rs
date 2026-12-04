@@ -11,10 +11,117 @@ pub struct HostApi<'a> {
 }
 
 impl HostApi<'_> {
+    /// `DELETE /api/merchant/custom-types/{id}` · permission `developer.manage`
+    pub async fn delete_merchant_custom_types_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::DELETE,
+                "/api/merchant/custom-types/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /health`
     pub async fn get_health(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/health", &[], options)
+            .await
+    }
+    /// `GET /api/merchant/custom-fields/{resource}` · permission `read`
+    pub async fn get_merchant_custom_fields_by_resource(
+        &self,
+        resource: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/custom-fields/{resource}",
+                &[("resource", resource)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/custom-fields/{resource}/{id}` · permission `read`
+    pub async fn get_merchant_custom_fields_by_resource_by_id(
+        &self,
+        resource: &str,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/custom-fields/{resource}/{id}",
+                &[("resource", resource), ("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/custom-types` · permission `read`
+    pub async fn get_merchant_custom_types(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/custom-types", &[], options)
+            .await
+    }
+    /// `GET /api/merchant/custom-types/{id}` · permission `read`
+    pub async fn get_merchant_custom_types_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/custom-types/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/custom-types` · permission `developer.manage`
+    pub async fn post_merchant_custom_types(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/merchant/custom-types", &[], options)
+            .await
+    }
+    /// `PUT /api/merchant/custom-fields/{resource}/{id}` · permission `read`
+    pub async fn put_merchant_custom_fields_by_resource_by_id(
+        &self,
+        resource: &str,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/merchant/custom-fields/{resource}/{id}",
+                &[("resource", resource), ("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/merchant/custom-types/{id}` · permission `developer.manage`
+    pub async fn put_merchant_custom_types_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/merchant/custom-types/{id}",
+                &[("id", id)],
+                options,
+            )
             .await
     }
 }

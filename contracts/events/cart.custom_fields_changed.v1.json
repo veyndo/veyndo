@@ -1,0 +1,56 @@
+{
+  "$id": "cart.custom_fields_changed.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The custom field values of a cart or one of its line items were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
+  "properties": {
+    "custom": {},
+    "id": {
+      "type": "string"
+    },
+    "lineItem": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "resource": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer"
+    },
+    "type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "custom",
+    "id",
+    "lineItem",
+    "resource",
+    "revision",
+    "type"
+  ],
+  "title": "cart.custom_fields_changed",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps"
+    ],
+    "kind": "cart.custom_fields_changed",
+    "producers": [
+      {
+        "component": "checkout",
+        "crate": "veyndo-checkout",
+        "source": "rust",
+        "type": "CustomFieldsChanged"
+      }
+    ],
+    "version": 1
+  }
+}

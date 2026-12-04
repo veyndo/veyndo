@@ -5,6 +5,9 @@ import type { ComponentProps } from "react";
 import DeveloperView from "./DeveloperView";
 import IntegrationKeys from "../../../../identity/ui/admin/team/IntegrationKeys";
 import OnxPartners from "./OnxPartners";
+import OAuthClients from "../../../../identity/ui/admin/team/OAuthClients";
+import WebhookSubscriptions from "./WebhookSubscriptions";
+import StudioSlot from "../../../../../frontend/src/admin/shell/registry/StudioSlot";
 import AgentControls from "./api/AgentControls";
 import ApiExplorer from "./api/ApiExplorer";
 import { useApiText } from "./api/api-i18n";
@@ -57,6 +60,9 @@ export default function DeveloperWorkspace(
             <p>{t("intro")}</p>
           </div>
           <IntegrationKeys request={props.request} />
+          <OAuthClients request={props.request} />
+          <WebhookSubscriptions request={props.request} />
+          <StudioSlot location="admin.developer.console" context={{}} />
           <OnxPartners request={props.request} />
           <AgentControls request={props.request} />
           <ApiExplorer request={props.request} workspace={props.workspace} />

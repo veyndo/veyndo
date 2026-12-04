@@ -35,6 +35,7 @@ mod developer;
 mod documents;
 mod events;
 mod experience;
+mod extensibility;
 mod extensions;
 mod feeds;
 mod foundation;

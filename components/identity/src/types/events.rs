@@ -47,11 +47,23 @@ event! {
     }
 }
 
+event! {
+    /// An OAuth client changed or issued a token (audit): created, rotated, revoked or token_issued, with the acting member and the scopes involved.
+    #[event(kinds = ["oauth_client.created", "oauth_client.rotated", "oauth_client.revoked", "oauth_client.token_issued"], version = 1)]
+    pub struct OAuthClientAudited<'a> {
+        client_id: &'a str => "clientId",
+        actor: &'a str => "actor",
+        scopes: Vec<String> => "scopes",
+        revision: i64 => "revision",
+    }
+}
+
 /// The registry entries of this component.
 pub const EVENTS: &[veyndo_core::events::Spec] = {
     use veyndo_core::events::Event;
     &[
         PasswordChanged::SPEC,
+        OAuthClientAudited::SPEC,
         MfaChanged::SPEC,
         MembershipUpdated::SPEC,
         RoleChanged::SPEC,

@@ -83,6 +83,7 @@ pub async fn run(a: &State, request: Request, next: Next) -> Response {
             | "/api/auth/register"
             | "/api/auth/accept"
             | "/api/auth/redeem"
+            | "/api/oauth/token"
             | "/store-api/account/login"
             | "/store-api/account/register"
     );
