@@ -188,4 +188,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "apps/0012-onx-system-lane",
         include_str!("../../components/apps/migrations/0012-onx-system-lane.sql"),
     ),
+    (
+        "core/0013-operations-telemetry",
+        include_str!("../../components/core/migrations/0013-operations-telemetry.sql"),
+    ),
 ];
