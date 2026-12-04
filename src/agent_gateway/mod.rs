@@ -263,18 +263,22 @@ pub(crate) const CART_TOOLS: &[&str] = &[
     "account.reorder",
 ];
 
-/// Moves a `cartToken` argument into the cart header; a different header token is refused.
+/// Moves a `cartToken` argument of a storefront cart tool into the cart header; a different header token is refused.
+/// Other tools (POS registers, merchant order completion) own a `cartToken` argument of their own and pass it unchanged.
 pub(crate) fn cart_argument(
     h: &RequestContext,
     name: &str,
     input: &Value,
 ) -> Result<Option<(RequestContext, Value)>> {
+    if !CART_TOOLS.contains(&name) {
+        return Ok(None);
+    }
     let Some(token) = input.get("cartToken") else {
         return Ok(None);
     };
     let token = token
         .as_str()
-        .filter(|t| !t.is_empty() && t.len() <= 200 && CART_TOOLS.contains(&name))
+        .filter(|t| !t.is_empty() && t.len() <= 200)
         .ok_or(veyndo_core::bad(
             "cartToken is a cart's token for a cart tool",
         ))?;

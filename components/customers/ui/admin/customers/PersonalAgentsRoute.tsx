@@ -116,7 +116,7 @@ export default function PersonalAgentsRoute() {
     const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
     return format.format(minor / 10 ** digits);
   };
-  if (!data && !error) return <Spinner />;
+  if (!data && !error) return <Spinner label={t("loading")} />;
   return (
     <Stack gap="4" className="personal-agents">
       <p>{t("intro")}</p>

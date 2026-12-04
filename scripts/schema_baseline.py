@@ -92,6 +92,10 @@ def strip_meta(text):
     return '\n'.join(keep)
 
 
+# The fixed runtime group the baselines grant to when it already exists in the database cluster.
+CLUSTER_RUNTIME_ROLE = 'veyndo_runtime'
+
+
 def normalize_schema(dump, release_roles=()):
     """Release grants to this run's own roles come from the provisioning step after the baselines, not
     from the baselines; they are counted and left out, so the reference keeps only what baselines create."""
@@ -99,6 +103,10 @@ def normalize_schema(dump, release_roles=()):
     for statement in statements(strip_meta(dump)):
         if any(re.search(rf'\b(TO|FROM) {role}\b', statement) for role in release_roles):
             granted += 1
+        elif re.search(rf'\b(TO|FROM) {CLUSTER_RUNTIME_ROLE}\b', statement):
+            # Baselines grant to the fixed runtime group only where an earlier provisioning created it in the
+            # cluster (roles are cluster-wide), so these grants describe the server, not the baselines.
+            continue
         else:
             kept.append(statement)
     return sorted(kept), granted

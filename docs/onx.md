@@ -150,7 +150,9 @@ subscribes to event types in Studio: `order.created`, `order.accepted`,
 `fulfillment.delivered`.
 
 1. The existing `apps` outbox lane queues each matching order event once per
-   subscribed partner, in the lane's own transaction.
+   subscribed partner, in the lane's own transaction. The lane runs in system scope, so the
+   partner and delivery tables admit `rac.system` as the core outbox tables do
+   (`apps/0012-onx-system-lane`).
 2. `x-veyndo-get-events` hands out the oldest unacknowledged events
    (`eventId`, `type`, `orderId`, `occurredAt`, `attempts`). An event stays queued until
    it is acknowledged, so a lost response loses nothing.

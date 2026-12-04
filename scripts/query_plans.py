@@ -300,13 +300,15 @@ ALTER DATABASE "{name}" SET plan_cache_mode = 'force_custom_plan';''')
             server = serve(env, base, log)
             try:
                 studio = {'x-tenant': TENANT, 'Authorization': 'Bearer ' + owner['token']}
+                # Anonymous reads would otherwise come from the public response cache and run no SQL at all.
+                store = {'x-tenant': TENANT, 'Cache-Control': 'no-cache'}
                 # A warm-up round lets per-process caches settle, so each workload explains only its own reads.
                 for label, method, path, body, audience in workloads():
-                    call(base, path, body, studio if audience == 'studio' else {'x-tenant': TENANT}, method)
+                    call(base, path, body, studio if audience == 'studio' else store, method)
                 for label, method, path, body, audience in workloads():
                     since = subprocess.run(['docker', 'exec', container, 'date', '-u', '+%Y-%m-%dT%H:%M:%S.%NZ'],
                                            capture_output=True, text=True, check=True).stdout.strip()
-                    call(base, path, body, studio if audience == 'studio' else {'x-tenant': TENANT}, method)
+                    call(base, path, body, studio if audience == 'studio' else store, method)
                     time.sleep(0.3)
                     logs = subprocess.run(['docker', 'logs', '--since', since, container], capture_output=True, text=True, check=True)
                     for key, entry in captured(logs.stdout + logs.stderr).items():

@@ -269,7 +269,9 @@ try:
     # Poppy discovery: only the configured shop domain publishes the document, and the endpoint it names answers there.
     shop_host={'Host':'workshop.veyndo.ai'}
     poppy=call('/.well-known/poppy.json',headers=shop_host)
-    assert set(poppy)=={'protocol_version','organization','apis'} and poppy['protocol_version']=='1.0',poppy
+    assert set(poppy)=={'protocol_version','organization','apis','extensions'} and poppy['protocol_version']=='1.0',poppy
+    identity=poppy['extensions']['veyndo.ai/agent-identity'][0]
+    assert set(poppy['extensions'])=={'veyndo.ai/agent-identity'} and identity['version']=='1' and identity['account_linking']['authorization_server']=='https://workshop.veyndo.ai/.well-known/oauth-authorization-server',poppy
     assert poppy['organization']['domain']=='workshop.veyndo.ai' and poppy['organization']['name'].strip() and set(poppy['organization'])=={'name','domain'},poppy
     assert [(api['type'],api['url']) for api in poppy['apis']]==[('mcp','https://workshop.veyndo.ai/mcp')] and poppy['apis'][0]['description'].strip(),poppy
     for missing in [{}, {'x-tenant':'workshop'}, {'Host':'unknown-shop-for-poppy.veyndo.ai'}, {'Host':'workshop.previous.test'}]:

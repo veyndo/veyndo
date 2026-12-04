@@ -8,6 +8,12 @@ export const personalAgentWords = {
     "Agents personnels",
     "Agentes personales",
   ],
+  loading: [
+    "Loading personal agents…",
+    "Persönliche Agenten werden geladen…",
+    "Chargement des agents personnels…",
+    "Cargando agentes personales…",
+  ],
   intro: [
     "Shoppers can link a registered personal agent to their account. Each link holds only the permissions the shopper granted, with their own spending limits and approval mode. Your agent payment rules still apply to every purchase.",
     "Kunden können einen registrierten persönlichen Agenten mit ihrem Konto verbinden. Jede Verbindung hat nur die Berechtigungen, die der Kunde erteilt hat, mit eigenen Ausgabengrenzen und Freigabemodus. Deine Regeln für Agenten-Zahlungen gelten weiterhin für jeden Kauf.",

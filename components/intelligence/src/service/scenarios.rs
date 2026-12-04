@@ -155,7 +155,8 @@ pub async fn invoke<H: AgentHost>(
         return readiness::read(host, h, &t).await;
     }
     if name == "merchant.scenario.probe" {
-        let mut report = probes::run(host, h, &t).await?;
+        // The probes drive whole cart and checkout operations; boxing keeps their state off the worker stack (MCP overflowed it).
+        let mut report = Box::pin(probes::run(host, h, &t)).await?;
         attack_store::save(a, h, &t, &report).await?;
         merge(&mut report, json!({ "configurationReview": "current" }))?;
         return Ok(report);

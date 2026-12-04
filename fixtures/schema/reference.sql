@@ -4694,9 +4694,9 @@ CREATE POLICY managed_write_update ON public.app_record_indexes AS RESTRICTIVE F
 
 CREATE POLICY managed_write_update ON public.app_record_references AS RESTRICTIVE FOR UPDATE USING ((pg_trigger_depth() > 0)) WITH CHECK ((pg_trigger_depth() > 0));
 
-CREATE POLICY onx_delivery_scope ON public.onx_deliveries USING ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))) WITH CHECK ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)));
+CREATE POLICY onx_delivery_scope ON public.onx_deliveries USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
-CREATE POLICY onx_partner_scope ON public.onx_partners USING ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))) WITH CHECK ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)));
+CREATE POLICY onx_partner_scope ON public.onx_partners USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY onx_receipt_scope ON public.onx_receipts USING ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))) WITH CHECK ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)));
 
@@ -7493,20 +7493,6 @@ CREATE VIEW public.membership_grants WITH (security_invoker='true') AS
         END AS permissions
    FROM (public.memberships m
      JOIN public.workspace_roles r ON (((r.tenant = m.tenant) AND (r.id = m.role))));
-
-GRANT SELECT ON TABLE public.membership_grants TO veyndo_runtime;
-
-GRANT SELECT,INSERT,DELETE ON TABLE public.app_record_versions TO veyndo_runtime;
-
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.outbox_tenant_dispatch TO veyndo_runtime;
-
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.studio_workspace_versions TO veyndo_runtime;
-
-GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.studio_workspaces TO veyndo_runtime;
-
-GRANT SELECT,INSERT,REFERENCES,DELETE,UPDATE ON TABLE public.workspace_roles TO veyndo_runtime;
-
-GRANT SELECT,USAGE ON SEQUENCE public.outbox_dispatch_sequence TO veyndo_runtime;
 
 REVOKE ALL ON FUNCTION public.app_record_prepare() FROM PUBLIC;
 

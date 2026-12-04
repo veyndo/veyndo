@@ -3,59 +3,99 @@
  "threshold": 0.75,
  "costFloor": 20,
  "allowedSequentialScans": {
-  "studio.overview:28645ee1126da6b5": {
+  "studio.overview:ad625fa96d47296b": {
    "tables": [
     "orders"
    ],
-   "reason": "Studio overview (dashboard) totals scan the order history of the shop; known R1 gap, needs the incremental order read model planned for R2 (docs/read-performance.md)."
+   "reason": "Studio overview reads the incremental order totals (R2); only while order_projection_state reports a rebuild does a one-time filter switch to the live aggregation of orders (docs/read-performance.md)."
   }
  },
  "queries": {
-  "studio.overview:28645ee1126da6b5": {
-   "query": "WITH stats AS ( SELECT count(*) AS orders,count(*) FILTER(WHERE created_at>=current_date) AS today FROM orders WHERE tenant=$? ), revenue AS ( SELECT coalesce(data->?->?->>?,?) AS currency, sum((data->?->?->>?)::numeric)::text AS amount FRO",
-   "cost": 469059,
+  "studio.overview:ad625fa96d47296b": {
+   "query": "WITH proj AS ( SELECT EXISTS(SELECT ? FROM order_projection_state WHERE tenant=$? AND status=?) AS rebuilding, (now() AT TIME ZONE ?)::date AS today ), pending AS ( SELECT day,currency,orders,revenue FROM order_total_deltas WHERE tenant=$? ",
+   "cost": 2769,
    "shape": [
     "Nested Loop:Inner",
-    "Aggregate:Plain:InitPlan 1",
+    "Result:CTE proj",
+    "Seq Scan:order_projection_state:InitPlan 1",
+    "Result:CTE pending",
+    "CTE Scan:InitPlan 3",
+    "Seq Scan:order_total_deltas",
+    "Aggregate:Hashed:CTE by_currency",
+    "Append",
+    "Result",
+    "CTE Scan:InitPlan 5",
+    "Seq Scan:order_totals",
     "Subquery Scan",
-    "Aggregate:Sorted",
-    "Sort",
+    "CTE Scan",
+    "Subquery Scan",
+    "Result",
+    "CTE Scan:InitPlan 6",
     "Seq Scan:orders",
-    "Aggregate:Plain:InitPlan 2",
+    "Aggregate:Hashed:CTE by_day",
+    "Append",
+    "Result",
+    "CTE Scan:InitPlan 8",
+    "CTE Scan:InitPlan 9",
+    "Seq Scan:order_daily_totals",
+    "Subquery Scan",
+    "CTE Scan",
+    "CTE Scan:InitPlan 10",
+    "Subquery Scan",
+    "Result",
+    "CTE Scan:InitPlan 11",
+    "CTE Scan:InitPlan 12",
+    "Bitmap Heap Scan:orders",
+    "Bitmap Index Scan:tenant_recent_orders",
+    "Aggregate:Plain:InitPlan 14",
+    "CTE Scan",
+    "Aggregate:Plain:InitPlan 16",
+    "CTE Scan:InitPlan 15",
+    "CTE Scan",
+    "CTE Scan:InitPlan 17",
+    "Aggregate:Plain:InitPlan 18",
+    "Subquery Scan",
+    "Sort",
+    "CTE Scan",
+    "Aggregate:Plain:InitPlan 19",
     "Limit",
     "Index Scan:orders:tenant_recent_orders",
-    "Aggregate:Plain:InitPlan 3",
+    "Aggregate:Plain:InitPlan 22",
     "Subquery Scan",
-    "Aggregate:Sorted",
     "Sort",
-    "Nested Loop:Left",
+    "CTE Scan:InitPlan 20",
+    "CTE Scan:InitPlan 21",
+    "Aggregate:Hashed",
+    "Merge Join:Right",
+    "Sort",
+    "CTE Scan",
+    "Sort",
     "Function Scan",
-    "Index Scan:orders:tenant_recent_orders",
-    "Aggregate:Plain:InitPlan 4",
+    "Aggregate:Plain:InitPlan 23",
     "Subquery Scan",
     "Sort",
     "Aggregate:Hashed",
     "Nested Loop:Left",
     "Function Scan",
     "Seq Scan:exposures",
-    "Aggregate:Plain:InitPlan 5",
+    "Aggregate:Plain:InitPlan 24",
     "Subquery Scan",
     "Sort",
     "Seq Scan:policy",
-    "Aggregate:Plain:InitPlan 6",
+    "Aggregate:Plain:InitPlan 25",
     "Subquery Scan",
     "Limit",
     "Sort",
     "Result",
     "Append",
-    "Seq Scan:orders",
+    "Limit",
+    "Index Only Scan:orders:tenant_recent_orders",
+    "Limit",
+    "Sort",
     "Seq Scan:tasks",
-    "Aggregate:Plain:InitPlan 7",
+    "Aggregate:Plain:InitPlan 26",
     "Sort",
     "Seq Scan:channel_metrics",
-    "Nested Loop:Inner",
-    "Aggregate:Plain",
-    "Seq Scan:orders",
     "Aggregate:Plain",
     "Seq Scan:tasks",
     "Aggregate:Plain",
@@ -362,25 +402,6 @@
     "Seq Scan:product_channel_visibility"
    ]
   },
-  "store.detail:896762239e436763": {
-   "query": "SELECT r.id,r.author,r.rating,r.title,r.content,r.verified,r.demo,(r.source_import IS NOT NULL) AS \"imported!\",r.created_at::text AS \"time!\" FROM product_reviews r WHERE r.tenant=$? AND r.approved AND (r.product_id=$? OR EXISTS(SELECT ? FRO",
-   "cost": 16,
-   "shape": [
-    "Limit",
-    "Sort",
-    "Index Scan:product_reviews:review_customer_rule_history",
-    "Index Only Scan:products:product_variant_page:SubPlan 1"
-   ]
-  },
-  "store.detail:8d4f7970ed54e084": {
-   "query": "SELECT count(*) AS \"count!\",coalesce(avg(r.rating),?)::double precision AS \"rating!\" FROM product_reviews r WHERE r.tenant=$? AND r.approved AND (r.product_id=$? OR EXISTS(SELECT ? FROM products p WHERE p.tenant=r.tenant AND p.id=r.product_",
-   "cost": 16,
-   "shape": [
-    "Aggregate:Plain",
-    "Index Scan:product_reviews:review_customer_rule_history",
-    "Index Only Scan:products:product_variant_page:SubPlan 1"
-   ]
-  },
   "studio.overview:024c9222605f17e9": {
    "query": "SELECT jsonb_build_object(?,r.source_id,?,d.id,?,d.title,?,?) AS \"document!\" FROM knowledge_relations r JOIN products p ON p.tenant=r.tenant AND p.id=r.source_id JOIN knowledge_documents d ON d.tenant=r.tenant AND d.id=r.target_id AND d.vis",
    "cost": 12,
@@ -412,6 +433,18 @@
     "Nested Loop:Anti",
     "Index Scan:products:product_variant_page",
     "Seq Scan:product_channel_visibility"
+   ]
+  },
+  "store.detail:606f11fc40dfc365": {
+   "query": "SELECT r.id,r.author,r.rating,r.title,r.content,r.verified,r.demo,(r.source_import IS NOT NULL) AS \"imported!\",r.created_at::text AS \"time!\" FROM product_reviews r WHERE r.tenant=$? AND r.approved AND r.product_id=ANY(ARRAY(SELECT p.id FROM",
+   "cost": 9,
+   "shape": [
+    "Limit",
+    "Append:InitPlan 1",
+    "Index Only Scan:products:product_variant_page",
+    "Result",
+    "Sort",
+    "Seq Scan:product_reviews"
    ]
   },
   "store.detail:46d9ddccbc9d6b5d": {
@@ -474,6 +507,19 @@
     "Seq Scan:shop_environments",
     "Seq Scan:sales_channels",
     "CTE Scan"
+   ]
+  },
+  "store.detail:42e284c915244ac8": {
+   "query": "SELECT s.cache_version::text || ? || coalesce(o.cache_version::text, ?) || ? || coalesce(c.revision::text, ?) || ? || coalesce(l.version::text, ?) AS \"version!\", ($? = ? OR c.id IS NOT NULL) AS \"channel_exists!\" FROM commerce_settings s LEF",
+   "cost": 3,
+   "shape": [
+    "Nested Loop:Left",
+    "Nested Loop:Left",
+    "Nested Loop:Left",
+    "Seq Scan:commerce_settings",
+    "Seq Scan:sales_channels",
+    "Result",
+    "Seq Scan:read_context_versions"
    ]
   },
   "store.detail:7d1dcd1c94a2c62c": {

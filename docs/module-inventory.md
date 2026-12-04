@@ -527,6 +527,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/apps/migrations/0002-package-contracts.sql](../components/apps/migrations/0002-package-contracts.sql) | Package contracts (expand). A signed contract travels beside each app Manifest: the effects of its |
 | [components/apps/migrations/0003-named-versions.sql](../components/apps/migrations/0003-named-versions.sql) | Named record versions (expand). A merchant can name a stored version of an app record (for example |
 | [components/apps/migrations/0011-onx-partners.sql](../components/apps/migrations/0011-onx-partners.sql) | onX partner connections (expand). An onX partner (an OMS, a fulfilment provider, a back office or |
+| [components/apps/migrations/0012-onx-system-lane.sql](../components/apps/migrations/0012-onx-system-lane.sql) | onX partner events from the system-scope outbox lane (expand). The `apps` outbox lane runs in system |
 | [components/apps/src/domain/action_admission.rs](../components/apps/src/domain/action_admission.rs) | Native authenticated-current-rights adapter for the shared action and callback grant rules. |
 | [components/apps/src/domain/action_inputs.rs](../components/apps/src/domain/action_inputs.rs) | Typed reads of an app action input schema: the declared `properties` the host binds and filters by. |
 | [components/apps/src/domain/action_policy.rs](../components/apps/src/domain/action_policy.rs) | Which declared actions only read: the distinction every surface, grant and GET route relies on. |

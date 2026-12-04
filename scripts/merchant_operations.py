@@ -145,9 +145,9 @@ check('non-expiring keys use explicit personal administrator approval, null expi
 
 # Full manual/delivery lifecycle and exact-once cancellation stock restoration.
 pub={'x-tenant':owner['workspace']};physical=req('/store-api/checkout/cart',{'session':'physical-'+suffix},pub);ph={**pub,'sw-context-token':physical['token']};physical=req('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'notebook','quantity':1}]},ph)
-physical=req('/store-api/checkout/order',{}, {**ph,'Idempotency-Key':'physical-'+suffix});stock=req('/store-api/product/notebook',h=pub)['product']['stock']
-physical=req('/api/merchant/orders/'+physical['id']+'/transition',{'revision':physical['revision'],'kind':'order','state':'cancelled'},h);assert 'token' not in physical['cart'];assert req('/store-api/product/notebook',h=pub)['product']['stock']==stock+1
-req('/api/merchant/orders/'+physical['id']+'/transition',{'revision':physical['revision'],'kind':'order','state':'cancelled'},h,expected=409);assert req('/store-api/product/notebook',h=pub)['product']['stock']==stock+1
+physical=req('/store-api/checkout/order',{}, {**ph,'Idempotency-Key':'physical-'+suffix});stock=req('/store-api/product/notebook',h={**pub,'Cache-Control':'no-cache'})['product']['stock']
+physical=req('/api/merchant/orders/'+physical['id']+'/transition',{'revision':physical['revision'],'kind':'order','state':'cancelled'},h);assert 'token' not in physical['cart'];assert req('/store-api/product/notebook',h={**pub,'Cache-Control':'no-cache'})['product']['stock']==stock+1
+req('/api/merchant/orders/'+physical['id']+'/transition',{'revision':physical['revision'],'kind':'order','state':'cancelled'},h,expected=409);assert req('/store-api/product/notebook',h={**pub,'Cache-Control':'no-cache'})['product']['stock']==stock+1
 check('cancellation restores physical inventory exactly once and never discloses shopper context tokens')
 # Binary assets have their own selective staged release unit.
 stage=req('/api/environments',{'name':'Asset preview'},h);stage_id=stage['id'];staged={**h,'x-tenant':stage_id}
