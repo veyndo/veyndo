@@ -19,7 +19,7 @@ use veyndo_core::request_context::RequestContext;
 mod document;
 mod loaders;
 mod merchant;
-mod runtime;
+pub(crate) mod runtime;
 mod storefront;
 pub(crate) use runtime::metrics;
 use runtime::{Outcome, settings};

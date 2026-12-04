@@ -8,11 +8,14 @@ import shutil
 import socket
 import subprocess
 import sys
+import urllib.parse
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from testing.runtime import ROOT, artifact_path, serve, stop  # noqa: E402
 from testing import agent_eval_format as fmt  # noqa: E402
+from testing.database import psql  # noqa: E402
 from testing.agent_eval_gateway import Gateway  # noqa: E402
 from testing.agent_eval_grading import aggregate, gate, grade  # noqa: E402
 from testing.agent_eval_twin import Shop, evaluate  # noqa: E402
@@ -88,13 +91,19 @@ def run_group(choice, items, mode, timeout, lenient=False):
     """One server for one provider/model: every (scenario, steps, simulate) item in its own fresh twin."""
     gateway = Gateway(mode, upstreams(), lenient=lenient)
     base, env = server_env(choice, gateway)
+    drop = own_database(env)
     shop = Shop(base, env)
-    # The storefront advisor uses the platform default route; point it at the provider under test.
-    shop.sql(f"UPDATE platform_ai SET data=jsonb_set(data,'{{defaultProvider}}',to_jsonb('{choice['provider']}'::text)) WHERE id=true")
     runs = []
     with artifact_path(f'agent-evaluation/server-{choice["provider"]}.log').open('a') as log:
-        server = serve(env, base, log)
         try:
+            server = serve(env, base, log)
+        except BaseException:
+            gateway.close()
+            drop()
+            raise
+        try:
+            # The storefront advisor uses the platform default route; point it at the provider under test.
+            shop.sql(f"UPDATE platform_ai SET data=jsonb_set(data,'{{defaultProvider}}',to_jsonb('{choice['provider']}'::text)) WHERE id=true")
             owner = shop.owner()
             for scenario, steps, simulate in items:
                 print(f'RUN {scenario["id"]} ({choice["provider"]}:{choice["model"]})', flush=True)
@@ -110,7 +119,25 @@ def run_group(choice, items, mode, timeout, lenient=False):
         finally:
             stop(server)
             gateway.close()
+            drop()
     return runs
+
+
+def own_database(env):
+    """A fresh demo database for one evaluation server: the twins' source shops then hold exactly the demo
+    seed, never apps or settings that earlier suites added to a shared integration database, so offered
+    tools (and with them the recorded fingerprints) do not depend on the suite order."""
+    url = urllib.parse.urlsplit(env['DATABASE_URL'])
+    container, user = env.get('TEST_DB_CONTAINER', 'veyndo-postgres-1'), url.username or 'commerce'
+    name = 'agent_eval_' + uuid.uuid4().hex[:12]
+    subprocess.run(psql(container, user, 'postgres', '-v', 'ON_ERROR_STOP=1'), input=f'CREATE DATABASE "{name}";',
+                   text=True, check=True, stdout=subprocess.DEVNULL)
+    for key in ('DATABASE_RUNTIME_URL', 'DATABASE_TENANT_URL', 'DATABASE_LISTENER_URL'):
+        env.pop(key, None)
+    env.update(DATABASE_URL=urllib.parse.urlunsplit(url._replace(path='/' + name)), TEST_DATABASE=name,
+               TEST_DB_CONTAINER=container, BOOTSTRAP_MODE='auto', SEED_DEMO='true')
+    return lambda: subprocess.run(psql(container, user, 'postgres'), input=f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);',
+                                  text=True, check=False, stdout=subprocess.DEVNULL)
 
 
 def replay_choice(recording):

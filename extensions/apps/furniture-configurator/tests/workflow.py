@@ -47,6 +47,8 @@ assert call('/mcp',materials_rpc,h)['result']['structuredContent']['ontology']==
 assert call(f'/store-api/apps/{app}/actions/list_materials',{},pub)['ontology']==graph
 slots=call('/store-api/apps/slots',h=pub)['slots'];slot=next(s for s in slots if s['app']==app)
 assert slot['configuration']['inputs']['recordField']=='material' and 'wasmSource'not in slot['configuration'] and 'examples'not in slot['configuration']['inputs']
+# The flow exists before the first change, so each accepted configuration starts exactly one job.
+call('/api/automation/flows/configured',{'revision':0,'data':{'name':names,'active':True,'event':'app.configuration.changed','condition':{'type':'alwaysValid'},'action':'note','instruction':names,'locale':'de-DE'}},h,method='PUT')
 # Saving before adding a line survives a fresh cart read; another cart receives no inputs.
 empty=call('/store-api/checkout/cart',{},pub)
 eh={**pub,'sw-context-token':empty['token']}
@@ -61,7 +63,6 @@ def new_cart():
     return employee('select',{'unitId':'design','revision':c['revision'],'purchaseOrder':'PO-FURNITURE'})
 c=new_cart();c=call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'lamp','quantity':1}]},bh)
 fields={'material':'walnut','width_cm':260,'depth_cm':80}
-call('/api/automation/flows/configured',{'revision':0,'data':{'name':names,'active':True,'event':'app.configuration.changed','condition':{'type':'alwaysValid'},'action':'note','instruction':names,'locale':'de-DE'}},h,method='PUT')
 result=call('/mcp',{'jsonrpc':'2.0','id':3,'method':'tools/call','params':{'name':'app.'+app+'.configure','arguments':{'productId':'lamp','revision':c['revision'],'fields':fields}}},bh)
 assert not result['result'].get('isError'),result
 c=result['result']['structuredContent']
@@ -76,9 +77,9 @@ assert detail['calculatedPrices'][0]['price']['unitPrice']==c['lineItems'][0]['p
 assert listed['calculated_price']['unitPrice']==detail['calculatedPrices'][0]['price']['unitPrice']
 for _ in range(100):
     jobs=call('/api/automation',h=h)['jobs']
-    if any(job['flow']=='configured' and job['state']=='completed' for job in jobs):break
+    if sum(job['flow']=='configured' and job['state']=='completed' for job in jobs)==2:break
     time.sleep(.1)
-assert any(job['flow']=='configured' and job['state']=='completed' for job in jobs),jobs
+assert sum(job['flow']=='configured' and job['state']=='completed' for job in jobs)==2,jobs
 ucp=call('/ucp/v1/checkout-sessions/'+c['id'],h=bh)
 assert ucp['currency']=='EUR' and next(total['amount'] for total in ucp['totals'] if total['type']=='total')==round(c['price']['totalPrice']*100),ucp
 before=c['revision']
@@ -92,7 +93,8 @@ call('/api/apps',{'manifest':unknown_fx},h)
 missing_fx=call('/store-api/apps/missing_source_currency/configure',{'productId':'lamp','revision':before,'fields':{**fields,'material':'oak'}},bh,400)
 assert missing_fx['errors'][0]['detail']=='Source price currency is not configured',missing_fx
 assert call('/store-api/checkout/cart',h=bh)['revision']==before
-assert len([job for job in call('/api/automation',h=h)['jobs'] if job['flow']=='configured'])==1
+# Refused configurations emit no event: still the two accepted changes.
+assert len([job for job in call('/api/automation',h=h)['jobs'] if job['flow']=='configured'])==2
 purchased=call(f'/api/apps/{app}/actions/orders',{},h)
 assert purchased['elements']==[]
 selection={'app':app,'productId':'lamp','fields':fields}

@@ -366,10 +366,21 @@ pub async fn test(m: Models<'_>, h: &RequestContext, v: &Value) -> Result<Value>
 #[cfg(test)]
 mod tests {
     use super::{
-        SettingsInput, StoredConfiguration, StoredRoute, StoredRoutes, configuration, visible,
+        BUILT_IN_OLLAMA, SettingsInput, StoredConfiguration, StoredRoute, StoredRoutes,
+        configuration, settings, visible,
     };
     use serde_json::{Value, json};
     use veyndo_core::document::view;
+
+    /// The stored Ollama route for a typed built-in endpoint: kept only where the process admits
+    /// loopback (`INFERENCE_ALLOW_LOOPBACK=true`, as in the integration environment), else inherited.
+    fn built_in_ollama(enabled: bool) -> Value {
+        if settings::valid_endpoint(BUILT_IN_OLLAMA) {
+            json!({"endpoint":BUILT_IN_OLLAMA,"enabled":enabled})
+        } else {
+            json!({"enabled":enabled})
+        }
+    }
 
     fn route(model: &str, endpoint: &str, enabled: bool) -> StoredRoute {
         StoredRoute {
@@ -398,7 +409,7 @@ mod tests {
         let saved = json!(configuration(&input(settings.clone()), &environment()).unwrap());
         assert_eq!(
             saved,
-            json!({"defaultProvider":"openai","providers":{"ollama":{"enabled":false},
+            json!({"defaultProvider":"openai","providers":{"ollama":built_in_ollama(false),
                 "openai":{"enabled":true},"anthropic":{"enabled":false}},"sovereign":false})
         );
         // A disabled provider's unusable leftovers revert to inheritance instead of blocking the save.
@@ -425,8 +436,8 @@ mod tests {
             "openai":{"endpoint":"https://proxy.example.test/v1/","model":"gpt-custom","enabled":true},
             "anthropic":{"enabled":true}}});
         let saved = json!(configuration(&input(settings), &environment()).unwrap());
-        // The built-in loopback value is the environment's own and not admitted here: it inherits.
-        assert_eq!(saved["providers"]["ollama"], json!({"enabled":true}));
+        // The built-in loopback value inherits unless this process admits loopback endpoints.
+        assert_eq!(saved["providers"]["ollama"], built_in_ollama(true));
         assert_eq!(
             saved["providers"]["openai"],
             json!({"model":"gpt-custom","endpoint":"https://proxy.example.test/v1","enabled":true})

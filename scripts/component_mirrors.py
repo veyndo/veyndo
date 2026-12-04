@@ -410,6 +410,10 @@ def check(chosen, commit, keep_going=True):
             print(f'  NEEDS test adapter for port {port} (only the server implements it)', flush=True)
         if status == 'FAIL':
             print(f'  log: {log.relative_to(ROOT)}', flush=True)
+            # CI keeps no mirror logs, so the failing tests and the last lines are printed here.
+            lines = log.read_text(errors='replace').splitlines()
+            for line in [l for l in lines if l.startswith(('---- ', 'thread ', 'test result:')) or 'panicked' in l][:40] + lines[-40:]:
+                print('  | ' + line, flush=True)
             if not keep_going:
                 break
     (OUT / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
