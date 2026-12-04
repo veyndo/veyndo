@@ -144,6 +144,10 @@ impl Admission {
             .unwrap_or(7);
         m.buckets[bucket] += 1;
     }
+    /// The daily AI attempt limit of a shop without its own limit.
+    pub fn daily_ai_default(&self) -> i64 {
+        self.daily_ai
+    }
     pub fn snapshot(&self) -> Value {
         let metrics = self.metrics.lock().unwrap();
         let [local_capacity, local_timeout, cluster_capacity] = self.relay_rejections.snapshot();

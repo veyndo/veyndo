@@ -39,6 +39,7 @@ const formerRights: Record<Tab, string[]> = {
   knowledge: ["knowledge.read"],
   agents: ["assistant.use"],
   productData: ["catalog.read"],
+  imports: ["catalog.read"],
   orders: ["orders.read"],
   payments: ["payments.read"],
   agentPayments: ["payments.read"],
@@ -53,6 +54,7 @@ const formerRights: Record<Tab, string[]> = {
   storyfronts: ["apps.read"],
   developers: ["developer.read", "team.manage"],
   environments: ["environments.read"],
+  shopHealth: ["overview.read"],
   users: ["team.manage"],
   commerce: ["settings.read"],
 };
@@ -91,6 +93,7 @@ const formerGroups: [string, Tab[]][] = [
     "commerce",
     [
       "productData",
+      "imports",
       "orders",
       "agentPayments",
       "customers",
@@ -100,7 +103,7 @@ const formerGroups: [string, Tab[]][] = [
     ],
   ],
   ["experiences", ["design", "storyfronts", "channels", "automation", "apps"]],
-  ["workspace", ["developers", "environments", "users", "commerce"]],
+  ["workspace", ["developers", "environments", "shopHealth", "users", "commerce"]],
 ];
 
 const allRights = [

@@ -177,6 +177,24 @@ pub async fn publish_id_on<'e>(
     .await?)
 }
 
+/// Tells every replica to renew one cache tag of a shop's public reads (an operator purge).
+pub async fn notice_purge<'e>(
+    db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
+    tenant: &str,
+    tag: &str,
+) -> Result<()> {
+    sqlx::query!(
+        r#"SELECT 1 AS "noticed!" FROM pg_notify($1::text, json_build_object('tenant',$2::text,'kind',$3::text,'tags',json_build_array($4::text))::text)"#,
+        crate::public_reads::NOTICE_CHANNEL,
+        tenant,
+        crate::public_reads::PURGE,
+        tag
+    )
+    .fetch_one(db)
+    .await?;
+    Ok(())
+}
+
 /// Tells every replica that a committed change without its own event (for example a merchant
 /// category or import write) may alter the shop's public reads. Sent after the change committed.
 pub async fn notice_public<'e>(

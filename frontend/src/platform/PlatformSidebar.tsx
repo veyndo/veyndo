@@ -6,11 +6,25 @@ import { useControlText } from "../shared/i18n/control-i18n";
 import { useSecurityText } from "../shared/i18n/security-i18n";
 import { usePlatformText } from "../shared/i18n/platform-i18n";
 import { usePlatformAIText } from "../shared/i18n/platform-ai-i18n";
+import { usePlatformOperationsText } from "../shared/i18n/platform-operations-i18n";
 import type { Operator } from "./platform-api";
 export type PlatformView =
-  "overview" | "shops" | "activity" | "ai" | "infrastructure" | "security";
+  | "overview"
+  | "operations"
+  | "performance"
+  | "capacity"
+  | "quality"
+  | "shops"
+  | "activity"
+  | "ai"
+  | "infrastructure"
+  | "security";
 const items: [PlatformView, IconName][] = [
   ["overview", "gauge"],
+  ["operations", "pulse"],
+  ["performance", "chart"],
+  ["capacity", "layers"],
+  ["quality", "check"],
   ["shops", "building"],
   ["ai", "spark"],
   ["infrastructure", "database"],
@@ -20,13 +34,22 @@ const items: [PlatformView, IconName][] = [
 export function usePlatformViewTitle() {
   const t = usePlatformText(),
     c = useControlText(),
-    security = useSecurityText();
+    security = useSecurityText(),
+    o = usePlatformOperationsText();
+  const operations = {
+    operations: "navOperations",
+    performance: "navPerformance",
+    capacity: "navCapacity",
+    quality: "navQuality",
+  } as const;
   return (v: PlatformView) =>
-    v === "security"
+    v in operations
+      ? o(operations[v as keyof typeof operations])
+      : v === "security"
       ? security("title")
       : v === "ai" || v === "infrastructure"
         ? c(v)
-        : t(v);
+        : t(v as "overview" | "shops" | "activity");
 }
 export default function PlatformSidebar({
   operator,

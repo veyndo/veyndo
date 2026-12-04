@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.tenant AS \"tenant!\",sum(calls)::bigint AS \"calls!\",sum(failures)::bigint AS \"failures!\",\n           coalesce(sum((SELECT sum(value::bigint) FROM jsonb_each_text(response_counts) WHERE key LIKE '5%')),0)::bigint AS \"server!\",\n           coalesce(sum((response_counts->>'429')::bigint),0)::bigint AS \"throttled!\",\n           sum(timed_calls)::bigint AS \"timed!\",sum(total_ms)::bigint AS \"total!\",max(max_ms)::bigint AS \"max!\"\n           FROM channel_metrics_hourly m\n           WHERE m.hour>date_trunc('hour',now())-make_interval(hours=>$2::int) AND ($1::text[] IS NULL OR m.tenant=ANY($1))\n             AND (NOT $3 OR NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=m.tenant))\n           GROUP BY m.tenant ORDER BY m.tenant",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "channel_metrics_hourly",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "calls!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "failures!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "server!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "throttled!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "timed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "max!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Int4",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a25cb29c3372320608ae7eddc24bd063209f374e8b0bdaef027d6c9de00c2453"
+}

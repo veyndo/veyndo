@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tenant_rate_limits(tenant,plan,overrides,revision,overrides_expire_at) VALUES($1,$2,$3,2,$4::text::timestamptz) ON CONFLICT(tenant) DO UPDATE SET plan=excluded.plan,overrides=excluded.overrides,overrides_expire_at=excluded.overrides_expire_at,revision=tenant_rate_limits.revision+1,updated_at=now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4dfa7b39dd1a3e970037e1ea4d9abd665fdc53cbc3c2a968cc686c09ef76bf72"
+}

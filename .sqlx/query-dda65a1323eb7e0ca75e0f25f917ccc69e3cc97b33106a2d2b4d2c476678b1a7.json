@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS(SELECT 1 FROM pg_extension WHERE extname='pg_stat_statements') AS \"installed!\",\n           EXISTS(SELECT 1 FROM pg_available_extensions WHERE name='pg_stat_statements') AS \"available!\",\n           current_setting('shared_preload_libraries') LIKE '%pg_stat_statements%' AS \"preloaded!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "installed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "available!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "preloaded!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "dda65a1323eb7e0ca75e0f25f917ccc69e3cc97b33106a2d2b4d2c476678b1a7"
+}

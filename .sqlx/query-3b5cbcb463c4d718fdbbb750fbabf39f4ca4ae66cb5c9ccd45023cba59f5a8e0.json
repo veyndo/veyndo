@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT daily_ai,revision FROM tenant_resource_limits WHERE tenant=$1",
+  "query": "SELECT daily_ai,revision,import_rows FROM tenant_resource_limits WHERE tenant=$1",
   "describe": {
     "columns": [
       {
@@ -24,6 +24,17 @@
             "name": "revision"
           }
         }
+      },
+      {
+        "ordinal": 2,
+        "name": "import_rows",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tenant_resource_limits",
+            "name": "import_rows"
+          }
+        }
       }
     ],
     "parameters": {
@@ -33,8 +44,9 @@
     },
     "nullable": [
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "1002f62f221ca3c82d1f38df2342bd1f0be699b4051a7bf2e290bc45dfbf9866"
+  "hash": "3b5cbcb463c4d718fdbbb750fbabf39f4ca4ae66cb5c9ccd45023cba59f5a8e0"
 }

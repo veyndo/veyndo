@@ -1,4 +1,4 @@
-//! Staged catalogue import jobs and their rows: chunked upload, worker leases, row verdicts and the error report. Checked against the schema at compile time.
+//! Staged catalogue import jobs and their rows: chunked upload, worker leases, row verdicts, the error report and the cross-shop backlog. Checked against the schema at compile time.
 use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_core::{Result, State};
@@ -70,6 +70,29 @@ pub async fn recent(a: &State, tenant: &str) -> Result<Vec<Job>> {
     Ok(sqlx::query_as!(Job, r#"SELECT tenant,id,state,source,actor,approved_by,rows_total,rows_valid,rows_invalid,rows_published,reported_percent,error,created_at::text AS "created_at!",updated_at::text AS "updated_at!",finished_at::text AS finished_at FROM catalog_imports WHERE tenant=$1 ORDER BY created_at DESC,id LIMIT 20"#, tenant)
         .fetch_all(&a.db)
         .await?)
+}
+
+/// Import jobs of all shops in one unfinished state, with the age of the least recently advanced.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Backlog {
+    pub state: String,
+    pub jobs: i64,
+    pub shops: i64,
+    pub rows: i64,
+    pub oldest_seconds: Option<f64>,
+}
+
+/// The unfinished import jobs of all shops by state (operator view of the worker backlog).
+pub async fn backlog(a: &State) -> Result<Vec<Backlog>> {
+    Ok(sqlx::query_as!(
+        Backlog,
+        r#"SELECT state AS "state!",count(*) AS "jobs!",count(DISTINCT tenant) AS "shops!",coalesce(sum(rows_total-rows_published),0)::bigint AS "rows!",
+           extract(epoch FROM now()-min(updated_at))::float8 AS oldest_seconds
+           FROM catalog_imports WHERE state IN ('uploading','validating','prepared','publishing') GROUP BY state ORDER BY state"#
+    )
+    .fetch_all(&a.db)
+    .await?)
 }
 
 /// Stages rows `{row_no,product_id,product_number,parent_id,payload}` while the job is uploading;

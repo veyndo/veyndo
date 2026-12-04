@@ -53,7 +53,7 @@ pub(crate) struct HealthProbe {
 /// Non-secret source commit of this build, so release smoke checks can tell which release serves.
 /// Compile-time `VEYNDO_BUILD_COMMIT` (Dockerfile build argument) wins; Northflank's runtime
 /// `NF_GIT_SHA` is the fallback. Anything but 7-40 hex digits is reported as unknown (`null`).
-fn build_commit() -> Option<&'static str> {
+pub(crate) fn build_commit() -> Option<&'static str> {
     static COMMIT: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
     COMMIT
         .get_or_init(|| {

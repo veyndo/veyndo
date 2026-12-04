@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM channel_metrics_hourly WHERE hour<now()-interval '35 days'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "bcf0c6c295335bf9059cc519103f5a1186cd8b20929d6a079ddc6b084f815186"
+}

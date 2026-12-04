@@ -97,8 +97,11 @@ impl Read {
         matches!(self, Self::List | Self::Detail | Self::Page | Self::Graph)
     }
     /// The invalidation tags of this read besides the whole shop; a product read also names its product.
-    fn tags(self, product: Option<&str>) -> Vec<String> {
+    fn tags(self, product: Option<&str>, channel: &str) -> Vec<String> {
         let mut tags = vec!["all".to_owned()];
+        if tag_safe(channel) {
+            tags.push(format!("channel:{channel}"));
+        }
         match self {
             Self::List => tags.push("lists".into()),
             Self::Detail | Self::Page => {
@@ -133,12 +136,7 @@ pub(crate) fn bumped(change: Change, product: Option<&str>) -> Vec<String> {
         Change::Shop => vec!["all".into()],
     }
 }
-fn tag_safe(id: &str) -> bool {
-    (1..=128).contains(&id.len())
-        && id
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
-}
+use veyndo_core::public_reads::tag_safe;
 
 /// One cached representation with the generations it was rendered under.
 struct Entry {
@@ -172,6 +170,7 @@ pub(crate) struct PublicCache {
     merchant_writes: AtomicU64,
     failures: AtomicU64,
     coalesced: AtomicU64,
+    purges: AtomicU64,
 }
 
 /// Validated settings: `PUBLIC_RESPONSE_CACHE`, `PUBLIC_CACHE_FRESH_MS`, `PUBLIC_CACHE_ENTRIES`, `PUBLIC_CACHE_BYTES`.
@@ -246,6 +245,7 @@ impl PublicCache {
             merchant_writes: AtomicU64::new(0),
             failures: AtomicU64::new(0),
             coalesced: AtomicU64::new(0),
+            purges: AtomicU64::new(0),
         }
     }
     fn bucket(tenant: &str, tag: &str) -> usize {
@@ -278,11 +278,32 @@ impl PublicCache {
                 if n.kind.is_empty() {
                     // A notice without a kind cannot be classified: drop the whole shop.
                     self.apply(&n.tenant, Change::Shop, None);
+                } else if n.kind == veyndo_core::public_reads::PURGE {
+                    self.purge(&n.tenant, &n.tags);
                 } else if let Some(change) = veyndo_core::public_reads::change(&n.kind) {
                     self.apply(&n.tenant, change, n.product_id.as_deref());
                 }
             }
             _ => self.clear(),
+        }
+    }
+    /// Renews the named tags of one shop (an operator purge); an unsafe tag renews the whole shop.
+    pub(crate) fn purge(&self, tenant: &str, tags: &[String]) {
+        self.purges.fetch_add(1, Relaxed);
+        let safe = !tags.is_empty()
+            && tags.iter().all(|t| {
+                t == "all"
+                    || ["lists", "details", "navigation", "apps"].contains(&t.as_str())
+                    || t.strip_prefix("product:")
+                        .or_else(|| t.strip_prefix("channel:"))
+                        .is_some_and(tag_safe)
+            });
+        if !safe {
+            self.apply(tenant, Change::Shop, None);
+            return;
+        }
+        for tag in tags {
+            self.generations[Self::bucket(tenant, tag)].fetch_add(1, Relaxed);
         }
     }
     /// Invalidates every entry, for example when the listener reconnects after notices may have been lost.
@@ -361,7 +382,7 @@ impl PublicCache {
             "coalesced":self.coalesced.load(Relaxed),"notModified":self.not_modified.load(Relaxed),
             "bypasses":self.bypasses.load(Relaxed),"unavailable":self.unavailable.load(Relaxed),
             "notices":self.notices.load(Relaxed),"merchantWrites":self.merchant_writes.load(Relaxed),
-            "failures":self.failures.load(Relaxed)})
+            "purges":self.purges.load(Relaxed),"failures":self.failures.load(Relaxed)})
     }
 }
 
@@ -635,7 +656,7 @@ pub(crate) async fn serve(State(a): State<App>, request: Request, next: Next) ->
     };
     let path = parts.uri.path();
     let product = product(read, path).map(str::to_owned);
-    let tags = read.tags(product.as_deref());
+    let tags = read.tags(product.as_deref(), &channel);
     let host = parts
         .extensions
         .get::<HostShop>()
@@ -952,9 +973,9 @@ mod tests {
     fn product_changes_spare_navigation_and_sales_change_nothing() {
         let cache = PublicCache::new(&settings());
         cache.set_listening(true);
-        let detail = Read::Detail.tags(Some("mug"));
-        let nav = Read::Navigation.tags(None);
-        let list = Read::List.tags(None);
+        let detail = Read::Detail.tags(Some("mug"), "default");
+        let nav = Read::Navigation.tags(None, "default");
+        let list = Read::List.tags(None, "default");
         let (d, n, l) = (
             entry(&cache, "a", &detail),
             entry(&cache, "a", &nav),
@@ -984,11 +1005,47 @@ mod tests {
     }
 
     #[test]
+    fn operator_purges_renew_only_the_named_channel_resource_or_product() {
+        let cache = PublicCache::new(&settings());
+        cache.set_listening(true);
+        let now = Instant::now();
+        let b2b = Read::List.tags(None, "b2b");
+        let shop = Read::List.tags(None, "default");
+        let mug = Read::Detail.tags(Some("mug"), "default");
+        let nav = Read::Navigation.tags(None, "default");
+        let store = |cache: &PublicCache| {
+            for (i, (tenant, tags)) in [("a", &b2b), ("a", &shop), ("a", &mug), ("a", &nav), ("b", &b2b)]
+                .into_iter()
+                .enumerate()
+            {
+                cache.store([i as u8; 32], entry(cache, tenant, tags));
+            }
+        };
+        store(&cache);
+        cache.notice(r#"{"tenant":"a","kind":"cache.purge","tags":["channel:b2b"]}"#);
+        assert!(cache.lookup(&[0; 32], "a", now).is_none());
+        assert!(cache.lookup(&[1; 32], "a", now).is_some());
+        assert!(cache.lookup(&[4; 32], "b", now).is_some(), "other shops keep their channel");
+        cache.notice(r#"{"tenant":"a","kind":"cache.purge","tags":["product:mug"]}"#);
+        assert!(cache.lookup(&[2; 32], "a", now).is_none());
+        assert!(cache.lookup(&[3; 32], "a", now).is_some());
+        cache.notice(r#"{"tenant":"a","kind":"cache.purge","tags":["navigation"]}"#);
+        assert!(cache.lookup(&[3; 32], "a", now).is_none());
+        assert!(cache.lookup(&[1; 32], "a", now).is_some());
+        // An unknown tag cannot hide behind a typo: the whole shop is renewed.
+        store(&cache);
+        cache.notice(r#"{"tenant":"a","kind":"cache.purge","tags":["every thing"]}"#);
+        assert!(cache.lookup(&[1; 32], "a", now).is_none());
+        assert!(cache.lookup(&[4; 32], "b", now).is_some());
+        assert_eq!(cache.snapshot()["purges"], 4);
+    }
+
+    #[test]
     fn entries_expire_after_the_freshness_bound_and_never_cross_shops() {
         let s = Settings::parse(|k| (k == "PUBLIC_CACHE_FRESH_MS").then(|| "100".into())).unwrap();
         let cache = PublicCache::new(&s);
         cache.set_listening(true);
-        let tags = Read::List.tags(None);
+        let tags = Read::List.tags(None, "default");
         cache.store([7; 32], entry(&cache, "a", &tags));
         let now = Instant::now();
         assert!(cache.lookup(&[7; 32], "b", now).is_none());
@@ -1004,7 +1061,7 @@ mod tests {
     #[test]
     fn without_a_listener_nothing_is_stored_and_reconnects_drop_old_entries() {
         let cache = PublicCache::new(&settings());
-        let tags = Read::List.tags(None);
+        let tags = Read::List.tags(None, "default");
         cache.store([1; 32], entry(&cache, "a", &tags));
         assert!(cache.lookup(&[1; 32], "a", Instant::now()).is_none());
         cache.set_listening(true);
@@ -1020,7 +1077,7 @@ mod tests {
     fn a_poisoned_cache_falls_back_to_the_origin() {
         let cache = PublicCache::new(&settings());
         cache.set_listening(true);
-        let tags = Read::List.tags(None);
+        let tags = Read::List.tags(None, "default");
         let poisoned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let _guard = cache.entries.lock().unwrap();
             panic!("poison");

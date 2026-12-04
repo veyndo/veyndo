@@ -1,4 +1,4 @@
-//! Operator view of the background event pipeline across all shops: the backlog and oldest age of every outbox subscriber lane (JSON or Prometheus text), the quarantined events, and the audited replay of one of them.
+//! Operator view of the background event pipeline across all shops: the backlog and oldest age of every outbox subscriber lane (JSON or Prometheus text), the quarantined events, the worker backlogs of imports, flows and app deliveries, and the audited replay of one quarantined event or of a shop's quarantine.
 use super::auth;
 use crate::foundation::App;
 use axum::Json;
@@ -9,14 +9,16 @@ use serde::Deserialize;
 use serde_json::json;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::store::outbox_control::{BACKLOG_CAP, backlog, quarantined, release};
-use veyndo_core::{Error, Result, StatusCode, bad};
+use veyndo_core::document::{lenient, view};
+use veyndo_core::{Error, Result, StatusCode, bad, validate_tenant};
 
-/// `?format=prometheus` selects the text exposition; `limit` bounds the quarantine list.
+/// `?format=prometheus` selects the text exposition; `limit` bounds the quarantine list and `shop` narrows it to one shop.
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub(super) struct Options {
     format: Option<String>,
     limit: Option<i64>,
+    shop: Option<String>,
 }
 
 /// The Prometheus exposition of the lane backlog.
@@ -78,7 +80,11 @@ pub(super) async fn snapshot(
         )
             .into_response());
     }
-    let events = quarantined(&a, None, o.limit.unwrap_or(50)).await?;
+    let shop = o.shop.as_deref().filter(|s| !s.is_empty());
+    if let Some(shop) = shop {
+        validate_tenant(shop)?;
+    }
+    let events = quarantined(&a, shop, o.limit.unwrap_or(50)).await?;
     Ok(Json(json!({
         "generatedAt": chrono::Utc::now().to_rfc3339(),
         "lanes": lanes,
@@ -96,6 +102,7 @@ pub(super) async fn replay(
     Path((tenant, id)): Path<(String, i64)>,
 ) -> Result<Json<serde_json::Value>> {
     let actor = auth::actor(&h)?.to_string();
+    validate_tenant(&tenant)?;
     if id <= 0 {
         return Err(bad("Positive event ID required"));
     }
@@ -118,6 +125,88 @@ pub(super) async fn replay(
     Ok(Json(
         json!({ "tenant": tenant, "eventId": id, "queued": true }),
     ))
+}
+
+/// The confirmation of a shop-wide replay: the shop ID typed again and a reason.
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub(super) struct ShopReplay {
+    #[serde(deserialize_with = "lenient")]
+    confirm_shop_id: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    reason: Option<String>,
+}
+
+/// Events one shop-wide replay releases at most; the operator repeats it for a larger quarantine.
+const SHOP_REPLAY_CAP: i64 = 200;
+
+/// Replays up to 200 quarantined events of one shop (newest first) and records one audit entry.
+pub(super) async fn replay_shop(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(tenant): Path<String>,
+    Json(v): Json<serde_json::Value>,
+) -> Result<Json<serde_json::Value>> {
+    let actor = auth::actor(&h)?.to_string();
+    validate_tenant(&tenant)?;
+    let input: ShopReplay = view(&v);
+    let reason = input
+        .reason
+        .as_deref()
+        .map(str::trim)
+        .filter(|r| !r.is_empty() && r.len() <= 500)
+        .ok_or(bad("A reason is required"))?;
+    if input.confirm_shop_id.as_deref() != Some(tenant.as_str()) {
+        return Err(bad("Confirm the shop ID before replaying"));
+    }
+    let mut ids: Vec<i64> = quarantined(&a, Some(&tenant), SHOP_REPLAY_CAP)
+        .await?
+        .into_iter()
+        .map(|e| e.event_id)
+        .collect();
+    ids.dedup();
+    let mut released = 0_i64;
+    for id in &ids {
+        if release(&a, &tenant, *id).await? {
+            released += 1;
+        }
+    }
+    let mut tx = a.db.begin().await?;
+    veyndo_shop::store::operator_control::audit(
+        &mut tx,
+        &actor,
+        "outbox.replayed_shop",
+        &tenant,
+        &json!({ "released": released, "reason": reason }),
+    )
+    .await?;
+    tx.commit().await?;
+    let remaining = quarantined(&a, Some(&tenant), 1).await?.len();
+    Ok(Json(json!({
+        "tenant": tenant,
+        "released": released,
+        "more": remaining > 0,
+    })))
+}
+
+/// The worker backlogs besides the outbox lanes: catalogue import jobs by state and the oldest due
+/// flow job and app delivery, all shops.
+pub(super) async fn backlogs(
+    State(a): State<App>,
+    h: RequestContext,
+) -> Result<Json<serde_json::Value>> {
+    auth::actor(&h)?;
+    let imports = veyndo_studio::store::catalog_imports::backlog(&a.core).await?;
+    let (flow, delivery) = crate::store::process::oldest_due(&a.db).await?;
+    let (lanes, held) = backlog(&a).await?;
+    Ok(Json(json!({
+        "generatedAt": chrono::Utc::now().to_rfc3339(),
+        "outbox": {"lanes": lanes, "held": held},
+        "imports": imports,
+        "flows": {"oldestDueSeconds": flow},
+        "appDeliveries": {"oldestDueSeconds": delivery},
+        "scope": "all shops; ages are seconds since the oldest due item became available; imports count rows not yet published"
+    })))
 }
 
 #[cfg(test)]

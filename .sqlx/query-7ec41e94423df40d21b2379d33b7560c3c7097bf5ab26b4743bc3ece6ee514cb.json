@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH v AS (SELECT * FROM unnest($1::text[],$2::text[],$3::bigint[],$4::bigint[],$5::bigint[],$6::bigint[],$7::jsonb[]) AS v(t,ch,c,f,ms,mx,r)), hourly AS (INSERT INTO channel_metrics_hourly(tenant,channel,hour,calls,failures,timed_calls,total_ms,max_ms,response_counts) SELECT t,ch,date_trunc('hour',now()),c,f,c,ms,mx,r FROM v ON CONFLICT(tenant,channel,hour) DO UPDATE SET calls=channel_metrics_hourly.calls+EXCLUDED.calls,failures=channel_metrics_hourly.failures+EXCLUDED.failures,timed_calls=channel_metrics_hourly.timed_calls+EXCLUDED.timed_calls,total_ms=channel_metrics_hourly.total_ms+EXCLUDED.total_ms,max_ms=greatest(channel_metrics_hourly.max_ms,EXCLUDED.max_ms),response_counts=veyndo_merge_http_counts(channel_metrics_hourly.response_counts,EXCLUDED.response_counts)) INSERT INTO channel_metrics(tenant,channel,calls,failures,total_ms,max_ms,response_counts,timed_calls) SELECT t,ch,c,f,ms,mx,r,c FROM v ON CONFLICT(tenant,channel) DO UPDATE SET calls=channel_metrics.calls+EXCLUDED.calls,failures=channel_metrics.failures+EXCLUDED.failures,timed_calls=channel_metrics.timed_calls+EXCLUDED.timed_calls,total_ms=channel_metrics.total_ms+EXCLUDED.total_ms,max_ms=greatest(channel_metrics.max_ms,EXCLUDED.max_ms),response_counts=veyndo_merge_http_counts(channel_metrics.response_counts,EXCLUDED.response_counts),last_seen=now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray",
+        "Int8Array",
+        "Int8Array",
+        "Int8Array",
+        "Int8Array",
+        "JsonbArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7ec41e94423df40d21b2379d33b7560c3c7097bf5ab26b4743bc3ece6ee514cb"
+}
