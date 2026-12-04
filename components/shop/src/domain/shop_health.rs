@@ -111,12 +111,21 @@ mod tests {
         assert_eq!(classify(&window(10_000, 0, 400_000)).light, Light::Healthy);
         assert_eq!(classify(&window(10_000, 10, 400_000)).light, Light::Healthy);
         let amber = classify(&window(10_000, 11, 400_000));
-        assert_eq!((amber.light, amber.reasons.clone()), (Light::Degraded, vec!["errors"]));
+        assert_eq!(
+            (amber.light, amber.reasons.clone()),
+            (Light::Degraded, vec!["errors"])
+        );
         assert_eq!(classify(&window(10_000, 101, 400_000)).light, Light::Breach);
         let slow = classify(&window(1_000, 0, 130_000));
-        assert_eq!((slow.light, slow.reasons.clone()), (Light::Degraded, vec!["latency"]));
+        assert_eq!(
+            (slow.light, slow.reasons.clone()),
+            (Light::Degraded, vec!["latency"])
+        );
         let both = classify(&window(1_000, 20, 300_000));
-        assert_eq!((both.light, both.reasons), (Light::Breach, vec!["errors", "latency"]));
+        assert_eq!(
+            (both.light, both.reasons),
+            (Light::Breach, vec!["errors", "latency"])
+        );
     }
 
     #[test]

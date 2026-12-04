@@ -291,6 +291,10 @@ back through the API:
 | `sandbox-release` | A product change in a sandbox is reviewed as a diff and released | Live unchanged before, changed after the release |
 | `ai-sample-catalogue` | Onboarding prepares a fictional sample catalogue (local model fixture) and creates it in a sandbox | Sample products in the sandbox only; exactly one model call |
 | `operator-platform-ai` | The operator saves the platform AI settings with OpenAI and Claude disabled; a default provider without a key is refused in the dialog (needs the operator console of PR #524) | Disabled providers saved; the refused default leaves the revision unchanged |
+| `operator-operations` | The operator opens the platform overview, performance, capacity and quality views, then purges a shop's list cache after typing a reason and the shop ID | Audit entry `cache.purged` with scope and reason; the activity log lists it |
+| `merchant-shop-health` | The merchant opens Studio's shop health | The AI quota line matches `/api/merchant/health` |
+| `import-centre` | An NDJSON file with one valid and one duplicate row is uploaded, validated and published after confirmation | Product created; job with one published and one rejected row |
+| `category-tree-drag` | A category is dragged onto another in the lazily loaded tree | The moved category's parent |
 
 It starts its own server on a free loopback port, a local payment-provider fixture
 and a local Ollama-wire model fixture that answers only the sample catalogue (no
@@ -299,11 +303,15 @@ setup (provider order, B2B quote request, POS channel, platform operator) goes t
 the API; every step under test goes through the browser. Journeys are independent:
 a failing journey leaves a screenshot in `artifacts/browser-journeys/screens/`, the
 others still run, and the suite fails at the end with the list of failed journeys.
-`JOURNEY_ONLY=b2b-quote,pos-sale` runs a subset. All 18 journeys (the 16
-below plus the two deployed-safe ones) take about 85 seconds locally, of which the
-browser steps take about 70 seconds (measured 30 November 2026 on an Apple-silicon
-laptop with a debug build; `verify_integration.py --only browser_journeys` adds about
-20 seconds of structure checks).
+`JOURNEY_ONLY=b2b-quote,pos-sale` runs a subset. The 18 journeys before the four operations
+journeys (the first 16 rows of the table plus the two deployed-safe ones) took about 85 seconds locally, of
+which the browser steps took about 70 seconds (measured 30 November 2026 on an Apple-silicon
+laptop with a debug build; `verify_integration.py --only browser_journeys` adds about 20 seconds
+of structure checks). A full run with all 22 has not been timed since. The four operations
+journeys passed on 4 December 2026: operations 2.9 s and shop health 2.1 s without capture; the
+import centre took 30.9 s and the tree 22.4 s with screen capture on, which also waits for network
+idle. The import waits for validation and publication. `JOURNEY_CAPTURE=<dir>` saves the handbook screenshots at named
+checkpoints.
 
 The driver is the pinned `playwright` package from `scripts/testing/requirements.txt`
 plus `python3 -m playwright install chromium-headless-shell`; its bundled Node runs

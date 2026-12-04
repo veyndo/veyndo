@@ -16,7 +16,10 @@ pub const DEFAULT_IMPORT_ROWS: i64 = 2_000_000;
 pub const IMPORT_ROWS_RANGE: std::ops::RangeInclusive<i64> = 1..=50_000_000;
 
 /// The import row limit that applies to a shop.
-pub async fn import_rows(db: &veyndo_runtime::scoped_pool::ScopedPool, tenant: &str) -> Result<i64> {
+pub async fn import_rows(
+    db: &veyndo_runtime::scoped_pool::ScopedPool,
+    tenant: &str,
+) -> Result<i64> {
     Ok(sqlx::query_scalar!(
         "SELECT import_rows FROM tenant_resource_limits WHERE tenant=$1",
         tenant

@@ -77,7 +77,9 @@
     "migration_assistant",
     "product_models",
     "schema_contracts",
-    "graphql"
+    "graphql",
+    "operations_console",
+    "category_tree_scale"
   ],
   "providers": [
     "outbox_subscribers",

@@ -9,6 +9,7 @@ import {
   Field,
   Notice,
   Spinner,
+  Stack,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
@@ -26,7 +27,7 @@ import {
   type ImportList,
   type RejectedRow,
 } from "./import-model";
-import "../health/health.css";
+import "../reports/reports.css";
 
 const tones = {
   uploading: "accent",
@@ -42,6 +43,11 @@ async function readRows(file: File) {
   return parseRows(await file.text());
 }
 
+/** The selected job's row, on the surface tokens. */
+const selectedRow = {
+  background: "var(--vy-color-surface-2, var(--vy-color-surface))",
+} as const;
+
 export default function ImportsRoute() {
   const { request, workspace, access } = useStudio();
   const m = useImportText(),
@@ -54,7 +60,10 @@ export default function ImportsRoute() {
     [resumeId, setResumeId] = useState<string>(),
     [progress, setProgress] = useState<{ done: number; total: number }>(),
     [failure, setFailure] = useState(""),
-    [ask, setAsk] = useState<{ job: ImportJob; action: "publish" | "cancel" }>(),
+    [ask, setAsk] = useState<{
+      job: ImportJob;
+      action: "publish" | "cancel";
+    }>(),
     [selected, setSelected] = useState<string>(),
     [rejected, setRejected] = useState<RejectedRow[]>([]),
     [cursor, setCursor] = useState<number | null>(null),
@@ -106,7 +115,11 @@ export default function ImportsRoute() {
         : await request("/api/merchant/catalog-imports", {
             source: file.name.slice(0, 200),
           });
-      const offsets = chunkOffsets(rows.length, job.rows.total, list.uploadChunk);
+      const offsets = chunkOffsets(
+        rows.length,
+        job.rows.total,
+        list.uploadChunk,
+      );
       setProgress({ done: job.rows.total, total: rows.length });
       for (const offset of offsets) {
         job = await request(`/api/merchant/catalog-imports/${job.id}/rows`, {
@@ -147,11 +160,18 @@ export default function ImportsRoute() {
   };
   const page = async (id: string, after: number | null) => {
     const q = after === null ? "" : `?after=${after}`;
-    return (await request(`/api/merchant/catalog-imports/${id}/errors${q}`)) as {
+    return (await request(
+      `/api/merchant/catalog-imports/${id}/errors${q}`,
+    )) as {
       elements: RejectedRow[];
       nextCursor: number | null;
     };
   };
+  // Rejected rows appear while validation runs: read them again when the job's state or count moves.
+  const chosen = list?.elements.find((j) => j.id === selected);
+  const rejectedVersion = chosen
+    ? `${chosen.state}:${chosen.rows.invalid}`
+    : "";
   useEffect(() => {
     if (!selected) return;
     let live = true;
@@ -167,7 +187,7 @@ export default function ImportsRoute() {
     return () => {
       live = false;
     };
-  }, [selected, request]);
+  }, [selected, rejectedVersion, request]);
   const download = async (job: ImportJob) => {
     setBusy(true);
     try {
@@ -194,7 +214,7 @@ export default function ImportsRoute() {
   };
   const job = list?.elements.find((j) => j.id === selected);
   return (
-    <div className="studio-page shop-health" data-testid="import-centre">
+    <Stack gap="4" className="studio-page" data-testid="import-centre">
       <div className="page-intro">
         <h1>{m("title")}</h1>
         <p>{m("hint")}</p>
@@ -203,7 +223,9 @@ export default function ImportsRoute() {
         <Notice
           tone="danger"
           action={
-            <Button onClick={() => setAttempt((x) => x + 1)}>{m("retry")}</Button>
+            <Button onClick={() => setAttempt((x) => x + 1)}>
+              {m("retry")}
+            </Button>
           }
         >
           {m("loadFailed")}
@@ -251,7 +273,12 @@ export default function ImportsRoute() {
                     onChange={(e) => setFile(e.target.files?.[0])}
                   />
                 </Field>
-                <Button tone="primary" type="submit" busy={busy} disabled={!file || busy}>
+                <Button
+                  tone="primary"
+                  type="submit"
+                  busy={busy}
+                  disabled={!file || busy}
+                >
                   {m("start")}
                 </Button>
                 {resumeId && (
@@ -270,7 +297,7 @@ export default function ImportsRoute() {
                   })}
                 </p>
                 <progress
-                  className="import-progress"
+                  style={{ width: "100%", minWidth: 120 }}
                   max={Math.max(1, progress.total)}
                   value={progress.done}
                 />
@@ -279,8 +306,8 @@ export default function ImportsRoute() {
           </Card>
           <Card title={m("jobs")}>
             {list.elements.length ? (
-              <div className="shop-health-scroll">
-                <table className="shop-health-table" data-testid="import-table">
+              <div className="report-table-wrap">
+                <table className="report-table" data-testid="import-table">
                   <thead>
                     <tr>
                       <th>{m("source")}</th>
@@ -292,32 +319,48 @@ export default function ImportsRoute() {
                   </thead>
                   <tbody>
                     {list.elements.map((j) => (
-                      <tr key={j.id} aria-selected={j.id === selected}>
+                      <tr
+                        key={j.id}
+                        aria-selected={j.id === selected}
+                        style={j.id === selected ? selectedRow : undefined}
+                      >
                         <td>
-                          <button
-                            type="button"
-                            className="import-link"
+                          <Button
+                            tone="ghost"
+                            size="sm"
                             onClick={() => setSelected(j.id)}
                           >
                             {j.source ?? j.id}
-                          </button>
-                          {j.error && <small>{j.error}</small>}
+                          </Button>
+                          {j.error && (
+                            <small
+                              className="muted"
+                              style={{ display: "block" }}
+                            >
+                              {j.error}
+                            </small>
+                          )}
                         </td>
                         <td>
                           <Badge tone={tones[j.state]}>
                             {m(`state.${j.state}` as ImportWord)}
                           </Badge>
                           {j.approvedBy && (
-                            <small>{m("approvedBy", { name: j.approvedBy })}</small>
+                            <small
+                              className="muted"
+                              style={{ display: "block" }}
+                            >
+                              {m("approvedBy", { name: j.approvedBy })}
+                            </small>
                           )}
                         </td>
                         <td>
                           <progress
-                            className="import-progress"
+                            style={{ width: "100%", minWidth: 120 }}
                             max={1}
                             value={progressOf(j)}
                           />
-                          <small>
+                          <small className="muted" style={{ display: "block" }}>
                             {m("rowsLine", {
                               total: number(j.rows.total),
                               valid: number(j.rows.valid),
@@ -332,7 +375,10 @@ export default function ImportsRoute() {
                             <div className="workbench-row">
                               {j.state === "uploading" && (
                                 <>
-                                  <Button size="sm" onClick={() => setResumeId(j.id)}>
+                                  <Button
+                                    size="sm"
+                                    onClick={() => setResumeId(j.id)}
+                                  >
                                     {m("resume")}
                                   </Button>
                                   {j.rows.total > 0 && (
@@ -357,7 +403,9 @@ export default function ImportsRoute() {
                                   size="sm"
                                   tone="primary"
                                   data-testid="import-publish"
-                                  onClick={() => setAsk({ job: j, action: "publish" })}
+                                  onClick={() =>
+                                    setAsk({ job: j, action: "publish" })
+                                  }
                                 >
                                   {m("publish")}
                                 </Button>
@@ -366,7 +414,9 @@ export default function ImportsRoute() {
                                 <Button
                                   size="sm"
                                   tone="ghost"
-                                  onClick={() => setAsk({ job: j, action: "cancel" })}
+                                  onClick={() =>
+                                    setAsk({ job: j, action: "cancel" })
+                                  }
                                 >
                                   {m("cancelImport")}
                                 </Button>
@@ -400,8 +450,8 @@ export default function ImportsRoute() {
               }
             >
               {rejected.length ? (
-                <div className="shop-health-scroll">
-                  <table className="shop-health-table" data-testid="import-errors">
+                <div className="report-table-wrap">
+                  <table className="report-table" data-testid="import-errors">
                     <thead>
                       <tr>
                         <th>{m("row")}</th>
@@ -447,7 +497,11 @@ export default function ImportsRoute() {
           dismissible={!busy}
           footer={
             <>
-              <Button tone="ghost" disabled={busy} onClick={() => setAsk(undefined)}>
+              <Button
+                tone="ghost"
+                disabled={busy}
+                onClick={() => setAsk(undefined)}
+              >
                 {m("back")}
               </Button>
               <Button
@@ -468,6 +522,6 @@ export default function ImportsRoute() {
           </p>
         </Dialog>
       )}
-    </div>
+    </Stack>
   );
 }

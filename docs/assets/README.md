@@ -7,6 +7,7 @@ Current product illustrations use the approved Living V identity. The [product f
 - [Earlier workflow video files, durations, source revisions and hashes](showcase/manifest.json)
 - [Video descriptions and demonstration limits](../video-tours.md)
 - [Additional current interface captures](additional-veyndo-captures.json)
+- [Operations, performance, shop health, import centre and category tree (4 December)](operations-20261204/README.md)
 - [Remaining feature and tutorial captures](remaining-veyndo-captures.json)
 - [Current product knowledge, flow, identity explorer and contextual assistant](veyndo-current-context-captures.json)
 - [Public domain and checkout captures](public-domain-captures.json)

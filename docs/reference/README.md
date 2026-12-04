@@ -19,7 +19,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | Component | HTTP | MCP tools | Try it |
 | --- | ---: | ---: | ---: |
 | [Identity](identity.md) | 35 | 4 | 0 |
-| [Shop](shop.md) | 37 | 9 | 2 |
+| [Shop](shop.md) | 44 | 9 | 2 |
 | [Catalog](catalog.md) | 58 | 27 | 4 |
 | [Inventory](inventory.md) | 2 | 0 | 0 |
 | [Pricing](pricing.md) | 7 | 7 | 1 |
@@ -33,7 +33,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 70 | 9 | 1 |
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
-| [Studio](studio.md) | 35 | 16 | 0 |
+| [Studio](studio.md) | 36 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 2 | 1 |
 | [Host](host.md) | 1 | 0 | 1 |
 

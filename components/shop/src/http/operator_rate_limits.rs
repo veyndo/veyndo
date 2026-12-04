@@ -156,7 +156,9 @@ mod tests {
         assert_eq!(expiry(None, now).unwrap(), None);
         assert_eq!(expiry(Some(" "), now).unwrap(), None);
         assert_eq!(
-            expiry(Some("2026-12-04T14:00:00+01:00"), now).unwrap().as_deref(),
+            expiry(Some("2026-12-04T14:00:00+01:00"), now)
+                .unwrap()
+                .as_deref(),
             Some("2026-12-04T13:00:00Z")
         );
         assert!(expiry(Some("2026-12-04T11:59:59Z"), now).is_err());

@@ -188,6 +188,10 @@ not automatically cancel orders, refund payments or terminate running providers.
 
 ## Infrastructure and measurement boundaries
 
+The platform overview, performance, capacity and quality views and the shop controls (plans,
+quotas, cache purge, throttle, quarantine replay) are described in
+[operations and performance](operations-console.md).
+
 ![Actual local PostgreSQL and Rust diagnostics; Qdrant is not configured](assets/product-tour-20261102/platform-infrastructure.jpg)
 
 **Infrastructure** shows PostgreSQL size/version/connection probes, Qdrant

@@ -6,8 +6,8 @@ use axum::extract::{Path, State};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
-use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, validate_tenant};
 use veyndo_core::store::resource_limits::{DEFAULT_IMPORT_ROWS, IMPORT_ROWS_RANGE};
+use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, validate_tenant};
 use veyndo_kernel::verified_kernel;
 
 /// The daily interactive AI limit of a shop with its revision and the use of today.
@@ -57,7 +57,10 @@ pub async fn save(
         .filter(|n| verified_kernel::resource_quota_admissible(*n))
         .ok_or(bad("dailyAi must be 1..1000000"))? as i64;
     let revision = input.revision.ok_or(bad("Revision required"))?;
-    if input.import_rows.is_some_and(|n| !IMPORT_ROWS_RANGE.contains(&n)) {
+    if input
+        .import_rows
+        .is_some_and(|n| !IMPORT_ROWS_RANGE.contains(&n))
+    {
         return Err(bad("importRows must be 1..50000000"));
     }
     let mut tx = a.db.begin().await?;

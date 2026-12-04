@@ -438,6 +438,11 @@ ALTER TABLE ONLY public.channel_metrics
 
 ALTER TABLE ONLY public.channel_metrics FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.channel_metrics_hourly
+    ADD CONSTRAINT channel_metrics_hourly_pkey PRIMARY KEY (tenant, channel, hour);
+
+ALTER TABLE ONLY public.channel_metrics_hourly FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.channel_previews
     ADD CONSTRAINT channel_previews_pkey PRIMARY KEY (digest);
 
@@ -1452,6 +1457,11 @@ ALTER TABLE ONLY public.platform_audit ALTER COLUMN id SET DEFAULT nextval('publ
 
 ALTER TABLE ONLY public.platform_audit FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.platform_capacity_samples
+    ADD CONSTRAINT platform_capacity_samples_pkey PRIMARY KEY (tenant, hour);
+
+ALTER TABLE ONLY public.platform_capacity_samples FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.platform_operators
     ADD CONSTRAINT platform_operators_pkey PRIMARY KEY (user_id);
 
@@ -1946,6 +1956,8 @@ ALTER TABLE public.category_tree ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.channel_metrics ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.channel_metrics_hourly ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.channel_previews ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.chat_messages ENABLE ROW LEVEL SECURITY;
@@ -2165,6 +2177,8 @@ ALTER TABLE public.payment_terminal_readers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.personal_agents ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.platform_audit ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.platform_capacity_samples ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.policy ENABLE ROW LEVEL SECURITY;
 
@@ -3696,6 +3710,8 @@ CREATE INDEX category_name_search ON public.categories USING gin (lower((jsonb_p
 
 CREATE INDEX category_products ON public.product_categories USING btree (tenant, category_id, product_id);
 
+CREATE INDEX channel_metrics_hourly_time ON public.channel_metrics_hourly USING btree (hour);
+
 CREATE INDEX channel_previews_expiry ON public.channel_previews USING btree (expires_at);
 
 CREATE INDEX chat_history ON public.chat_messages USING btree (tenant, conversation_id, id);
@@ -4068,6 +4084,8 @@ CREATE POLICY authenticated_scope ON public.category_tree AS RESTRICTIVE USING (
 
 CREATE POLICY authenticated_scope ON public.channel_metrics AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.channel_metrics_hourly AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.channel_previews AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.chat_messages AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -4243,6 +4261,8 @@ CREATE POLICY authenticated_scope ON public.payment_terminal_readers AS RESTRICT
 CREATE POLICY authenticated_scope ON public.personal_agents AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.platform_audit AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.platform_capacity_samples AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.policy AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -4426,6 +4446,8 @@ CREATE POLICY core_tenant_scope ON public.category_tree USING (((current_setting
 
 CREATE POLICY core_tenant_scope ON public.channel_metrics USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.channel_metrics_hourly USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.chat_messages USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.checkout_handoffs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -4589,6 +4611,8 @@ CREATE POLICY core_tenant_scope ON public.payment_terminal_readers USING (((curr
 CREATE POLICY core_tenant_scope ON public.personal_agents USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.platform_audit USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.platform_capacity_samples USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK ((current_setting('rac.system'::text, true) = 'on'::text));
 
 CREATE POLICY core_tenant_scope ON public.policy USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -5375,6 +5399,18 @@ CREATE TABLE public.channel_metrics (
     total_ms bigint DEFAULT 0 NOT NULL,
     max_ms bigint DEFAULT 0 NOT NULL,
     timed_calls bigint DEFAULT 0 NOT NULL,
+    response_counts jsonb DEFAULT '{}'::jsonb NOT NULL
+);
+
+CREATE TABLE public.channel_metrics_hourly (
+    tenant text NOT NULL,
+    channel text NOT NULL,
+    hour timestamp with time zone NOT NULL,
+    calls bigint DEFAULT 0 NOT NULL,
+    failures bigint DEFAULT 0 NOT NULL,
+    timed_calls bigint DEFAULT 0 NOT NULL,
+    total_ms bigint DEFAULT 0 NOT NULL,
+    max_ms bigint DEFAULT 0 NOT NULL,
     response_counts jsonb DEFAULT '{}'::jsonb NOT NULL
 );
 
@@ -6655,6 +6691,15 @@ CREATE TABLE public.platform_audit (
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE public.platform_capacity_samples (
+    tenant text DEFAULT '__runtime'::text NOT NULL,
+    hour timestamp with time zone NOT NULL,
+    database_bytes bigint NOT NULL,
+    processes integer DEFAULT 0 NOT NULL,
+    process_slots integer DEFAULT 0 NOT NULL,
+    http_replicas integer DEFAULT 0 NOT NULL
+);
+
 CREATE TABLE public.platform_operators (
     user_id text NOT NULL,
     active boolean DEFAULT true NOT NULL,
@@ -7122,6 +7167,7 @@ CREATE TABLE public.tenant_rate_limits (
     overrides jsonb DEFAULT '{}'::jsonb NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    overrides_expire_at timestamp with time zone,
     CONSTRAINT tenant_rate_limits_overrides_check CHECK ((jsonb_typeof(overrides) = 'object'::text)),
     CONSTRAINT tenant_rate_limits_plan_check CHECK ((plan = ANY (ARRAY['starter'::text, 'standard'::text, 'growth'::text, 'enterprise'::text]))),
     CONSTRAINT tenant_rate_limits_revision_check CHECK ((revision > 0))
@@ -7131,6 +7177,7 @@ CREATE TABLE public.tenant_resource_limits (
     tenant text NOT NULL,
     daily_ai bigint NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
+    import_rows bigint,
     CONSTRAINT tenant_resource_limits_daily_ai_check CHECK (((daily_ai >= 1) AND (daily_ai <= 1000000))),
     CONSTRAINT tenant_resource_limits_revision_check CHECK ((revision > 0))
 );
@@ -7631,6 +7678,9 @@ COPY public.category_tree (tenant, id, parent_id, path, depth, child_count, acti
 COPY public.channel_metrics (tenant, channel, calls, failures, last_seen, total_ms, max_ms, timed_calls, response_counts) FROM stdin;
 
 
+COPY public.channel_metrics_hourly (tenant, channel, hour, calls, failures, timed_calls, total_ms, max_ms, response_counts) FROM stdin;
+
+
 COPY public.channel_previews (digest, tenant, channel, session_digest, channel_revision, alias, redeemed, expires_at) FROM stdin;
 
 
@@ -7964,6 +8014,9 @@ t	1	{}	{}	\N	<timestamp>
 COPY public.platform_audit (id, actor, action, tenant, data, created_at) FROM stdin;
 
 
+COPY public.platform_capacity_samples (tenant, hour, database_bytes, processes, process_slots, http_replicas) FROM stdin;
+
+
 COPY public.platform_operators (user_id, active, granted_at) FROM stdin;
 
 
@@ -8081,10 +8134,10 @@ COPY public.tasks (id, tenant, proposal, applied, created_at, applied_at, run_st
 COPY public.tenant_ai_usage (tenant, day, attempts) FROM stdin;
 
 
-COPY public.tenant_rate_limits (tenant, plan, overrides, revision, updated_at) FROM stdin;
+COPY public.tenant_rate_limits (tenant, plan, overrides, revision, updated_at, overrides_expire_at) FROM stdin;
 
 
-COPY public.tenant_resource_limits (tenant, daily_ai, revision) FROM stdin;
+COPY public.tenant_resource_limits (tenant, daily_ai, revision, import_rows) FROM stdin;
 
 
 COPY public.tenants (id, name, created_at, status, status_revision, status_updated_at, agents_stopped, agents_revision) FROM stdin;

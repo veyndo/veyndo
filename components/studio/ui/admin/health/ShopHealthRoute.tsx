@@ -1,5 +1,5 @@
 /** Merchant shop health: the shop's own measured requests and server times, status light, rate limits, AI quota, imports, background events and limit warnings from `/api/merchant/health`. */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Badge,
   Button,
@@ -9,11 +9,13 @@ import {
   Notice,
   Select,
   Spinner,
+  Stack,
 } from "../../../../../frontend/src/kit/ui";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
+import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useHealthText, type HealthWord } from "./health-i18n";
-import "./health.css";
+import "../reports/reports.css";
 
 type Light = "idle" | "healthy" | "degraded" | "breach";
 type Window = {
@@ -54,7 +56,8 @@ export type ShopHealth = {
   imports: { rowLimit: number; active: number; failed: number };
   background: { pending: number; retrying: number; quarantined: number };
   warnings: {
-    kind: "aiQuota" | "rateLimited" | "objectives" | "quarantine" | "importFailed";
+    kind:
+      "aiQuota" | "rateLimited" | "objectives" | "quarantine" | "importFailed";
     severity: "warning" | "critical";
     value: number;
     limit: number;
@@ -67,7 +70,10 @@ export type ShopHealth = {
     minCalls: number;
   };
 };
-const lights: Record<Light, [HealthWord, "neutral" | "positive" | "warning" | "danger"]> = {
+const lights: Record<
+  Light,
+  [HealthWord, "neutral" | "positive" | "warning" | "danger"]
+> = {
   idle: ["lightIdle", "neutral"],
   healthy: ["lightHealthy", "positive"],
   degraded: ["lightDegraded", "warning"],
@@ -81,10 +87,25 @@ const mean = (w: { timedCalls: number; totalMs: number }) =>
 /** Hourly totals over all channels and per-channel totals of the timeline. */
 export function summarize(timeline: ShopHealth["timeline"]) {
   const hours = new Map<string, number>(),
-    channels = new Map<string, { calls: number; failures: number; timedCalls: number; totalMs: number; maxMs: number }>();
+    channels = new Map<
+      string,
+      {
+        calls: number;
+        failures: number;
+        timedCalls: number;
+        totalMs: number;
+        maxMs: number;
+      }
+    >();
   for (const r of timeline) {
     hours.set(r.hour, (hours.get(r.hour) ?? 0) + r.calls);
-    const c = channels.get(r.channel) ?? { calls: 0, failures: 0, timedCalls: 0, totalMs: 0, maxMs: 0 };
+    const c = channels.get(r.channel) ?? {
+      calls: 0,
+      failures: 0,
+      timedCalls: 0,
+      totalMs: 0,
+      maxMs: 0,
+    };
     channels.set(r.channel, {
       calls: c.calls + r.calls,
       failures: c.failures + r.failures,
@@ -99,32 +120,40 @@ export function summarize(timeline: ShopHealth["timeline"]) {
   };
 }
 
+/** Hourly bars and the lower cards: chart geometry on the spacing and colour tokens. */
+const bars = {
+  display: "flex",
+  alignItems: "end",
+  gap: 2,
+  height: 120,
+  marginBottom: "var(--vy-space-3)",
+} as const;
+const bar = {
+  flex: 1,
+  minWidth: 2,
+  borderRadius: "2px 2px 0 0",
+  background: "var(--vy-color-accent)",
+} as const;
+const tile = { flex: "1 1 260px", minWidth: 0 } as const;
+
 export default function ShopHealthRoute() {
-  const { request, workspace } = useStudio();
+  const { request } = useStudio();
   const h = useHealthText(),
     { number, date } = useLocale();
-  const [hours, setHours] = useState(24),
-    [data, setData] = useState<ShopHealth>(),
-    [error, setError] = useState(false),
-    [loading, setLoading] = useState(false),
-    [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setLoading(true);
-    setError(false);
-    request(`/api/merchant/health?hours=${hours}`)
-      .then((v: ShopHealth) => live && setData(v))
-      .catch(() => live && setError(true))
-      .finally(() => live && setLoading(false));
-    return () => {
-      live = false;
-    };
-  }, [request, workspace, hours, attempt]);
+  const [hours, setHours] = useState(24);
+  // The read key carries the request's shop, so switching shops reads again.
+  const read = useRead<ShopHealth>(
+    request,
+    `/api/merchant/health?hours=${hours}`,
+  );
+  const data = read.data,
+    error = read.status === "error",
+    loading = read.fetching;
   const summary = useMemo(() => summarize(data?.timeline ?? []), [data]);
   const peak = Math.max(1, ...summary.hours.map(([, c]) => c));
   const [lightWord, tone] = lights[data?.health.light ?? "idle"];
   return (
-    <div className="studio-page shop-health" data-testid="shop-health">
+    <Stack gap="4" className="studio-page" data-testid="shop-health">
       <div className="page-intro">
         <h1>{h("title")}</h1>
         <p>{h("hint")}</p>
@@ -133,7 +162,7 @@ export default function ShopHealthRoute() {
         <Notice
           tone="danger"
           action={
-            <Button onClick={() => setAttempt((x) => x + 1)}>{h("retry")}</Button>
+            <Button onClick={() => void read.refetch()}>{h("retry")}</Button>
           }
         >
           {h("loadFailed")}
@@ -146,20 +175,20 @@ export default function ShopHealthRoute() {
             title={h("status")}
             actions={<Badge tone={tone}>{h(lightWord)}</Badge>}
           >
-            <div className="shop-health-stats">
-              <div>
+            <Stack direction="row" wrap gap="3">
+              <div className="metric">
                 <span>{h("requestsDay")}</span>
                 <strong>{number(data.usage.day.calls)}</strong>
               </div>
-              <div>
+              <div className="metric">
                 <span>{h("requestsMonth")}</span>
                 <strong>{number(data.usage.month.calls)}</strong>
               </div>
-              <div>
+              <div className="metric">
                 <span>{h("serverErrors")}</span>
                 <strong>{pct(data.health.errorRate)}</strong>
               </div>
-              <div>
+              <div className="metric">
                 <span>{h("meanLatency")}</span>
                 <strong>
                   {data.health.meanMs === null
@@ -167,11 +196,11 @@ export default function ShopHealthRoute() {
                     : `${data.health.meanMs.toFixed(0)} ms`}
                 </strong>
               </div>
-              <div>
+              <div className="metric">
                 <span>{h("throttled")}</span>
                 <strong>{number(data.usage.day.throttled)}</strong>
               </div>
-            </div>
+            </Stack>
             <p className="muted">
               {h("objectivesHint", {
                 errorWarn: pct(data.objectives.errorWarn),
@@ -184,10 +213,16 @@ export default function ShopHealthRoute() {
           </Card>
           <Card title={h("warnings")} data-testid="shop-health-warnings">
             {data.warnings.length ? (
-              <ul className="shop-health-warnings">
+              <Stack
+                as="ul"
+                gap="2"
+                style={{ listStyle: "none", margin: 0, padding: 0 }}
+              >
                 {data.warnings.map((w) => (
                   <li key={w.kind}>
-                    <Notice tone={w.severity === "critical" ? "danger" : "warning"}>
+                    <Notice
+                      tone={w.severity === "critical" ? "danger" : "warning"}
+                    >
                       {h(w.kind, {
                         value: number(w.value),
                         limit: number(w.limit),
@@ -195,7 +230,7 @@ export default function ShopHealthRoute() {
                     </Notice>
                   </li>
                 ))}
-              </ul>
+              </Stack>
             ) : (
               <p className="muted">{h("noWarnings")}</p>
             )}
@@ -216,17 +251,20 @@ export default function ShopHealthRoute() {
           >
             {summary.hours.length ? (
               <>
-                <div className="shop-health-bars" aria-hidden="true">
+                <div style={bars} aria-hidden="true">
                   {summary.hours.map(([hour, calls]) => (
                     <div
                       key={hour}
                       title={`${date(hour)}: ${calls}`}
-                      style={{ height: `${Math.max(2, (calls / peak) * 100)}%` }}
+                      style={{
+                        ...bar,
+                        height: `${Math.max(2, (calls / peak) * 100)}%`,
+                      }}
                     />
                   ))}
                 </div>
-                <div className="shop-health-scroll">
-                  <table className="shop-health-table">
+                <div className="report-table-wrap">
+                  <table className="report-table">
                     <thead>
                       <tr>
                         <th>{h("channel")}</th>
@@ -243,7 +281,9 @@ export default function ShopHealthRoute() {
                           <td>{number(c.calls)}</td>
                           <td>{number(c.failures)}</td>
                           <td>
-                            {mean(c) === null ? "—" : `${mean(c)!.toFixed(0)} ms`}
+                            {mean(c) === null
+                              ? "—"
+                              : `${mean(c)!.toFixed(0)} ms`}
                           </td>
                           <td>{`${c.maxMs} ms`}</td>
                         </tr>
@@ -257,15 +297,17 @@ export default function ShopHealthRoute() {
             )}
             <p className="muted">{h("scope")}</p>
           </Card>
-          <div className="shop-health-grid">
-            <Card title={h("limits")}>
+          <Stack direction="row" wrap gap="4">
+            <Card title={h("limits")} style={tile}>
               <p>{`${h("plan")}: ${data.rateLimits.plan}`}</p>
               {data.rateLimits.overridesExpireAt && (
                 <Notice tone="warning">
-                  {h("limitsUntil", { date: date(data.rateLimits.overridesExpireAt) })}
+                  {h("limitsUntil", {
+                    date: date(data.rateLimits.overridesExpireAt),
+                  })}
                 </Notice>
               )}
-              <table className="shop-health-table">
+              <table className="report-table">
                 <thead>
                   <tr>
                     <th>{h("surface")}</th>
@@ -292,7 +334,7 @@ export default function ShopHealthRoute() {
                 </tbody>
               </table>
             </Card>
-            <Card title={h("ai")}>
+            <Card title={h("ai")} style={tile}>
               <p>
                 {h("aiLine", {
                   used: number(data.ai.usedToday),
@@ -300,12 +342,12 @@ export default function ShopHealthRoute() {
                 })}
               </p>
               <progress
-                className="shop-health-meter"
+                style={{ width: "100%" }}
                 max={Math.max(1, data.ai.dailyLimit)}
                 value={Math.min(data.ai.usedToday, data.ai.dailyLimit)}
               />
             </Card>
-            <Card title={h("imports")}>
+            <Card title={h("imports")} style={tile}>
               <p>
                 {h("importLine", {
                   active: number(data.imports.active),
@@ -314,7 +356,7 @@ export default function ShopHealthRoute() {
                 })}
               </p>
             </Card>
-            <Card title={h("background")}>
+            <Card title={h("background")} style={tile}>
               <p>
                 {h("backgroundLine", {
                   pending: number(data.background.pending),
@@ -323,9 +365,9 @@ export default function ShopHealthRoute() {
                 })}
               </p>
             </Card>
-          </div>
+          </Stack>
         </>
       )}
-    </div>
+    </Stack>
   );
 }

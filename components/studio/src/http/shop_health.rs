@@ -29,7 +29,7 @@ pub struct Warning {
 }
 
 /// The measured facts the warnings are derived from.
-pub struct Facts {
+pub struct HealthFacts {
     pub ai_used: i64,
     pub ai_limit: i64,
     pub throttled: i64,
@@ -41,14 +41,24 @@ pub struct Facts {
 
 /// Warnings, most severe first: AI quota at 80 % / used up, throttled requests, a degraded or
 /// breached status light, quarantined events and failed imports.
-pub fn warnings(f: &Facts) -> Vec<Warning> {
+pub fn warnings(f: &HealthFacts) -> Vec<Warning> {
     let mut out = Vec::new();
     if f.ai_limit > 0 {
         let share = f.ai_used as f64 / f.ai_limit as f64;
         if share >= 1.0 {
-            out.push(Warning { kind: "aiQuota", severity: "critical", value: f.ai_used as f64, limit: f.ai_limit as f64 });
+            out.push(Warning {
+                kind: "aiQuota",
+                severity: "critical",
+                value: f.ai_used as f64,
+                limit: f.ai_limit as f64,
+            });
         } else if share >= 0.8 {
-            out.push(Warning { kind: "aiQuota", severity: "warning", value: f.ai_used as f64, limit: f.ai_limit as f64 });
+            out.push(Warning {
+                kind: "aiQuota",
+                severity: "warning",
+                value: f.ai_used as f64,
+                limit: f.ai_limit as f64,
+            });
         }
     }
     if f.throttled > 0 {
@@ -61,15 +71,35 @@ pub fn warnings(f: &Facts) -> Vec<Warning> {
         });
     }
     match f.light {
-        shop_health::Light::Breach => out.push(Warning { kind: "objectives", severity: "critical", value: 0.0, limit: 0.0 }),
-        shop_health::Light::Degraded => out.push(Warning { kind: "objectives", severity: "warning", value: 0.0, limit: 0.0 }),
+        shop_health::Light::Breach => out.push(Warning {
+            kind: "objectives",
+            severity: "critical",
+            value: 0.0,
+            limit: 0.0,
+        }),
+        shop_health::Light::Degraded => out.push(Warning {
+            kind: "objectives",
+            severity: "warning",
+            value: 0.0,
+            limit: 0.0,
+        }),
         _ => {}
     }
     if f.quarantined > 0 {
-        out.push(Warning { kind: "quarantine", severity: "warning", value: f.quarantined as f64, limit: 0.0 });
+        out.push(Warning {
+            kind: "quarantine",
+            severity: "warning",
+            value: f.quarantined as f64,
+            limit: 0.0,
+        });
     }
     if f.failed_imports > 0 {
-        out.push(Warning { kind: "importFailed", severity: "warning", value: f.failed_imports as f64, limit: 0.0 });
+        out.push(Warning {
+            kind: "importFailed",
+            severity: "warning",
+            value: f.failed_imports as f64,
+            limit: 0.0,
+        });
     }
     out.sort_by_key(|w| (w.severity != "critical", w.kind));
     out
@@ -88,8 +118,20 @@ pub async fn health(
         return Err(bad("hours must be 1..168"));
     }
     let ids = [t.clone()];
-    let day = windows(&a.db, Some(&ids), 24, false).await?.pop().unwrap_or(Window { tenant: t.clone(), ..Window::default() });
-    let month = windows(&a.db, Some(&ids), 24 * 30, false).await?.pop().unwrap_or(Window { tenant: t.clone(), ..Window::default() });
+    let day = windows(&a.db, Some(&ids), 24, false)
+        .await?
+        .pop()
+        .unwrap_or(Window {
+            tenant: t.clone(),
+            ..Window::default()
+        });
+    let month = windows(&a.db, Some(&ids), 24 * 30, false)
+        .await?
+        .pop()
+        .unwrap_or(Window {
+            tenant: t.clone(),
+            ..Window::default()
+        });
     let timeline = hours(&a.db, &t, span).await?;
     let stored = rate_limits::read(&a.db, &t).await?;
     let limiter = &a.admission.rate;
@@ -98,7 +140,9 @@ pub async fn health(
         None => (limiter.default_plan().to_owned(), json!({}), None),
     };
     let limit = resource_limits::limit(&a, &t).await?;
-    let ai_limit = limit.as_ref().map_or(a.admission.daily_ai_default(), |l| l.daily_ai);
+    let ai_limit = limit
+        .as_ref()
+        .map_or(a.admission.daily_ai_default(), |l| l.daily_ai);
     let ai_used = ai_usage::used_today(&a.db, &t).await?.unwrap_or(0);
     let import_rows = resource_limits::import_rows(&a.db, &t).await?;
     let [pending, quarantined, retrying, _] = outbox_control::counters(&a, &t).await?;
@@ -106,10 +150,12 @@ pub async fn health(
     let failed_imports = imports.iter().filter(|j| j.state == "failed").count() as i64;
     let active_imports = imports
         .iter()
-        .filter(|j| ["uploading", "validating", "prepared", "publishing"].contains(&j.state.as_str()))
+        .filter(|j| {
+            ["uploading", "validating", "prepared", "publishing"].contains(&j.state.as_str())
+        })
         .count();
     let light = shop_health::classify(&day);
-    let warnings = warnings(&Facts {
+    let warnings = warnings(&HealthFacts {
         ai_used,
         ai_limit,
         throttled: day.throttled,
@@ -138,8 +184,16 @@ pub async fn health(
 mod tests {
     use super::*;
 
-    fn facts() -> Facts {
-        Facts { ai_used: 0, ai_limit: 1000, throttled: 0, calls: 1000, light: shop_health::Light::Healthy, quarantined: 0, failed_imports: 0 }
+    fn facts() -> HealthFacts {
+        HealthFacts {
+            ai_used: 0,
+            ai_limit: 1000,
+            throttled: 0,
+            calls: 1000,
+            light: shop_health::Light::Healthy,
+            quarantined: 0,
+            failed_imports: 0,
+        }
     }
 
     #[test]
@@ -149,18 +203,36 @@ mod tests {
 
     #[test]
     fn quota_and_throttling_warn_before_they_refuse() {
-        let w = warnings(&Facts { ai_used: 800, ..facts() });
+        let w = warnings(&HealthFacts {
+            ai_used: 800,
+            ..facts()
+        });
         assert_eq!((w[0].kind, w[0].severity), ("aiQuota", "warning"));
-        let w = warnings(&Facts { ai_used: 1000, throttled: 2, ..facts() });
+        let w = warnings(&HealthFacts {
+            ai_used: 1000,
+            throttled: 2,
+            ..facts()
+        });
         assert_eq!((w[0].kind, w[0].severity), ("aiQuota", "critical"));
         assert_eq!((w[1].kind, w[1].severity), ("rateLimited", "warning"));
-        let w = warnings(&Facts { throttled: 10, ..facts() });
+        let w = warnings(&HealthFacts {
+            throttled: 10,
+            ..facts()
+        });
         assert_eq!(w[0].severity, "critical");
     }
 
     #[test]
     fn criticals_come_first() {
-        let w = warnings(&Facts { quarantined: 3, light: shop_health::Light::Breach, failed_imports: 1, ..facts() });
-        assert_eq!(w.iter().map(|w| w.kind).collect::<Vec<_>>(), vec!["objectives", "importFailed", "quarantine"]);
+        let w = warnings(&HealthFacts {
+            quarantined: 3,
+            light: shop_health::Light::Breach,
+            failed_imports: 1,
+            ..facts()
+        });
+        assert_eq!(
+            w.iter().map(|w| w.kind).collect::<Vec<_>>(),
+            vec!["objectives", "importFailed", "quarantine"]
+        );
     }
 }

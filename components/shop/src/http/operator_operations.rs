@@ -72,7 +72,15 @@ pub async fn overview(
     let sort = c.sort.as_deref().unwrap_or("products");
     if !(1..=24 * 30).contains(&hours)
         || !(1..=200).contains(&limit)
-        || !["products", "categories", "orders", "calls", "errors", "latency"].contains(&sort)
+        || ![
+            "products",
+            "categories",
+            "orders",
+            "calls",
+            "errors",
+            "latency",
+        ]
+        .contains(&sort)
     {
         return Err(bad("Invalid window, sort or page size"));
     }
@@ -84,12 +92,7 @@ pub async fn overview(
         Some("breach") => Some(Light::Breach),
         Some(_) => return Err(bad("Invalid status light")),
     };
-    let shops = sqlx::query!(
-        r#"SELECT id,name,status FROM tenants t WHERE NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id) ORDER BY id LIMIT $1"#,
-        SHOP_CAP + 1
-    )
-    .fetch_all(&a.db)
-    .await?;
+    let shops = crate::store::operator_metrics::live_shops(&a, SHOP_CAP + 1).await?;
     let cut = shops.len() as i64 > SHOP_CAP;
     let shops = &shops[..shops.len().min(SHOP_CAP as usize)];
     let ids: Vec<String> = shops.iter().map(|s| s.id.clone()).collect();

@@ -36,6 +36,14 @@ export class ShopApi {
   getPlatformAudit(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/audit", {}, options);
   }
+  /** `GET /api/platform/backlogs` · permission `platform` */
+  getPlatformBacklogs(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/backlogs", {}, options);
+  }
+  /** `GET /api/platform/capacity` · permission `platform` */
+  getPlatformCapacity(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/capacity", {}, options);
+  }
   /** `GET /api/platform/feeds` · permission `platform` */
   getPlatformFeeds(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/feeds", {}, options);
@@ -48,6 +56,10 @@ export class ShopApi {
   getPlatformMetrics(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/metrics", {}, options);
   }
+  /** `GET /api/platform/operations` · permission `platform` */
+  getPlatformOperations(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/operations", {}, options);
+  }
   /** `GET /api/platform/outbox` · permission `platform` */
   getPlatformOutbox(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/outbox", {}, options);
@@ -55,6 +67,10 @@ export class ShopApi {
   /** `GET /api/platform/overview` · permission `platform` */
   getPlatformOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/overview", {}, options);
+  }
+  /** `GET /api/platform/quality` · permission `platform` */
+  getPlatformQuality(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/quality", {}, options);
   }
   /** `GET /api/platform/risk` · permission `platform` */
   getPlatformRisk(options?: RequestOptions): Promise<JsonValue> {
@@ -79,6 +95,10 @@ export class ShopApi {
   /** `GET /api/platform/shops/{id}/rate-limits` · permission `platform` */
   getPlatformShopsByIdRateLimits(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/platform/shops/{id}/rate-limits", params, options);
+  }
+  /** `GET /api/platform/statements` · permission `platform` */
+  getPlatformStatements(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/platform/statements", {}, options);
   }
   /** `GET /api/settings/frontends` · permission `settings.read` */
   getSettingsFrontends(options?: RequestOptions): Promise<JsonValue> {
@@ -108,9 +128,17 @@ export class ShopApi {
   postPlatformOutboxByTenantByIdReplay(params: { "tenant": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/platform/outbox/{tenant}/{id}/replay", params, options);
   }
+  /** `POST /api/platform/outbox/{tenant}/replay` · permission `platform` */
+  postPlatformOutboxByTenantReplay(params: { "tenant": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/platform/outbox/{tenant}/replay", params, options);
+  }
   /** `POST /api/platform/shops` · permission `platform` */
   postPlatformShops(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/platform/shops", {}, options);
+  }
+  /** `POST /api/platform/shops/{id}/cache/purge` · permission `platform` */
+  postPlatformShopsByIdCachePurge(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/platform/shops/{id}/cache/purge", params, options);
   }
   /** `POST /api/platform/shops/{id}/status` · permission `platform` */
   postPlatformShopsByIdStatus(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {

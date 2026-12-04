@@ -1,12 +1,16 @@
-/** Lazily loaded merchant category tree: one level per expanded category, paged, plus name search; never the whole tree. */
-import { useCallback, useEffect, useRef, useState } from "react";
+/** Lazily loaded merchant category tree: one level per expanded category, paged, plus name search and drop placement for moves; never the whole tree. */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import type { Category } from "./catalog-model";
 
 /** A category of a bounded read, with its path from the top and its direct child count. */
 export type TreeNode = Category & { path: string[]; childCount: number };
 
-type Level = { nodes: TreeNode[]; next: string | null; loading: boolean };
+export type Level = {
+  nodes: TreeNode[];
+  next: string | null;
+  loading: boolean;
+};
 
 /** The key of the top level in the level map. */
 export const TOP = "";
@@ -21,6 +25,49 @@ export function categoryPath(
 export type TreeRow =
   | { kind: "node"; node: TreeNode; depth: number; expanded: boolean }
   | { kind: "more"; parent: string; depth: number; loading: boolean };
+
+/** The visible rows of the loaded levels in tree order: children follow their expanded parent. */
+export function visibleRows(
+  levels: Record<string, Level>,
+  expanded: Set<string>,
+): TreeRow[] {
+  const rows: TreeRow[] = [];
+  const visit = (parent: string, depth: number) => {
+    const level = levels[parent];
+    if (!level || depth > 64) return;
+    for (const node of level.nodes) {
+      const open = expanded.has(node.id);
+      rows.push({ kind: "node", node, depth, expanded: open });
+      if (open) visit(node.id, depth + 1);
+    }
+    if (level.next || level.loading)
+      rows.push({ kind: "more", parent, depth, loading: level.loading });
+  };
+  visit(TOP, 0);
+  return rows;
+}
+
+/** Where a dragged category lands: inside the target, or next to it under the target's parent. */
+export type Place = "before" | "inside" | "after";
+/** The parent and position of a drop, or null when it would move a category into itself or its subtree. */
+export function dropPlacement(
+  dragged: TreeNode,
+  target: TreeNode,
+  place: Place,
+): { parentId: string | null; position: number } | null {
+  if (dragged.id === target.id || target.path.includes(dragged.id)) return null;
+  if (place === "inside") return { parentId: target.id, position: 0 };
+  return {
+    parentId: target.parentId,
+    position: Math.max(0, target.position + (place === "after" ? 1 : 0)),
+  };
+}
+
+/** Before, inside or after the target row, from the pointer's height within it. */
+export function placeAt(offset: number, height: number): Place {
+  const share = height > 0 ? offset / height : 0.5;
+  return share < 0.25 ? "before" : share > 0.75 ? "after" : "inside";
+}
 
 export function useCategoryTree(request: RequestFn) {
   const [levels, setLevels] = useState<Record<string, Level>>({});
@@ -95,26 +142,20 @@ export function useCategoryTree(request: RequestFn) {
     }
   };
 
-  const rows: TreeRow[] = [];
-  const visit = (parent: string, depth: number) => {
-    const level = levels[parent];
-    if (!level || depth > 64) return;
-    for (const node of level.nodes) {
-      const open = expanded.has(node.id);
-      rows.push({ kind: "node", node, depth, expanded: open });
-      if (open) visit(node.id, depth + 1);
-    }
-    if (level.next || level.loading)
-      rows.push({ kind: "more", parent, depth, loading: level.loading });
+  const rows = useMemo(() => visibleRows(levels, expanded), [levels, expanded]);
+
+  /** Opens a category's level, for example after something was dropped inside it. */
+  const expand = (id: string) => {
+    setExpanded((open) => (open.has(id) ? open : new Set(open).add(id)));
+    if (!levelsRef.current[id]) void load(id);
   };
-  visit(TOP, 0);
 
   const more = (parent: string) => {
     const level = levels[parent];
     if (level?.next && !level.loading) void load(parent, level.next);
   };
 
-  return { rows, toggle, more, reload, error };
+  return { rows, toggle, expand, more, reload, error };
 }
 
 /** Categories whose name contains `text` in any content language (at most 50), with their paths. */

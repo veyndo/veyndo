@@ -16,10 +16,13 @@ activation, first product), product with variants and prices, nested categories 
 the storefront navigation, coupon in the storefront cart, B2B quote negotiation, POS
 sale, App Studio template installed in a sandbox, sandbox change reviewed and
 released, AI sample catalogue during onboarding (model fixture, never a real model)
-and the operator's platform AI settings (needs the operator console of PR #524).
+the operator's platform AI settings (needs the operator console of PR #524), the
+operator operations views with a confirmed cache purge, the merchant shop health, the
+import centre (upload, validation, confirmed publication) and moving a category by drag
+and drop.
 
-`JOURNEY_ONLY=name,name` runs a subset. All 18 journeys take about 85 seconds on a
-developer laptop, about 70 of them in the browser (see docs/testing.md#browser-journeys).
+`JOURNEY_ONLY=name,name` runs a subset; `JOURNEY_CAPTURE=<dir>` saves handbook screenshots at
+named checkpoints. Durations are in docs/testing.md#browser-journeys.
 
 Deployed read-mostly mode: `JOURNEY_BASE=https://staging.example` plus
 `JOURNEY_SHOPS=<file>` holding pre-created shops as
@@ -65,7 +68,8 @@ SAMPLE_CATALOG = {'products': [
     {'name': 'Leinenhemd Sommer', 'description': 'Fiktives Beispielhemd aus Leinen', 'price': 59.0, 'imageUrl': ''},
     {'name': 'Strohhut Riviera', 'description': 'Fiktiver Strohhut', 'price': 29.0, 'imageUrl': ''}]}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
-            'promotion', 'b2b', 'pos', 'appstudio', 'sandbox', 'catalogai', 'operator', 'deployed')
+            'promotion', 'b2b', 'pos', 'appstudio', 'sandbox', 'catalogai', 'operator', 'operations', 'imports',
+            'tree', 'deployed')
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -340,7 +344,8 @@ try:
     print('PASS browser journeys: purchase, refund, product edit while an order arrives, app installation, Spanish main '
           'language with Italian content, first-run company details, complete first-run setup, product variants and '
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
-          'installed in a sandbox, sandbox release, AI sample catalogue, operator platform AI settings; deployed-safe '
+          'installed in a sandbox, sandbox release, AI sample catalogue, operator platform AI settings, operator operations '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:
     stop(server)

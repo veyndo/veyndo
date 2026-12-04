@@ -7,9 +7,9 @@ use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::json;
+use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::store::outbox_control::{BACKLOG_CAP, backlog, quarantined, release};
-use veyndo_core::document::{lenient, view};
 use veyndo_core::{Error, Result, StatusCode, bad, validate_tenant};
 
 /// `?format=prometheus` selects the text exposition; `limit` bounds the quarantine list and `shop` narrows it to one shop.

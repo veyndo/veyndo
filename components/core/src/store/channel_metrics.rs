@@ -149,10 +149,10 @@ pub async fn daily_requests(db: &ScopedPool, days: i64) -> Result<Vec<(String, i
 
 /// Deletes hourly buckets older than 35 days; returns the rows removed.
 pub async fn prune_hours(db: &ScopedPool) -> Result<u64> {
-    Ok(sqlx::query!(
-        "DELETE FROM channel_metrics_hourly WHERE hour<now()-interval '35 days'"
+    Ok(
+        sqlx::query!("DELETE FROM channel_metrics_hourly WHERE hour<now()-interval '35 days'")
+            .execute(db)
+            .await?
+            .rows_affected(),
     )
-    .execute(db)
-    .await?
-    .rows_affected())
 }

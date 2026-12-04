@@ -36,6 +36,10 @@ export class StudioApi {
   getMerchantCatalogImportsByIdErrors(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/catalog-imports/{id}/errors", params, options);
   }
+  /** `GET /api/merchant/health` · permission `overview.read` */
+  getMerchantHealth(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/health", {}, options);
+  }
   /** `GET /api/merchant/overview` · permission `read` */
   getMerchantOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/overview", {}, options);

@@ -48,6 +48,16 @@ class ShopApi:
         """`GET /api/platform/audit`. Permission `platform`."""
         return self._transport.request("GET", "/api/platform/audit", {}, body=body, query=query, headers=headers)
 
+    def get_platform_backlogs(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/platform/backlogs`. Permission `platform`."""
+        return self._transport.request("GET", "/api/platform/backlogs", {}, body=body, query=query, headers=headers)
+
+    def get_platform_capacity(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/platform/capacity`. Permission `platform`."""
+        return self._transport.request("GET", "/api/platform/capacity", {}, body=body, query=query, headers=headers)
+
     def get_platform_feeds(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/platform/feeds`. Permission `platform`."""
@@ -63,6 +73,11 @@ class ShopApi:
         """`GET /api/platform/metrics`. Permission `platform`."""
         return self._transport.request("GET", "/api/platform/metrics", {}, body=body, query=query, headers=headers)
 
+    def get_platform_operations(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/platform/operations`. Permission `platform`."""
+        return self._transport.request("GET", "/api/platform/operations", {}, body=body, query=query, headers=headers)
+
     def get_platform_outbox(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/platform/outbox`. Permission `platform`."""
@@ -72,6 +87,11 @@ class ShopApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/platform/overview`. Permission `platform`."""
         return self._transport.request("GET", "/api/platform/overview", {}, body=body, query=query, headers=headers)
+
+    def get_platform_quality(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/platform/quality`. Permission `platform`."""
+        return self._transport.request("GET", "/api/platform/quality", {}, body=body, query=query, headers=headers)
 
     def get_platform_risk(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -102,6 +122,11 @@ class ShopApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/platform/shops/{id}/rate-limits`. Permission `platform`."""
         return self._transport.request("GET", "/api/platform/shops/{id}/rate-limits", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_platform_statements(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/platform/statements`. Permission `platform`."""
+        return self._transport.request("GET", "/api/platform/statements", {}, body=body, query=query, headers=headers)
 
     def get_settings_frontends(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -138,10 +163,20 @@ class ShopApi:
         """`POST /api/platform/outbox/{tenant}/{id}/replay`. Permission `platform`."""
         return self._transport.request("POST", "/api/platform/outbox/{tenant}/{id}/replay", {"tenant": tenant, "id": id}, body=body, query=query, headers=headers)
 
+    def post_platform_outbox_by_tenant_replay(self, tenant: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/platform/outbox/{tenant}/replay`. Permission `platform`."""
+        return self._transport.request("POST", "/api/platform/outbox/{tenant}/replay", {"tenant": tenant}, body=body, query=query, headers=headers)
+
     def post_platform_shops(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/platform/shops`. Permission `platform`."""
         return self._transport.request("POST", "/api/platform/shops", {}, body=body, query=query, headers=headers)
+
+    def post_platform_shops_by_id_cache_purge(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/platform/shops/{id}/cache/purge`. Permission `platform`."""
+        return self._transport.request("POST", "/api/platform/shops/{id}/cache/purge", {"id": id}, body=body, query=query, headers=headers)
 
     def post_platform_shops_by_id_status(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

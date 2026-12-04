@@ -99,6 +99,13 @@ audit trail as `outbox.replayed`. A merchant sees the own shop's quarantined eve
 cannot be replayed; a replay retries only the quarantined lanes, so other lanes never project
 an event twice.
 
+`?shop=` limits the quarantine list to one shop. `POST /api/platform/outbox/{shop}/replay` with a
+reason and the typed shop ID replays up to 200 of the shop's quarantined events at once
+(`outbox.replayed_shop` in the audit trail; `more` says whether more are waiting).
+`GET /api/platform/backlogs` reports the age of the oldest due item per lane, flow run and
+unpublished import row. The operator console's views are described in
+[operations and performance](operations-console.md).
+
 ## Fraud and risk
 
 `GET /api/platform/risk` (personal platform-operator session) returns the fleet-wide risk
@@ -131,6 +138,11 @@ python3 scripts/slow_queries.py --northflank-cmd                       # prints 
 
 On Northflank, paste the printed command as the per-run CMD override of the job
 `postgres-check` (image `postgres:17`, linked addon URI) and read the job log.
+
+The operator console reads the same extension live: `GET /api/platform/statements?order=total|mean&limit=`
+returns the slowest normalized statements, never parameter values. `collecting` and
+`availability` say whether the extension is installed and collecting in the commerce
+database; the view reports what is missing instead of showing an empty list.
 
 ### Enabling pg_stat_statements and the slow-query log
 

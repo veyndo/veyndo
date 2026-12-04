@@ -94,7 +94,7 @@ impl Lease {
             loop {
                 timer.tick().await;
                 // Once a minute: the hourly capacity sample, written by whichever replica comes first.
-                if ticks % 4 == 0
+                if ticks.is_multiple_of(4)
                     && let Err(error) = super::capacity::sample_hour(&pool).await
                 {
                     eprintln!("capacity_sample_failed status={}", error.0.as_u16());

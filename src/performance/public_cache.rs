@@ -1014,9 +1014,15 @@ mod tests {
         let mug = Read::Detail.tags(Some("mug"), "default");
         let nav = Read::Navigation.tags(None, "default");
         let store = |cache: &PublicCache| {
-            for (i, (tenant, tags)) in [("a", &b2b), ("a", &shop), ("a", &mug), ("a", &nav), ("b", &b2b)]
-                .into_iter()
-                .enumerate()
+            for (i, (tenant, tags)) in [
+                ("a", &b2b),
+                ("a", &shop),
+                ("a", &mug),
+                ("a", &nav),
+                ("b", &b2b),
+            ]
+            .into_iter()
+            .enumerate()
             {
                 cache.store([i as u8; 32], entry(cache, tenant, tags));
             }
@@ -1025,7 +1031,10 @@ mod tests {
         cache.notice(r#"{"tenant":"a","kind":"cache.purge","tags":["channel:b2b"]}"#);
         assert!(cache.lookup(&[0; 32], "a", now).is_none());
         assert!(cache.lookup(&[1; 32], "a", now).is_some());
-        assert!(cache.lookup(&[4; 32], "b", now).is_some(), "other shops keep their channel");
+        assert!(
+            cache.lookup(&[4; 32], "b", now).is_some(),
+            "other shops keep their channel"
+        );
         cache.notice(r#"{"tenant":"a","kind":"cache.purge","tags":["product:mug"]}"#);
         assert!(cache.lookup(&[2; 32], "a", now).is_none());
         assert!(cache.lookup(&[3; 32], "a", now).is_some());

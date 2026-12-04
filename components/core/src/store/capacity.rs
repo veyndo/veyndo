@@ -239,3 +239,40 @@ pub async fn samples(db: &ScopedPool, days: i64) -> crate::Result<Vec<Sample>> {
     )
     .await?)
 }
+
+/// Current size of the commerce database in bytes.
+pub async fn database_bytes(db: &ScopedPool) -> crate::Result<i64> {
+    Ok(
+        sqlx::query_scalar!(r#"SELECT pg_database_size(current_database()) AS "bytes!""#)
+            .fetch_one(db)
+            .await?,
+    )
+}
+
+/// One of the largest tables: total size (data, indexes, TOAST) and the planner's row estimate.
+#[derive(serde::Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct TableSize {
+    pub table: String,
+    pub bytes: i64,
+    pub estimated_rows: i64,
+}
+
+/// The ten largest tables of the public schema by total size.
+pub async fn largest_tables(db: &ScopedPool) -> crate::Result<Vec<TableSize>> {
+    let rows = sqlx::query!(
+        r#"SELECT c.relname AS "table!",pg_total_relation_size(c.oid) AS "bytes!",c.reltuples::bigint AS "rows!"
+           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+           WHERE n.nspname='public' AND c.relkind IN ('r','p') ORDER BY 2 DESC LIMIT 10"#
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| TableSize {
+            table: r.table,
+            bytes: r.bytes,
+            estimated_rows: r.rows.max(0),
+        })
+        .collect())
+}
