@@ -10,6 +10,7 @@
         "components/core"
       ],
       "tables": [
+        "api_idempotency_keys",
         "channel_metrics",
         "outbox",
         "outbox_checkpoints",
@@ -687,7 +688,8 @@
         "src/graphql",
         "src/onx.rs",
         "src/onx",
-        "src/agent_gateway"
+        "src/agent_gateway",
+        "src/api_v1"
       ],
       "tables": [],
       "uses": [

@@ -3,6 +3,7 @@
 pub mod components;
 pub mod runtime;
 pub mod tools;
+pub mod v1;
 
 pub use runtime::{
     ApiError, Auth, Client, ClientOptions, Error, Mcp, Problem, ProblemKind, RequestOptions, Tool,

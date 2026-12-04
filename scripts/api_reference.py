@@ -24,6 +24,8 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+# Registry names of the SDK packages (sdks/packages.json).
+PACKAGES = json.loads((ROOT / 'sdks/packages.json').read_text())
 sys.path.insert(0, str(ROOT / 'scripts/sdks'))
 from model import camel, pascal, snake  # noqa: E402
 
@@ -254,7 +256,7 @@ def setup_block(component):
             'export VEYNDO_TOKEN=<personal-session-or-integration-key>', '```', '',
             *example_block({
                 'curl': 'curl -fsS "$VEYNDO_URL/health"',
-                'typescript': '\n'.join(['import { Auth, VeyndoClient } from "@veyndo/commerce-client";', '',
+                'typescript': '\n'.join([f'import {{ Auth, VeyndoClient }} from "{PACKAGES["npm"]}";', '',
                                          'const client = new VeyndoClient({',
                                          '  baseUrl: process.env.VEYNDO_URL!,',
                                          '  tenant: process.env.VEYNDO_SHOP,',
@@ -341,6 +343,8 @@ def index_page(docs, combined, browser):
         live = sum(1 for (m, p) in browser if p in doc['paths'] and m in doc['paths'][p])
         lines.append(f'| [{pascal(name)}]({name}.md) | {routes} | {tools} | {live} |')
     lines += ['', f'Components without a public surface: {", ".join(empty)}. They are called through the core.', '',
+              '[API v1](api-v1.md): the versioned storefront and merchant API under `/v1`, typed and with idempotent '
+              'POSTs and ETags ([style guide](../api-style.md)).', '',
               '[GraphQL](graphql.md): the storefront (`/graphql`) and merchant (`/api/graphql`) schemas over the same '
               'routes and operations.', '',
               '## Authentication', '',
@@ -442,11 +446,83 @@ def graphql_page():
     return '\n'.join(lines).rstrip() + '\n'
 
 
+def snake_name(name):
+    return re.sub(r'(?<!^)(?=[A-Z])', '_', name).lower()
+
+
+def fields_table(schema, schemas):
+    """Top-level members of a body schema: name, type, required."""
+    if '$ref' in schema:
+        schema = schemas[schema['$ref'].rsplit('/', 1)[1]]
+    required = set(schema.get('required', []))
+    rows = [f'| `{key}` | {type_text(value, schemas)} | {"yes" if key in required else "no"} |'
+            for key, value in schema.get('properties', {}).items()]
+    return ['| Member | Type | Required |', '| --- | --- | --- |', *rows] if rows else []
+
+
+def api_v1_page():
+    """docs/reference/api-v1.md from contracts/http/v1.openapi.json."""
+    doc = json.loads((CONTRACTS / 'v1.openapi.json').read_text())
+    schemas, headers = doc['components']['schemas'], doc['x-veyndo-headers']
+    lines = ['# API v1 reference', '', NOTICE, '',
+             f'Every route of the versioned API (version {doc["info"]["version"]}), generated from '
+             '`src/api_v1/routes.json` through `contracts/http/v1.openapi.json`. The rules (paths, lists, filters, '
+             'Problem JSON, Idempotency-Key, ETag and If-Match, deprecation) are in the [API style guide](../api-style.md); '
+             'each route runs the existing route it names, with the same permissions.', '',
+             '## Headers', '', '| Role | v1 header | Alias |', '| --- | --- | --- |']
+    lines += [f'| {role} | `{h["name"]}` | `{h["alias"]}` |' for role, h in headers.items()]
+    lines += ['', 'Clients: `client.v1` in TypeScript and Python, `client.v1()` in Rust ([SDKs](../sdks.md#api-v1-clients)).', '']
+    for area in ('storefront', 'merchant'):
+        lines += [f'## {area.capitalize()}', '', '| Method | Path | Summary |', '| --- | --- | --- |']
+        ops = [(path, method, op) for path, item in doc['paths'].items() for method, op in item.items()
+               if op['tags'] == [area]]
+        for path, method, op in ops:
+            anchor = op['x-veyndo-route'].replace('.', '-')
+            lines.append(f'| `{method.upper()}` | [`{path}`](#{anchor}) | {op["summary"]} |')
+        lines.append('')
+        for path, method, op in ops:
+            anchor = op['x-veyndo-route'].replace('.', '-')
+            name = op['operationId']
+            lines += [f'<a id="{anchor}"></a>', f'### {method.upper()} {path}', '', op['summary'], '',
+                      f'- Runs: `{op["x-veyndo-target"]}`',
+                      f'- SDK: `client.v1.{name}` · `client.v1.{snake_name(name)}` · `client.v1().{snake_name(name)}`']
+            params = {p['name']: p for p in op['parameters']}
+            if 'Idempotency-Key' in params:
+                lines.append('- `Idempotency-Key` required')
+            if 'If-Match' in params:
+                lines.append('- `If-Match` ' + ('required' if params['If-Match']['required'] else 'optional') +
+                             f': {params["If-Match"]["description"]}')
+            etag = next((r['headers']['ETag']['description'] for r in op['responses'].values()
+                         if 'ETag' in r.get('headers', {})), None)
+            if etag:
+                lines.append(f'- ETag: {etag}')
+            needed = [p['name'] for p in op['parameters'] if p['in'] == 'header' and p['required']
+                      and p['name'] not in ('Idempotency-Key', 'If-Match')]
+            if needed:
+                lines.append('- Requires ' + ', '.join(f'`{n}`' for n in needed))
+            if op.get('x-veyndo-concurrency'):
+                lines.append(f'- No revision check: {op["x-veyndo-concurrency"]}')
+            query = [p for p in op['parameters'] if p['in'] == 'query']
+            if query:
+                lines += ['', '| Query | Type | |', '| --- | --- | --- |']
+                lines += [f'| `{p["name"]}` | {type_text(p["schema"], schemas)} | {p.get("description", "")} |' for p in query]
+            body = op.get('requestBody', {}).get('content', {}).get('application/json', {}).get('schema')
+            if body:
+                lines += ['', f'Body `{body["$ref"].rsplit("/", 1)[1]}`:', '', *fields_table(body, schemas)]
+            success = next(r for code, r in op['responses'].items() if code.startswith('2'))
+            answer = success.get('content', {}).get('application/json', {}).get('schema')
+            if answer:
+                lines += ['', f'Answer `{answer["$ref"].rsplit("/", 1)[1]}`.']
+            lines.append('')
+    return '\n'.join(lines).rstrip() + '\n'
+
+
 def render():
     combined = json.loads((CONTRACTS / 'veyndo.openapi.json').read_text())
     browser = browser_reads(combined['paths'])
     docs = [(tag['name'], json.loads((CONTRACTS / f"{tag['name']}.openapi.json").read_text())) for tag in combined['tags']]
-    files = {'docs/reference/README.md': index_page(docs, combined, browser), 'docs/reference/graphql.md': graphql_page()}
+    files = {'docs/reference/README.md': index_page(docs, combined, browser), 'docs/reference/graphql.md': graphql_page(),
+             'docs/reference/api-v1.md': api_v1_page()}
     for name, doc in docs:
         if doc['paths'] or doc['x-veyndo-tools']:
             files[f'docs/reference/{name}.md'] = component_page(name, doc, browser)

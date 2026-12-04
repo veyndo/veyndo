@@ -32,7 +32,7 @@ LEVELS = {None: 0, 'patch': 1, 'minor': 2, 'major': 3}
 # Changelog paths of the SDKs, and (SDK_SOURCES) the inputs a patch release follows: the generators and the
 # hand-written examples and smoke tests. Generated SDK files are left out: they follow from the contract and
 # the generators, and a recorded release rewrites them with the new version.
-SDK_PATHS = ['sdks', 'scripts/sdks', 'contracts/http/veyndo.openapi.json']
+SDK_PATHS = ['sdks', 'scripts/sdks', 'contracts/http/veyndo.openapi.json', 'contracts/http/v1.openapi.json']
 SDK_SOURCES = ['scripts/sdks', 'sdks/typescript/examples', 'sdks/typescript/tests', 'sdks/python/examples',
                'sdks/python/tests', 'sdks/rust/examples', 'sdks/rust/smoke']
 
@@ -247,11 +247,19 @@ def plan(release, commit):
                       'since': previous and previous['commit']}
     combined = docs['veyndo.openapi.json']
     previous = release.get('sdk')
-    digest, source = contracts.contract_digest(combined), files_digest(SDK_SOURCES)
+    digest = hashlib.sha256((contracts.contract_digest(combined) + contracts.contract_digest(docs['v1.openapi.json'])).encode()).hexdigest()
+    source = files_digest(SDK_SOURCES)
     if previous is None:
         level, reasons, version = 'initial', ['first versioned release'], INITIAL
     else:
         level, reasons = (None, []) if digest == previous['contract'] else compare(contract_at(previous['commit'], 'veyndo.openapi.json'), combined)
+        # The typed v1 clients follow contracts/http/v1.openapi.json; its changes bump the SDKs like the combined contract's.
+        api, before = docs['v1.openapi.json'], contract_at(previous['commit'], 'v1.openapi.json')
+        if before != api:
+            v1_level, v1_reasons = compare(before, api) if before else ('minor', ['API v1 contract added'])
+            if v1_level is not None and LEVELS[v1_level] > LEVELS[level]:
+                level = v1_level
+            reasons = reasons + [f'API v1: {reason}' for reason in v1_reasons]
         if level is None and source != previous.get('source'):
             level, reasons = 'patch', ['SDK generators or hand-written SDK files changed']
         version = bump(previous['version'], level)
@@ -298,7 +306,7 @@ def apply(release, rows, commit):
     for name, row in rows.items():
         entry = {'version': row['version'], 'contract': row['contract'], 'source': row['source'], 'commit': commit}
         if name == 'sdk':
-            release['sdk'] = {**entry, 'packages': {'npm': '@veyndo/commerce-client', 'pypi': 'veyndo-commerce-client', 'crates.io': 'veyndo-sdk'}}
+            release['sdk'] = {**entry, 'packages': {k: v for k, v in json.loads((ROOT / 'sdks/packages.json').read_text()).items() if not k.startswith('$')}}
         elif row['level'] is not None or name not in versions:
             versions[name] = entry
     release['versions'] = dict(sorted(versions.items()))

@@ -49,7 +49,7 @@ def contract_controls():
     docs = contracts.build()
     combined = docs['veyndo.openapi.json']
     # Every component document holds exactly its own routes, and together they hold all of them.
-    per_component = sum(len(doc['paths'].get(p, {})) for name, doc in docs.items() if name != 'veyndo.openapi.json' for p in doc['paths'])
+    per_component = sum(len(doc['paths'].get(p, {})) for name, doc in docs.items() if name not in ('veyndo.openapi.json', 'v1.openapi.json') for p in doc['paths'])
     assert per_component == sum(len(item) for item in combined['paths'].values())
     broken = copy.deepcopy(combined)
     broken['paths']['/health']['get']['responses']['default']['content']['application/json']['schema']['$ref'] = '#/components/schemas/Missing'

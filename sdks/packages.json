@@ -1,0 +1,6 @@
+{
+  "$comment": "Registry names of the generated SDKs (owner decision, not yet published). scripts/sdks/*.py, scripts/component_mirrors.py, scripts/component_releases.py and scripts/api_reference.py read them from here; after a change run python3 scripts/sdks/generate.py and python3 scripts/api_reference.py. Renaming the crate also renames its dependency key in sdks/cli/Cargo.toml.",
+  "npm": "@veyndo/commerce-client",
+  "pypi": "veyndo-commerce-client",
+  "crates.io": "veyndo-sdk"
+}

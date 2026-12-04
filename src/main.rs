@@ -6,6 +6,7 @@ mod agent_checkout;
 mod agent_gateway;
 mod agent_host;
 mod agent_runs;
+mod api_v1;
 mod apps;
 mod assets;
 mod auth;

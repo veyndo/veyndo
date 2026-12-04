@@ -11,6 +11,8 @@ import re
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = ROOT / 'contracts/http'
+# Registry names of the SDK packages: one owner decision, one file.
+PACKAGES = json.loads((ROOT / 'sdks/packages.json').read_text())
 KEYWORDS = {
     # Python and Rust reserved words that can appear as JSON keys or path parameters.
     'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'const', 'continue', 'crate', 'def', 'del',
@@ -128,14 +130,18 @@ class Contract:
     problem_fields: list
 
 
-def to_type(schema, name, structs):
-    """JSON schema -> model type; named object types are appended to `structs` once."""
+def to_type(schema, name, structs, resolve=None):
+    """JSON schema -> model type; named object types are appended to `structs` once.
+
+    `resolve(ref)` returns the type of a `$ref` (the v1 table names its schemas); without it a ref is open JSON."""
     if not isinstance(schema, dict) or not schema:
         return Json()
+    if isinstance(schema.get('$ref'), str):
+        return resolve(schema['$ref']) if resolve else Json()
     kind = schema.get('type')
     if isinstance(kind, list):
         rest = [k for k in kind if k != 'null']
-        inner = to_type({**schema, 'type': rest[0]}, name, structs) if len(rest) == 1 else Json()
+        inner = to_type({**schema, 'type': rest[0]}, name, structs, resolve) if len(rest) == 1 else Json()
         return Nullable(inner) if 'null' in kind else inner
     if 'const' in schema:
         return Const(schema['const'])
@@ -144,16 +150,16 @@ def to_type(schema, name, structs):
     if kind in ('string', 'integer', 'number', 'boolean'):
         return Prim(kind)
     if kind == 'array':
-        return Array(to_type(schema.get('items', {}), name + 'Item', structs))
+        return Array(to_type(schema.get('items', {}), name + 'Item', structs, resolve))
     if kind == 'object':
         properties = schema.get('properties')
         extra = schema.get('additionalProperties')
         if properties is None and isinstance(extra, dict):
-            return Map(to_type(extra, name + 'Value', structs))
+            return Map(to_type(extra, name + 'Value', structs, resolve))
         if properties is None:
             return Json()
         required = set(schema.get('required', []))
-        fields = [Field(key, to_type(value, name + pascal(key), structs), key in required, value.get('description', ''))
+        fields = [Field(key, to_type(value, name + pascal(key), structs, resolve), key in required, value.get('description', ''))
                   for key, value in properties.items()]
         struct = Struct(name, fields, extra is not False)
         structs.append(struct)

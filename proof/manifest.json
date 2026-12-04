@@ -2750,6 +2750,11 @@
       "sha256": "87216e7595165d8e78c92f0b5898d4bc919a21b4ffb15963be0660be7ce3873f",
       "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
     },
+    "components/core/src/store/idempotency.rs": {
+      "status": "unproved",
+      "sha256": "56c21cf903413bfdf94bcda934fc09ab8b93ff2bed589c21b2e394a78781af92",
+      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+    },
     "components/core/src/store/lease.rs": {
       "status": "unproved",
       "sha256": "c7b8a4b46e87686110b22e98c7fed9906083a13e1683b42768ae7906c2451cbb",
@@ -2842,8 +2847,8 @@
     },
     "components/core/src/store.rs": {
       "status": "unproved",
-      "sha256": "4fdbcbc2ee1f59a92752fe70d3f050cf5964bc56cf776f1dc3ba25e9d0f22c01",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "d2ffdbb6feddc02f06e1df6911eeebf7d760bdb0fd6f0630b5b6f02950a80525",
+      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
     },
     "components/core/src/tool_contract.rs": {
       "status": "unproved",
@@ -8410,6 +8415,36 @@
       "sha256": "8588483722ccd77a3af4d80c720af51cd23224a14923e29dedb17053332241a2",
       "review": "F13: glob imports replaced by named imports in the server and the inference crate"
     },
+    "src/api_v1/compose.rs": {
+      "status": "unproved",
+      "sha256": "8250613f172f836e4ce75476673f9c8c1ec353c6228998643a559dc94bb9b170",
+      "review": "R4 API v1: core idempotency migration renumbered 0013 -> 0014 to avoid the R5/R8a core slot; adapters only, nothing newly claimed as proved"
+    },
+    "src/api_v1/mod.rs": {
+      "status": "unproved",
+      "sha256": "50de5853277532605c6844eaa0a6c6e28586a5c83eab8c9b05f4e22e7eef5cb5",
+      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+    },
+    "src/api_v1/replay.rs": {
+      "status": "unproved",
+      "sha256": "e18ec56f091b025c621db39c2812f9124cfe3ba4b8c6b71d09d3b06f2d3d7fce",
+      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+    },
+    "src/api_v1/request.rs": {
+      "status": "unproved",
+      "sha256": "c4e8dc52fba6036654a6a5ab9a6f6301fd9d14bdfd9b8930e3ad427995ce11e7",
+      "review": "R4 API v1: core idempotency migration renumbered 0013 -> 0014 to avoid the R5/R8a core slot; adapters only, nothing newly claimed as proved"
+    },
+    "src/api_v1/response.rs": {
+      "status": "unproved",
+      "sha256": "17299261d7d1a07a71f08dcbfda02cbecef1f3767b13d36ba9710ee18fd06c8a",
+      "review": "R4 API v1: core idempotency migration renumbered 0013 -> 0014 to avoid the R5/R8a core slot; adapters only, nothing newly claimed as proved"
+    },
+    "src/api_v1/table.rs": {
+      "status": "unproved",
+      "sha256": "84b7087d53bac27123ce856dc1bb901ba7e26c8ced9f00d050aa3fe49c892128",
+      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+    },
     "src/apps/approval.rs": {
       "status": "unproved",
       "sha256": "bc5c0c48f39d2fe7b33616f535227d7361880f16489d2f2c415bb335dcb42606",
@@ -9537,8 +9572,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "0d0da60e938b647701bf5291c33db516f3413b69cae1e952405a0a4623bb3768",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "07a676ebbcbc107fcb269571fc7d48cefd0e34adb7c70c3b8292bb8731a39d23",
+      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -9692,8 +9727,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "740c704323bcc4dff0f4098d3af7f0e3c095735003f00569ae9afbf59c29b70a",
-      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
+      "sha256": "fcaf26dfec6742a60edf21ffaeaf5f2471c1739eef9be1c0787a3d4e34b95b1e",
+      "review": "R4 API v1: core idempotency migration renumbered 0013 -> 0014 to avoid the R5/R8a core slot; adapters only, nothing newly claimed as proved"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -10202,8 +10237,8 @@
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "a23e74e02bba2a1ef1f5285e5909f5f83936cbda55af43e9a4285311382acd05",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "672073938dddff991c9af2de78ee07f865b7fc2a4ede99bcd3ce8e1b72a78c47",
+      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -10511,6 +10546,10 @@
     "components/core/migrations/0008-outbox-insert-wake.sql": {
       "sha256": "3b7ace88e88b33bdd01502f8786e1eb1b2c7d6b8fe3efdfc3866da87d6ead970",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/core/migrations/0014-api-idempotency.sql": {
+      "sha256": "48201525ed62b91b84dd0ba601a7fd85a380afdcd793ef6ea83d4c7c0e87ed09",
+      "review": "R4 API v1: core idempotency migration renumbered 0013 -> 0014 to avoid the R5/R8a core slot; adapters only, nothing newly claimed as proved"
     },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",

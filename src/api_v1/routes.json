@@ -1,0 +1,2807 @@
+{
+  "$comment": "Veyndo API v1: every /v1 route, the existing route it delegates to and its typed contract. The server embeds this file (src/api_v1/table.rs); scripts/api_style.py lints it against docs/api-style.md and scripts/sdks/contracts.py renders contracts/http/v1.openapi.json from it. Header names live only in `headers`.",
+  "version": "1.0.0",
+  "headers": {
+    "shop": {
+      "name": "Veyndo-Shop",
+      "alias": "x-tenant",
+      "description": "Shop ID. Optional on a shop's own domain and for a session that already selects one."
+    },
+    "channel": {
+      "name": "Veyndo-Channel",
+      "alias": "sw-sales-channel-id",
+      "description": "Sales channel ID; `default` when absent."
+    },
+    "context": {
+      "name": "Veyndo-Context",
+      "alias": "sw-context-token",
+      "description": "Cart context token returned by POST /v1/storefront/carts."
+    },
+    "customer": {
+      "name": "Veyndo-Customer",
+      "alias": "x-customer-token",
+      "description": "Customer session token returned by POST /v1/storefront/account or /v1/storefront/account/sessions."
+    }
+  },
+  "routes": [
+    {
+      "id": "storefront.context.get",
+      "method": "GET",
+      "path": "/v1/storefront/context",
+      "summary": "Locale, currency and tax context of the shop and channel.",
+      "target": {
+        "method": "GET",
+        "path": "/store-api/context"
+      },
+      "kind": "read",
+      "response": "StorefrontContext"
+    },
+    {
+      "id": "storefront.products.list",
+      "method": "GET",
+      "path": "/v1/storefront/products",
+      "summary": "One page of the channel's catalogue, priced for the request's currency and customer group.",
+      "target": {
+        "method": "POST",
+        "path": "/store-api/product"
+      },
+      "kind": "list",
+      "input": "query-to-body",
+      "list": {
+        "items": "elements",
+        "cursor": "after",
+        "limit": "limit",
+        "maxLimit": 100,
+        "extras": [
+          "total",
+          "facets"
+        ]
+      },
+      "search": "search",
+      "filters": {
+        "category": {
+          "to": "categoryId"
+        },
+        "available": {
+          "to": "available",
+          "type": "boolean"
+        },
+        "price.gte": {
+          "to": "minPrice",
+          "type": "number"
+        },
+        "price.lte": {
+          "to": "maxPrice",
+          "type": "number"
+        },
+        "id.in": {
+          "to": "ids",
+          "type": "list"
+        }
+      },
+      "sort": {
+        "style": "token",
+        "to": "sort",
+        "values": {
+          "id": "id",
+          "relevance": "relevance",
+          "price": "price-asc",
+          "-price": "price-desc",
+          "name": "name-asc",
+          "-createdAt": "newest",
+          "-sales": "bestseller"
+        }
+      },
+      "expand": {
+        "facets": {
+          "facets": true
+        }
+      },
+      "response": "StorefrontProduct"
+    },
+    {
+      "id": "storefront.search",
+      "method": "GET",
+      "path": "/v1/storefront/search",
+      "summary": "Full-text product search over the channel's catalogue; `q` is required.",
+      "target": {
+        "method": "POST",
+        "path": "/store-api/product"
+      },
+      "kind": "list",
+      "input": "query-to-body",
+      "list": {
+        "items": "elements",
+        "cursor": "after",
+        "limit": "limit",
+        "maxLimit": 100,
+        "extras": [
+          "total",
+          "facets"
+        ]
+      },
+      "search": "search",
+      "searchRequired": true,
+      "filters": {
+        "category": {
+          "to": "categoryId"
+        },
+        "available": {
+          "to": "available",
+          "type": "boolean"
+        }
+      },
+      "sort": {
+        "style": "token",
+        "to": "sort",
+        "values": {
+          "relevance": "relevance",
+          "price": "price-asc",
+          "-price": "price-desc",
+          "name": "name-asc"
+        }
+      },
+      "expand": {
+        "facets": {
+          "facets": true
+        }
+      },
+      "response": "StorefrontProduct"
+    },
+    {
+      "id": "storefront.products.get",
+      "method": "GET",
+      "path": "/v1/storefront/products/{productId}",
+      "summary": "A product with its variants, prices, delivery estimate and reviews.",
+      "target": {
+        "method": "GET",
+        "path": "/store-api/product/{productId}"
+      },
+      "kind": "read",
+      "response": "StorefrontProductDetail"
+    },
+    {
+      "id": "storefront.navigation.get",
+      "method": "GET",
+      "path": "/v1/storefront/navigation",
+      "summary": "The localized category navigation, a level (`parentId`) or a breadcrumb (`categoryId`).",
+      "target": {
+        "method": "GET",
+        "path": "/store-api/navigation"
+      },
+      "kind": "read",
+      "input": "query",
+      "query": {
+        "parentId": {
+          "type": "string"
+        },
+        "categoryId": {
+          "type": "string"
+        },
+        "depth": {
+          "type": "integer"
+        }
+      },
+      "response": "Navigation"
+    },
+    {
+      "id": "storefront.checkout.options",
+      "method": "GET",
+      "path": "/v1/storefront/checkout/options",
+      "summary": "Countries, shipping and payment methods the channel offers.",
+      "target": {
+        "method": "GET",
+        "path": "/store-api/checkout/options"
+      },
+      "kind": "read",
+      "response": "CheckoutOptions"
+    },
+    {
+      "id": "storefront.carts.create",
+      "method": "POST",
+      "path": "/v1/storefront/carts",
+      "summary": "Creates a cart; its `token` is the Veyndo-Context of the following cart and checkout calls.",
+      "target": {
+        "method": "POST",
+        "path": "/store-api/checkout/cart"
+      },
+      "kind": "create",
+      "input": "body",
+      "idempotency": {
+        "mode": "replay"
+      },
+      "request": "CartCreate",
+      "response": "Cart",
+      "status": 201
+    },
+    {
+      "id": "storefront.cart.get",
+      "method": "GET",
+      "path": "/v1/storefront/cart",
+      "summary": "The cart of the Veyndo-Context token.",
+      "target": {
+        "method": "GET",
+        "path": "/store-api/checkout/cart"
+      },
+      "kind": "read",
+      "requires": [
+        "context"
+      ],
+      "etag": "revision",
+      "response": "Cart"
+    },
+    {
+      "id": "storefront.cart.replace",
+      "method": "PUT",
+      "path": "/v1/storefront/cart",
+      "summary": "Replaces the cart's line items at the revision named by If-Match.",
+      "target": {
+        "method": "PUT",
+        "path": "/store-api/checkout/cart"
+      },
+      "kind": "update",
+      "input": "body",
+      "requires": [
+        "context"
+      ],
+      "etag": "revision",
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "CartItems",
+      "response": "Cart"
+    },
+    {
+      "id": "storefront.cart.lineItems.add",
+      "method": "POST",
+      "path": "/v1/storefront/cart/line-items",
+      "summary": "Adds products to the cart; a retried request with the same Idempotency-Key adds nothing twice.",
+      "target": {
+        "method": "POST",
+        "path": "/store-api/checkout/cart/line-item"
+      },
+      "kind": "action",
+      "input": "body",
+      "requires": [
+        "context"
+      ],
+      "idempotency": {
+        "mode": "replay"
+      },
+      "etag": "revision",
+      "request": "CartLineItemsAdd",
+      "response": "Cart"
+    },
+    {
+      "id": "storefront.cart.previews.create",
+      "method": "POST",
+      "path": "/v1/storefront/cart/previews",
+      "summary": "Prices a hypothetical set of line items against the cart without changing it.",
+      "target": {
+        "method": "POST",
+        "path": "/store-api/checkout/cart/preview"
+      },
+      "kind": "action",
+      "input": "body",
+      "requires": [
+        "context"
+      ],
+      "idempotency": {
+        "mode": "replay"
+      },
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "CartItems",
+      "response": "CartPreview"
+    },
+    {
+      "id": "storefront.checkout.select",
+      "method": "PUT",
+      "path": "/v1/storefront/checkout",
+      "summary": "Selects the buyer, addresses, shipping and payment method of the cart at the revision named by If-Match.",
+      "target": {
+        "method": "PUT",
+        "path": "/store-api/checkout/context"
+      },
+      "kind": "update",
+      "input": "body",
+      "requires": [
+        "context"
+      ],
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "CheckoutSelection",
+      "response": "CheckoutSelected"
+    },
+    {
+      "id": "storefront.orders.create",
+      "method": "POST",
+      "path": "/v1/storefront/orders",
+      "summary": "Places the order of the cart. The Idempotency-Key is the order's own idempotency key: a retry returns the same order.",
+      "target": {
+        "method": "POST",
+        "path": "/store-api/checkout/order"
+      },
+      "kind": "create",
+      "input": "none",
+      "requires": [
+        "context"
+      ],
+      "idempotency": {
+        "mode": "header"
+      },
+      "response": "PlacedOrder",
+      "status": 201
+    },
+    {
+      "id": "storefront.account.create",
+      "method": "POST",
+      "path": "/v1/storefront/account",
+      "summary": "Registers a customer account and returns its session token.",
+      "target": {
+        "method": "POST",
+        "path": "/store-api/account/register"
+      },
+      "kind": "create",
+      "input": "body",
+      "idempotency": {
+        "mode": "replay"
+      },
+      "request": "AccountRegistration",
+      "response": "CustomerSession",
+      "status": 201
+    },
+    {
+      "id": "storefront.account.sessions.create",
+      "method": "POST",
+      "path": "/v1/storefront/account/sessions",
+      "summary": "Signs a customer in; the cart of the Veyndo-Context token is bound to the account.",
+      "target": {
+        "method": "POST",
+        "path": "/store-api/account/login"
+      },
+      "kind": "create",
+      "input": "body",
+      "requires": [
+        "context"
+      ],
+      "idempotency": {
+        "mode": "replay"
+      },
+      "request": "AccountLogin",
+      "response": "CustomerSession",
+      "status": 201
+    },
+    {
+      "id": "storefront.account.session.delete",
+      "method": "DELETE",
+      "path": "/v1/storefront/account/session",
+      "summary": "Signs the customer of the Veyndo-Customer token out.",
+      "target": {
+        "method": "POST",
+        "path": "/store-api/account/logout"
+      },
+      "kind": "delete",
+      "input": "none",
+      "requires": [
+        "customer"
+      ],
+      "concurrency": "A session has no revision; signing out twice has the same effect.",
+      "response": "Acknowledgement"
+    },
+    {
+      "id": "storefront.account.get",
+      "method": "GET",
+      "path": "/v1/storefront/account",
+      "summary": "The signed-in customer's profile and addresses.",
+      "target": {
+        "method": "GET",
+        "path": "/store-api/account/profile"
+      },
+      "kind": "read",
+      "requires": [
+        "customer"
+      ],
+      "response": "CustomerProfile"
+    },
+    {
+      "id": "storefront.account.update",
+      "method": "PUT",
+      "path": "/v1/storefront/account",
+      "summary": "Changes the signed-in customer's contact fields.",
+      "target": {
+        "method": "PUT",
+        "path": "/store-api/account/profile"
+      },
+      "kind": "update",
+      "input": "body",
+      "requires": [
+        "customer"
+      ],
+      "concurrency": "The customer owner replaces contact fields without a revision check; only the customer's own session can write them.",
+      "request": "CustomerContact",
+      "response": "Saved"
+    },
+    {
+      "id": "storefront.account.orders.list",
+      "method": "GET",
+      "path": "/v1/storefront/account/orders",
+      "summary": "The signed-in customer's orders, newest first.",
+      "target": {
+        "method": "GET",
+        "path": "/store-api/account/orders"
+      },
+      "kind": "list",
+      "input": "query",
+      "requires": [
+        "customer"
+      ],
+      "list": {
+        "items": "elements",
+        "cursor": "after"
+      },
+      "search": "query",
+      "response": "AccountOrder"
+    },
+    {
+      "id": "storefront.account.orders.get",
+      "method": "GET",
+      "path": "/v1/storefront/account/orders/{orderId}",
+      "summary": "One of the signed-in customer's orders.",
+      "target": {
+        "method": "GET",
+        "path": "/store-api/account/orders/{orderId}"
+      },
+      "kind": "read",
+      "requires": [
+        "customer"
+      ],
+      "response": "AccountOrder"
+    },
+    {
+      "id": "storefront.account.addresses.list",
+      "method": "GET",
+      "path": "/v1/storefront/account/addresses",
+      "summary": "The signed-in customer's addresses; each address carries the `revision` its writes name in If-Match.",
+      "target": {
+        "method": "GET",
+        "path": "/store-api/account/addresses"
+      },
+      "kind": "list",
+      "requires": [
+        "customer"
+      ],
+      "list": {
+        "items": "elements",
+        "extras": [
+          "defaultBillingAddressId",
+          "defaultShippingAddressId",
+          "customerRevision"
+        ]
+      },
+      "response": "Address"
+    },
+    {
+      "id": "storefront.account.addresses.create",
+      "method": "POST",
+      "path": "/v1/storefront/account/addresses",
+      "summary": "Adds an address to the signed-in customer's account.",
+      "target": {
+        "method": "POST",
+        "path": "/store-api/account/addresses"
+      },
+      "kind": "create",
+      "input": "body",
+      "requires": [
+        "customer"
+      ],
+      "idempotency": {
+        "mode": "replay"
+      },
+      "request": "AddressWrite",
+      "response": "AddressSaved",
+      "status": 201
+    },
+    {
+      "id": "storefront.account.addresses.update",
+      "method": "PUT",
+      "path": "/v1/storefront/account/addresses/{addressId}",
+      "summary": "Changes an address at the address revision named by If-Match.",
+      "target": {
+        "method": "PUT",
+        "path": "/store-api/account/addresses/{addressId}"
+      },
+      "kind": "update",
+      "input": "body",
+      "requires": [
+        "customer"
+      ],
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "AddressWrite",
+      "response": "AddressSaved"
+    },
+    {
+      "id": "storefront.account.addresses.delete",
+      "method": "DELETE",
+      "path": "/v1/storefront/account/addresses/{addressId}",
+      "summary": "Removes an address at the address revision named by If-Match.",
+      "target": {
+        "method": "DELETE",
+        "path": "/store-api/account/addresses/{addressId}"
+      },
+      "kind": "delete",
+      "input": "none",
+      "requires": [
+        "customer"
+      ],
+      "ifMatch": {
+        "field": "revision"
+      },
+      "response": "Deleted"
+    },
+    {
+      "id": "merchant.products.list",
+      "method": "GET",
+      "path": "/v1/merchant/products",
+      "summary": "One page of the shop's products with base price, stock and variant count.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/products"
+      },
+      "kind": "list",
+      "input": "query",
+      "list": {
+        "items": "elements",
+        "cursor": "after",
+        "limit": "limit",
+        "maxLimit": 100
+      },
+      "search": "search",
+      "filters": {
+        "active": {
+          "to": "active",
+          "type": "boolean"
+        },
+        "category": {
+          "to": "categoryId"
+        },
+        "parent": {
+          "to": "parentId"
+        },
+        "lowStock": {
+          "to": "lowStock",
+          "type": "boolean"
+        }
+      },
+      "sort": {
+        "style": "field",
+        "to": "sort",
+        "direction": "direction",
+        "values": {
+          "id": "id",
+          "name": "name",
+          "productNumber": "number",
+          "price": "price",
+          "stock": "stock"
+        }
+      },
+      "response": "MerchantProduct"
+    },
+    {
+      "id": "merchant.products.create",
+      "method": "POST",
+      "path": "/v1/merchant/products",
+      "summary": "Creates a product (or a variant with `catalog.parentId`) from an editor document.",
+      "target": {
+        "method": "POST",
+        "path": "/api/merchant/products"
+      },
+      "kind": "create",
+      "input": "body",
+      "idempotency": {
+        "mode": "replay"
+      },
+      "request": "ProductDocument",
+      "response": "ProductCreated",
+      "status": 201
+    },
+    {
+      "id": "merchant.products.get",
+      "method": "GET",
+      "path": "/v1/merchant/products/{productId}",
+      "summary": "The product's editor document. Its ETag is the content revision; stock has its own resource and clock.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/products/{productId}"
+      },
+      "kind": "read",
+      "etag": "contentRevision",
+      "response": "ProductDocument"
+    },
+    {
+      "id": "merchant.products.update",
+      "method": "PUT",
+      "path": "/v1/merchant/products/{productId}",
+      "summary": "Saves the product's content at the content revision named by If-Match; `commerce.stock` is refused here.",
+      "target": {
+        "method": "PUT",
+        "path": "/api/merchant/products/{productId}"
+      },
+      "kind": "update",
+      "input": "body",
+      "refuse": [
+        {
+          "pointer": "/commerce/stock",
+          "detail": "Stock has its own clock: change it with PUT /v1/merchant/products/{productId}/stock"
+        }
+      ],
+      "etag": "contentRevision",
+      "ifMatch": {
+        "field": "contentRevision"
+      },
+      "request": "ProductDocument",
+      "response": "ProductSaved"
+    },
+    {
+      "id": "merchant.products.prices.get",
+      "method": "GET",
+      "path": "/v1/merchant/products/{productId}/prices",
+      "summary": "The product's base, list, reference and tier prices with its tax rate.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/products/{productId}"
+      },
+      "kind": "read",
+      "compose": "product-prices",
+      "etag": "contentRevision",
+      "response": "ProductPrices"
+    },
+    {
+      "id": "merchant.products.prices.update",
+      "method": "PUT",
+      "path": "/v1/merchant/products/{productId}/prices",
+      "summary": "Changes only the product's prices at the content revision named by If-Match; content and stock stay as stored.",
+      "target": {
+        "method": "PUT",
+        "path": "/api/merchant/products/{productId}"
+      },
+      "kind": "update",
+      "input": "body",
+      "compose": "product-prices",
+      "etag": "contentRevision",
+      "ifMatch": {
+        "field": "contentRevision"
+      },
+      "request": "ProductPricesWrite",
+      "response": "ProductPrices"
+    },
+    {
+      "id": "merchant.products.stock.get",
+      "method": "GET",
+      "path": "/v1/merchant/products/{productId}/stock",
+      "summary": "The product's absolute stock with the aggregate revision that stock writes name in If-Match.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/products/{productId}"
+      },
+      "kind": "read",
+      "compose": "product-stock",
+      "etag": "revision",
+      "response": "ProductStock"
+    },
+    {
+      "id": "merchant.products.stock.update",
+      "method": "PUT",
+      "path": "/v1/merchant/products/{productId}/stock",
+      "summary": "Sets the absolute stock at the aggregate revision named by If-Match; an order or edit in between is a conflict.",
+      "target": {
+        "method": "PUT",
+        "path": "/api/merchant/products/{productId}"
+      },
+      "kind": "update",
+      "input": "body",
+      "compose": "product-stock",
+      "etag": "revision",
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "ProductStockWrite",
+      "response": "ProductStock"
+    },
+    {
+      "id": "merchant.categories.list",
+      "method": "GET",
+      "path": "/v1/merchant/categories",
+      "summary": "One level of the category tree (`filter[parent]`, empty for the top level) or a name search.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/categories"
+      },
+      "kind": "list",
+      "input": "query",
+      "list": {
+        "items": "elements",
+        "cursor": "after",
+        "limit": "limit",
+        "maxLimit": 200
+      },
+      "search": "search",
+      "defaults": {
+        "parentId": ""
+      },
+      "filters": {
+        "parent": {
+          "to": "parentId"
+        },
+        "id.in": {
+          "to": "ids",
+          "type": "csv"
+        }
+      },
+      "response": "Category",
+      "exclusive": [
+        "parentId",
+        "search",
+        "ids"
+      ]
+    },
+    {
+      "id": "merchant.categories.create",
+      "method": "POST",
+      "path": "/v1/merchant/categories",
+      "summary": "Creates a category.",
+      "target": {
+        "method": "POST",
+        "path": "/api/merchant/categories"
+      },
+      "kind": "create",
+      "input": "body",
+      "idempotency": {
+        "mode": "replay"
+      },
+      "request": "CategoryWrite",
+      "response": "CategorySaved",
+      "status": 201,
+      "etag": "revision"
+    },
+    {
+      "id": "merchant.categories.update",
+      "method": "PUT",
+      "path": "/v1/merchant/categories/{categoryId}",
+      "summary": "Saves a category at the revision named by If-Match.",
+      "target": {
+        "method": "PUT",
+        "path": "/api/merchant/categories/{categoryId}"
+      },
+      "kind": "update",
+      "input": "body",
+      "etag": "revision",
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "CategoryWrite",
+      "response": "CategorySaved"
+    },
+    {
+      "id": "merchant.customerGroups.list",
+      "method": "GET",
+      "path": "/v1/merchant/customer-groups",
+      "summary": "The customer groups and the price basis (gross or net) each one is priced with.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/customer-groups"
+      },
+      "kind": "list",
+      "list": {
+        "items": "elements",
+        "extras": [
+          "mainLocale",
+          "availableLocales"
+        ]
+      },
+      "etag": "revision",
+      "response": "CustomerGroup"
+    },
+    {
+      "id": "merchant.priceJobs.list",
+      "method": "GET",
+      "path": "/v1/merchant/price-jobs",
+      "summary": "Currency price jobs: recalculations of channel prices from exchange rates.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/currencies/price-jobs"
+      },
+      "kind": "list",
+      "list": {
+        "items": "jobs"
+      },
+      "response": "PriceJob"
+    },
+    {
+      "id": "merchant.priceJobs.create",
+      "method": "POST",
+      "path": "/v1/merchant/price-jobs",
+      "summary": "Starts a currency price job.",
+      "target": {
+        "method": "POST",
+        "path": "/api/merchant/currencies/price-jobs"
+      },
+      "kind": "create",
+      "input": "body",
+      "idempotency": {
+        "mode": "replay"
+      },
+      "request": "PriceJobCreate",
+      "response": "PriceJob",
+      "status": 201
+    },
+    {
+      "id": "merchant.priceJobs.get",
+      "method": "GET",
+      "path": "/v1/merchant/price-jobs/{jobId}",
+      "summary": "One currency price job and its progress.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/currencies/price-jobs/{jobId}"
+      },
+      "kind": "read",
+      "response": "PriceJob"
+    },
+    {
+      "id": "merchant.orders.list",
+      "method": "GET",
+      "path": "/v1/merchant/orders",
+      "summary": "One page of the shop's orders.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/orders"
+      },
+      "kind": "list",
+      "input": "query",
+      "list": {
+        "items": "elements",
+        "cursor": "after",
+        "limit": "limit",
+        "maxLimit": 100
+      },
+      "search": "query",
+      "filters": {
+        "state": {
+          "to": "state"
+        },
+        "paymentState": {
+          "to": "paymentState"
+        },
+        "deliveryState": {
+          "to": "deliveryState"
+        },
+        "channel": {
+          "to": "channelId"
+        },
+        "customer": {
+          "to": "customer"
+        },
+        "createdAt.gte": {
+          "to": "from"
+        },
+        "createdAt.lte": {
+          "to": "to"
+        }
+      },
+      "sort": {
+        "style": "field",
+        "to": "sort",
+        "direction": "direction",
+        "values": {
+          "createdAt": "created",
+          "orderNumber": "number",
+          "customer": "customer",
+          "total": "total",
+          "state": "state"
+        }
+      },
+      "response": "MerchantOrder"
+    },
+    {
+      "id": "merchant.orders.get",
+      "method": "GET",
+      "path": "/v1/merchant/orders/{orderId}",
+      "summary": "One order with its items, deliveries, payments and history.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/orders/{orderId}"
+      },
+      "kind": "read",
+      "etag": "revision",
+      "response": "MerchantOrder"
+    },
+    {
+      "id": "merchant.orders.transitions.create",
+      "method": "POST",
+      "path": "/v1/merchant/orders/{orderId}/transitions",
+      "summary": "Moves the order, a payment or a delivery to another state at the order revision named by If-Match.",
+      "target": {
+        "method": "POST",
+        "path": "/api/merchant/orders/{orderId}/transition"
+      },
+      "kind": "action",
+      "input": "body",
+      "idempotency": {
+        "mode": "field",
+        "field": "requestKey"
+      },
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "OrderTransition",
+      "response": "MerchantOrder"
+    },
+    {
+      "id": "merchant.orders.notes.create",
+      "method": "POST",
+      "path": "/v1/merchant/orders/{orderId}/notes",
+      "summary": "Adds an internal note to the order at the revision named by If-Match.",
+      "target": {
+        "method": "POST",
+        "path": "/api/merchant/orders/{orderId}/notes"
+      },
+      "kind": "action",
+      "input": "body",
+      "idempotency": {
+        "mode": "replay"
+      },
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "OrderNote",
+      "response": "Saved",
+      "status": 201
+    },
+    {
+      "id": "merchant.customers.list",
+      "method": "GET",
+      "path": "/v1/merchant/customers",
+      "summary": "One page of the shop's customers.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/customers"
+      },
+      "kind": "list",
+      "input": "query",
+      "list": {
+        "items": "elements",
+        "cursor": "after",
+        "limit": "limit",
+        "maxLimit": 100
+      },
+      "search": "query",
+      "filters": {
+        "active": {
+          "to": "active",
+          "type": "boolean"
+        },
+        "guest": {
+          "to": "guest",
+          "type": "boolean"
+        },
+        "group": {
+          "to": "group"
+        }
+      },
+      "sort": {
+        "style": "field",
+        "to": "sort",
+        "direction": "direction",
+        "values": {
+          "email": "email",
+          "name": "name",
+          "createdAt": "created",
+          "customerNumber": "number"
+        }
+      },
+      "response": "MerchantCustomer"
+    },
+    {
+      "id": "merchant.customers.create",
+      "method": "POST",
+      "path": "/v1/merchant/customers",
+      "summary": "Creates a customer record (no storefront credential is issued). The Idempotency-Key is the owner's request key.",
+      "target": {
+        "method": "POST",
+        "path": "/api/merchant/customers"
+      },
+      "kind": "create",
+      "input": "body",
+      "idempotency": {
+        "mode": "field",
+        "field": "requestKey"
+      },
+      "request": "CustomerCreate",
+      "response": "MerchantCustomer",
+      "status": 201
+    },
+    {
+      "id": "merchant.customers.get",
+      "method": "GET",
+      "path": "/v1/merchant/customers/{email}",
+      "summary": "One customer with profile, addresses and order statistics.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/customers/{email}"
+      },
+      "kind": "read",
+      "etag": "revision",
+      "response": "MerchantCustomer"
+    },
+    {
+      "id": "merchant.customers.update",
+      "method": "PUT",
+      "path": "/v1/merchant/customers/{email}",
+      "summary": "Saves the customer at the revision named by If-Match.",
+      "target": {
+        "method": "PUT",
+        "path": "/api/merchant/customers/{email}"
+      },
+      "kind": "update",
+      "input": "body",
+      "etag": "revision",
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "CustomerWrite",
+      "response": "Saved"
+    },
+    {
+      "id": "merchant.customers.addresses.list",
+      "method": "GET",
+      "path": "/v1/merchant/customers/{email}/addresses",
+      "summary": "The customer's addresses; each address carries the `revision` its writes name in If-Match.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/customers/{email}/addresses"
+      },
+      "kind": "list",
+      "list": {
+        "items": "elements",
+        "extras": [
+          "defaultBillingAddressId",
+          "defaultShippingAddressId",
+          "customerRevision"
+        ]
+      },
+      "response": "Address"
+    },
+    {
+      "id": "merchant.customers.addresses.create",
+      "method": "POST",
+      "path": "/v1/merchant/customers/{email}/addresses",
+      "summary": "Adds an address to the customer.",
+      "target": {
+        "method": "POST",
+        "path": "/api/merchant/customers/{email}/addresses"
+      },
+      "kind": "create",
+      "input": "body",
+      "idempotency": {
+        "mode": "replay"
+      },
+      "request": "AddressWrite",
+      "response": "AddressSaved",
+      "status": 201
+    },
+    {
+      "id": "merchant.customers.addresses.update",
+      "method": "PUT",
+      "path": "/v1/merchant/customers/{email}/addresses/{addressId}",
+      "summary": "Changes a customer address at the address revision named by If-Match.",
+      "target": {
+        "method": "PUT",
+        "path": "/api/merchant/customers/{email}/addresses/{addressId}"
+      },
+      "kind": "update",
+      "input": "body",
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "AddressWrite",
+      "response": "AddressSaved"
+    },
+    {
+      "id": "merchant.customers.addresses.delete",
+      "method": "DELETE",
+      "path": "/v1/merchant/customers/{email}/addresses/{addressId}",
+      "summary": "Removes a customer address at the address revision named by If-Match.",
+      "target": {
+        "method": "DELETE",
+        "path": "/api/merchant/customers/{email}/addresses/{addressId}"
+      },
+      "kind": "delete",
+      "input": "none",
+      "ifMatch": {
+        "field": "revision"
+      },
+      "response": "Deleted"
+    },
+    {
+      "id": "merchant.settings.get",
+      "method": "GET",
+      "path": "/v1/merchant/settings",
+      "summary": "The shop's commerce settings: languages, countries, currencies, taxes, shipping, payment and legal.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/commerce"
+      },
+      "kind": "read",
+      "etag": "revision",
+      "response": "Settings"
+    },
+    {
+      "id": "merchant.settings.update",
+      "method": "PUT",
+      "path": "/v1/merchant/settings",
+      "summary": "Saves the commerce settings at the revision named by If-Match.",
+      "target": {
+        "method": "PUT",
+        "path": "/api/merchant/commerce"
+      },
+      "kind": "update",
+      "input": "body",
+      "etag": "revision",
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "SettingsWrite",
+      "response": "SettingsSaved"
+    },
+    {
+      "id": "merchant.settings.channels.get",
+      "method": "GET",
+      "path": "/v1/merchant/settings/channels/{channelId}",
+      "summary": "A sales channel's overrides of the commerce settings.",
+      "target": {
+        "method": "GET",
+        "path": "/api/merchant/commerce/channels/{channelId}"
+      },
+      "kind": "read",
+      "etag": "revision",
+      "response": "ChannelSettings"
+    },
+    {
+      "id": "merchant.settings.channels.update",
+      "method": "PUT",
+      "path": "/v1/merchant/settings/channels/{channelId}",
+      "summary": "Saves a sales channel's overrides at the revision named by If-Match.",
+      "target": {
+        "method": "PUT",
+        "path": "/api/merchant/commerce/channels/{channelId}"
+      },
+      "kind": "update",
+      "input": "body",
+      "etag": "revision",
+      "ifMatch": {
+        "field": "revision"
+      },
+      "request": "ChannelSettingsWrite",
+      "response": "ChannelSettings"
+    }
+  ],
+  "schemas": {
+    "Money": {
+      "type": "number",
+      "description": "An amount in the currency of the response, rounded to its scale."
+    },
+    "Translations": {
+      "type": "object",
+      "description": "Content locale (for example `en`, `de-DE`) to the localized fields; a missing locale inherits the shop's main language.",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "Media": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "view": {
+          "type": "string"
+        }
+      }
+    },
+    "CurrencyContext": {
+      "type": "object",
+      "required": [
+        "code",
+        "scale"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "baseCurrency": {
+          "type": "string"
+        },
+        "pricingCurrency": {
+          "type": "string"
+        },
+        "factor": {
+          "type": "string"
+        },
+        "pricingFactor": {
+          "type": "string"
+        },
+        "scale": {
+          "type": "integer"
+        },
+        "rateDate": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rateSource": {
+          "type": "string"
+        },
+        "strategy": {
+          "type": "string"
+        }
+      }
+    },
+    "StorefrontContext": {
+      "type": "object",
+      "required": [
+        "locale",
+        "currency"
+      ],
+      "properties": {
+        "locale": {
+          "type": "string"
+        },
+        "mainLocale": {
+          "type": "string"
+        },
+        "availableLocales": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "currency": {
+          "type": "string"
+        },
+        "currencies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "currencyContext": {
+          "$ref": "#/components/schemas/CurrencyContext"
+        },
+        "taxStates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "languageIdChain": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "StorefrontProduct": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "product_number": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "price": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "tax_rate": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "integer"
+        },
+        "list_price": {},
+        "advanced_prices": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Media"
+          }
+        },
+        "options": {
+          "type": "object"
+        },
+        "properties": {
+          "type": "object"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "variantCount": {
+          "type": "integer"
+        },
+        "variantLabel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "StorefrontProductDetail": {
+      "type": "object",
+      "required": [
+        "product",
+        "variants"
+      ],
+      "properties": {
+        "product": {
+          "$ref": "#/components/schemas/StorefrontProduct"
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StorefrontProduct"
+          }
+        },
+        "familyId": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "taxStatus": {
+          "type": "string"
+        },
+        "availableCurrencies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "calculatedPrices": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "currencyContext": {
+          "$ref": "#/components/schemas/CurrencyContext"
+        },
+        "delivery": {
+          "type": "object"
+        },
+        "reviews": {
+          "type": "object"
+        }
+      }
+    },
+    "NavigationEntry": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "parentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "position": {
+          "type": "integer"
+        },
+        "slug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Navigation": {
+      "type": "object",
+      "required": [
+        "elements",
+        "complete"
+      ],
+      "properties": {
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/NavigationEntry"
+          }
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "locale": {
+          "type": "string"
+        }
+      }
+    },
+    "Method": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "active"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "countries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "translations": {
+          "$ref": "#/components/schemas/Translations"
+        }
+      }
+    },
+    "CheckoutOptions": {
+      "type": "object",
+      "required": [
+        "countries",
+        "shipping",
+        "payments"
+      ],
+      "properties": {
+        "countries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "locales": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mainLocale": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "shipping": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Method"
+          }
+        },
+        "payments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Method"
+          }
+        },
+        "currencyContext": {
+          "$ref": "#/components/schemas/CurrencyContext"
+        }
+      }
+    },
+    "LineItemInput": {
+      "type": "object",
+      "required": [
+        "referencedId"
+      ],
+      "properties": {
+        "referencedId": {
+          "type": "string",
+          "description": "Product or variant ID."
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      }
+    },
+    "CartCreate": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "description": "Optional client label of the browsing session."
+        }
+      }
+    },
+    "CartItems": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "quantity"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "CartLineItemsAdd": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/LineItemInput"
+          }
+        }
+      }
+    },
+    "Cart": {
+      "type": "object",
+      "required": [
+        "id",
+        "token",
+        "revision",
+        "lineItems"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string",
+          "description": "The cart context token; send it as Veyndo-Context."
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "lineItems": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "price": {
+          "type": "object"
+        },
+        "checkout": {
+          "type": "object"
+        },
+        "customerEmail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "customerGroup": {
+          "type": "string"
+        },
+        "couponCodes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deliveries": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "currencyContext": {
+          "$ref": "#/components/schemas/CurrencyContext"
+        }
+      }
+    },
+    "CartPreview": {
+      "type": "object"
+    },
+    "Address": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "description": "The address's own clock, named by If-Match on its writes."
+        },
+        "name": {
+          "type": "string"
+        },
+        "street": {
+          "type": "string"
+        },
+        "postalCode": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "company": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "CheckoutSelection": {
+      "type": "object",
+      "required": [
+        "checkout"
+      ],
+      "properties": {
+        "checkout": {
+          "type": "object",
+          "properties": {
+            "customerEmail": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "address": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "billingAddress": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "shippingAddressId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "billingAddressId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "country": {
+              "type": "string"
+            },
+            "shippingMethodId": {
+              "type": "string"
+            },
+            "paymentMethodId": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "CheckoutSelected": {
+      "type": "object",
+      "required": [
+        "checkout"
+      ],
+      "properties": {
+        "checkout": {
+          "type": "object"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      }
+    },
+    "PlacedOrder": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "orderCustomer": {
+          "type": "object"
+        },
+        "price": {
+          "type": "object"
+        },
+        "lineItems": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "payment": {}
+      }
+    },
+    "AccountRegistration": {
+      "type": "object",
+      "required": [
+        "name",
+        "email",
+        "password"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "password": {
+          "type": "string",
+          "writeOnly": true
+        }
+      }
+    },
+    "AccountLogin": {
+      "type": "object",
+      "required": [
+        "email",
+        "password"
+      ],
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "password": {
+          "type": "string",
+          "writeOnly": true
+        }
+      }
+    },
+    "CustomerSession": {
+      "type": "object",
+      "required": [
+        "customerToken"
+      ],
+      "properties": {
+        "customerToken": {
+          "type": "string",
+          "description": "Send it as Veyndo-Customer."
+        },
+        "email": {
+          "type": "string"
+        }
+      }
+    },
+    "Acknowledgement": {
+      "type": "object"
+    },
+    "CustomerContact": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "firstName": {
+          "type": "string"
+        },
+        "lastName": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "salutationId": {
+          "type": "string"
+        },
+        "company": {
+          "type": "string"
+        },
+        "phoneNumber": {
+          "type": "string"
+        },
+        "birthday": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vatIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "defaultPaymentMethodId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "CustomerProfile": {
+      "type": "object",
+      "required": [
+        "id",
+        "email"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "customerNumber": {
+          "type": "string"
+        },
+        "customerGroup": {
+          "type": "string"
+        },
+        "guest": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "profile": {
+          "$ref": "#/components/schemas/CustomerContact"
+        },
+        "addresses": {
+          "type": "object"
+        }
+      }
+    },
+    "AccountOrder": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "price": {
+          "type": "object"
+        },
+        "lineItems": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "AddressWrite": {
+      "type": "object",
+      "required": [
+        "address"
+      ],
+      "properties": {
+        "address": {
+          "$ref": "#/components/schemas/Address"
+        },
+        "defaultBilling": {
+          "type": "boolean"
+        },
+        "defaultShipping": {
+          "type": "boolean"
+        }
+      }
+    },
+    "AddressSaved": {
+      "type": "object",
+      "required": [
+        "id",
+        "saved"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "saved": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Deleted": {
+      "type": "object",
+      "required": [
+        "deleted"
+      ],
+      "properties": {
+        "deleted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Saved": {
+      "type": "object",
+      "required": [
+        "saved"
+      ],
+      "properties": {
+        "saved": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      }
+    },
+    "AddressList": {
+      "type": "object",
+      "required": [
+        "elements",
+        "customerRevision"
+      ],
+      "properties": {
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Address"
+          }
+        },
+        "customerRevision": {
+          "type": "integer"
+        },
+        "defaultBillingAddressId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "defaultShippingAddressId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "MerchantProduct": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "price",
+        "stock",
+        "revision"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "productNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "price": {
+          "type": "number"
+        },
+        "tax_rate": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "categoryIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "variantCount": {
+          "type": "integer"
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Media"
+          }
+        }
+      }
+    },
+    "ProductCatalog": {
+      "type": "object",
+      "required": [
+        "active",
+        "productNumber",
+        "categoryIds"
+      ],
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "parentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "productNumber": {
+          "type": "string"
+        },
+        "options": {
+          "type": "object"
+        },
+        "categoryIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "salesChannelIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ProductCommerce": {
+      "type": "object",
+      "required": [
+        "price",
+        "taxRate"
+      ],
+      "properties": {
+        "price": {
+          "type": "number"
+        },
+        "taxRate": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "integer",
+          "description": "Only on read and create; change it with PUT .../stock."
+        },
+        "listPrice": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "referencePrice": {},
+        "regulationPrice": {},
+        "advancedPrices": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "minPurchase": {
+          "type": "integer"
+        },
+        "maxPurchase": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "purchaseSteps": {
+          "type": "integer"
+        },
+        "deliveryDays": {
+          "type": "integer"
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Media"
+          }
+        },
+        "properties": {
+          "type": "object"
+        }
+      }
+    },
+    "ProductDocument": {
+      "type": "object",
+      "required": [
+        "translations",
+        "catalog",
+        "commerce"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "description": "Aggregate clock, including stock."
+        },
+        "contentRevision": {
+          "type": "integer",
+          "description": "Content clock; the ETag of the product."
+        },
+        "translations": {
+          "$ref": "#/components/schemas/Translations"
+        },
+        "catalog": {
+          "$ref": "#/components/schemas/ProductCatalog"
+        },
+        "commerce": {
+          "$ref": "#/components/schemas/ProductCommerce"
+        },
+        "extra": {
+          "type": "object"
+        },
+        "mainLocale": {
+          "type": "string"
+        },
+        "availableLocales": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "channels": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "ProductCreated": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      }
+    },
+    "ProductSaved": {
+      "type": "object"
+    },
+    "ProductPrices": {
+      "type": "object",
+      "required": [
+        "productId",
+        "price",
+        "taxRate",
+        "contentRevision"
+      ],
+      "properties": {
+        "productId": {
+          "type": "string"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "price": {
+          "type": "number"
+        },
+        "taxRate": {
+          "type": "number"
+        },
+        "listPrice": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "referencePrice": {},
+        "regulationPrice": {},
+        "advancedPrices": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "contentRevision": {
+          "type": "integer"
+        }
+      }
+    },
+    "ProductPricesWrite": {
+      "type": "object",
+      "properties": {
+        "price": {
+          "type": "number"
+        },
+        "taxRate": {
+          "type": "number"
+        },
+        "listPrice": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "referencePrice": {},
+        "regulationPrice": {},
+        "advancedPrices": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "ProductStock": {
+      "type": "object",
+      "required": [
+        "productId",
+        "stock",
+        "revision"
+      ],
+      "properties": {
+        "productId": {
+          "type": "string"
+        },
+        "stock": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      }
+    },
+    "ProductStockWrite": {
+      "type": "object",
+      "required": [
+        "stock"
+      ],
+      "properties": {
+        "stock": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Category": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "parentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "position": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "data": {
+          "type": "object"
+        },
+        "childCount": {
+          "type": "integer"
+        }
+      }
+    },
+    "CategoryWrite": {
+      "type": "object",
+      "required": [
+        "position",
+        "data"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "parentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "position": {
+          "type": "integer"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "active",
+            "visible",
+            "type",
+            "translations"
+          ],
+          "properties": {
+            "active": {
+              "type": "boolean"
+            },
+            "visible": {
+              "type": "boolean"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "page",
+                "folder",
+                "structuring",
+                "link"
+              ]
+            },
+            "translations": {
+              "$ref": "#/components/schemas/Translations"
+            }
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "description": "Set from If-Match on update; omit it."
+        }
+      }
+    },
+    "CustomerGroup": {
+      "type": "object",
+      "required": [
+        "id",
+        "priceBasis"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "priceBasis": {
+          "type": "string"
+        },
+        "translations": {
+          "$ref": "#/components/schemas/Translations"
+        }
+      }
+    },
+    "PriceJob": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      }
+    },
+    "PriceJobCreate": {
+      "type": "object"
+    },
+    "MerchantOrder": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "orderNumber": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "price": {
+          "type": "object"
+        },
+        "orderCustomer": {
+          "type": "object"
+        },
+        "lineItems": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "OrderTransition": {
+      "type": "object",
+      "required": [
+        "kind",
+        "state"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "order",
+            "payment",
+            "delivery"
+          ]
+        },
+        "state": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "deliveryIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "trackingCode": {
+          "type": "string"
+        },
+        "trackingUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "OrderNote": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      }
+    },
+    "MerchantCustomer": {
+      "type": "object",
+      "required": [
+        "email"
+      ],
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "email": {
+          "type": "string"
+        },
+        "customerNumber": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "customerGroup": {
+          "type": "string"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "guest": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "profile": {
+          "$ref": "#/components/schemas/CustomerContact"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
+    "CustomerCreate": {
+      "type": "object",
+      "required": [
+        "email",
+        "profile",
+        "customerGroup",
+        "billingAddress"
+      ],
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "profile": {
+          "$ref": "#/components/schemas/CustomerContact"
+        },
+        "customerGroup": {
+          "type": "string"
+        },
+        "billingAddress": {
+          "$ref": "#/components/schemas/Address"
+        },
+        "shippingAddress": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/Address"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "additionalAddresses": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/components/schemas/Address"
+          }
+        }
+      }
+    },
+    "CustomerWrite": {
+      "type": "object"
+    },
+    "Settings": {
+      "type": "object",
+      "required": [
+        "data",
+        "revision"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "mainLocale": {
+              "type": "string"
+            },
+            "locales": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "countries": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "currencies": {
+              "type": "object"
+            },
+            "shipping": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "payments": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "taxes": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "customerGroups": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "legal": {
+              "type": "object"
+            },
+            "b2b": {
+              "type": "object"
+            }
+          }
+        },
+        "revision": {
+          "type": "integer"
+        }
+      }
+    },
+    "SettingsWrite": {
+      "type": "object",
+      "required": [
+        "data"
+      ],
+      "properties": {
+        "data": {
+          "type": "object"
+        }
+      }
+    },
+    "ChannelSettings": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer"
+        }
+      }
+    },
+    "ChannelSettingsWrite": {
+      "type": "object"
+    },
+    "CategorySaved": {
+      "type": "object",
+      "required": [
+        "id",
+        "revision",
+        "saved"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "saved": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SettingsSaved": {
+      "type": "object",
+      "required": [
+        "revision"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

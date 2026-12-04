@@ -39,6 +39,8 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
 
+[API v1](api-v1.md): the versioned storefront and merchant API under `/v1`, typed and with idempotent POSTs and ETags ([style guide](../api-style.md)).
+
 [GraphQL](graphql.md): the storefront (`/graphql`) and merchant (`/api/graphql`) schemas over the same routes and operations.
 
 ## Authentication

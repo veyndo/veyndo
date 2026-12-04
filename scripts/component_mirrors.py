@@ -445,10 +445,11 @@ def publish_plan(commit):
     for name, reason in release.get('not_mirrored', {}).items():
         steps.append({'component': name, 'action': 'contract-only', 'version': versions.get(name, {}).get('version'), 'reason': reason})
     sdk_version = sdk.get('version')
+    packages = json.loads((ROOT / 'sdks/packages.json').read_text())
     steps.append({'component': 'sdk', 'action': 'packages', 'version': sdk_version, 'commands': [
-        f'npm --prefix sdks/typescript run build && npm publish sdks/typescript  # @veyndo/commerce-client@{sdk_version}',
-        f'python3 -m build sdks/python && twine upload sdks/python/dist/*  # veyndo-commerce-client=={sdk_version}',
-        f'cargo publish -p veyndo-sdk  # veyndo-sdk {sdk_version}']})
+        f'npm --prefix sdks/typescript run build && npm publish sdks/typescript  # {packages["npm"]}@{sdk_version}',
+        f'python3 -m build sdks/python && twine upload sdks/python/dist/*  # {packages["pypi"]}=={sdk_version}',
+        f'cargo publish -p {packages["crates.io"]}  # {packages["crates.io"]} {sdk_version}']})
     (OUT / 'publish-plan.json').write_text(json.dumps({'commit': commit, 'steps': steps, 'warnings': warnings}, indent=2) + '\n')
     return steps, warnings
 
