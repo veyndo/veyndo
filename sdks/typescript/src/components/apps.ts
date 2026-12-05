@@ -20,6 +20,10 @@ export class AppsApi {
   deleteDeveloperDraftsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("DELETE", "/api/developer/drafts/{id}", params, options);
   }
+  /** `DELETE /api/merchant/webhooks/{id}` · permission `developer.manage` */
+  deleteMerchantWebhooksById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("DELETE", "/api/merchant/webhooks/{id}", params, options);
+  }
   /** `DELETE /api/onx/partners/{id}` · permission `team.manage` */
   deleteOnxPartnersById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("DELETE", "/api/onx/partners/{id}", params, options);
@@ -95,6 +99,18 @@ export class AppsApi {
   /** `GET /api/extensions` · permission `apps.manage` */
   getExtensions(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/extensions", {}, options);
+  }
+  /** `GET /api/merchant/webhooks` · permission `developer.read` */
+  getMerchantWebhooks(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/webhooks", {}, options);
+  }
+  /** `GET /api/merchant/webhooks/{id}` · permission `developer.read` */
+  getMerchantWebhooksById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/webhooks/{id}", params, options);
+  }
+  /** `GET /api/merchant/webhooks/{id}/deliveries` · permission `developer.read` */
+  getMerchantWebhooksByIdDeliveries(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/webhooks/{id}/deliveries", params, options);
   }
   /** `GET /api/onx/partners` · permission `team.manage` */
   getOnxPartners(options?: RequestOptions): Promise<JsonValue> {
@@ -228,6 +244,22 @@ export class AppsApi {
   postExtensionsActivate(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/extensions/activate", {}, options);
   }
+  /** `POST /api/merchant/webhooks` · permission `developer.manage` */
+  postMerchantWebhooks(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/webhooks", {}, options);
+  }
+  /** `POST /api/merchant/webhooks/{id}/deliveries/{event}/replay` · permission `developer.manage` */
+  postMerchantWebhooksByIdDeliveriesByEventReplay(params: { "id": string; "event": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/webhooks/{id}/deliveries/{event}/replay", params, options);
+  }
+  /** `POST /api/merchant/webhooks/{id}/rotate-secret` · permission `developer.manage` */
+  postMerchantWebhooksByIdRotateSecret(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/webhooks/{id}/rotate-secret", params, options);
+  }
+  /** `POST /api/merchant/webhooks/{id}/test` · permission `developer.manage` */
+  postMerchantWebhooksByIdTest(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/webhooks/{id}/test", params, options);
+  }
   /** `POST /api/onx/partners` · permission `team.manage` */
   postOnxPartners(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/onx/partners", {}, options);
@@ -283,6 +315,10 @@ export class AppsApi {
   /** `PUT /api/developer/drafts/{id}` · permission `developer.manage` */
   putDeveloperDraftsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/api/developer/drafts/{id}", params, options);
+  }
+  /** `PUT /api/merchant/webhooks/{id}` · permission `developer.manage` */
+  putMerchantWebhooksById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/merchant/webhooks/{id}", params, options);
   }
   /** `PUT /api/onx/partners/{id}` · permission `team.manage` */
   putOnxPartnersById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {

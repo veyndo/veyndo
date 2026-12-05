@@ -16,8 +16,9 @@ use veyndo_connector_runtime::{
     queue, secret, text,
 };
 use veyndo_provider_email::{config, email};
-const APPS: [&str; 12] = [
+const APPS: [&str; 13] = [
     "email",
+    "webhooks",
     "gmail",
     "google_analytics",
     "slack",

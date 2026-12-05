@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM webhook_subscriptions WHERE tenant=$1 AND id=$2 AND revision=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dc8cd241831ec8d96c4941647b7ce139bdbb3c8bb2b47c4b436b279e9af7cb52"
+}

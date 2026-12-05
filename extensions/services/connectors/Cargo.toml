@@ -21,6 +21,7 @@ veyndo-provider-email = { path = "../../apps/email" }
 veyndo-provider-gmail = { path = "../../apps/gmail" }
 veyndo-provider-google-analytics = { path = "../../apps/google-analytics" }
 veyndo-provider-slack = { path = "../../apps/slack" }
+veyndo-provider-webhooks = { path = "../../apps/webhooks" }
 veyndo-provider-algolia = { path = "../../apps/algolia" }
 veyndo-provider-google-merchant = { path = "../../apps/google-merchant" }
 veyndo-provider-meta-catalog = { path = "../../apps/meta-catalog" }

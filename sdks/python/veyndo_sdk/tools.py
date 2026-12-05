@@ -2941,6 +2941,61 @@ class MerchantOperationsCheckInput:
     steps: list[MerchantOperationsCheckInputStepsItem] = field(metadata={"json": "steps"})
 
 
+@dataclass
+class MerchantCustomTypesInput:
+    """Input of the `merchant.custom.types` tool contract."""
+    TOOL: ClassVar[str] = "merchant.custom.types"
+    resource: Optional[Literal["product", "variant", "category", "customer", "cart", "order", "line-item"]] = field(default=None, metadata={"json": "resource"})
+
+
+@dataclass
+class MerchantCustomTypeSaveInput:
+    """Input of the `merchant.custom.type.save` tool contract."""
+    TOOL: ClassVar[str] = "merchant.custom.type.save"
+    definition: Any = field(metadata={"json": "definition"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+
+
+@dataclass
+class MerchantCustomValuesInput:
+    """Input of the `merchant.custom.values` tool contract."""
+    TOOL: ClassVar[str] = "merchant.custom.values"
+    id: str = field(metadata={"json": "id"})
+    resource: Literal["product", "variant", "category", "customer", "cart", "order"] = field(metadata={"json": "resource"})
+
+
+@dataclass
+class MerchantCustomValuesSetInput:
+    """Input of the `merchant.custom.values.set` tool contract."""
+    TOOL: ClassVar[str] = "merchant.custom.values.set"
+    id: str = field(metadata={"json": "id"})
+    resource: Literal["product", "variant", "category", "customer", "cart", "order"] = field(metadata={"json": "resource"})
+    type_: Optional[str] = field(metadata={"json": "type"})
+    fields: Optional[Any] = field(default=None, metadata={"json": "fields"})
+    line_item: Optional[str] = field(default=None, metadata={"json": "lineItem"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+
+
+@dataclass
+class MerchantCustomSearchInputFilterItem:
+    """Part of the `MerchantCustomSearchInputFilterItem` tool contract."""
+    field: str = field(metadata={"json": "field"})
+    value: Any = field(metadata={"json": "value"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantCustomSearchInput:
+    """Input of the `merchant.custom.search` tool contract."""
+    TOOL: ClassVar[str] = "merchant.custom.search"
+    filter: list[MerchantCustomSearchInputFilterItem] = field(metadata={"json": "filter"})
+    resource: Literal["product", "variant", "category", "customer", "cart", "order"] = field(metadata={"json": "resource"})
+    type_: str = field(metadata={"json": "type"})
+    after: Optional[str] = field(default=None, metadata={"json": "after"})
+    limit: Optional[int] = field(default=None, metadata={"json": "limit"})
+
+
 #: Owning component, read-only hint, input dataclass and description of every tool.
 TOOLS: dict[str, dict[str, Any]] = {
     "team.roles": {"component": "identity", "read_only": False, "input": TeamRolesInput, "description": "Read current tenant role definitions"},
@@ -3165,4 +3220,9 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.import.record": {"component": "studio", "read_only": False, "input": MerchantImportRecordInput, "description": "Explicitly import a source record through current domain permissions; historical orders have no purchase effects"},
     "merchant.operations.list": {"component": "protocols", "read_only": True, "input": MerchantOperationsListInput, "description": "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions"},
     "merchant.operations.check": {"component": "protocols", "read_only": True, "input": MerchantOperationsCheckInput, "description": "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing"},
+    "merchant.custom.types": {"component": "host", "read_only": False, "input": MerchantCustomTypesInput, "description": "Read custom types and app object extensions with their limits"},
+    "merchant.custom.type.save": {"component": "host", "read_only": False, "input": MerchantCustomTypeSaveInput, "description": "Create a custom type or replace it compatibly at its revision"},
+    "merchant.custom.values": {"component": "host", "read_only": False, "input": MerchantCustomValuesInput, "description": "Read the custom field values of one object"},
+    "merchant.custom.values.set": {"component": "host", "read_only": False, "input": MerchantCustomValuesSetInput, "description": "Set or remove validated custom field values of an object or line item at its revision"},
+    "merchant.custom.search": {"component": "host", "read_only": False, "input": MerchantCustomSearchInput, "description": "Find objects by exact indexed custom field values with a keyset cursor"},
 }

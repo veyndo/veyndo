@@ -5,6 +5,8 @@ WITH credential AS (
   UNION ALL SELECT i.user_id,i.tenant,i.permissions,i.app_id,i.app_permissions,CASE WHEN i.agent_budget IS NOT NULL THEN i.id END,CASE WHEN isfinite(i.expires_at) THEN floor(extract(epoch FROM i.expires_at))::bigint END,1 FROM integration_keys i
   LEFT JOIN app_packages p ON p.tenant=i.tenant AND p.id=i.app_id
   WHERE i.digest=$1 AND i.expires_at>now() AND (i.app_id IS NULL OR (p.active AND p.digest=i.package_digest))
+  UNION ALL SELECT k.user_id,k.tenant,k.scopes,NULL,NULL,NULL,floor(extract(epoch FROM k.expires_at))::bigint,1 FROM oauth_tokens k JOIN oauth_clients c ON c.tenant=k.tenant AND c.id=k.client_id
+  WHERE k.digest=$1 AND k.expires_at>now() AND c.revoked_at IS NULL AND c.expires_at>now()
  ) c ORDER BY priority LIMIT 1
 ), members AS (
  SELECT tenant,role,permissions FROM membership_grants WHERE user_id=(SELECT user_id FROM credential) AND active

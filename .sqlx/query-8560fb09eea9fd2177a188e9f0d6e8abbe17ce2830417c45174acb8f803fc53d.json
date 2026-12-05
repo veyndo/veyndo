@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO webhook_deliveries(tenant,subscription_id,event_id,kind) SELECT s.tenant,s.id,$2,$3 FROM webhook_subscriptions s WHERE s.tenant=$1 AND s.active AND (s.events ? $3 OR s.events ? (split_part($3,'.',1)||'.*')) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8560fb09eea9fd2177a188e9f0d6e8abbe17ce2830417c45174acb8f803fc53d"
+}

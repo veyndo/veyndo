@@ -9,6 +9,7 @@ pub mod cart_load;
 pub mod cart_selection;
 pub mod cart_signals;
 pub mod carts;
+pub mod custom_values;
 pub mod customer_carts;
 pub mod customer_snapshot;
 pub mod handoffs;

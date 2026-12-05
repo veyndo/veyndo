@@ -5,6 +5,7 @@ pub mod authority;
 pub mod capacity;
 pub mod channel_metrics;
 pub mod config;
+pub mod custom_types;
 pub mod environments;
 pub mod environments_write;
 pub mod history_context;

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM bulk_exports WHERE (tenant,id) IN (SELECT tenant,id FROM bulk_exports WHERE expires_at<now() LIMIT 20)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "2b0e2df21a29ddfbbb079b591df0120c65a1bf5876108daef196bd5db6fe073b"
+}

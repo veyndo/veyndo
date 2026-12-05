@@ -32,9 +32,9 @@ pub struct NewOrder<'a> {
     pub data: &'a Value,
 }
 
-/// Inserts the order; the unique idempotency key rejects a concurrent duplicate.
+/// Inserts the order with the custom values of its cart; the unique idempotency key rejects a concurrent duplicate.
 pub async fn insert_order(tx: &mut PgConnection, o: &NewOrder<'_>) -> Result<()> {
-    sqlx::query!("INSERT INTO orders(id,tenant,cart_id,idempotency_key,fingerprint,data) VALUES($1,$2,$3,$4,$5,$6)", o.id, o.tenant, o.cart, o.key, o.fingerprint, o.data)
+    sqlx::query!("INSERT INTO orders(id,tenant,cart_id,idempotency_key,fingerprint,data,custom) VALUES($1,$2,$3,$4,$5,$6,(SELECT c.custom FROM carts c WHERE c.tenant=$2 AND c.id=$3))", o.id, o.tenant, o.cart, o.key, o.fingerprint, o.data)
         .execute(tx)
         .await?;
     Ok(())

@@ -79,6 +79,7 @@ fn modules() -> Router<App> {
         .merge(assets::router())
         .merge(categories::router())
         .merge(feeds::router())
+        .merge(crate::extensibility::router())
         .merge(commerce::product_admin_router())
         .merge(marketing::router())
         .merge(pos::router())

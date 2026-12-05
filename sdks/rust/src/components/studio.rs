@@ -104,6 +104,42 @@ impl StudioApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/exports` · permission `read`
+    pub async fn get_merchant_exports(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/exports", &[], options)
+            .await
+    }
+    /// `GET /api/merchant/exports/{id}` · permission `read`
+    pub async fn get_merchant_exports_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/exports/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/exports/{id}/download` · permission `read`
+    pub async fn get_merchant_exports_by_id_download(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/exports/{id}/download",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/overview` · permission `read`
     pub async fn get_merchant_overview(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -245,6 +281,27 @@ impl StudioApi<'_> {
             .request(
                 Method::POST,
                 "/api/merchant/catalog-imports/{id}/validate",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/exports` · permission `read`
+    pub async fn post_merchant_exports(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/merchant/exports", &[], options)
+            .await
+    }
+    /// `POST /api/merchant/exports/{id}/cancel` · permission `read`
+    pub async fn post_merchant_exports_by_id_cancel(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/exports/{id}/cancel",
                 &[("id", id)],
                 options,
             )

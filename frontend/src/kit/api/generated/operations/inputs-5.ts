@@ -11,6 +11,47 @@ export interface Inputs5 {
     requestKey: string;
     revision: number;
   };
+  "merchant.custom.types": {
+    resource?:
+      | "product"
+      | "variant"
+      | "category"
+      | "customer"
+      | "cart"
+      | "order"
+      | "line-item";
+  };
+  "merchant.custom.type.save": {
+    definition: JsonValue;
+    id?: string;
+    revision?: number;
+  };
+  "merchant.custom.values": {
+    id: string;
+    resource:
+      "product" | "variant" | "category" | "customer" | "cart" | "order";
+  };
+  "merchant.custom.values.set": {
+    fields?: JsonValue;
+    id: string;
+    lineItem?: string;
+    resource:
+      "product" | "variant" | "category" | "customer" | "cart" | "order";
+    revision?: number;
+    type: string | null;
+  };
+  "merchant.custom.search": {
+    after?: string;
+    filter: Array<{
+      field: string;
+      value: JsonValue;
+      [key: string]: JsonValue | undefined;
+    }>;
+    limit?: number;
+    resource:
+      "product" | "variant" | "category" | "customer" | "cart" | "order";
+    type: string;
+  };
   "developer.archive": { app: string; approve: boolean; archived: boolean };
   "developer.builds": JsonValue;
   "developer.import": {
@@ -42,22 +83,4 @@ export interface Inputs5 {
     query?: string;
     search?: string;
   };
-  "catalog.detail": { after?: string; limit?: number; productId: string };
-  "checkout.options": { cartToken?: string };
-  "checkout.select": {
-    cartToken?: string;
-    checkout: {
-      address?: JsonValue | null;
-      billingAddress?: JsonValue | null;
-      billingAddressId?: string | null;
-      country?: string;
-      customerEmail?: string | null;
-      paymentMethodId?: string;
-      shippingAddressId?: string | null;
-      shippingMethodId?: string;
-    };
-    revision: number;
-  };
-  "knowledge.graph": JsonValue;
-  "knowledge.search": { query?: string };
 }

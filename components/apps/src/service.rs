@@ -29,3 +29,4 @@ pub mod sandbox_cache;
 pub mod service_call;
 pub mod ui_bundles;
 pub mod upgrade_review;
+pub mod webhook_dispatch;

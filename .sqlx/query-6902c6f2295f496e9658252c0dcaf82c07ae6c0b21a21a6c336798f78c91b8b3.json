@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO oauth_tokens(digest,tenant,client_id,user_id,scopes,expires_at) VALUES($1,$2,$3,$4,$5,now()+$6::int4*interval '1 second')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6902c6f2295f496e9658252c0dcaf82c07ae6c0b21a21a6c336798f78c91b8b3"
+}

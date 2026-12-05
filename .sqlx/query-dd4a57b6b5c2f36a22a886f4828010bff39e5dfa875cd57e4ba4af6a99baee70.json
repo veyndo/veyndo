@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM custom_types WHERE tenant=$1 AND id=$2 AND revision=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dd4a57b6b5c2f36a22a886f4828010bff39e5dfa875cd57e4ba4af6a99baee70"
+}

@@ -56,6 +56,21 @@ impl IdentityApi<'_> {
             )
             .await
     }
+    /// `DELETE /api/workspace/oauth-clients/{id}` · permission `team.manage`
+    pub async fn delete_workspace_oauth_clients_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::DELETE,
+                "/api/workspace/oauth-clients/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `DELETE /api/workspace/roles/{id}` · permission `team.manage`
     pub async fn delete_workspace_roles_by_id(
         &self,
@@ -114,6 +129,15 @@ impl IdentityApi<'_> {
     pub async fn get_workspace_members(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/workspace/members", &[], options)
+            .await
+    }
+    /// `GET /api/workspace/oauth-clients` · permission `team.manage`
+    pub async fn get_workspace_oauth_clients(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/workspace/oauth-clients", &[], options)
             .await
     }
     /// `GET /api/workspace/roles` · permission `team.manage`
@@ -255,6 +279,12 @@ impl IdentityApi<'_> {
             .request(Method::POST, "/api/identity/session", &[], options)
             .await
     }
+    /// `POST /api/oauth/token` · permission `public`
+    pub async fn post_oauth_token(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/oauth/token", &[], options)
+            .await
+    }
     /// `POST /api/workspace/integrations` · permission `team.manage`
     pub async fn post_workspace_integrations(
         &self,
@@ -271,6 +301,30 @@ impl IdentityApi<'_> {
     ) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/workspace/invitations", &[], options)
+            .await
+    }
+    /// `POST /api/workspace/oauth-clients` · permission `team.manage`
+    pub async fn post_workspace_oauth_clients(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/workspace/oauth-clients", &[], options)
+            .await
+    }
+    /// `POST /api/workspace/oauth-clients/{id}/rotate` · permission `team.manage`
+    pub async fn post_workspace_oauth_clients_by_id_rotate(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/workspace/oauth-clients/{id}/rotate",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `POST /api/workspaces` · permission `read`

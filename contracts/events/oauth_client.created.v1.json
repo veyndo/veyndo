@@ -1,0 +1,47 @@
+{
+  "$id": "oauth_client.created.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An OAuth client changed or issued a token (audit): created, rotated, revoked or token_issued, with the acting member and the scopes involved.",
+  "properties": {
+    "actor": {
+      "type": "string"
+    },
+    "clientId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer"
+    },
+    "scopes": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "actor",
+    "clientId",
+    "revision",
+    "scopes"
+  ],
+  "title": "oauth_client.created",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps"
+    ],
+    "kind": "oauth_client.created",
+    "producers": [
+      {
+        "component": "identity",
+        "crate": "veyndo-identity",
+        "source": "rust",
+        "type": "OAuthClientAudited"
+      }
+    ],
+    "version": 1
+  }
+}

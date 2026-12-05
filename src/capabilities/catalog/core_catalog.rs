@@ -206,6 +206,26 @@ pub(crate) const CORE: &[(&str, &str)] = &[
         "Generate a numbered immutable receipt and PDF",
     ),
     (
+        "merchant.custom.types",
+        "Read custom types and app object extensions with their limits",
+    ),
+    (
+        "merchant.custom.type.save",
+        "Create a custom type or replace it compatibly at its revision",
+    ),
+    (
+        "merchant.custom.values",
+        "Read the custom field values of one object",
+    ),
+    (
+        "merchant.custom.values.set",
+        "Set or remove validated custom field values of an object or line item at its revision",
+    ),
+    (
+        "merchant.custom.search",
+        "Find objects by exact indexed custom field values with a keyset cursor",
+    ),
+    (
         "developer.archive",
         "Explicit recoverable App Studio project removal or restore",
     ),

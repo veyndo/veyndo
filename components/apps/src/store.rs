@@ -56,4 +56,5 @@ pub mod surface_grants;
 pub mod surface_registry;
 pub mod tool_catalogue;
 pub mod webhook_receipts;
+pub mod webhook_subscriptions;
 pub mod workspace;

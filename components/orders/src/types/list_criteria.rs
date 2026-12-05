@@ -31,6 +31,12 @@ pub struct Criteria {
     pub active: Option<bool>,
     #[serde(default)]
     pub group: String,
+    /// The custom type of an exact custom-field filter (`customFilter`).
+    #[serde(default)]
+    pub custom_type: String,
+    /// `[{"field","value"}]` on indexed fields of `customType`, admitted by the core type registry.
+    #[serde(default)]
+    pub custom_filter: String,
 }
 use veyndo_core::sort_direction as direction;
 impl Criteria {
@@ -44,6 +50,8 @@ impl Criteria {
             (&self.delivery_state, 40),
             (&self.channel_id, 100),
             (&self.group, 100),
+            (&self.custom_type, 63),
+            (&self.custom_filter, 4000),
         ]
         .iter()
         .any(|(v, max)| v.len() > *max || v.chars().any(char::is_control))

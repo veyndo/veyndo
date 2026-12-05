@@ -3572,6 +3572,347 @@
       "requiresApproval": true
     },
     {
+      "cost": "free",
+      "description": "Read custom types and app object extensions with their limits",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "settings"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "resource": {
+            "enum": [
+              "product",
+              "variant",
+              "category",
+              "customer",
+              "cart",
+              "order",
+              "line-item"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "merchant.custom.types",
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Create a custom type or replace it compatibly at its revision",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "settings",
+            "product",
+            "category",
+            "customer",
+            "cart",
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "developer.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "type": "object"
+          },
+          "id": {
+            "maxLength": 63,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.custom.type.save",
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Read the custom field values of one object",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "product",
+            "category",
+            "customer",
+            "cart",
+            "order"
+          ],
+          "money": false,
+          "pii": true,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "resource": {
+            "enum": [
+              "product",
+              "variant",
+              "category",
+              "customer",
+              "cart",
+              "order"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource",
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.custom.values",
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Set or remove validated custom field values of an object or line item at its revision",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "product",
+            "category",
+            "customer",
+            "cart",
+            "order"
+          ],
+          "money": false,
+          "pii": true,
+          "stock": false
+        },
+        "effects": [
+          "event"
+        ],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "type": "object"
+          },
+          "id": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "lineItem": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "resource": {
+            "enum": [
+              "product",
+              "variant",
+              "category",
+              "customer",
+              "cart",
+              "order"
+            ],
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": {
+            "maxLength": 63,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "resource",
+          "id",
+          "type"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.custom.values.set",
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Find objects by exact indexed custom field values with a keyset cursor",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "product",
+            "category",
+            "customer",
+            "cart",
+            "order"
+          ],
+          "money": false,
+          "pii": true,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "maxLength": 254,
+            "type": "string"
+          },
+          "filter": {
+            "items": {
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "value": {}
+              },
+              "required": [
+                "field",
+                "value"
+              ],
+              "type": "object"
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "limit": {
+            "maximum": 200,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "resource": {
+            "enum": [
+              "product",
+              "variant",
+              "category",
+              "customer",
+              "cart",
+              "order"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "maxLength": 63,
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource",
+          "type",
+          "filter"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.custom.search",
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
       "cost": "standard",
       "description": "Explicit recoverable App Studio project removal or restore",
       "facts": {

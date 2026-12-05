@@ -345,6 +345,22 @@
         "audit",
         "apps"
       ],
+      "description": "The custom field values of a cart or one of its line items were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
+      "file": "cart.custom_fields_changed.v1.json",
+      "kind": "cart.custom_fields_changed",
+      "producers": [
+        "checkout"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
       "description": "A staged catalogue import changed state or published another five percent of its rows (`catalog.import.progressed`), or finished publishing (`catalog.import.completed`).",
       "file": "catalog.import.completed.v1.json",
       "kind": "catalog.import.completed",
@@ -366,6 +382,22 @@
       "kind": "catalog.import.progressed",
       "producers": [
         "studio"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "The custom field values of a product, variant or category were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
+      "file": "category.custom_fields_changed.v1.json",
+      "kind": "category.custom_fields_changed",
+      "producers": [
+        "catalog"
       ],
       "sources": [
         "rust"
@@ -462,6 +494,22 @@
       "description": "A merchant created a customer (`customer.created`) or imported one from a migration source (`migration.record.imported`).",
       "file": "customer.created.v1.json",
       "kind": "customer.created",
+      "producers": [
+        "customers"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "The custom field values of a customer were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
+      "file": "customer.custom_fields_changed.v1.json",
+      "kind": "customer.custom_fields_changed",
       "producers": [
         "customers"
       ],
@@ -861,6 +909,86 @@
     {
       "consumers": [
         "audit",
+        "apps"
+      ],
+      "description": "An OAuth client changed or issued a token (audit): created, rotated, revoked or token_issued, with the acting member and the scopes involved.",
+      "file": "oauth_client.created.v1.json",
+      "kind": "oauth_client.created",
+      "producers": [
+        "identity"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "An OAuth client changed or issued a token (audit): created, rotated, revoked or token_issued, with the acting member and the scopes involved.",
+      "file": "oauth_client.revoked.v1.json",
+      "kind": "oauth_client.revoked",
+      "producers": [
+        "identity"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "An OAuth client changed or issued a token (audit): created, rotated, revoked or token_issued, with the acting member and the scopes involved.",
+      "file": "oauth_client.rotated.v1.json",
+      "kind": "oauth_client.rotated",
+      "producers": [
+        "identity"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "An OAuth client changed or issued a token (audit): created, rotated, revoked or token_issued, with the acting member and the scopes involved.",
+      "file": "oauth_client.token_issued.v1.json",
+      "kind": "oauth_client.token_issued",
+      "producers": [
+        "identity"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "The custom field values of a order or one of its line items were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
+      "file": "order.custom_fields_changed.v1.json",
+      "kind": "order.custom_fields_changed",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps",
         "flows",
         "cognition",
@@ -1208,6 +1336,22 @@
         "audit",
         "apps"
       ],
+      "description": "The custom field values of a product, variant or category were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
+      "file": "product.custom_fields_changed.v1.json",
+      "kind": "product.custom_fields_changed",
+      "producers": [
+        "catalog"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
       "description": "A staging release published a product to the live shop.",
       "file": "product.published.v1.json",
       "kind": "product.published",
@@ -1518,6 +1662,22 @@
       "kind": "team.role_changed",
       "producers": [
         "identity"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "The custom field values of a product, variant or category were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
+      "file": "variant.custom_fields_changed.v1.json",
+      "kind": "variant.custom_fields_changed",
+      "producers": [
+        "catalog"
       ],
       "sources": [
         "rust"

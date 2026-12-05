@@ -3685,6 +3685,351 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "merchant.custom.types"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "resource": {
+                                "enum": [
+                                  "product",
+                                  "variant",
+                                  "category",
+                                  "customer",
+                                  "cart",
+                                  "order",
+                                  "line-item"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.custom.type.save"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "definition": {
+                                "type": "object"
+                              },
+                              "id": {
+                                "maxLength": 63,
+                                "type": "string"
+                              },
+                              "revision": {
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "definition"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.custom.values"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "maxLength": 200,
+                                "type": "string"
+                              },
+                              "resource": {
+                                "enum": [
+                                  "product",
+                                  "variant",
+                                  "category",
+                                  "customer",
+                                  "cart",
+                                  "order"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "resource",
+                              "id"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.custom.values.set"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "fields": {
+                                "type": "object"
+                              },
+                              "id": {
+                                "maxLength": 200,
+                                "type": "string"
+                              },
+                              "lineItem": {
+                                "maxLength": 200,
+                                "type": "string"
+                              },
+                              "resource": {
+                                "enum": [
+                                  "product",
+                                  "variant",
+                                  "category",
+                                  "customer",
+                                  "cart",
+                                  "order"
+                                ],
+                                "type": "string"
+                              },
+                              "revision": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "type": {
+                                "maxLength": 63,
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "resource",
+                              "id",
+                              "type"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.custom.search"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "after": {
+                                "maxLength": 254,
+                                "type": "string"
+                              },
+                              "filter": {
+                                "items": {
+                                  "properties": {
+                                    "field": {
+                                      "type": "string"
+                                    },
+                                    "value": {}
+                                  },
+                                  "required": [
+                                    "field",
+                                    "value"
+                                  ],
+                                  "type": "object"
+                                },
+                                "maxItems": 4,
+                                "type": "array"
+                              },
+                              "limit": {
+                                "maximum": 200,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "resource": {
+                                "enum": [
+                                  "product",
+                                  "variant",
+                                  "category",
+                                  "customer",
+                                  "cart",
+                                  "order"
+                                ],
+                                "type": "string"
+                              },
+                              "type": {
+                                "maxLength": 63,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "resource",
+                              "type",
+                              "filter"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "developer.archive"
                           },
                           "arguments": {

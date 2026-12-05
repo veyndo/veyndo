@@ -96,6 +96,7 @@ explains how the handbook is built and which pages are generated.
 | --- | --- |
 | Setup, customers and admin orders | [Shop setup](shop-setup.md), [admin workflows](admin-workflows.md) |
 | Products, categories, media, 3D | [Product management](product-management.md), [catalogue imports](catalog-imports.md), [settings and media](settings-media.md), [3D models](product-3d-models.md) |
+| Extensibility | [Custom fields and types](custom-fields.md), [webhooks](webhooks.md), [bulk exports](bulk-exports.md), [OAuth client credentials](oauth-clients.md) |
 | Accounts, orders, documents | [Merchant operations](merchant-operations.md) |
 | Shipping | [Shipping workflows](shipping-workflows.md) |
 | Payments after checkout | [Payments](payments.md), [provider acceptance](shopware-payments-acceptance.md) |

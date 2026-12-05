@@ -3,7 +3,7 @@
 //! facets. Reads fall back to the live queries while a shop's projection is not ready.
 use crate::domain::listing::{
     self, Cursor, Facets, PriceBucket, PriceFacet, Sort, available, facet_keys, facet_labels,
-    group_facets, name_keys, range, text_config,
+    group_facets, name_keys, range, text_config, with_custom_facets,
 };
 use crate::ports::{ListingConfig, listing_settings};
 use crate::store::listing::{self as db, ListingQuery, Matching};
@@ -83,6 +83,36 @@ fn prices(family: &[&Product], config: &ListingConfig) -> (Value, Option<(Decima
     (Value::Object(out), pricing)
 }
 
+/// The public custom-field facets of the given families, by root product: the shop's product and
+/// variant types decide which stored values are public.
+async fn custom_facets(
+    tx: &mut sqlx::PgConnection,
+    tenant: &str,
+    roots: &[String],
+) -> Result<HashMap<String, Vec<(String, String)>>> {
+    let mut out: HashMap<String, Vec<(String, String)>> = HashMap::new();
+    let types = veyndo_core::store::custom_types::list(tx, tenant, None)
+        .await?
+        .into_iter()
+        .filter(|t| t.resources.iter().any(|r| r == "product" || r == "variant"))
+        .filter_map(|t| {
+            serde_json::from_value::<veyndo_core::custom_fields::Definition>(t.definition).ok()
+        })
+        .filter(|d| d.fields.iter().any(|f| f.public))
+        .collect::<Vec<_>>();
+    if types.is_empty() {
+        return Ok(out);
+    }
+    for (root, custom) in crate::store::custom_values::family_custom(tx, tenant, roots).await? {
+        for d in &types {
+            out.entry(root.clone())
+                .or_default()
+                .extend(d.facets(&custom));
+        }
+    }
+    Ok(out)
+}
+
 /// Recomputes the rows of the given root products for every language chain of the shop.
 async fn project(
     tx: &mut sqlx::PgConnection,
@@ -101,11 +131,15 @@ async fn project(
         .iter()
         .filter(|p| p.parent_id.is_none())
         .collect::<Vec<_>>();
+    let custom = custom_facets(tx, tenant, ids).await?;
     let computed = roots
         .iter()
         .map(|root| {
             let family = families.get(root.id.as_str()).cloned().unwrap_or_default();
-            let keys = facet_keys(&family);
+            let keys = with_custom_facets(
+                facet_keys(&family),
+                custom.get(root.id.as_str()).map_or(&[][..], Vec::as_slice),
+            );
             let (prices, pricing) = prices(&family, config);
             (*root, keys, prices, pricing, available(&family))
         })

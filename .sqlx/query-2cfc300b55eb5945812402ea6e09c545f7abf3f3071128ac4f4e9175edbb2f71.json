@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bulk_exports SET lease=NULL,lease_until=CASE WHEN $4 THEN now()+interval '30 seconds' END WHERE tenant=$1 AND id=$2 AND lease=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2cfc300b55eb5945812402ea6e09c545f7abf3f3071128ac4f4e9175edbb2f71"
+}

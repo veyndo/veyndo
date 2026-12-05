@@ -2,6 +2,236 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs8 {
+  "merchant.run.create": {
+    approve?: boolean;
+    id?: string;
+    inference?: {
+      model?: string | null;
+      provider: "platform" | "ollama" | "openai" | "anthropic";
+    };
+    instruction: string;
+    requestId?: string;
+    revision?: number;
+    workspaceContext?: {
+      selected?: {
+        id: string;
+        kind:
+          | "product"
+          | "order"
+          | "customer"
+          | "company"
+          | "app"
+          | "page"
+          | "flow";
+      };
+      view:
+        | "assistant"
+        | "workspace"
+        | "setup"
+        | "overview"
+        | "knowledge"
+        | "agents"
+        | "commerce"
+        | "design"
+        | "productData"
+        | "products"
+        | "orders"
+        | "customers"
+        | "b2b"
+        | "pos"
+        | "storyfronts"
+        | "channels"
+        | "automation"
+        | "apps"
+        | "developers"
+        | "environments"
+        | "users";
+    };
+  };
+  "merchant.run.status": {
+    approve?: boolean;
+    id: string;
+    inference?: {
+      model?: string | null;
+      provider: "platform" | "ollama" | "openai" | "anthropic";
+    };
+    instruction?: string;
+    requestId?: string;
+    revision?: number;
+    workspaceContext?: {
+      selected?: {
+        id: string;
+        kind:
+          | "product"
+          | "order"
+          | "customer"
+          | "company"
+          | "app"
+          | "page"
+          | "flow";
+      };
+      view:
+        | "assistant"
+        | "workspace"
+        | "setup"
+        | "overview"
+        | "knowledge"
+        | "agents"
+        | "commerce"
+        | "design"
+        | "productData"
+        | "products"
+        | "orders"
+        | "customers"
+        | "b2b"
+        | "pos"
+        | "storyfronts"
+        | "channels"
+        | "automation"
+        | "apps"
+        | "developers"
+        | "environments"
+        | "users";
+    };
+  };
+  "merchant.run.explain": {
+    approve?: boolean;
+    id: string;
+    inference?: {
+      model?: string | null;
+      provider: "platform" | "ollama" | "openai" | "anthropic";
+    };
+    instruction?: string;
+    requestId?: string;
+    revision?: number;
+    workspaceContext?: {
+      selected?: {
+        id: string;
+        kind:
+          | "product"
+          | "order"
+          | "customer"
+          | "company"
+          | "app"
+          | "page"
+          | "flow";
+      };
+      view:
+        | "assistant"
+        | "workspace"
+        | "setup"
+        | "overview"
+        | "knowledge"
+        | "agents"
+        | "commerce"
+        | "design"
+        | "productData"
+        | "products"
+        | "orders"
+        | "customers"
+        | "b2b"
+        | "pos"
+        | "storyfronts"
+        | "channels"
+        | "automation"
+        | "apps"
+        | "developers"
+        | "environments"
+        | "users";
+    };
+  };
+  "merchant.run.cancel": {
+    approve: boolean;
+    id: string;
+    inference?: {
+      model?: string | null;
+      provider: "platform" | "ollama" | "openai" | "anthropic";
+    };
+    instruction?: string;
+    requestId?: string;
+    revision: number;
+    workspaceContext?: {
+      selected?: {
+        id: string;
+        kind:
+          | "product"
+          | "order"
+          | "customer"
+          | "company"
+          | "app"
+          | "page"
+          | "flow";
+      };
+      view:
+        | "assistant"
+        | "workspace"
+        | "setup"
+        | "overview"
+        | "knowledge"
+        | "agents"
+        | "commerce"
+        | "design"
+        | "productData"
+        | "products"
+        | "orders"
+        | "customers"
+        | "b2b"
+        | "pos"
+        | "storyfronts"
+        | "channels"
+        | "automation"
+        | "apps"
+        | "developers"
+        | "environments"
+        | "users";
+    };
+  };
+  "merchant.run.resume": {
+    approve: boolean;
+    id: string;
+    inference?: {
+      model?: string | null;
+      provider: "platform" | "ollama" | "openai" | "anthropic";
+    };
+    instruction?: string;
+    requestId?: string;
+    revision: number;
+    workspaceContext?: {
+      selected?: {
+        id: string;
+        kind:
+          | "product"
+          | "order"
+          | "customer"
+          | "company"
+          | "app"
+          | "page"
+          | "flow";
+      };
+      view:
+        | "assistant"
+        | "workspace"
+        | "setup"
+        | "overview"
+        | "knowledge"
+        | "agents"
+        | "commerce"
+        | "design"
+        | "productData"
+        | "products"
+        | "orders"
+        | "customers"
+        | "b2b"
+        | "pos"
+        | "storyfronts"
+        | "channels"
+        | "automation"
+        | "apps"
+        | "developers"
+        | "environments"
+        | "users";
+    };
+  };
   "merchant.scenario.create": {
     inference?: {
       model?: string | null;
@@ -26,17 +256,4 @@ export interface Inputs8 {
   "merchant.scenario.stock": { approve: boolean; quantity: number };
   "merchant.scenario.attacks": JsonValue;
   "merchant.scenario.probe": JsonValue;
-  "merchant.apps.search": { after?: string; limit?: number; query?: string };
-  "merchant.apps.read": { action: string; app: string; arguments: JsonValue };
-  "merchant.agents.status": JsonValue;
-  "merchant.agents.control": {
-    approve: true;
-    revision: number;
-    stopped: boolean;
-  };
-  "merchant.grid.plan": {
-    entity: "orders" | "products" | "customers";
-    instruction: string;
-    locale: string;
-  };
 }

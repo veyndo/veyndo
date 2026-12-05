@@ -13,7 +13,47 @@ class HostApi:
     def __init__(self, transport: Transport):
         self._transport = transport
 
+    def delete_merchant_custom_types_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`DELETE /api/merchant/custom-types/{id}`. Permission `developer.manage`."""
+        return self._transport.request("DELETE", "/api/merchant/custom-types/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def get_health(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /health`."""
         return self._transport.request("GET", "/health", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_custom_fields_by_resource(self, resource: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/custom-fields/{resource}`. Permission `read`."""
+        return self._transport.request("GET", "/api/merchant/custom-fields/{resource}", {"resource": resource}, body=body, query=query, headers=headers)
+
+    def get_merchant_custom_fields_by_resource_by_id(self, resource: str, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/custom-fields/{resource}/{id}`. Permission `read`."""
+        return self._transport.request("GET", "/api/merchant/custom-fields/{resource}/{id}", {"resource": resource, "id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_custom_types(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/custom-types`. Permission `read`."""
+        return self._transport.request("GET", "/api/merchant/custom-types", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_custom_types_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/custom-types/{id}`. Permission `read`."""
+        return self._transport.request("GET", "/api/merchant/custom-types/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_merchant_custom_types(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/custom-types`. Permission `developer.manage`."""
+        return self._transport.request("POST", "/api/merchant/custom-types", {}, body=body, query=query, headers=headers)
+
+    def put_merchant_custom_fields_by_resource_by_id(self, resource: str, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/merchant/custom-fields/{resource}/{id}`. Permission `read`."""
+        return self._transport.request("PUT", "/api/merchant/custom-fields/{resource}/{id}", {"resource": resource, "id": id}, body=body, query=query, headers=headers)
+
+    def put_merchant_custom_types_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/merchant/custom-types/{id}`. Permission `developer.manage`."""
+        return self._transport.request("PUT", "/api/merchant/custom-types/{id}", {"id": id}, body=body, query=query, headers=headers)

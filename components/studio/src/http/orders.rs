@@ -23,6 +23,23 @@ pub fn validate_criteria(c: &Criteria) -> Result<i64> {
     veyndo_app_platform::domain::extension_filter::decode(&c.app_filter)?;
     Ok(limit)
 }
+/// The containment document of the list's exact custom-field filter, admitted against the stored type.
+async fn custom_filter(a: &State, t: &str, c: &Criteria) -> Result<Option<Value>> {
+    if c.custom_filter.is_empty() {
+        return Ok(None);
+    }
+    let mut tx = a.db.begin().await?;
+    let doc = veyndo_core::store::custom_types::admit_filter(
+        &mut tx,
+        t,
+        "order",
+        &c.custom_type,
+        &c.custom_filter,
+    )
+    .await?;
+    tx.rollback().await?;
+    Ok(Some(doc))
+}
 /// One page of orders.
 pub async fn list(
     Shared(a): Shared<State>,
@@ -34,8 +51,12 @@ pub async fn list(
     permit(&h, "customers.pii")?;
     let n = validate_criteria(&c)?;
     let filters = admit_filters(&a, &h, Object::Order, &c.app_filter).await?;
+    let custom = custom_filter(&a, &t, &c).await?;
     let rows = order_list::rows(&a, &t, &c, n, &|q| {
-        predicate(q, Object::Order, &t, &filters)
+        predicate(q, Object::Order, &t, &filters);
+        if let Some(doc) = &custom {
+            q.push(" AND o.custom @> ").push_bind(doc.clone());
+        }
     })
     .await?;
     let more = rows.len() > n as usize;
@@ -53,6 +74,10 @@ pub async fn list(
                 &mut o,
                 json!({ "customerEmail": r.get::<Option<String>, _>("email") }),
             )?;
+            // Only orders with custom values carry the key, so existing list rows stay unchanged.
+            if let Some(custom) = r.get::<Option<Value>, _>("custom") {
+                merge(&mut o, json!({ "custom": custom }))?;
+            }
             Ok(o)
         })
         .collect::<Result<Vec<_>>>()?;

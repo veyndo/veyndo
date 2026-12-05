@@ -226,6 +226,21 @@ fn other_properties(name: &str) -> Value {
         "merchant.payment" => {
             json!({"id":{"type":"string"},"operation":{"type":"string","enum":["capture","authorize","void","refund","reconcile","cancel"]},"amountMinor":{"type":"integer","minimum":1},"captureId":{"type":"string"},"finalCapture":{"type":"boolean"},"requestKey":{"type":"string"},"approve":{"type":"boolean"}})
         }
+        "merchant.custom.types" => {
+            json!({"resource":{"type":"string","enum":["product","variant","category","customer","cart","order","line-item"]}})
+        }
+        "merchant.custom.type.save" => {
+            json!({"id":{"type":"string","maxLength":63},"definition":{"type":"object"},"revision":{"type":"integer","minimum":1}})
+        }
+        "merchant.custom.values" => {
+            json!({"resource":{"type":"string","enum":["product","variant","category","customer","cart","order"]},"id":{"type":"string","maxLength":200}})
+        }
+        "merchant.custom.values.set" => {
+            json!({"resource":{"type":"string","enum":["product","variant","category","customer","cart","order"]},"id":{"type":"string","maxLength":200},"lineItem":{"type":"string","maxLength":200},"type":{"type":["string","null"],"maxLength":63},"fields":{"type":"object"},"revision":{"type":"integer","minimum":0}})
+        }
+        "merchant.custom.search" => {
+            json!({"resource":{"type":"string","enum":["product","variant","category","customer","cart","order"]},"type":{"type":"string","maxLength":63},"filter":{"type":"array","maxItems":4,"items":{"type":"object","properties":{"field":{"type":"string"},"value":{}},"required":["field","value"]}},"after":{"type":"string","maxLength":254},"limit":{"type":"integer","minimum":1,"maximum":200}})
+        }
         "developer.archive" => {
             json!({"app":{"type":"string"},"archived":{"type":"boolean"},"approve":{"type":"boolean"}})
         }
@@ -304,6 +319,10 @@ fn required(name: &str) -> Vec<&'static str> {
         | "checkout.payment.instructions" => vec!["id"],
         "checkout.payment.method.revoke" => vec!["id", "requestKey", "approve"],
         "merchant.payment" => vec!["id", "operation", "requestKey", "approve"],
+        "merchant.custom.type.save" => vec!["definition"],
+        "merchant.custom.values" => vec!["resource", "id"],
+        "merchant.custom.values.set" => vec!["resource", "id", "type"],
+        "merchant.custom.search" => vec!["resource", "type", "filter"],
         "developer.archive" => vec!["app", "archived", "approve"],
         "developer.import" => vec!["environment", "prompt", "summary", "manifest"],
         "developer.stage" => vec!["buildId", "digest", "approve"],

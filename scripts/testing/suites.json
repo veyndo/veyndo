@@ -78,13 +78,15 @@
     "product_models",
     "schema_contracts",
     "graphql",
-    "api_v1"
+    "api_v1",
+    "extensibility"
   ],
   "providers": [
     "outbox_subscribers",
     "services",
     "agentic_scenarios",
     "providers",
+    "webhook_delivery",
     "app_surfaces",
     "ui_documents",
     "durable_agents",

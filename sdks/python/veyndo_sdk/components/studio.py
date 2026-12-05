@@ -48,6 +48,21 @@ class StudioApi:
         """`GET /api/merchant/catalog-imports/{id}/errors`. Permission `catalog.read`."""
         return self._transport.request("GET", "/api/merchant/catalog-imports/{id}/errors", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_merchant_exports(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/exports`. Permission `read`."""
+        return self._transport.request("GET", "/api/merchant/exports", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_exports_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/exports/{id}`. Permission `read`."""
+        return self._transport.request("GET", "/api/merchant/exports/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_exports_by_id_download(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/exports/{id}/download`. Permission `read`."""
+        return self._transport.request("GET", "/api/merchant/exports/{id}/download", {"id": id}, body=body, query=query, headers=headers)
+
     def get_merchant_overview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/overview`. Permission `read`."""
@@ -117,6 +132,16 @@ class StudioApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/catalog-imports/{id}/validate`. Permission `catalog.write`."""
         return self._transport.request("POST", "/api/merchant/catalog-imports/{id}/validate", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_merchant_exports(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/exports`. Permission `read`."""
+        return self._transport.request("POST", "/api/merchant/exports", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_exports_by_id_cancel(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/exports/{id}/cancel`. Permission `read`."""
+        return self._transport.request("POST", "/api/merchant/exports/{id}/cancel", {"id": id}, body=body, query=query, headers=headers)
 
     def post_merchant_grid_plan(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

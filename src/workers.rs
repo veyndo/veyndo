@@ -159,6 +159,11 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
                         Ok(worked) => ticks.worked(worked),
                         Err(e) => eprintln!("catalog import worker: {}", e.1),
                     }
+                    // Bulk exports advance on the same lane, one bounded batch per step.
+                    match veyndo_studio::service::bulk_export::once(&worker).await {
+                        Ok(worked) => ticks.worked(worked),
+                        Err(e) => eprintln!("bulk export worker: {}", e.1),
+                    }
                 }
             });
         }

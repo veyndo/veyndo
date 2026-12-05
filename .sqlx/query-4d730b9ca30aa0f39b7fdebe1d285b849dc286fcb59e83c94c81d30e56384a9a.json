@@ -1,0 +1,188 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bulk_exports j SET state='running',lease=$1,lease_until=now()+interval '2 minutes' FROM (SELECT e.tenant,e.id FROM bulk_exports e JOIN tenants owner ON owner.id=e.tenant AND owner.status='active' WHERE e.state IN ('queued','running') AND (e.lease_until IS NULL OR e.lease_until<now()) ORDER BY e.updated_at LIMIT 1 FOR UPDATE OF e SKIP LOCKED) c WHERE j.tenant=c.tenant AND j.id=c.id\nRETURNING j.tenant,j.id,j.resource,j.format,j.state,j.actor,j.filter,j.cursor,j.rows_written,j.chunks,j.bytes,j.error,j.created_at::text AS \"created_at!\",j.updated_at::text AS \"updated_at!\",j.finished_at::text AS finished_at,j.expires_at::text AS \"expires_at!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "resource",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "resource"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "format",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "format"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "actor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "actor"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "filter",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "filter"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "cursor",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "cursor"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "rows_written",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "rows_written"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "chunks",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "chunks"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "bytes",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "bytes"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "updated_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "finished_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "expires_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "4d730b9ca30aa0f39b7fdebe1d285b849dc286fcb59e83c94c81d30e56384a9a"
+}
