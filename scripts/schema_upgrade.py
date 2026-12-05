@@ -182,6 +182,21 @@ def merchant_view(server, h, products, order_id):
     return view
 
 
+def settled(container, user, database, tenant, timeout=60):
+    """Waits until the flow subscriber has read every outbox event of the shop and no flow job is open.
+
+    Otherwise a flow job queued by the order (the order note of `order.placed`) runs only after the
+    restart and adds activity that the previous release would have written as well."""
+    query = (f"SELECT (SELECT count(*) FROM outbox o WHERE o.tenant='{tenant}' AND o.id > COALESCE((SELECT last_event_id "
+             f"FROM outbox_checkpoints c WHERE c.tenant='{tenant}' AND c.subscriber='flows'),0)) + (SELECT count(*) FROM flow_jobs "
+             f"WHERE tenant='{tenant}' AND state IN ('queued','running'));")
+    deadline = time.monotonic() + timeout
+    while psql(container, user, database, query) != '0':
+        if time.monotonic() > deadline:
+            raise AssertionError('outbox events or flow jobs still open after ' + str(timeout) + ' s')
+        time.sleep(0.2)
+
+
 def schema_only(container, user, database, release_roles):
     dump = subprocess.run(['docker', 'exec', container, 'pg_dump', '-U', user, '-d', database, '--no-owner', '--schema-only'],
                           capture_output=True, text=True, check=True).stdout
@@ -235,6 +250,7 @@ def main():
         # The shop's default manual payment method: the merchant records the payment through the order's payment transition.
         old.call('/api/merchant/orders/' + order['id'] + '/transition',
                  {'kind': 'payment', 'state': 'paid', 'revision': placed['revision']}, h)
+        settled(container, user, name, tenant)
         before = merchant_view(old, h, [lamp, mug], order['id'])
         artifact_path('schema-upgrade/order-before.json').write_text(json.dumps(before, indent=1, sort_keys=True))
         old.stop()

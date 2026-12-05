@@ -1102,6 +1102,9 @@ await journey("category-tree-drag", "de-DE", async (page) => {
     ).id;
   const moved = await create("Ziehen Quelle");
   const into = await create("Ziehen Ziel");
+  // At 720 px the tree's rows sit under the fixed status bar; both new categories share position 0,
+  // so their order varies and a drag could land on the root row instead.
+  await page.setViewportSize({ width: 1280, height: 1200 });
   await signIn(page, shop, "productData");
   await page.getByRole("tab", { name: "Kategorien" }).click();
   const tree = page.getByRole("tree");

@@ -9072,8 +9072,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "d7716351ec77f7a3b32f1e7c5b08e6c51581723cba4bcbd3a38aac83fb44c5bd",
-      "review": "Nightly repair round 2: platform AI settings tests independent of INFERENCE_ALLOW_LOOPBACK; GraphQL loaders keep the database scope; GRAPHQL settings validated before the fleet lease"
+      "sha256": "6fb3b9b1e1ed692e8ac411561b646088dbff36efa32ea70e13f7dfc22ad55fa4",
+      "review": "Serving runtime gets an 8 MiB worker stack; no contract or authority change"
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -10452,8 +10452,8 @@
     },
     "src/store/statements.rs": {
       "status": "unproved",
-      "sha256": "15344a0251ed3b463acfd88aa7192ca20b56b6c4deddbafa0c693a0455ad4670",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "4d6680b574da36dfd2811b1e38617a78004ce5416542d9454fcb7c31ffc90c5f",
+      "review": "Statement view reads the preload setting via pg_settings so the non-owner role does not fail"
     },
     "src/store.rs": {
       "status": "unproved",

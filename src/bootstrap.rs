@@ -301,10 +301,18 @@ pub(crate) fn entry() {
             ));
         return;
     }
-    tokio::runtime::Runtime::new()
+    // Nested native operations (an MCP call driving cart, legal and checkout steps in one request) poll
+    // deep future chains; unoptimised builds overflowed tokio's default 2 MiB worker stack.
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .thread_stack_size(SERVING_STACK)
+        .build()
         .unwrap()
         .block_on(veyndo::tenant_scope::scoped(
             veyndo::tenant_scope::Scope::System,
             run(),
         ));
 }
+
+/// Stack of each serving worker thread.
+const SERVING_STACK: usize = 8 * 1024 * 1024;
