@@ -44,7 +44,10 @@ export function detailText(details: Record<string, unknown> | null): string {
   if (!details) return "";
   return Object.entries(details)
     .filter(([, v]) => v !== null && v !== "" && v !== undefined)
-    .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+    .map(
+      ([k, v]) =>
+        `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`,
+    )
     .join(" · ");
 }
 

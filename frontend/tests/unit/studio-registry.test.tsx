@@ -103,7 +103,10 @@ const formerGroups: [string, Tab[]][] = [
     ],
   ],
   ["experiences", ["design", "storyfronts", "channels", "automation", "apps"]],
-  ["workspace", ["developers", "environments", "shopHealth", "users", "commerce"]],
+  [
+    "workspace",
+    ["developers", "environments", "shopHealth", "users", "commerce"],
+  ],
 ];
 
 const allRights = [

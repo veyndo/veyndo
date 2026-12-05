@@ -1,5 +1,21 @@
 # Changelog
 
+## Nightly repair, third round
+
+- Personal agent limits in the shopper account accept decimal amounts again: typing "75.50" no
+  longer drops the decimal point and saves 7,550.00. Saving limits sends only the five spending
+  controls instead of the whole link.
+- The fresh-install schema reference includes the wave 4 tables (API v1 idempotency keys, custom
+  types and fields, OAuth clients, webhook subscriptions, bulk exports, operations telemetry); the
+  merge had regenerated it from a binary built before the merge.
+- Workspace boundaries know the webhook provider crate and the reviewed new dependencies (regex in
+  the app platform, chrono in core, futures-util in studio).
+- Suites: the schema upgrade waits until the previous release has processed its outbox and flow jobs
+  before comparing the order; the knowledge diagnostics check adds unfolded index deltas the way
+  readers do. Unit tests cover webhooks, OAuth clients, custom types, bulk exports, agent links,
+  personal agents, agent payments, the feed editor and the risk policy form, so new screens meet
+  the per-component coverage floors. Wave 4 frontend files are formatted.
+
 ## Nightly repair, second round
 
 - GraphQL batch loaders (cart line products, merchant categories) keep the request's database

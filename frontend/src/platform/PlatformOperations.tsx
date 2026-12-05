@@ -166,7 +166,10 @@ export default function PlatformOperations({
           <Card level={2}>
             {data.elements.length ? (
               <div className="platform-table-scroll">
-                <table className="platform-table" data-testid="operations-table">
+                <table
+                  className="platform-table"
+                  data-testid="operations-table"
+                >
                   <thead>
                     <tr>
                       <th>{o("shop")}</th>

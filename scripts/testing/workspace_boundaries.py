@@ -49,6 +49,7 @@ OWNERS.update({'veyndo': ROOT, 'veyndo-port-contracts': ROOT / 'crates/port-cont
                'veyndo-provider-google-merchant': ROOT / 'extensions/apps/google-merchant',
                'veyndo-provider-meta-catalog': ROOT / 'extensions/apps/meta-catalog',
                'veyndo-provider-openai-feed': ROOT / 'extensions/apps/openai-feed',
+               'veyndo-provider-webhooks': ROOT / 'extensions/apps/webhooks',
                # Generated external client: speaks HTTP only, never links a workspace crate.
                'veyndo-sdk': ROOT / 'sdks/rust',
                # Load generator: an HTTP client of the running server, never linked into it.
@@ -72,7 +73,7 @@ ALLOWED = {
     'veyndo-runtime': {'veyndo-app-authority'},
     'veyndo-app-authority': set(),
     # Standard app services: provider code never runs inside commerce request workers.
-    'veyndo-connectors': {'veyndo-kernel', 'veyndo-pricing', 'veyndo-runtime', 'veyndo-connector-runtime', 'veyndo-provider-email', 'veyndo-provider-gmail', 'veyndo-provider-google-analytics', 'veyndo-provider-slack', 'veyndo-provider-algolia', 'veyndo-provider-contentful', 'veyndo-provider-hubspot', 'veyndo-provider-klaviyo', 'veyndo-provider-vercel', 'veyndo-provider-stripe', 'veyndo-provider-google-merchant', 'veyndo-provider-meta-catalog', 'veyndo-provider-openai-feed'},
+    'veyndo-connectors': {'veyndo-kernel', 'veyndo-pricing', 'veyndo-runtime', 'veyndo-connector-runtime', 'veyndo-provider-email', 'veyndo-provider-gmail', 'veyndo-provider-google-analytics', 'veyndo-provider-slack', 'veyndo-provider-algolia', 'veyndo-provider-contentful', 'veyndo-provider-hubspot', 'veyndo-provider-klaviyo', 'veyndo-provider-vercel', 'veyndo-provider-stripe', 'veyndo-provider-google-merchant', 'veyndo-provider-meta-catalog', 'veyndo-provider-openai-feed', 'veyndo-provider-webhooks'},
     # Standard app services: runtime, provider crates per app, service on top.
     'veyndo-connector-runtime': {'veyndo-runtime'},
     'veyndo-catalog-import': {'veyndo-core', 'veyndo-catalog', 'veyndo-pricing', 'veyndo-shop'},
@@ -90,6 +91,8 @@ ALLOWED = {
     'veyndo-provider-google-merchant': {'veyndo-connector-runtime'},
     'veyndo-provider-meta-catalog': {'veyndo-connector-runtime'},
     'veyndo-provider-openai-feed': {'veyndo-connector-runtime'},
+    # Merchant webhooks without an app: signed delivery through the connector runtime's egress and queue.
+    'veyndo-provider-webhooks': {'veyndo-connector-runtime', 'veyndo-runtime'},
     # The bundled PayPal adapter works over the payments ledger and its ports only.
     'veyndo-paypal': {'veyndo-core', 'veyndo-payments', 'veyndo-shop'},
     # Bundled site apps: component reads plus the SiteHost port for the server-owned steps.
@@ -148,6 +151,8 @@ EXTERNAL = {
     'veyndo-provider-google-merchant': {'base64', 'ring', 'serde_json'},
     'veyndo-provider-meta-catalog': {'serde_json'},
     'veyndo-provider-openai-feed': {'serde_json'},
+    # HMAC-SHA256 signatures, event-kind patterns and the bounded delivery client.
+    'veyndo-provider-webhooks': {'hmac', 'regex', 'reqwest', 'serde_json', 'sha2', 'tokio'},
     'veyndo-provider-stripe': {'axum', 'base64', 'chrono', 'hmac', 'reqwest', 'serde_json', 'sha2', 'sqlx', 'tokio'},
     'veyndo-app-authority': {'zeroize', 'hmac', 'sha2', 'uuid', 'sqlx', 'reqwest', 'serde', 'serde_json', 'aes-gcm', 'base64'},
     'veyndo-marketplaces': {'axum', 'tokio', 'serde', 'serde_json', 'sha2', 'hmac', 'ring', 'chrono', 'reqwest'},
@@ -156,7 +161,7 @@ EXTERNAL = {
     'veyndo-automation': {'serde_json', 'chrono', 'chrono-tz'},
     'veyndo-pricing': {'serde', 'serde_json', 'chrono', 'regex', 'reqwest', 'tokio', 'axum', 'sqlx'},
     'veyndo-apps': set(),
-    'veyndo-app-platform': {'semver', 'json-patch', 'serde', 'serde_json', 'reqwest', 'base64', 'ring', 'sqlx', 'chrono', 'tokio', 'cron', 'axum', 'hmac', 'sha2', 'tracing', 'uuid', 'veyndo-b2b', 'veyndo-marketing', 'veyndo-intelligence'},
+    'veyndo-app-platform': {'semver', 'json-patch', 'regex', 'serde', 'serde_json', 'reqwest', 'base64', 'ring', 'sqlx', 'chrono', 'tokio', 'cron', 'axum', 'hmac', 'sha2', 'tracing', 'uuid', 'veyndo-b2b', 'veyndo-marketing', 'veyndo-intelligence'},
     'veyndo-identity': {'serde', 'serde_json', 'axum', 'argon2', 'hmac', 'ring', 'sha2', 'tokio', 'uuid', 'sqlx', 'reqwest', 'base64', 'chrono'},
     'veyndo-catalog': {'hmac', 'serde', 'serde_json', 'sqlx', 'reqwest', 'axum', 'chrono', 'sha2', 'base64'},
     'veyndo-inventory': {'serde', 'serde_json', 'sqlx'},
@@ -169,9 +174,11 @@ EXTERNAL = {
     'veyndo-pos': {'serde', 'serde_json', 'sqlx'},
     'veyndo-checkout': {'serde', 'serde_json', 'chrono', 'sqlx', 'uuid', 'axum', 'base64', 'reqwest', 'ring', 'sha2'},
     'veyndo-intelligence': {'serde', 'serde_json', 'sqlx', 'reqwest', 'sha2', 'tokio', 'uuid', 'libc', 'pdf-extract', 'chrono', 'ring', 'base64', 'tracing', 'axum', 'image', 'scraper'},
-    'veyndo-studio': {'axum', 'serde', 'serde_json', 'chrono', 'chrono-tz', 'sqlx', 'reqwest', 'uuid', 'tokio', 'base64', 'sha2'},
+    # futures-util: the bulk export download streams its stored chunks (R5).
+    'veyndo-studio': {'axum', 'serde', 'serde_json', 'chrono', 'chrono-tz', 'sqlx', 'reqwest', 'uuid', 'tokio', 'base64', 'sha2', 'futures-util'},
     'veyndo-shop': {'serde', 'serde_json', 'chrono', 'reqwest', 'sqlx', 'axum', 'tokio', 'futures-util'},
-    'veyndo-core': {'axum', 'serde', 'serde_json', 'sha2', 'sqlx', 'uuid', 'tokio', 'tracing', 'reqwest', 'http-body'},
+    # chrono: custom-field date and date-time validation (R5).
+    'veyndo-core': {'axum', 'chrono', 'serde', 'serde_json', 'sha2', 'sqlx', 'uuid', 'tokio', 'tracing', 'reqwest', 'http-body'},
     'veyndo-runtime': {'hmac', 'sha2', 'zeroize', 'sqlx', 'tokio', 'futures-util', 'serde',
                        'serde_json', 'reqwest', 'async-stream', 'uuid'},
     'veyndo-cognition': {'serde', 'serde_json', 'tokio', 'reqwest', 'aes-gcm',

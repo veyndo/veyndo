@@ -318,7 +318,8 @@ function SlowQueries({ token }: { token: string }) {
                   {r.data.statements.map((s, i) => (
                     <tr key={s.id ?? i}>
                       <td className="platform-statement">
-                        {s.statement && !s.statement.includes("<insufficient") ? (
+                        {s.statement &&
+                        !s.statement.includes("<insufficient") ? (
                           <code>{s.statement}</code>
                         ) : (
                           <small className="platform-muted">
