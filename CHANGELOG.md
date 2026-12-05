@@ -12,6 +12,9 @@
   (custom-type search filters); such properties are generated as `field_`.
 - The SQL check skips the `pg_stat_statements` views when the extension is not installed; the
   operations console checks for the extension before reading them.
+- The operator's SQL statement view no longer fails with 500 under the non-owner production role:
+  it reads the preload setting through `pg_settings` instead of `current_setting`, which that role
+  may not examine.
 - The category drag journey uses a taller window so the tree rows are not under the status bar.
 - The fresh-install schema reference includes the wave 4 tables (API v1 idempotency keys, custom
   types and fields, OAuth clients, webhook subscriptions, bulk exports, operations telemetry); the

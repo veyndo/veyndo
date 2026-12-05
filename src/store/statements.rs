@@ -16,11 +16,13 @@ pub(crate) struct Availability {
     pub preloaded: bool,
 }
 
+/// `current_setting('shared_preload_libraries')` is refused to the non-owner production role; `pg_settings`
+/// hides that row instead, so an unprivileged role reports "not preloaded" rather than failing.
 pub(crate) async fn availability(db: &ScopedPool) -> Result<Availability> {
     let state = sqlx::query!(
         r#"SELECT EXISTS(SELECT 1 FROM pg_extension WHERE extname='pg_stat_statements') AS "installed!",
            EXISTS(SELECT 1 FROM pg_available_extensions WHERE name='pg_stat_statements') AS "available!",
-           current_setting('shared_preload_libraries') LIKE '%pg_stat_statements%' AS "preloaded!""#
+           EXISTS(SELECT 1 FROM pg_settings WHERE name='shared_preload_libraries' AND setting LIKE '%pg_stat_statements%') AS "preloaded!""#
     )
     .fetch_one(db)
     .await?;
