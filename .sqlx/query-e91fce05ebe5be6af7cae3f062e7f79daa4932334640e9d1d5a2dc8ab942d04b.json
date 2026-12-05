@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO platform_capacity_samples(hour,database_bytes,processes,process_slots,http_replicas)\n               SELECT date_trunc('hour',now()),pg_database_size(current_database()),\n                 count(*) FILTER (WHERE class='db-connections'),coalesce(sum(slots) FILTER (WHERE class='db-connections'),0),count(*) FILTER (WHERE class='http-replicas')\n               FROM resource_leases WHERE tenant='__runtime' AND expires_at>now()\n               HAVING NOT EXISTS(SELECT 1 FROM platform_capacity_samples WHERE tenant='__runtime' AND hour=date_trunc('hour',now()))\n               ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "e91fce05ebe5be6af7cae3f062e7f79daa4932334640e9d1d5a2dc8ab942d04b"
+}

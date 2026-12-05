@@ -1,4 +1,4 @@
-//! Operator-only per-shop daily interactive AI limits, optimistic revisions and durable audit.
+//! Operator-only per-shop daily interactive AI limits and catalogue import sizes, optimistic revisions and durable audit.
 use super::operator::actor;
 use crate::store::operator_control;
 use axum::Json;
@@ -6,6 +6,7 @@ use axum::extract::{Path, State};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
+use veyndo_core::store::resource_limits::{DEFAULT_IMPORT_ROWS, IMPORT_ROWS_RANGE};
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, validate_tenant};
 use veyndo_kernel::verified_kernel;
 
@@ -23,8 +24,9 @@ pub async fn get(
     }
     let r = operator_control::limit(&a, &id).await?;
     let usage = operator_control::used_today(&a, &id).await?;
+    let import_rows = r.as_ref().and_then(|r| r.import_rows);
     Ok(Json(
-        json!({"tenant":id,"dailyAi":r.as_ref().map(|r|r.daily_ai),"revision":r.map(|r|r.revision).unwrap_or(1),"usedToday":usage.unwrap_or(0),"scope":"database / UTC day; interactive HTTP AI attempts","defaults":a.admission.snapshot()}),
+        json!({"tenant":id,"dailyAi":r.as_ref().map(|r|r.daily_ai),"importRows":import_rows,"effectiveImportRows":import_rows.unwrap_or(DEFAULT_IMPORT_ROWS),"defaultImportRows":DEFAULT_IMPORT_ROWS,"revision":r.map(|r|r.revision).unwrap_or(1),"usedToday":usage.unwrap_or(0),"scope":"database / UTC day; interactive HTTP AI attempts; import rows per catalogue import job","defaults":a.admission.snapshot()}),
     ))
 }
 /// The JSON fields `save` reads, typed as it reads them.
@@ -35,6 +37,9 @@ struct SaveInput {
     daily_ai: Option<u64>,
     #[serde(deserialize_with = "lenient")]
     revision: Option<u64>,
+    /// Null or absent inherits the platform default.
+    #[serde(deserialize_with = "lenient")]
+    import_rows: Option<i64>,
 }
 
 /// Changes the limit at the expected revision and records the change in the audit trail.
@@ -52,6 +57,12 @@ pub async fn save(
         .filter(|n| verified_kernel::resource_quota_admissible(*n))
         .ok_or(bad("dailyAi must be 1..1000000"))? as i64;
     let revision = input.revision.ok_or(bad("Revision required"))?;
+    if input
+        .import_rows
+        .is_some_and(|n| !IMPORT_ROWS_RANGE.contains(&n))
+    {
+        return Err(bad("importRows must be 1..50000000"));
+    }
     let mut tx = a.db.begin().await?;
     // Tenant row serializes first insert and every update without a missing-row race.
     veyndo_core::store::tenants::lock_if_exists(&mut *tx, &id)
@@ -61,13 +72,14 @@ pub async fn save(
     if !verified_kernel::revision_admissible(current.unwrap_or(1) as u64, revision) {
         return Err(conflict("Quota revision changed"));
     }
-    operator_control::upsert_limit(&mut tx, &id, daily, revision as i64 + 1).await?;
+    operator_control::upsert_limit(&mut tx, &id, daily, revision as i64 + 1, input.import_rows)
+        .await?;
     operator_control::audit(
         &mut tx,
         actor,
         "shop.quota_changed",
         &id,
-        &json!({"dailyAi":daily,"revision":revision+1}),
+        &json!({"dailyAi":daily,"importRows":input.import_rows,"revision":revision+1}),
     )
     .await?;
     tx.commit().await?;

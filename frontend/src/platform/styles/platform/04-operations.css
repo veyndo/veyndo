@@ -1,0 +1,41 @@
+/* Operations views: filter rows, shop links in tables, wrapped SQL statements and a single large figure. */
+.platform-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--vy-space-3);
+  margin-bottom: var(--vy-space-3);
+}
+.platform-filters > .vy-field {
+  min-width: min(100%, 180px);
+}
+.platform-link {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.platform-link:hover strong,
+.platform-link:focus-visible strong {
+  color: var(--vy-color-accent);
+  text-decoration: underline;
+}
+.platform-table td small {
+  display: block;
+}
+.platform-statement {
+  max-width: 48ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.platform-stat-value {
+  margin: 0 0 var(--vy-space-2);
+  font-size: 30px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}

@@ -26,8 +26,9 @@ pub async fn upsert_limit(
     tenant: &str,
     daily_ai: i64,
     revision: i64,
+    import_rows: Option<i64>,
 ) -> Result<()> {
-    veyndo_core::store::resource_limits::upsert(conn, tenant, daily_ai, revision).await
+    veyndo_core::store::resource_limits::upsert(conn, tenant, daily_ai, revision, import_rows).await
 }
 
 /// Records an operator action in the control-plane audit trail.
@@ -100,19 +101,55 @@ pub async fn account(a: &State, user: &str) -> Result<Account> {
 pub struct AuditEntry {
     pub id: i64,
     pub actor: Option<String>,
+    pub actor_name: Option<String>,
     pub action: String,
     pub tenant: Option<String>,
     pub time: String,
+    pub data: Value,
 }
 
-/// The latest hundred control-plane actions, newest first.
-pub async fn audit_trail(a: &State) -> Result<Vec<AuditEntry>> {
-    Ok(sqlx::query_as!(
+/// Which part of the audit trail to read.
+#[derive(Default)]
+pub struct AuditFilter<'a> {
+    pub tenant: Option<&'a str>,
+    /// An action or an action prefix ending in `.`, for example `cache.`.
+    pub action: Option<&'a str>,
+    /// Only entries with a smaller ID (the next page).
+    pub before: Option<i64>,
+    pub limit: i64,
+}
+
+/// Control-plane actions, newest first, at most `limit` (1..200).
+pub async fn audit_trail(a: &State, f: &AuditFilter<'_>) -> Result<Vec<AuditEntry>> {
+    let rows = sqlx::query_as!(
         AuditEntry,
-        r#"SELECT id,actor,action,tenant,created_at::text AS "time!" FROM platform_audit ORDER BY id DESC LIMIT 100"#
+        r#"SELECT p.id,p.actor,NULL::text AS actor_name,p.action,p.tenant,p.created_at::text AS "time!",p.data FROM platform_audit p
+           WHERE ($1::text IS NULL OR p.tenant=$1) AND ($2::text IS NULL OR p.action=$2 OR (right($2,1)='.' AND starts_with(p.action,$2)))
+             AND ($3::bigint IS NULL OR p.id<$3)
+           ORDER BY p.id DESC LIMIT $4"#,
+        f.tenant,
+        f.action,
+        f.before,
+        f.limit.clamp(1, 200)
     )
     .fetch_all(&a.db)
-    .await?)
+    .await?;
+    let mut names = std::collections::HashMap::new();
+    let mut out = Vec::with_capacity(rows.len());
+    for mut row in rows {
+        if let Some(actor) = row.actor.clone() {
+            if !names.contains_key(&actor) {
+                let name = veyndo_identity::store::shop_reads::account(a, &actor)
+                    .await
+                    .ok()
+                    .map(|a| a.name);
+                names.insert(actor.clone(), name);
+            }
+            row.actor_name = names.get(&actor).cloned().flatten();
+        }
+        out.push(row);
+    }
+    Ok(out)
 }
 
 /// When a shop was registered and its lifecycle status.

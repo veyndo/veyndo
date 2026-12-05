@@ -1,0 +1,108 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT to_char(hour AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:00:00\"Z\"') AS \"hour!\",channel,calls,failures,timed_calls,total_ms,max_ms,response_counts AS responses\n           FROM channel_metrics_hourly WHERE tenant=$1 AND hour>date_trunc('hour',now())-make_interval(hours=>$2::int) ORDER BY hour,channel",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hour!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "channel",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "channel_metrics_hourly",
+            "name": "channel"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "calls",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "channel_metrics_hourly",
+            "name": "calls"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "failures",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "channel_metrics_hourly",
+            "name": "failures"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "timed_calls",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "channel_metrics_hourly",
+            "name": "timed_calls"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "total_ms",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "channel_metrics_hourly",
+            "name": "total_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "max_ms",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "channel_metrics_hourly",
+            "name": "max_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "responses",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "channel_metrics_hourly",
+            "name": "response_counts"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d6650c3d27b6229b833d74bf15926b489c7bbe7536fde6529ea691696c4b3d21"
+}

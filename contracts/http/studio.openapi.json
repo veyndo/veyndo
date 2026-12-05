@@ -1170,6 +1170,49 @@
         ]
       }
     },
+    "/api/merchant/health": {
+      "get": {
+        "operationId": "getMerchantHealth",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/routes.rs",
+        "x-veyndo-permission": "overview.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/imports": {
       "post": {
         "operationId": "postMerchantImports",

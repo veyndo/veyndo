@@ -2,6 +2,12 @@
 import type { Session } from "../shared/api/account-types";
 import PlatformAI from "./PlatformAI";
 import PlatformInfrastructure from "./PlatformInfrastructure";
+import PlatformCapacity from "./PlatformCapacity";
+import PlatformOperations from "./PlatformOperations";
+import PlatformPerformance from "./PlatformPerformance";
+import PlatformProtocol from "./PlatformProtocol";
+import PlatformQuality from "./PlatformQuality";
+import PlatformShopControls from "./PlatformShopControls";
 import PlatformShopDetail from "./PlatformShopDetail";
 import PlatformSidebar, {
   type PlatformView,
@@ -10,7 +16,6 @@ import PlatformSidebar, {
 import {
   Button,
   Card,
-  EmptyState,
   IconButton,
   Notice,
   Select,
@@ -24,7 +29,6 @@ import { usePlatformText } from "../shared/i18n/platform-i18n";
 import {
   PlatformError,
   platformRequest as request,
-  type Audit,
   type Operator,
   type Overview,
   type ShopDetail,
@@ -72,7 +76,6 @@ export default function PlatformConsole() {
     [operator, setOperator] = useState<Operator>(),
     [overview, setOverview] = useState<Overview>(),
     [page, setPage] = useState<ShopPage>(),
-    [audit, setAudit] = useState<Audit[]>([]),
     [detail, setDetail] = useState<ShopDetail>();
   const [view, setView] = useState<PlatformView>("overview"),
     [days, setDays] = useState(30),
@@ -113,7 +116,6 @@ export default function PlatformConsole() {
             credential,
             `/api/platform/shops?days=${days}&search=${encodeURIComponent(search)}`,
           ),
-          request<{ elements: Audit[] }>(credential, "/api/platform/audit"),
           detail
             ? request<ShopDetail>(
                 credential,
@@ -125,12 +127,11 @@ export default function PlatformConsole() {
           return result;
         });
       })
-      .then(([o, m, s, a, d]) => {
+      .then(([o, m, s, d]) => {
         if (current !== generation.current) return;
         setOperator(o);
         setOverview(m);
         setPage(s);
-        setAudit(a.elements);
         if (d) setDetail(d);
       })
       .catch((e) => {
@@ -145,7 +146,6 @@ export default function PlatformConsole() {
           setOperator(undefined);
           setOverview(undefined);
           setPage(undefined);
-          setAudit([]);
           setDetail(undefined);
         }
       })
@@ -169,7 +169,6 @@ export default function PlatformConsole() {
     setOperator(undefined);
     setOverview(undefined);
     setPage(undefined);
-    setAudit([]);
     setDetail(undefined);
     setCreate(false);
     setError("");
@@ -203,11 +202,11 @@ export default function PlatformConsole() {
         ),
       );
       setOverview(await request(token, `/api/platform/overview?days=${days}`));
-      setAudit(
-        (await request<{ elements: Audit[] }>(token, "/api/platform/audit"))
-          .elements,
-      );
     });
+  const openShop = (id: string) =>
+    void run(async () =>
+      setDetail(await request(token, `/api/platform/shops/${id}?days=${days}`)),
+    );
   if (!operator)
     return (
       <div className="platform-theme" data-theme={theme}>
@@ -339,6 +338,11 @@ export default function PlatformConsole() {
                     })
                   }
                 />
+                <PlatformShopControls
+                  key={`${detail.id}-${refresh}`}
+                  token={token}
+                  shop={detail.id}
+                />
                 <PlatformDashboard data={overview} detail={detail} />
               </>
             ) : view === "overview" && overview ? (
@@ -361,17 +365,16 @@ export default function PlatformConsole() {
                     });
                   })
                 }
-                onDetail={(s) =>
-                  void run(async () =>
-                    setDetail(
-                      await request(
-                        token,
-                        `/api/platform/shops/${s.id}?days=${days}`,
-                      ),
-                    ),
-                  )
-                }
+                onDetail={(s) => openShop(s.id)}
               />
+            ) : view === "operations" ? (
+              <PlatformOperations key={refresh} token={token} onShop={openShop} />
+            ) : view === "performance" ? (
+              <PlatformPerformance key={refresh} token={token} />
+            ) : view === "capacity" ? (
+              <PlatformCapacity key={refresh} token={token} />
+            ) : view === "quality" ? (
+              <PlatformQuality key={refresh} token={token} />
             ) : view === "ai" ? (
               <PlatformAI key={refresh} token={token} />
             ) : view === "infrastructure" ? (
@@ -390,45 +393,7 @@ export default function PlatformConsole() {
                 />
               </Card>
             ) : view === "activity" ? (
-              audit.length ? (
-                <Card>
-                  <div className="platform-table-scroll">
-                    <table className="platform-table">
-                      <thead>
-                        <tr>
-                          <th>{t("created")}</th>
-                          <th>{t("action")}</th>
-                          <th>{t("shops")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {audit.map((entry) => (
-                          <tr key={entry.id}>
-                            <td>{date(entry.time)}</td>
-                            <td>
-                              {(
-                                {
-                                  "shop.created": t("shopCreated"),
-                                  "operator.grant": t("operatorGranted"),
-                                  "operator.revoke": t("operatorRevoked"),
-                                  "operator.bootstrap": t("operatorBootstrap"),
-                                } as Record<string, string>
-                              )[entry.action] || entry.action}
-                            </td>
-                            <td>
-                              {entry.shop ? <code>{entry.shop}</code> : "—"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </Card>
-              ) : (
-                <EmptyState title={t("noActivity")}>
-                  {a("noActivityHint")}
-                </EmptyState>
-              )
+              <PlatformProtocol key={refresh} token={token} />
             ) : null}
             {overview && (
               <footer className="platform-footer">

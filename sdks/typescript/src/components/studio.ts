@@ -48,6 +48,10 @@ export class StudioApi {
   getMerchantExportsByIdDownload(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/exports/{id}/download", params, options);
   }
+  /** `GET /api/merchant/health` · permission `overview.read` */
+  getMerchantHealth(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/health", {}, options);
+  }
   /** `GET /api/merchant/overview` · permission `read` */
   getMerchantOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/overview", {}, options);

@@ -79,7 +79,9 @@
     "schema_contracts",
     "graphql",
     "api_v1",
-    "extensibility"
+    "extensibility",
+    "operations_console",
+    "category_tree_scale"
   ],
   "providers": [
     "outbox_subscribers",

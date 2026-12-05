@@ -12,6 +12,8 @@ import { useWorkbenchText } from "../../shared/i18n/workbench-i18n";
 import { type IconName } from "../../shared/ui/Icon";
 import { useWorkspaceText } from "../../../../components/studio/ui/admin/workspace/workspace-i18n";
 import { studioRegistry } from "./registry/first-party";
+import { useHealthText } from "../../../../components/studio/ui/admin/health/health-i18n";
+import { useImportText } from "../../../../components/studio/ui/admin/imports/imports-i18n";
 export type Tab =
   | "setup"
   | "workspace"
@@ -36,7 +38,9 @@ export type Tab =
   | "b2b"
   | "b2bQuotes"
   | "agentPayments"
-  | "personalAgents";
+  | "personalAgents"
+  | "shopHealth"
+  | "imports";
 
 export function useStudioNavigation() {
   const { t } = useLocale();
@@ -50,7 +54,11 @@ export function useStudioNavigation() {
     bx = useB2BExperienceText();
   const { w } = useWorkbenchText();
   const { o } = useOperationsText();
+  const health = useHealthText(),
+    imports = useImportText();
   const tabLabel = (id: Tab): string => {
+    if (id === "shopHealth") return health("title");
+    if (id === "imports") return imports("title");
     if (id === "setup") return setup("title");
     if (id === "workspace") return personal("title");
     if (id === "design") return personal("design");

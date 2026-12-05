@@ -107,6 +107,11 @@ fn workspace_routes() -> Router<App> {
             get(commerce::method_dependencies),
         )
         .secure_route(
+            "/api/merchant/health",
+            &[("GET", "overview.read")],
+            get(veyndo_studio::http::shop_health::health),
+        )
+        .secure_route(
             "/api/runtime/outbox/quarantine",
             &[("GET", "settings.read")],
             get(veyndo_studio::http::outbox::quarantine),

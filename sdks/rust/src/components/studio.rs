@@ -140,6 +140,12 @@ impl StudioApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/health` · permission `overview.read`
+    pub async fn get_merchant_health(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/health", &[], options)
+            .await
+    }
     /// `GET /api/merchant/overview` · permission `read`
     pub async fn get_merchant_overview(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client

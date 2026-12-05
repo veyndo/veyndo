@@ -134,6 +134,24 @@ pub async fn shops(
         .collect())
 }
 
+/// A live shop of the operations overview.
+pub struct LiveShop {
+    pub id: String,
+    pub name: String,
+    pub status: String,
+}
+
+/// Up to `limit` live shops (sandboxes excluded) by ID.
+pub async fn live_shops(a: &State, limit: i64) -> Result<Vec<LiveShop>> {
+    Ok(sqlx::query_as!(
+        LiveShop,
+        r#"SELECT id,name,status FROM tenants t WHERE NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id) ORDER BY id LIMIT $1"#,
+        limit
+    )
+    .fetch_all(&a.db)
+    .await?)
+}
+
 /// The name of a live shop; none for an unknown shop or a sandbox.
 pub async fn live_name(a: &State, id: &str) -> Result<Option<String>> {
     Ok(sqlx::query_scalar!(

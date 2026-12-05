@@ -246,6 +246,7 @@
         "docs/app-security.md",
         "docs/authenticated-database-scope.md",
         "docs/platform.md",
+        "docs/operations-console.md",
         "docs/managed-hosting.md",
         "docs/deployment.md",
         "docs/cloud-releases.md",

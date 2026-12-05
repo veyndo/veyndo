@@ -80,14 +80,6 @@ ALTER TABLE ONLY public.ai_price_budget
 
 ALTER TABLE ONLY public.ai_price_budget FORCE ROW LEVEL SECURITY;
 
-ALTER TABLE ONLY public.api_idempotency_keys
-    ADD CONSTRAINT api_idempotency_keys_pkey PRIMARY KEY (tenant, scope, key);
-
-ALTER TABLE ONLY public.api_idempotency_keys
-    ADD CONSTRAINT api_idempotency_keys_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.api_idempotency_keys FORCE ROW LEVEL SECURITY;
-
 ALTER TABLE ONLY public.app_action_log
     ADD CONSTRAINT app_action_log_pkey PRIMARY KEY (id);
 
@@ -398,22 +390,6 @@ ALTER TABLE ONLY public.b2b_units
 
 ALTER TABLE ONLY public.b2b_units FORCE ROW LEVEL SECURITY;
 
-ALTER TABLE ONLY public.bulk_export_chunks
-    ADD CONSTRAINT bulk_export_chunks_export_fkey FOREIGN KEY (tenant, export_id) REFERENCES public.bulk_exports(tenant, id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.bulk_export_chunks
-    ADD CONSTRAINT bulk_export_chunks_pkey PRIMARY KEY (tenant, export_id, seq);
-
-ALTER TABLE ONLY public.bulk_export_chunks FORCE ROW LEVEL SECURITY;
-
-ALTER TABLE ONLY public.bulk_exports
-    ADD CONSTRAINT bulk_exports_pkey PRIMARY KEY (tenant, id);
-
-ALTER TABLE ONLY public.bulk_exports
-    ADD CONSTRAINT bulk_exports_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.bulk_exports FORCE ROW LEVEL SECURITY;
-
 ALTER TABLE ONLY public.carts
     ADD CONSTRAINT carts_pkey PRIMARY KEY (id);
 
@@ -677,14 +653,6 @@ ALTER TABLE ONLY public.currency_price_jobs
     ADD CONSTRAINT currency_price_jobs_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.currency_price_jobs FORCE ROW LEVEL SECURITY;
-
-ALTER TABLE ONLY public.custom_types
-    ADD CONSTRAINT custom_types_pkey PRIMARY KEY (tenant, id);
-
-ALTER TABLE ONLY public.custom_types
-    ADD CONSTRAINT custom_types_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.custom_types FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.customer_addresses
     ADD CONSTRAINT customer_addresses_pkey PRIMARY KEY (tenant, id);
@@ -1077,31 +1045,6 @@ ALTER TABLE ONLY public.merchant_users
     ADD CONSTRAINT merchant_users_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.merchant_users FORCE ROW LEVEL SECURITY;
-
-ALTER TABLE ONLY public.oauth_clients
-    ADD CONSTRAINT oauth_clients_id_key UNIQUE (id);
-
-ALTER TABLE ONLY public.oauth_clients
-    ADD CONSTRAINT oauth_clients_pkey PRIMARY KEY (tenant, id);
-
-ALTER TABLE ONLY public.oauth_clients
-    ADD CONSTRAINT oauth_clients_secret_key UNIQUE (secret_digest);
-
-ALTER TABLE ONLY public.oauth_clients
-    ADD CONSTRAINT oauth_clients_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.oauth_clients
-    ADD CONSTRAINT oauth_clients_user_fkey FOREIGN KEY (user_id) REFERENCES public.merchant_users(id);
-
-ALTER TABLE ONLY public.oauth_clients FORCE ROW LEVEL SECURITY;
-
-ALTER TABLE ONLY public.oauth_tokens
-    ADD CONSTRAINT oauth_tokens_client_fkey FOREIGN KEY (tenant, client_id) REFERENCES public.oauth_clients(tenant, id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.oauth_tokens
-    ADD CONSTRAINT oauth_tokens_pkey PRIMARY KEY (digest);
-
-ALTER TABLE ONLY public.oauth_tokens FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.observed_pairs
     ADD CONSTRAINT observed_pairs_event_scope FOREIGN KEY (tenant, last_event) REFERENCES public.outbox(tenant, id);
@@ -1903,22 +1846,6 @@ ALTER TABLE ONLY public.vector_index_queue
 
 ALTER TABLE ONLY public.vector_index_queue FORCE ROW LEVEL SECURITY;
 
-ALTER TABLE ONLY public.webhook_deliveries
-    ADD CONSTRAINT webhook_deliveries_pkey PRIMARY KEY (tenant, subscription_id, event_id);
-
-ALTER TABLE ONLY public.webhook_deliveries
-    ADD CONSTRAINT webhook_deliveries_subscription_fkey FOREIGN KEY (tenant, subscription_id) REFERENCES public.webhook_subscriptions(tenant, id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.webhook_deliveries FORCE ROW LEVEL SECURITY;
-
-ALTER TABLE ONLY public.webhook_subscriptions
-    ADD CONSTRAINT webhook_subscriptions_pkey PRIMARY KEY (tenant, id);
-
-ALTER TABLE ONLY public.webhook_subscriptions
-    ADD CONSTRAINT webhook_subscriptions_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.webhook_subscriptions FORCE ROW LEVEL SECURITY;
-
 ALTER TABLE ONLY public.workspace_roles
     ADD CONSTRAINT workspace_roles_pkey PRIMARY KEY (tenant, id);
 
@@ -1950,8 +1877,6 @@ ALTER TABLE public.agent_payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.agent_signature_nonces ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.ai_price_budget ENABLE ROW LEVEL SECURITY;
-
-ALTER TABLE public.api_idempotency_keys ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.app_action_log ENABLE ROW LEVEL SECURITY;
 
@@ -2008,10 +1933,6 @@ ALTER TABLE public.b2b_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.b2b_quotes ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.b2b_units ENABLE ROW LEVEL SECURITY;
-
-ALTER TABLE public.bulk_export_chunks ENABLE ROW LEVEL SECURITY;
-
-ALTER TABLE public.bulk_exports ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
 
@@ -2085,8 +2006,6 @@ ALTER TABLE public.consumer_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.currency_price_jobs ENABLE ROW LEVEL SECURITY;
-
-ALTER TABLE public.custom_types ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.customer_addresses ENABLE ROW LEVEL SECURITY;
 
@@ -2168,10 +2087,6 @@ ALTER TABLE public.merchant_mfa ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.merchant_mfa_challenges ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.merchant_users ENABLE ROW LEVEL SECURITY;
-
-ALTER TABLE public.oauth_clients ENABLE ROW LEVEL SECURITY;
-
-ALTER TABLE public.oauth_tokens ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.observed_pairs ENABLE ROW LEVEL SECURITY;
 
@@ -2345,10 +2260,6 @@ ALTER TABLE public.translation_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_invites ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.vector_index_queue ENABLE ROW LEVEL SECURITY;
-
-ALTER TABLE public.webhook_deliveries ENABLE ROW LEVEL SECURITY;
-
-ALTER TABLE public.webhook_subscriptions ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.workspace_roles ENABLE ROW LEVEL SECURITY;
 
@@ -3705,8 +3616,6 @@ CREATE INDEX agent_payments_recent ON public.agent_payments USING btree (tenant,
 
 CREATE INDEX agent_signature_nonces_expiry ON public.agent_signature_nonces USING btree (tenant, expires_at);
 
-CREATE INDEX api_idempotency_keys_expiry ON public.api_idempotency_keys USING btree (tenant, expires_at);
-
 CREATE INDEX app_action_log_cursor ON public.app_action_log USING btree (tenant, app, id DESC);
 
 CREATE INDEX app_deliveries_dispatch ON public.app_deliveries USING btree (state, available_at, tenant, app, event_id) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
@@ -3769,8 +3678,6 @@ CREATE INDEX behavior_journey ON public.session_signal_events USING btree (tenan
 
 CREATE INDEX behavior_window ON public.session_signal_events USING btree (tenant, purpose, created_at DESC) WHERE (purpose = 'analytics'::text);
 
-CREATE INDEX bulk_exports_runnable ON public.bulk_exports USING btree (updated_at) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
-
 CREATE INDEX carts_completed_with_order ON public.carts USING btree (created_at) WHERE ((status = 'completed'::text) AND ((data -> 'order'::text) ? 'cart'::text));
 
 CREATE INDEX carts_sales_channel_lookup ON public.carts USING btree (tenant, sales_channel_id);
@@ -3782,8 +3689,6 @@ CREATE INDEX catalog_import_rows_product ON public.catalog_import_rows USING btr
 CREATE INDEX catalog_import_rows_work ON public.catalog_import_rows USING btree (tenant, import_id, state, ((parent_id IS NOT NULL)), row_no);
 
 CREATE INDEX catalog_imports_runnable ON public.catalog_imports USING btree (updated_at) WHERE (state = ANY (ARRAY['validating'::text, 'publishing'::text]));
-
-CREATE INDEX categories_custom ON public.categories USING gin (custom jsonb_path_ops) WHERE (custom IS NOT NULL);
 
 CREATE INDEX category_children ON public.categories USING btree (tenant, parent_id, "position", id);
 
@@ -3817,8 +3722,6 @@ CREATE INDEX conversations_actor ON public.conversations USING btree (tenant, ow
 
 CREATE INDEX currency_price_work ON public.currency_price_jobs USING btree (created_at) WHERE (state = 'queued'::text);
 
-CREATE INDEX custom_types_resource ON public.custom_types USING gin (resources);
-
 CREATE INDEX customer_addresses_owner ON public.customer_addresses USING btree (tenant, email, id);
 
 CREATE INDEX customer_directory_text ON public.customers USING gin (lower(((((email || ' '::text) || COALESCE((profile ->> 'name'::text), ''::text)) || ' '::text) || COALESCE(company, ''::text))) public.gin_trgm_ops);
@@ -3826,8 +3729,6 @@ CREATE INDEX customer_directory_text ON public.customers USING gin (lower(((((em
 CREATE INDEX customer_order_lookup ON public.carts USING btree (tenant, ((data ->> 'email'::text)), id);
 
 CREATE INDEX customer_sessions_expiry ON public.customer_sessions USING btree (expires_at);
-
-CREATE INDEX customers_custom ON public.customers USING gin (custom jsonb_path_ops) WHERE (custom IS NOT NULL);
 
 CREATE INDEX customers_identity_lookup ON public.customers USING gin (lower(((((((((email || ' '::text) || COALESCE((profile ->> 'name'::text), ''::text)) || ' '::text) || COALESCE((profile ->> 'firstName'::text), ''::text)) || ' '::text) || COALESCE((profile ->> 'lastName'::text), ''::text)) || ' '::text) || COALESCE(customer_number, ''::text))) public.gin_trgm_ops);
 
@@ -3899,10 +3800,6 @@ CREATE INDEX membership_tenant ON public.memberships USING btree (tenant, user_i
 
 CREATE INDEX merchant_mfa_challenge_expiry ON public.merchant_mfa_challenges USING btree (expires_at);
 
-CREATE INDEX oauth_tokens_client ON public.oauth_tokens USING btree (tenant, client_id);
-
-CREATE INDEX oauth_tokens_expiry ON public.oauth_tokens USING btree (expires_at);
-
 CREATE INDEX observed_pairs_event_retention ON public.observed_pairs USING btree (last_event);
 
 CREATE INDEX onx_deliveries_open ON public.onx_deliveries USING btree (tenant, partner_id, event_id) WHERE (state <> 'acknowledged'::text);
@@ -3926,8 +3823,6 @@ CREATE INDEX order_search_text ON public.orders USING gin (lower(((((((((((COALE
 CREATE INDEX order_total_deltas_pending ON public.order_total_deltas USING btree (tenant, id);
 
 CREATE INDEX order_without_email ON public.orders USING btree (tenant, id) WHERE (((data -> 'orderCustomer'::text) ->> 'email'::text) IS NULL);
-
-CREATE INDEX orders_custom ON public.orders USING gin (custom jsonb_path_ops) WHERE (custom IS NOT NULL);
 
 CREATE INDEX orders_customer_id ON public.orders USING btree (tenant, (((data -> 'orderCustomer'::text) ->> 'customerId'::text)), created_at DESC);
 
@@ -4031,8 +3926,6 @@ CREATE INDEX product_search_substring ON public.products USING gin (lower(((name
 
 CREATE INDEX product_variant_page ON public.products USING btree (tenant, parent_id, id) WHERE (parent_id IS NOT NULL);
 
-CREATE INDEX products_custom ON public.products USING gin (custom jsonb_path_ops) WHERE (custom IS NOT NULL);
-
 CREATE INDEX products_search ON public.products USING gin (to_tsvector('simple'::regconfig, ((name || ' '::text) || description)));
 
 CREATE INDEX resource_lease_scope ON public.resource_leases USING btree (tenant, class, expires_at);
@@ -4081,10 +3974,6 @@ CREATE INDEX translation_jobs_work ON public.translation_jobs USING btree (creat
 
 CREATE INDEX translation_search_substring ON public.product_translations USING gin (lower(((COALESCE(name, ''::text) || ' '::text) || COALESCE(description, ''::text))) public.gin_trgm_ops);
 
-CREATE INDEX webhook_deliveries_due ON public.webhook_deliveries USING btree (available_at) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
-
-CREATE INDEX webhook_deliveries_log ON public.webhook_deliveries USING btree (tenant, subscription_id, event_id DESC);
-
 CREATE POLICY app_record_named_version_scope ON public.app_record_named_versions USING ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))) WITH CHECK ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)));
 
 CREATE POLICY app_record_version_scope ON public.app_record_versions USING ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))) WITH CHECK ((tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)));
@@ -4110,8 +3999,6 @@ CREATE POLICY authenticated_scope ON public.agent_payments AS RESTRICTIVE USING 
 CREATE POLICY authenticated_scope ON public.agent_signature_nonces AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.ai_price_budget AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
-
-CREATE POLICY authenticated_scope ON public.api_idempotency_keys AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.app_action_log AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -4169,10 +4056,6 @@ CREATE POLICY authenticated_scope ON public.b2b_quotes AS RESTRICTIVE USING ((CO
 
 CREATE POLICY authenticated_scope ON public.b2b_units AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
-CREATE POLICY authenticated_scope ON public.bulk_export_chunks AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
-
-CREATE POLICY authenticated_scope ON public.bulk_exports AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
-
 CREATE POLICY authenticated_scope ON public.carts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.catalog_import_rows AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -4214,8 +4097,6 @@ CREATE POLICY authenticated_scope ON public.consumer_requests AS RESTRICTIVE USI
 CREATE POLICY authenticated_scope ON public.conversations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.currency_price_jobs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
-
-CREATE POLICY authenticated_scope ON public.custom_types AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.customer_addresses AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -4284,10 +4165,6 @@ CREATE POLICY authenticated_scope ON public.memberships AS RESTRICTIVE USING ((C
 CREATE POLICY authenticated_scope ON public.merchant_handoffs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.merchant_mfa_challenges AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
-
-CREATE POLICY authenticated_scope ON public.oauth_clients AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
-
-CREATE POLICY authenticated_scope ON public.oauth_tokens AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.observed_pairs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -4451,10 +4328,6 @@ CREATE POLICY authenticated_scope ON public.user_invites AS RESTRICTIVE USING ((
 
 CREATE POLICY authenticated_scope ON public.vector_index_queue AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
-CREATE POLICY authenticated_scope ON public.webhook_deliveries AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
-
-CREATE POLICY authenticated_scope ON public.webhook_subscriptions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
-
 CREATE POLICY authenticated_scope ON public.workspace_roles AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_tenant ON public.tenants USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (id = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK (COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false));
@@ -4501,8 +4374,6 @@ CREATE POLICY core_tenant_scope ON public.agent_signature_nonces USING (((curren
 
 CREATE POLICY core_tenant_scope ON public.ai_price_budget USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
-CREATE POLICY core_tenant_scope ON public.api_idempotency_keys USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
-
 CREATE POLICY core_tenant_scope ON public.app_deliveries USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.app_evidence USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -4543,10 +4414,6 @@ CREATE POLICY core_tenant_scope ON public.b2b_quotes USING (((current_setting('r
 
 CREATE POLICY core_tenant_scope ON public.b2b_units USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
-CREATE POLICY core_tenant_scope ON public.bulk_export_chunks USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
-
-CREATE POLICY core_tenant_scope ON public.bulk_exports USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
-
 CREATE POLICY core_tenant_scope ON public.carts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.catalog_import_rows USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -4584,8 +4451,6 @@ CREATE POLICY core_tenant_scope ON public.consumer_request_reviews USING (((curr
 CREATE POLICY core_tenant_scope ON public.consumer_requests USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.conversations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
-
-CREATE POLICY core_tenant_scope ON public.custom_types USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.customer_addresses USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -4652,10 +4517,6 @@ CREATE POLICY core_tenant_scope ON public.memberships USING (((current_setting('
 CREATE POLICY core_tenant_scope ON public.merchant_handoffs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.merchant_mfa_challenges USING ((current_setting('rac.system'::text, true) = 'on'::text)) WITH CHECK ((current_setting('rac.system'::text, true) = 'on'::text));
-
-CREATE POLICY core_tenant_scope ON public.oauth_clients USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
-
-CREATE POLICY core_tenant_scope ON public.oauth_tokens USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.observed_pairs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -4808,10 +4669,6 @@ CREATE POLICY core_tenant_scope ON public.translation_jobs USING (((current_sett
 CREATE POLICY core_tenant_scope ON public.user_invites USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.vector_index_queue USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
-
-CREATE POLICY core_tenant_scope ON public.webhook_deliveries USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
-
-CREATE POLICY core_tenant_scope ON public.webhook_subscriptions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.workspace_roles USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -5098,22 +4955,6 @@ CREATE TABLE public.ai_price_budget (
     task_id text NOT NULL,
     actor text NOT NULL,
     CONSTRAINT ai_price_budget_baseline_minor_check CHECK ((baseline_minor >= 0))
-);
-
-CREATE TABLE public.api_idempotency_keys (
-    tenant text NOT NULL,
-    scope text NOT NULL,
-    key text NOT NULL,
-    route text NOT NULL,
-    fingerprint text NOT NULL,
-    status integer,
-    content_type text,
-    response text,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    expires_at timestamp with time zone DEFAULT (now() + '24:00:00'::interval) NOT NULL,
-    CONSTRAINT api_idempotency_keys_key_check CHECK (((char_length(key) >= 1) AND (char_length(key) <= 200))),
-    CONSTRAINT api_idempotency_keys_response_check CHECK (((status IS NULL) = (response IS NULL))),
-    CONSTRAINT api_idempotency_keys_status_check CHECK (((status IS NULL) OR ((status >= 200) AND (status <= 499))))
 );
 
 CREATE TABLE public.app_action_log (
@@ -5457,41 +5298,6 @@ CREATE TABLE public.b2b_units (
     CONSTRAINT b2b_units_revision_check CHECK ((revision > 0))
 );
 
-CREATE TABLE public.bulk_export_chunks (
-    tenant text NOT NULL,
-    export_id text NOT NULL,
-    seq integer NOT NULL,
-    rows integer NOT NULL,
-    body text NOT NULL,
-    CONSTRAINT bulk_export_chunks_rows_check CHECK ((rows >= 0)),
-    CONSTRAINT bulk_export_chunks_seq_check CHECK ((seq >= 0))
-);
-
-CREATE TABLE public.bulk_exports (
-    tenant text NOT NULL,
-    id text NOT NULL,
-    resource text NOT NULL,
-    format text NOT NULL,
-    state text DEFAULT 'queued'::text NOT NULL,
-    actor text NOT NULL,
-    filter jsonb DEFAULT '{}'::jsonb NOT NULL,
-    cursor text,
-    rows_written bigint DEFAULT 0 NOT NULL,
-    chunks integer DEFAULT 0 NOT NULL,
-    bytes bigint DEFAULT 0 NOT NULL,
-    lease text,
-    lease_until timestamp with time zone,
-    error text,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    finished_at timestamp with time zone,
-    expires_at timestamp with time zone DEFAULT (now() + '7 days'::interval) NOT NULL,
-    CONSTRAINT bulk_exports_counts_check CHECK (((rows_written >= 0) AND (chunks >= 0) AND (bytes >= 0))),
-    CONSTRAINT bulk_exports_format_check CHECK ((format = ANY (ARRAY['ndjson'::text, 'csv'::text]))),
-    CONSTRAINT bulk_exports_resource_check CHECK ((resource = ANY (ARRAY['products'::text, 'variants'::text, 'categories'::text, 'customers'::text, 'orders'::text]))),
-    CONSTRAINT bulk_exports_state_check CHECK ((state = ANY (ARRAY['queued'::text, 'running'::text, 'completed'::text, 'failed'::text, 'cancelled'::text])))
-);
-
 CREATE TABLE public.carts (
     id text NOT NULL,
     tenant text NOT NULL,
@@ -5500,8 +5306,7 @@ CREATE TABLE public.carts (
     revision bigint DEFAULT 1 NOT NULL,
     status text DEFAULT 'open'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    sales_channel_id text GENERATED ALWAYS AS (COALESCE((data ->> 'sales_channel'::text), 'default'::text)) STORED,
-    custom jsonb
+    sales_channel_id text GENERATED ALWAYS AS (COALESCE((data ->> 'sales_channel'::text), 'default'::text)) STORED
 );
 
 CREATE TABLE public.catalog_import_rows (
@@ -5547,7 +5352,6 @@ CREATE TABLE public.categories (
     "position" integer DEFAULT 0 NOT NULL,
     data jsonb NOT NULL,
     revision bigint DEFAULT 1 NOT NULL,
-    custom jsonb,
     CONSTRAINT categories_check CHECK (((parent_id IS NULL) OR (parent_id <> id)))
 );
 
@@ -5846,23 +5650,6 @@ CREATE TABLE public.currency_price_jobs (
     CONSTRAINT currency_price_jobs_state_check CHECK ((state = ANY (ARRAY['queued'::text, 'completed'::text, 'failed'::text])))
 );
 
-CREATE TABLE public.custom_types (
-    tenant text NOT NULL,
-    id text NOT NULL,
-    resources text[] NOT NULL,
-    definition jsonb NOT NULL,
-    source text DEFAULT 'api'::text NOT NULL,
-    revision bigint DEFAULT 1 NOT NULL,
-    created_by text,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT custom_types_definition_check CHECK ((jsonb_typeof(definition) = 'object'::text)),
-    CONSTRAINT custom_types_id_check CHECK ((id ~ '^[a-z][a-z0-9-]{0,62}$'::text)),
-    CONSTRAINT custom_types_resources_check CHECK (((cardinality(resources) >= 1) AND (resources <@ ARRAY['product'::text, 'variant'::text, 'category'::text, 'customer'::text, 'cart'::text, 'line-item'::text, 'order'::text]))),
-    CONSTRAINT custom_types_revision_check CHECK ((revision >= 1)),
-    CONSTRAINT custom_types_source_check CHECK ((source = ANY (ARRAY['api'::text, 'studio'::text, 'mcp'::text])))
-);
-
 CREATE TABLE public.customer_addresses (
     tenant text NOT NULL,
     email text NOT NULL,
@@ -5899,8 +5686,7 @@ CREATE TABLE public.customers (
     first_login timestamp with time zone,
     last_login timestamp with time zone,
     last_payment_method_id text,
-    automation jsonb DEFAULT '{}'::jsonb NOT NULL,
-    custom jsonb
+    automation jsonb DEFAULT '{}'::jsonb NOT NULL
 );
 
 CREATE TABLE public.developer_builds (
@@ -6304,38 +6090,6 @@ CREATE TABLE public.merchant_users (
     credential_revision bigint DEFAULT 0 NOT NULL
 );
 
-CREATE TABLE public.oauth_clients (
-    tenant text NOT NULL,
-    id text NOT NULL,
-    name text NOT NULL,
-    user_id text NOT NULL,
-    scopes jsonb NOT NULL,
-    secret_digest text NOT NULL,
-    previous_secret_digest text,
-    previous_expires_at timestamp with time zone,
-    token_lifetime_seconds integer DEFAULT 3600 NOT NULL,
-    expires_at timestamp with time zone NOT NULL,
-    revoked_at timestamp with time zone,
-    revision bigint DEFAULT 1 NOT NULL,
-    last_used_at timestamp with time zone,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT oauth_clients_lifetime_check CHECK (((token_lifetime_seconds >= 60) AND (token_lifetime_seconds <= 86400))),
-    CONSTRAINT oauth_clients_name_check CHECK (((char_length(name) >= 1) AND (char_length(name) <= 100))),
-    CONSTRAINT oauth_clients_revision_check CHECK ((revision >= 1)),
-    CONSTRAINT oauth_clients_scopes_check CHECK ((jsonb_typeof(scopes) = 'array'::text))
-);
-
-CREATE TABLE public.oauth_tokens (
-    digest text NOT NULL,
-    tenant text NOT NULL,
-    client_id text NOT NULL,
-    user_id text NOT NULL,
-    scopes jsonb NOT NULL,
-    expires_at timestamp with time zone NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT oauth_tokens_scopes_check CHECK ((jsonb_typeof(scopes) = 'array'::text))
-);
-
 CREATE TABLE public.observed_pairs (
     tenant text NOT NULL,
     left_id text NOT NULL,
@@ -6499,8 +6253,7 @@ CREATE TABLE public.orders (
     idempotency_key text NOT NULL,
     fingerprint text NOT NULL,
     data jsonb NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    custom jsonb
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE public.outbox (
@@ -7138,7 +6891,6 @@ CREATE TABLE public.products (
     tax_rate_decimal numeric,
     list_price_decimal numeric,
     regulation_price_decimal numeric,
-    custom jsonb,
     CONSTRAINT products_content_revision_check CHECK ((content_revision >= 0)),
     CONSTRAINT products_delivery_days_check CHECK (((delivery_days >= 0) AND (delivery_days <= 365))),
     CONSTRAINT products_max_purchase_check CHECK ((max_purchase > 0)),
@@ -7464,41 +7216,6 @@ CREATE TABLE public.vector_index_queue (
     error_code text
 );
 
-CREATE TABLE public.webhook_deliveries (
-    tenant text NOT NULL,
-    subscription_id text NOT NULL,
-    event_id bigint NOT NULL,
-    kind text NOT NULL,
-    state text DEFAULT 'queued'::text NOT NULL,
-    attempts integer DEFAULT 0 NOT NULL,
-    lease_token uuid,
-    lease_until timestamp with time zone,
-    available_at timestamp with time zone DEFAULT now() NOT NULL,
-    error text,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    handed_off_at timestamp with time zone,
-    CONSTRAINT webhook_deliveries_attempts_check CHECK ((attempts >= 0)),
-    CONSTRAINT webhook_deliveries_state_check CHECK ((state = ANY (ARRAY['queued'::text, 'running'::text, 'handed_off'::text, 'skipped'::text, 'failed'::text])))
-);
-
-CREATE TABLE public.webhook_subscriptions (
-    tenant text NOT NULL,
-    id text NOT NULL,
-    name text NOT NULL,
-    url text NOT NULL,
-    events jsonb NOT NULL,
-    created_by text NOT NULL,
-    secret_fingerprint text NOT NULL,
-    active boolean DEFAULT true NOT NULL,
-    revision bigint DEFAULT 1 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT webhook_subscriptions_events_check CHECK ((jsonb_typeof(events) = 'array'::text)),
-    CONSTRAINT webhook_subscriptions_name_check CHECK (((char_length(name) >= 1) AND (char_length(name) <= 100))),
-    CONSTRAINT webhook_subscriptions_revision_check CHECK ((revision >= 1)),
-    CONSTRAINT webhook_subscriptions_url_check CHECK (((char_length(url) >= 8) AND (char_length(url) <= 2000)))
-);
-
 CREATE TABLE public.workspace_roles (
     tenant text NOT NULL,
     id text NOT NULL,
@@ -7809,9 +7526,6 @@ COPY public.agent_signature_nonces (tenant, scheme, key_id, nonce, expires_at) F
 COPY public.ai_price_budget (tenant, day, product_id, baseline_minor, currency, task_id, actor) FROM stdin;
 
 
-COPY public.api_idempotency_keys (tenant, scope, key, route, fingerprint, status, content_type, response, created_at, expires_at) FROM stdin;
-
-
 COPY public.app_action_log (id, tenant, app, action, actor, status, duration_ms, input_digest, created_at) FROM stdin;
 
 
@@ -7899,13 +7613,7 @@ COPY public.b2b_quotes (tenant, id, unit_id, buyer_id, cart_id, state, data, rev
 COPY public.b2b_units (tenant, id, company_id, parent_id, data, revision) FROM stdin;
 
 
-COPY public.bulk_export_chunks (tenant, export_id, seq, rows, body) FROM stdin;
-
-
-COPY public.bulk_exports (tenant, id, resource, format, state, actor, filter, cursor, rows_written, chunks, bytes, lease, lease_until, error, created_at, updated_at, finished_at, expires_at) FROM stdin;
-
-
-COPY public.carts (id, tenant, token, data, revision, status, created_at, custom) FROM stdin;
+COPY public.carts (id, tenant, token, data, revision, status, created_at) FROM stdin;
 
 
 COPY public.catalog_import_rows (tenant, import_id, row_no, product_id, product_number, parent_id, payload, state, errors) FROM stdin;
@@ -7914,7 +7622,7 @@ COPY public.catalog_import_rows (tenant, import_id, row_no, product_id, product_
 COPY public.catalog_imports (tenant, id, state, source, actor, approved_by, rows_total, rows_valid, rows_invalid, rows_published, reported_percent, lease, lease_until, error, created_at, updated_at, finished_at) FROM stdin;
 
 
-COPY public.categories (tenant, id, parent_id, "position", data, revision, custom) FROM stdin;
+COPY public.categories (tenant, id, parent_id, "position", data, revision) FROM stdin;
 
 
 COPY public.category_tree (tenant, id, parent_id, path, depth, child_count, active_child_count) FROM stdin;
@@ -8001,16 +7709,13 @@ COPY public.conversations (tenant, id, title, created_at, turn_owner, turn_until
 COPY public.currency_price_jobs (tenant, id, data, state, cursor, ceiling, processed, created_at) FROM stdin;
 
 
-COPY public.custom_types (tenant, id, resources, definition, source, revision, created_by, created_at, updated_at) FROM stdin;
-
-
 COPY public.customer_addresses (tenant, email, id, revision, data, created_at, updated_at) FROM stdin;
 
 
 COPY public.customer_sessions (digest, tenant, email, expires_at) FROM stdin;
 
 
-COPY public.customers (tenant, email, password_hash, company, group_name, profile, active, revision, created_at, id, customer_number, default_billing_address_id, default_shipping_address_id, sales_channel_id, language_id, first_login, last_login, last_payment_method_id, automation, custom) FROM stdin;
+COPY public.customers (tenant, email, password_hash, company, group_name, profile, active, revision, created_at, id, customer_number, default_billing_address_id, default_shipping_address_id, sales_channel_id, language_id, first_login, last_login, last_payment_method_id, automation) FROM stdin;
 
 
 COPY public.developer_builds (id, tenant, environment, app, version, digest, manifest, prompt, provider, model, summary, state, created_at, archived, archived_at) FROM stdin;
@@ -8132,12 +7837,6 @@ COPY public.merchant_mfa_challenges (digest, user_id, tenant, attempts, expires_
 COPY public.merchant_users (id, email, name, password_hash, created_at, password_initialized, email_verified_at, credential_revision) FROM stdin;
 
 
-COPY public.oauth_clients (tenant, id, name, user_id, scopes, secret_digest, previous_secret_digest, previous_expires_at, token_lifetime_seconds, expires_at, revoked_at, revision, last_used_at, created_at) FROM stdin;
-
-
-COPY public.oauth_tokens (digest, tenant, client_id, user_id, scopes, expires_at, created_at) FROM stdin;
-
-
 COPY public.observed_pairs (tenant, left_id, right_id, orders, last_event, updated_at) FROM stdin;
 
 
@@ -8183,7 +7882,7 @@ COPY public.order_totals (tenant, currency, orders, revenue) FROM stdin;
 COPY public.order_transition_requests (tenant, request_key, order_id, fingerprint, response, created_at) FROM stdin;
 
 
-COPY public.orders (id, tenant, cart_id, idempotency_key, fingerprint, data, created_at, custom) FROM stdin;
+COPY public.orders (id, tenant, cart_id, idempotency_key, fingerprint, data, created_at) FROM stdin;
 
 
 COPY public.outbox (id, tenant, kind, data, created_at, delivered_at, attempts, available_at, dead_letter_at, error_code, payload_retired_at, subscriber_mask, dispatch_not_before, dispatch_requires_retry, trace_id) FROM stdin;
@@ -8316,7 +8015,7 @@ COPY public.product_reviews (id, tenant, product_id, session, author, rating, ti
 COPY public.product_translations (tenant, product_id, language_id, name, description) FROM stdin;
 
 
-COPY public.products (tenant, id, name, category, description, price, tax_rate, stock, revision, list_price, regulation_price, reference_price, advanced_prices, min_purchase, purchase_steps, max_purchase, parent_id, options, media, properties, delivery_days, extra, active, product_number, created_at, content_revision, price_decimal, tax_rate_decimal, list_price_decimal, regulation_price_decimal, custom) FROM stdin;
+COPY public.products (tenant, id, name, category, description, price, tax_rate, stock, revision, list_price, regulation_price, reference_price, advanced_prices, min_purchase, purchase_steps, max_purchase, parent_id, options, media, properties, delivery_days, extra, active, product_number, created_at, content_revision, price_decimal, tax_rate_decimal, list_price_decimal, regulation_price_decimal) FROM stdin;
 
 
 COPY public.projections (event_id, tenant, kind, data, projected_at) FROM stdin;
@@ -8405,12 +8104,6 @@ COPY public.user_sessions (digest, user_id, default_tenant, expires_at, created_
 
 
 COPY public.vector_index_queue (tenant, kind, object_id, updated_at, revision, lease, lease_until, attempts, available_at, error_code) FROM stdin;
-
-
-COPY public.webhook_deliveries (tenant, subscription_id, event_id, kind, state, attempts, lease_token, lease_until, available_at, error, created_at, handed_off_at) FROM stdin;
-
-
-COPY public.webhook_subscriptions (tenant, id, name, url, events, created_by, secret_fingerprint, active, revision, created_at, updated_at) FROM stdin;
 
 
 COPY public.workspace_roles (tenant, id, data, builtin, revision) FROM stdin;

@@ -1,9 +1,8 @@
-/** Localized category tree editor over a lazily loaded tree (one level per expanded category, name search); parent moves and revisions are validated in the API. */
+/** Localized category tree editor over a lazily loaded, windowed tree (one level per expanded category, name search, drag and drop moves); parent moves and revisions are validated in the API. */
 import {
   Button,
   Card,
   Field,
-  IconButton,
   Notice,
   Select,
   Stack,
@@ -25,10 +24,13 @@ import { ContentLanguage } from "../../../../../frontend/src/shared/i18n/Content
 import CategoryFactQuery from "./CategoryFactQuery";
 import {
   categoriesById,
+  dropPlacement,
   searchCategories,
   useCategoryTree,
+  type Place,
   type TreeNode,
 } from "./useCategoryTree";
+import CategoryTreeList from "./CategoryTreeList";
 export function orderedCategories(
   categories: Category[],
   parent: string | null = null,
@@ -176,6 +178,40 @@ export default function CategoriesWorkspace({
       (busy || JSON.stringify(selected) !== JSON.stringify(original)),
     onDirtyChange,
   );
+  const [moved, setMoved] = useState(false);
+  /** Moves a dragged category before, into or after another one; the API checks revision and cycles. */
+  const move = async (node: TreeNode, target: TreeNode, place: Place) => {
+    const to = dropPlacement(node, target, place);
+    if (!to || busy) return;
+    setBusy(true);
+    setError("");
+    setMoved(false);
+    try {
+      const v = await request(
+        `/api/merchant/categories/${node.id}`,
+        {
+          revision: node.revision,
+          parentId: to.parentId,
+          position: to.position,
+          data: node.data,
+        },
+        "PUT",
+      );
+      if (place === "inside") tree.expand(target.id);
+      tree.reload([node.parentId, to.parentId]);
+      setMoved(true);
+      if (selected?.id === node.id) {
+        const stored = { ...strip(node), ...to, revision: v.revision };
+        setSelected(stored);
+        setOriginal(stored);
+      }
+      onRefresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const edit = (v: Category) => {
     setSelected(v);
     setSaved(false);
@@ -248,6 +284,8 @@ export default function CategoriesWorkspace({
           onChange={(e) => setSearch(e.target.value)}
         />
         {tree.error && <Notice tone="danger">{tree.error}</Notice>}
+        {canWrite && !hits && <p className="muted">{c("dragHint")}</p>}
+        {moved && <p role="status">{c("categoryMoved")}</p>}
         {hits ? (
           hits.length ? (
             hits.map((node) => (
@@ -268,55 +306,16 @@ export default function CategoriesWorkspace({
             <p role="status">{c("noCategoryMatches")}</p>
           )
         ) : (
-          tree.rows.map((row) =>
-            row.kind === "more" ? (
-              <button
-                className="catalog-tree-node"
-                key={"more:" + row.parent}
-                disabled={row.loading}
-                style={{ paddingInlineStart: `${16 + row.depth * 18}px` }}
-                onClick={() => tree.more(row.parent)}
-              >
-                <span>{row.loading ? "…" : c("moreCategories")}</span>
-              </button>
-            ) : (
-              <Stack
-                direction="row"
-                align="center"
-                gap="1"
-                key={row.node.id}
-                style={{ paddingInlineStart: `${row.depth * 18}px` }}
-              >
-                <IconButton
-                  size="sm"
-                  tone="ghost"
-                  icon={row.expanded ? "▾" : "▸"}
-                  label={c(
-                    row.expanded ? "collapseCategory" : "expandCategory",
-                  )}
-                  aria-expanded={row.expanded}
-                  disabled={row.node.childCount === 0}
-                  // A leaf keeps the toggle's room so names stay aligned.
-                  style={
-                    row.node.childCount === 0
-                      ? { visibility: "hidden" }
-                      : undefined
-                  }
-                  onClick={() => tree.toggle(row.node.id)}
-                />
-                <button
-                  className="catalog-tree-node"
-                  aria-pressed={selected?.id === row.node.id}
-                  onClick={() => open(row.node)}
-                >
-                  <span>▱ {name(row.node)}</span>
-                  <small>
-                    {c(row.node.data.active ? "active" : "inactive")}
-                  </small>
-                </button>
-              </Stack>
-            ),
-          )
+          <CategoryTreeList
+            rows={tree.rows}
+            selectedId={selected?.id}
+            canWrite={canWrite && !busy}
+            name={(node) => name(node)}
+            onToggle={tree.toggle}
+            onOpen={open}
+            onMore={tree.more}
+            onMove={(node, target, place) => void move(node, target, place)}
+          />
         )}
       </Card>
       <Card className="catalog-category-editor">

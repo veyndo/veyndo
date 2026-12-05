@@ -36,6 +36,7 @@
     "/api/merchant/exports": "studio",
     "/api/merchant/feeds": "catalog",
     "/api/merchant/grid": "studio",
+    "/api/merchant/health": "studio",
     "/api/merchant/imports": "studio",
     "/api/merchant/legal": "shop",
     "/api/merchant/media": "catalog",

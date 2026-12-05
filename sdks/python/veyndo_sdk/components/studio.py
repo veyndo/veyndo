@@ -63,6 +63,11 @@ class StudioApi:
         """`GET /api/merchant/exports/{id}/download`. Permission `read`."""
         return self._transport.request("GET", "/api/merchant/exports/{id}/download", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_merchant_health(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/health`. Permission `overview.read`."""
+        return self._transport.request("GET", "/api/merchant/health", {}, body=body, query=query, headers=headers)
+
     def get_merchant_overview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/overview`. Permission `read`."""

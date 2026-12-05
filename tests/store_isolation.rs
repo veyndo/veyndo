@@ -298,11 +298,15 @@ async fn pricing_and_shop(f: &Fixture) {
         &f.runtime,
         Scope::System,
         true,
-        async |c: &mut PgConnection| upsert_limit(c, a, 7, 1).await.expect("operator limit"),
+        async |c: &mut PgConnection| {
+            upsert_limit(c, a, 7, 1, None)
+                .await
+                .expect("operator limit")
+        },
     )
     .await;
     let tenant_write = within(&f.runtime, shop(a), false, async |c: &mut PgConnection| {
-        upsert_limit(c, a, 9, 1).await
+        upsert_limit(c, a, 9, 1, None).await
     })
     .await;
     assert!(

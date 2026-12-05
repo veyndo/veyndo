@@ -224,4 +224,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "core/0014-api-idempotency",
         include_str!("../../components/core/migrations/0014-api-idempotency.sql"),
     ),
+    (
+        "core/0015-operations-telemetry",
+        include_str!("../../components/core/migrations/0015-operations-telemetry.sql"),
+    ),
 ];

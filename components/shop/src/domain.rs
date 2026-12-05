@@ -10,5 +10,6 @@ pub mod language_selection;
 pub mod legal_product;
 pub mod method_text;
 pub mod patch;
+pub mod shop_health;
 pub mod tax_rules;
 pub mod validation;

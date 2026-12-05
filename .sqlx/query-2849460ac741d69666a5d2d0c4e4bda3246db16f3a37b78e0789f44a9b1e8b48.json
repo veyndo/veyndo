@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT import_rows FROM tenant_resource_limits WHERE tenant=$1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "import_rows",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tenant_resource_limits",
+            "name": "import_rows"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "2849460ac741d69666a5d2d0c4e4bda3246db16f3a37b78e0789f44a9b1e8b48"
+}

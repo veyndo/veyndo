@@ -144,6 +144,39 @@ selective staging release. See [connected cognition](cognitive-commerce.md).
 
 Not implemented: product streams/dynamic product groups, complete CMS category layouts, storefront breadcrumb rendering and deep category routes (the breadcrumb API exists), service/footer navigation roots, arbitrary language/currency context, manufacturer/property-group entities, full inheritance masks, bulk import/export beyond the bounded creation CSV and deletion workflows. Automatic authenticated image previews inside private staging editors are not yet implemented; private source URLs do not become publicly accessible. A navigation read without `parentId`/`categoryId` returns at most 2,000 entries: a larger tree is cut after its last complete level (`complete: false`), and clients read deeper levels with `parentId`. The legacy whole-tree merchant read (`GET /api/merchant/categories` without parameters) still refuses shops above 2,000 categories; Studio's category workspace no longer uses it. The product editor's category assignment, the catalogue category filter, channel navigation roots, automation and agent views still read the whole tree and are limited to shops within 2,000 categories (follow-up: the shared lazy picker). Large product catalogs remain cursor-paginated and are not loaded into the browser.
 
+## Category tree at scale
+
+Studio's **Categories** tab loads the tree lazily: the top level first, then one level of at
+most 100 categories per expanded category, with a **More categories** row for the next page.
+Search covers names in every content language. The list renders only the rows in view (44 px
+rows plus 12 above and below), so the browser holds only the expanded levels, never the whole
+tree.
+
+![Category tree after a drag and drop move](assets/operations-20261204/category-tree-moved.png)
+
+With `catalog.write`, a category can be dragged before, into or after another one. The pointer's
+height within the target row decides: the top quarter means before, the bottom quarter after,
+the rest inside. A drop on the category itself or into its own subtree is refused in the
+browser, and the API refuses the cycle independently. A move sends one revisioned
+`PUT /api/merchant/categories/{id}` with the new parent and position; a stale revision fails
+instead of overwriting. Studio then reloads the old and the new parent level and opens the
+target.
+
+Acceptance: under 200 ms per tree action at 50,000 categories (50 top categories with 1,000
+children each), measured on 4 December 2026 on a developer laptop (debug build, local
+PostgreSQL):
+
+| Action | Server median (`scripts/category_tree_scale.py`, 50,054 categories) | Browser (`category-tree-scale.test.tsx`, 50,050 loaded) |
+| --- | --- | --- |
+| Top level / root level of 50 | 12.1 ms / 10.5 ms | first render 23.6 ms |
+| 1,000-child level, first and next page | 11.1 ms / 10.4 ms | rows of all expanded levels 8.4 ms |
+| Name search / 200 IDs / breadcrumb | 12.3 ms / 14.8 ms / 9.0 ms | scroll to row 30,000: 11.4 ms |
+| Move a leaf / a 1,000-node subtree | 15.8 ms / 23.4 ms | collapse 9.9 ms, expand 10.4 ms, drag and drop 5.3 ms |
+
+Server values are the median of five reads or six moves over HTTP; browser values are single
+runs in jsdom without layout, so they measure React work, not paint. The tree projection
+(`category_tree`) re-paths a moved subtree in the same transaction.
+
 ## APIs and MCP
 
 | Operation | HTTP | MCP tool |

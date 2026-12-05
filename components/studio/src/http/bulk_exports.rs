@@ -16,7 +16,7 @@ use veyndo_runtime::tenant_scope::{self, current};
 /// An export request.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Create {
+pub struct ExportRequest {
     pub resource: String,
     #[serde(default = "ndjson")]
     pub format: String,
@@ -56,7 +56,7 @@ fn not_found() -> Error {
 pub async fn create(
     State(a): State<veyndo_core::State>,
     h: RequestContext,
-    Json(input): Json<Create>,
+    Json(input): Json<ExportRequest>,
 ) -> Result<Json<Value>> {
     let t = merchant(&h)?;
     let actor = context_header(&h, "x-rac-user")

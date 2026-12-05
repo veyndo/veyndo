@@ -1,4 +1,4 @@
-//! Product reads for the shop component's operator views and settings guards: counts, tax class and price group references and recent reviews.
+//! Product reads for the shop component's operator views and settings guards: product and category counts, tax class and price group references and recent reviews.
 use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_core::{Result, State};
@@ -17,6 +17,19 @@ pub async fn count_outside(conn: &mut PgConnection, excluded: &[String]) -> Resu
 pub async fn count_by_shop(a: &State, tenants: &[String]) -> Result<Vec<(String, i64)>> {
     Ok(sqlx::query!(
         r#"SELECT tenant,count(*) AS "count!" FROM products WHERE tenant=ANY($1) GROUP BY tenant"#,
+        tenants
+    )
+    .fetch_all(&a.db)
+    .await?
+    .into_iter()
+    .map(|r| (r.tenant, r.count))
+    .collect())
+}
+
+/// Categories per shop among `tenants`; shops without categories are left out.
+pub async fn categories_by_shop(a: &State, tenants: &[String]) -> Result<Vec<(String, i64)>> {
+    Ok(sqlx::query!(
+        r#"SELECT tenant,count(*) AS "count!" FROM categories WHERE tenant=ANY($1) GROUP BY tenant"#,
         tenants
     )
     .fetch_all(&a.db)
