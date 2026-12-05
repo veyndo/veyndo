@@ -5,6 +5,14 @@
 - Personal agent limits in the shopper account accept decimal amounts again: typing "75.50" no
   longer drops the decimal point and saves 7,550.00. Saving limits sends only the five spending
   controls instead of the whole link.
+- The server's worker threads get an 8 MiB stack. The scripted checkout attacks over MCP drive
+  cart, legal and checkout operations within one request and overflowed the default 2 MiB stack,
+  which aborted the whole process.
+- The Python SDK no longer breaks on import when a tool input has a property called `field`
+  (custom-type search filters); such properties are generated as `field_`.
+- The SQL check skips the `pg_stat_statements` views when the extension is not installed; the
+  operations console checks for the extension before reading them.
+- The category drag journey uses a taller window so the tree rows are not under the status bar.
 - The fresh-install schema reference includes the wave 4 tables (API v1 idempotency keys, custom
   types and fields, OAuth clients, webhook subscriptions, bulk exports, operations telemetry); the
   merge had regenerated it from a binary built before the merge.

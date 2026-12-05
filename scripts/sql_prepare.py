@@ -18,6 +18,8 @@ CALL = re.compile(r'\bsqlx::(?:query|query_as|query_scalar)\b')
 MACRO = re.compile(r'\bsqlx::query(_file)?(_as|_scalar)?!\s*\(')
 # PostgreSQL prepares only these statement kinds; everything else is a utility command checked when it runs.
 PREPARABLE = re.compile(r'\s*(?:--[^\n]*\n\s*)*\(*\s*(SELECT|INSERT|UPDATE|DELETE|MERGE|VALUES|WITH|TABLE)\b', re.I)
+# Statistics views the operator console reads only after confirming the extension is installed.
+OPTIONAL_EXTENSION_VIEWS = {'pg_stat_statements', 'pg_stat_statements_info'}
 ESCAPES = {'n': '\n', 't': '\t', 'r': '\r', '0': '\0', '\\': '\\', '"': '"', "'": "'"}
 
 
@@ -159,6 +161,9 @@ def uncovered(error, own):
     relation = re.search(r'relation "(?:public\.)?([^"]+)" does not exist', error)
     if relation and relation.group(1).lower() in own:
         return 'table of a separately hosted service'
+    # Views of an optional extension exist only where the operator installed it; the code checks that first.
+    if relation and relation.group(1).lower() in OPTIONAL_EXTENSION_VIEWS:
+        return 'view of an optional extension'
     # sqlx sends the type of each bound value; a bare PREPARE has to infer it from the statement alone.
     if 'could not determine data type of parameter' in error or ('operator is not unique' in error and 'unknown' in error):
         return 'parameter type comes from the bound value'

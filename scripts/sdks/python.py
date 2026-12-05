@@ -36,7 +36,8 @@ def struct(s, tool_name=None):
     ordered = [f for f in s.fields if f.required] + [f for f in s.fields if not f.required]
     for f in ordered:
         name = snake(f.key)
-        while name in used or name in ('extra', 'TOOL'):
+        # A field named like an imported helper (`field`, `dataclass`) would shadow it in the class body.
+        while name in used or name in ('extra', 'TOOL', 'field', 'fields', 'dataclass'):
             name += '_'
         used.add(name)
         if f.required:
