@@ -22,10 +22,10 @@ use crate::proposal_routes::agent_apply;
 use crate::studio::merchant_overview;
 use crate::studio::track_channels;
 use crate::{
-    accounts, agent_gateway, agent_runs, apps, assets, auth, b2b, brand_redirect, categories,
-    checkout, checkout_handoff, cognition, commerce, currencies, developer, documents, feeds,
-    graphql, history, legal, marketing, mcp, operations, payments, performance, platform, pos,
-    security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
+    accounts, agent_gateway, agent_runs, api_v1, apps, assets, auth, b2b, brand_redirect,
+    categories, checkout, checkout_handoff, cognition, commerce, currencies, developer, documents,
+    feeds, graphql, history, legal, marketing, mcp, operations, payments, performance, platform,
+    pos, security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
 };
 use axum::Router;
 use axum::http::StatusCode;
@@ -367,7 +367,11 @@ fn assistant_routes() -> Router<App> {
 pub(crate) fn router(a: App) -> Router {
     let served = layered(a);
     // `/graphql` is rewritten before routing, so it passes every layer as the Store API endpoint it serves.
-    Router::new().fallback_service(tower::ServiceExt::map_request(served, graphql::alias))
+    // `/v1/...` is translated in front of the same router: each v1 route runs the existing route it names.
+    api_v1::front(tower::ServiceExt::map_request(
+        served,
+        graphql::alias as fn(axum::extract::Request) -> axum::extract::Request,
+    ))
 }
 /// Every route inside the shared layers, from the outermost (logging) to the response cache.
 fn layered(a: App) -> Router {
@@ -378,6 +382,11 @@ fn layered(a: App) -> Router {
         .merge(assistant_routes())
         .fallback_service(performance::delivery::assets())
         .layer(axum::extract::DefaultBodyLimit::max(64 * 1024))
+        // Inside authentication: a replayed v1 POST is keyed by the shop and the caller's credentials.
+        .layer(axum::middleware::from_fn_with_state(
+            a.clone(),
+            api_v1::replay,
+        ))
         .layer(axum::middleware::from_fn_with_state(
             a.clone(),
             performance::public_cache::serve,

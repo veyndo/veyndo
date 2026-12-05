@@ -80,6 +80,14 @@ ALTER TABLE ONLY public.ai_price_budget
 
 ALTER TABLE ONLY public.ai_price_budget FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.api_idempotency_keys
+    ADD CONSTRAINT api_idempotency_keys_pkey PRIMARY KEY (tenant, scope, key);
+
+ALTER TABLE ONLY public.api_idempotency_keys
+    ADD CONSTRAINT api_idempotency_keys_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.api_idempotency_keys FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.app_action_log
     ADD CONSTRAINT app_action_log_pkey PRIMARY KEY (id);
 
@@ -1878,6 +1886,8 @@ ALTER TABLE public.agent_signature_nonces ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.ai_price_budget ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.api_idempotency_keys ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.app_action_log ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.app_deliveries ENABLE ROW LEVEL SECURITY;
@@ -3616,6 +3626,8 @@ CREATE INDEX agent_payments_recent ON public.agent_payments USING btree (tenant,
 
 CREATE INDEX agent_signature_nonces_expiry ON public.agent_signature_nonces USING btree (tenant, expires_at);
 
+CREATE INDEX api_idempotency_keys_expiry ON public.api_idempotency_keys USING btree (tenant, expires_at);
+
 CREATE INDEX app_action_log_cursor ON public.app_action_log USING btree (tenant, app, id DESC);
 
 CREATE INDEX app_deliveries_dispatch ON public.app_deliveries USING btree (state, available_at, tenant, app, event_id) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
@@ -4000,6 +4012,8 @@ CREATE POLICY authenticated_scope ON public.agent_signature_nonces AS RESTRICTIV
 
 CREATE POLICY authenticated_scope ON public.ai_price_budget AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.api_idempotency_keys AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.app_action_log AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.app_deliveries AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -4373,6 +4387,8 @@ CREATE POLICY core_tenant_scope ON public.agent_payments USING (((current_settin
 CREATE POLICY core_tenant_scope ON public.agent_signature_nonces USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.ai_price_budget USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.api_idempotency_keys USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.app_deliveries USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -4955,6 +4971,22 @@ CREATE TABLE public.ai_price_budget (
     task_id text NOT NULL,
     actor text NOT NULL,
     CONSTRAINT ai_price_budget_baseline_minor_check CHECK ((baseline_minor >= 0))
+);
+
+CREATE TABLE public.api_idempotency_keys (
+    tenant text NOT NULL,
+    scope text NOT NULL,
+    key text NOT NULL,
+    route text NOT NULL,
+    fingerprint text NOT NULL,
+    status integer,
+    content_type text,
+    response text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone DEFAULT (now() + '24:00:00'::interval) NOT NULL,
+    CONSTRAINT api_idempotency_keys_key_check CHECK (((char_length(key) >= 1) AND (char_length(key) <= 200))),
+    CONSTRAINT api_idempotency_keys_response_check CHECK (((status IS NULL) = (response IS NULL))),
+    CONSTRAINT api_idempotency_keys_status_check CHECK (((status IS NULL) OR ((status >= 200) AND (status <= 499))))
 );
 
 CREATE TABLE public.app_action_log (
@@ -7524,6 +7556,9 @@ COPY public.agent_signature_nonces (tenant, scheme, key_id, nonce, expires_at) F
 
 
 COPY public.ai_price_budget (tenant, day, product_id, baseline_minor, currency, task_id, actor) FROM stdin;
+
+
+COPY public.api_idempotency_keys (tenant, scope, key, route, fingerprint, status, content_type, response, created_at, expires_at) FROM stdin;
 
 
 COPY public.app_action_log (id, tenant, app, action, actor, status, duration_ms, input_digest, created_at) FROM stdin;

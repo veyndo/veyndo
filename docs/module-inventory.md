@@ -34,6 +34,12 @@ This lists every checked-in source module in these roots, including files with n
 | [src/agent_runs/work_plan.rs](../src/agent_runs/work_plan.rs) | Reviewed work lives in the studio component; these entries lend it the server's ports. |
 | [src/agent_runs/worker.rs](../src/agent_runs/worker.rs) | The run worker executes claimed runs over the server's tools; claims, recovery and failure records live in the intelligence component. |
 | [src/agent_runs.rs](../src/agent_runs.rs) | Durable continuation extends native tasks; the intelligence component owns admission, controls and run storage, the server executes runs over its tools. |
+| [src/api_v1/compose.rs](../src/api_v1/compose.rs) | Price and stock subresources of a product: projections of the existing product editor route. A write reads the editor document, changes only its price or stock members and saves it through the same route at the If-Match clock, so the product owner keeps both CAS checks. |
+| [src/api_v1/mod.rs](../src/api_v1/mod.rs) | API v1 protocol adapter: translates a /v1 request into the existing route it names, sends it through the same router (auth, permissions, tenant checks, rate limits, public cache), and shapes the answer per docs/api-style.md. |
+| [src/api_v1/replay.rs](../src/api_v1/replay.rs) | Idempotent replay of v1 POSTs whose owner has no request key: inside authentication, the first answer to a key is sealed and stored, and a retry with the same key and request gets that answer again. |
+| [src/api_v1/request.rs](../src/api_v1/request.rs) | Translates one v1 request into the request of the existing route: header aliases, cursor, filter, sort, expand and field parameters, If-Match and Idempotency-Key. |
+| [src/api_v1/response.rs](../src/api_v1/response.rs) | Shapes the existing route's answer as v1: page envelopes, field selection, strong ETags and 304, Problem JSON (RFC 9457) with pointers, and deprecation headers. |
+| [src/api_v1/table.rs](../src/api_v1/table.rs) | The v1 route table embedded from `routes.json`: each /v1 route, the existing route it delegates to, and its query, header and concurrency rules. |
 | [src/apps/approval.rs](../src/apps/approval.rs) | Operator service authority is bound to immutable package content, never to a merchant-chosen ID; the rules live in the apps component. |
 | [src/apps/asset_surfaces.rs](../src/apps/asset_surfaces.rs) | App file uploads reuse the product asset parser/store and require the current package plus either callback consent or a surface grant. |
 | [src/apps/cart_contributions.rs](../src/apps/cart_contributions.rs) | App cart contributions are owned by the apps component; the server projects the configured cart. |
@@ -1184,6 +1190,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/migrations/0001-baseline.sql](../components/core/migrations/0001-baseline.sql) | Baseline schema of the core component (Shared foundation: errors, request context, database scope, outbox, admission and the verified kernel): its tables, sequences, functions, |
 | [components/core/migrations/0007-rate-limits.sql](../components/core/migrations/0007-rate-limits.sql) | Per-shop request rate plans and operator overrides (expand, R3 capacity). |
 | [components/core/migrations/0008-outbox-insert-wake.sql](../components/core/migrations/0008-outbox-insert-wake.sql) | Outbox wake-ups on new events only (expand, R3 background processing). |
+| [components/core/migrations/0014-api-idempotency.sql](../components/core/migrations/0014-api-idempotency.sql) | API v1 idempotency keys (expand, R4). Every v1 POST carries an Idempotency-Key; for routes whose |
 | [components/core/src/access.rs](../components/core/src/access.rs) | Admission facts of one shop and sales channel, read once per request and shared by every later check. |
 | [components/core/src/admission/relay.rs](../components/core/src/admission/relay.rs) | Short, bounded relay admission waiting before contacting the independent Checkout service. |
 | [components/core/src/admission/tests.rs](../components/core/src/admission/tests.rs) | Regression checks for Core admission limits and the Checkout relay retry interval. |
@@ -1223,6 +1230,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/src/store/environments.rs](../components/core/src/store/environments.rs) | Reads of the staging registry (`shop_environments`): the live parent of a stage and a stage's baseline. |
 | [components/core/src/store/environments_write.rs](../components/core/src/store/environments_write.rs) | Writes of the staging registry (`shop_environments`): registering a stage, replacing its baseline and the preview ownership window. |
 | [components/core/src/store/history_context.rs](../components/core/src/store/history_context.rs) | Transaction-local actor, source and reason that the history triggers record with every change; a reason may name the agent proposal behind it. |
+| [components/core/src/store/idempotency.rs](../components/core/src/store/idempotency.rs) | API v1 idempotency keys (`api_idempotency_keys`): reserve a key before the request runs, keep its sealed first answer, release it when the answer may not be replayed. |
 | [components/core/src/store/lease.rs](../components/core/src/store/lease.rs) | Cluster-wide tenant resource leases. DB serialization protects admission; cancellation releases the fenced lease. |
 | [components/core/src/store/live_shop.rs](../components/core/src/store/live_shop.rs) | The live shop behind a shop or one of its staging/preview environments: its ID and agent stop switch. |
 | [components/core/src/store/outbox/next_tenant.sql](../components/core/src/store/outbox/next_tenant.sql) | Lock only this subscriber schedule. A failed event does not block later work. |
@@ -3346,6 +3354,8 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/agentic_scenarios.py](../scripts/agentic_scenarios.py) | Customer agents use the native isolated shop, cart and checkout; only inference is synthetic. |
 | [scripts/api_catalogue.py](../scripts/api_catalogue.py) | Generate a drift-checked static HTTP route catalogue from the compiled Rust router declarations. |
 | [scripts/api_reference.py](../scripts/api_reference.py) | Generate the handbook API reference (docs/reference/) from the component contracts; `--check` fails on drift. |
+| [scripts/api_style.py](../scripts/api_style.py) | Lint the API v1 route table (src/api_v1/routes.json) against docs/api-style.md. |
+| [scripts/api_v1.py](../scripts/api_v1.py) | Real HTTP/PostgreSQL checks of API v1: every /v1 route answers like the existing route it names. |
 | [scripts/app_agent_packages.py](../scripts/app_agent_packages.py) | Signed app packages as agent tools: effects on MCP tools, refused unauthorized calls, typed port wiring and version refusal, contract tamper refusal, upgrade/rollback with a data migration and Wasm hot swap without restart. |
 | [scripts/app_assets.py](../scripts/app_assets.py) | Actual native scoped file upload, callback read, product/digest/key fences and public-file policy. |
 | [scripts/app_assistants.py](../scripts/app_assistants.py) | Real assistant packages: editor context, rights, MCP opt-out, cron, signed webhooks, flows and local service fixtures. |
@@ -3500,6 +3510,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/sdks/python.py](../scripts/sdks/python.py) | Render the Python SDK (standard library `urllib` and dataclasses only) from the contract model. |
 | [scripts/sdks/rust.py](../scripts/sdks/rust.py) | Render the Rust SDK (reqwest + serde) from the contract model. |
 | [scripts/sdks/typescript.py](../scripts/sdks/typescript.py) | Render the TypeScript SDK (ESM, fetch, no runtime dependencies) from the contract model. |
+| [scripts/sdks/v1.py](../scripts/sdks/v1.py) | API v1 contract and typed v1 clients, rendered from the route table the server embeds (src/api_v1/routes.json). |
 | [scripts/security/authenticated_scope.py](../scripts/security/authenticated_scope.py) | Adversarial SQL uses the actual tenant login, not SET ROLE on a privileged fixture session. |
 | [scripts/security/core_hardening.py](../scripts/security/core_hardening.py) | Real replica regressions for auth admission, poison-event isolation, retention and bounded resource leases. |
 | [scripts/security/tenant_schema.py](../scripts/security/tenant_schema.py) | Database adversarial checks: reject cross-shop links even when API predicates are accidentally omitted. |
@@ -3675,6 +3686,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/python/veyndo_sdk/components/studio.py](../sdks/python/veyndo_sdk/components/studio.py) | HTTP routes of the studio component: Merchant overview, reports, private staging shops and history. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/runtime.py](../sdks/python/veyndo_sdk/runtime.py) | Transport, authentication, typed failures, cursor pagination and MCP tool calls shared by every component client. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/tools.py](../sdks/python/veyndo_sdk/tools.py) | Typed inputs and declared outputs of every native MCP tool. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
+| [sdks/python/veyndo_sdk/v1.py](../sdks/python/veyndo_sdk/v1.py) | Typed client of the versioned API under /v1 (docs/api-style.md). Generated by scripts/sdks/v1.py from src/api_v1/routes.json; do not edit. |
 | [sdks/rust/examples/catalog.rs](../sdks/rust/examples/catalog.rs) | Example: list a shop's products page by page, then call a typed MCP tool. Run with `VEYNDO_URL=... VEYNDO_SHOP=... cargo run -p veyndo-sdk --example catalog`. |
 | [sdks/rust/smoke/main.rs](../sdks/rust/smoke/main.rs) | Smoke test of the generated Rust SDK against a running Veyndo server (BASE_URL); synthetic accounts only. Run by scripts/sdk_smoke.py. |
 | [sdks/rust/src/components/apps.rs](../sdks/rust/src/components/apps.rs) | HTTP routes of the apps component: App packages, managed data, UI surfaces, Wasm extensions and the app builder. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
@@ -3699,6 +3711,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/rust/src/lib.rs](../sdks/rust/src/lib.rs) | Veyndo client: one typed API object per component plus MCP. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/runtime.rs](../sdks/rust/src/runtime.rs) | Transport, authentication, typed failures, cursor pagination and MCP tool calls shared by every component client. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/tools.rs](../sdks/rust/src/tools.rs) | Typed inputs and declared outputs of every native MCP tool. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
+| [sdks/rust/src/v1.rs](../sdks/rust/src/v1.rs) | Typed client of the versioned API under /v1 (docs/api-style.md). Generated by scripts/sdks/v1.py from src/api_v1/routes.json; do not edit. |
 | [sdks/typescript/examples/catalog.ts](../sdks/typescript/examples/catalog.ts) | Example: list a shop's products page by page, then call a typed MCP tool. Run with `VEYNDO_URL=... VEYNDO_SHOP=... node examples/catalog.ts`. |
 | [sdks/typescript/examples/graphql.ts](../sdks/typescript/examples/graphql.ts) | Example: a typed GraphQL client for the storefront (`/graphql`) and merchant (`/api/graphql`) endpoints. |
 | [sdks/typescript/src/components/apps.ts](../sdks/typescript/src/components/apps.ts) | HTTP routes of the apps component: App packages, managed data, UI surfaces, Wasm extensions and the app builder. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
@@ -3722,6 +3735,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/typescript/src/index.ts](../sdks/typescript/src/index.ts) | Veyndo client: one typed API object per component plus MCP. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/runtime.ts](../sdks/typescript/src/runtime.ts) | Transport, authentication, typed failures, cursor pagination and MCP tool calls shared by every component client. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/tools.ts](../sdks/typescript/src/tools.ts) | Typed inputs and declared outputs of every native MCP tool. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
+| [sdks/typescript/src/v1.ts](../sdks/typescript/src/v1.ts) | Typed client of the versioned API under /v1 (docs/api-style.md). Generated by scripts/sdks/v1.py from src/api_v1/routes.json; do not edit. |
 | [sdks/typescript/tests/smoke.ts](../sdks/typescript/tests/smoke.ts) | Smoke test of the generated TypeScript SDK against a running Veyndo server (BASE_URL); synthetic accounts only. Run by scripts/sdk_smoke.py with Node type stripping. |
 
 ## Developer templates

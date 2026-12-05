@@ -159,6 +159,7 @@
       },
       "sources": [
         "docs/reference/README.md",
+        "docs/reference/api-v1.md",
         "docs/reference/graphql.md",
         "docs/reference/catalog.md",
         "docs/reference/checkout.md",
@@ -268,6 +269,7 @@
         "docs/component-dependencies.md",
         "docs/component-mirrors.md",
         "docs/sdks.md",
+        "docs/api-style.md",
         "docs/graphql.md",
         "docs/cli.md",
         "docs/rust-services.md",

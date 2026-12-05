@@ -1,6 +1,9 @@
 //! Smoke test of the generated Rust SDK against a running Veyndo server (BASE_URL); synthetic accounts only. Run by scripts/sdk_smoke.py.
 use serde_json::{Value, json};
 use veyndo_sdk::tools::{CatalogSearchInput, MerchantProductsInput};
+use veyndo_sdk::v1::{
+    CartCreate, MerchantProductsListQuery, StorefrontProductsListQuery, V1Options,
+};
 use veyndo_sdk::{Auth, Client, ClientOptions, Error, ProblemKind, RequestOptions, collect_pages};
 
 fn expect_api(
@@ -20,6 +23,70 @@ fn expect_api(
         }
         other => panic!("expected HTTP {status} {kind:?}, got {other:?}"),
     }
+}
+
+/// API v1: the same catalogue through the typed v1 client, cursor pages, Problem JSON pointers and idempotent replays.
+async fn v1_store_checks(store: &Client, complete: &[Value]) {
+    let v1 = store.v1();
+    let mut ids = Vec::new();
+    let mut cursor = None;
+    for _ in 0..100 {
+        let query = StorefrontProductsListQuery {
+            limit: Some(2),
+            cursor: cursor.clone(),
+            ..StorefrontProductsListQuery::default()
+        };
+        let page = v1
+            .storefront_products_list(&query, V1Options::default())
+            .await
+            .unwrap();
+        ids.extend(
+            page.data
+                .into_iter()
+                .map(|product| Value::String(product.id)),
+        );
+        if !page.page.has_more || page.page.next_cursor.is_none() {
+            break;
+        }
+        cursor = page.page.next_cursor;
+    }
+    assert_eq!(
+        ids,
+        complete.iter().map(|p| p["id"].clone()).collect::<Vec<_>>()
+    );
+    let invalid = StorefrontProductsListQuery {
+        limit: Some(0),
+        ..StorefrontProductsListQuery::default()
+    };
+    match v1
+        .storefront_products_list(&invalid, V1Options::default())
+        .await
+    {
+        Err(Error::Api(error)) => {
+            assert_eq!(
+                (error.status, error.kind()),
+                (400, Some(&ProblemKind::ValidationError))
+            );
+            assert_eq!(error.problems[0].pointer.as_deref(), Some("/query/limit"));
+        }
+        other => panic!("expected a v1 validation problem, got {other:?}"),
+    }
+    let key = V1Options {
+        idempotency_key: Some(format!("sdk-rs-cart-{}", std::process::id())),
+        ..V1Options::default()
+    };
+    let cart = v1
+        .storefront_carts_create(&CartCreate::default(), key.clone())
+        .await
+        .unwrap();
+    let again = v1
+        .storefront_carts_create(&CartCreate::default(), key)
+        .await
+        .unwrap();
+    assert_eq!(
+        cart.token, again.token,
+        "v1 replays a POST with the same Idempotency-Key"
+    );
 }
 
 async fn store_checks(store: &Client) {
@@ -55,6 +122,7 @@ async fn store_checks(store: &Client) {
         .post_store_product(RequestOptions::json(json!({"limit": 0})))
         .await;
     expect_api(rejected, 400, &ProblemKind::ValidationError);
+    v1_store_checks(store, complete).await;
     let input = CatalogSearchInput {
         limit: Some(2),
         ..CatalogSearchInput::default()
@@ -120,6 +188,16 @@ async fn credential_checks(anonymous: &Client, suffix: &str) {
         ..MerchantProductsInput::default()
     };
     assert!(integration.mcp().call(&input).await.unwrap()["elements"].is_array());
+    let query = MerchantProductsListQuery {
+        limit: Some(5),
+        sort: Some("-price".into()),
+        ..MerchantProductsListQuery::default()
+    };
+    integration
+        .v1()
+        .merchant_products_list(&query, V1Options::default())
+        .await
+        .unwrap();
     let denied = integration
         .identity()
         .get_workspace_integrations(RequestOptions::default())
@@ -153,6 +231,6 @@ async fn main() {
         .as_nanos();
     credential_checks(&anonymous, &format!("{nanos:x}")).await;
     println!(
-        "PASS Rust SDK: health, store pagination, typed HTTP/MCP failures, personal session, integration key and MCP tools"
+        "PASS Rust SDK: health, store pagination, typed HTTP/MCP failures, API v1, personal session, integration key and MCP tools"
     );
 }

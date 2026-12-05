@@ -8,6 +8,7 @@ pub mod config;
 pub mod environments;
 pub mod environments_write;
 pub mod history_context;
+pub mod idempotency;
 pub mod lease;
 pub mod live_shop;
 pub mod outbox;

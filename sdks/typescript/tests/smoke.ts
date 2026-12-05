@@ -40,6 +40,22 @@ for await (const product of paginate((after) => store.catalog.postStoreProduct({
 check(paged.length > 2 && paged.map((p) => p.id).join() === complete.map((p) => p.id).join(), "pagination returns the complete list in order");
 await expectError(() => store.catalog.postStoreProduct({ body: { limit: 0 } }), 400, "validation_error");
 
+// API v1: the same catalogue through the typed v1 client, cursor pages, Problem JSON pointers and idempotent replays.
+const v1Ids: string[] = [];
+for (let cursor: string | undefined, pages = 0; pages < 100; pages++) {
+  const page = await store.v1.storefrontProductsList({ limit: 2, cursor });
+  v1Ids.push(...page.data.map((product) => product.id));
+  if (!page.page.hasMore || !page.page.nextCursor) break;
+  cursor = page.page.nextCursor;
+}
+check(v1Ids.join() === complete.map((p) => p.id).join(), "v1 pages return the Store API catalogue in order");
+const badLimit = await expectError(() => store.v1.storefrontProductsList({ limit: 0 }), 400, "validation_error");
+check(badLimit.problems[0]?.pointer === "/query/limit", "v1 query pointer");
+const cartKey = `sdk-ts-cart-${Date.now()}`;
+const cart = await store.v1.storefrontCartsCreate({}, { idempotencyKey: cartKey });
+const again = await store.v1.storefrontCartsCreate({}, { idempotencyKey: cartKey });
+check(cart.token === again.token && typeof cart.revision === "number", "v1 replays a POST with the same Idempotency-Key");
+
 const found = row(await store.mcp.call("catalog.search", { limit: 2 }));
 check(found.elements.length === 2, "typed catalog.search");
 const invalid = await expectError(() => store.mcp.call("catalog.search", { limit: 0 }), 400, "validation_error");
@@ -66,5 +82,6 @@ const key = row(
 const integration = anonymous.with({ auth: Auth.integrationKey(key.key), tenant: account.workspace });
 check((await integration.mcp.listTools()).some((tool) => tool.name === "merchant.products"), "integration key sees merchant tools");
 check(Array.isArray(row(await integration.mcp.call("merchant.products", { limit: 5 })).elements), "typed merchant.products");
+check(Array.isArray((await integration.v1.merchantProductsList({ limit: 5, sort: "-price" })).data), "v1 merchant products with an integration key");
 await expectError(() => integration.identity.getWorkspaceIntegrations(), 403, "permission_denied");
-console.log("PASS TypeScript SDK: health, store pagination, typed HTTP/MCP failures, personal session, integration key and MCP tools");
+console.log("PASS TypeScript SDK: health, store pagination, typed HTTP/MCP failures, API v1, personal session, integration key and MCP tools");
