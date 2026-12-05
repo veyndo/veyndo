@@ -26,7 +26,11 @@ struct Elements {
 /// Storefront products by ID through the same priced catalogue read as `POST /store-api/product` with `ids`.
 pub(crate) struct StorefrontProducts(Arc<Call>);
 pub(crate) fn storefront_products(call: &Arc<Call>) -> DataLoader<StorefrontProducts> {
-    DataLoader::new(StorefrontProducts(call.clone()), tokio::spawn).max_batch_size(PRODUCT_BATCH)
+    DataLoader::new(
+        StorefrontProducts(call.clone()),
+        veyndo::tenant_scope::spawn,
+    )
+    .max_batch_size(PRODUCT_BATCH)
 }
 impl Loader<String> for StorefrontProducts {
     type Value = Product;
@@ -56,7 +60,11 @@ impl Loader<String> for StorefrontProducts {
 /// Merchant categories by ID through one `merchant.categories` operation with comma-separated `ids`.
 pub(crate) struct MerchantCategories(Arc<Call>);
 pub(crate) fn merchant_categories(call: &Arc<Call>) -> DataLoader<MerchantCategories> {
-    DataLoader::new(MerchantCategories(call.clone()), tokio::spawn).max_batch_size(CATEGORY_BATCH)
+    DataLoader::new(
+        MerchantCategories(call.clone()),
+        veyndo::tenant_scope::spawn,
+    )
+    .max_batch_size(CATEGORY_BATCH)
 }
 impl Loader<String> for MerchantCategories {
     type Value = MerchantCategory;

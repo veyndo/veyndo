@@ -22,6 +22,8 @@ pub(crate) async fn bootstrap() -> App {
         .init();
     let _configuration = runtime_config::get();
     veyndo_catalog::service::media_objects::validate();
+    // An invalid GRAPHQL_* value stops startup here, before the fleet connection lease is taken.
+    crate::graphql::runtime::settings();
     crate::ports::install();
     let mode = env::var("BOOTSTRAP_MODE").unwrap_or("auto".into());
     assert!(

@@ -3622,8 +3622,8 @@
     },
     "components/intelligence/src/service/platform_ai.rs": {
       "status": "reviewed-binding",
-      "sha256": "20fdd91268af6d68a8ec37c278a9fcd2d5071cbe6546fccfebe053cf0b48f437",
-      "review": "Operator AI readiness/probe module (read-only model listing, no commerce state) and platform AI save validation; no change to proved kernel policies"
+      "sha256": "09ac06f2d5c99368b180c2e201c9a3c25d34188aedc441da0b1efbdef5eae078",
+      "review": "Nightly repair round 2: platform AI settings tests independent of INFERENCE_ALLOW_LOOPBACK; GraphQL loaders keep the database scope; GRAPHQL settings validated before the fleet lease"
     },
     "components/intelligence/src/service/product_questions.rs": {
       "status": "unproved",
@@ -8932,8 +8932,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "6aba697c20ad3a7237febefad8e94a8475d707e99a96deac66c10b92a48de385",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "d7716351ec77f7a3b32f1e7c5b08e6c51581723cba4bcbd3a38aac83fb44c5bd",
+      "review": "Nightly repair round 2: platform AI settings tests independent of INFERENCE_ALLOW_LOOPBACK; GraphQL loaders keep the database scope; GRAPHQL settings validated before the fleet lease"
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -9462,8 +9462,8 @@
     },
     "src/graphql/loaders.rs": {
       "status": "unproved",
-      "sha256": "eabcc9ae3dd1fd9cd93dcfe2d322efc2d21fd750f81a7f746d0af5b82dfbf9b3",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "b81328439f1b5acc5728adeb20a24765059c53101c3d6abedbf1c384712e0e07",
+      "review": "Nightly repair round 2: platform AI settings tests independent of INFERENCE_ALLOW_LOOPBACK; GraphQL loaders keep the database scope; GRAPHQL settings validated before the fleet lease"
     },
     "src/graphql/merchant.rs": {
       "status": "unproved",
@@ -9472,8 +9472,8 @@
     },
     "src/graphql/mod.rs": {
       "status": "unproved",
-      "sha256": "a107b914e905a52311fa8591a28edc6886c7a4e23bce4816974ef82b38697e01",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "980f33693449c027378ab1356bcf8b2abec9beb6a4e089712ea0fe163a0ade3b",
+      "review": "Nightly repair round 2: platform AI settings tests independent of INFERENCE_ALLOW_LOOPBACK; GraphQL loaders keep the database scope; GRAPHQL settings validated before the fleet lease"
     },
     "src/graphql/runtime.rs": {
       "status": "unproved",

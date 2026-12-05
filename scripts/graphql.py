@@ -126,7 +126,7 @@ lines = [{'productId': v['id'], 'quantity': 1} for v in detail['variants'][:3]]
 added = data('mutation($items: [CartItemInput!]!) { cartAddItems(items: $items) { revision document } }', buyer, {'items': lines})['cartAddItems']
 assert added['document'] == rest('/store-api/checkout/cart', headers=buyer)
 body, _ = gql('{ cart { lineItems { referencedId parentId product { id name } } } }', buyer)
-assert not body.get('errors') and all(l['product']['id'] == (l['parentId'] or l['referencedId']) for l in body['data']['cart']['lineItems'])
+assert not body.get('errors') and all(l['product']['id'] == (l['parentId'] or l['referencedId']) for l in body['data']['cart']['lineItems']), body
 assert calls(body) == 2, body['extensions']
 check('cart lines load their products in one batched catalogue read')
 stale = error('mutation($items: [CartItemInput!]!, $r: Int!) { cartSetItems(items: $items, revision: $r) { revision } }',

@@ -1,5 +1,17 @@
 # Changelog
 
+## Nightly repair, second round
+
+- GraphQL batch loaders (cart line products, merchant categories) keep the request's database
+  scope; under separately authenticated SQL roles they no longer answer "Workspace not found".
+- An invalid `GRAPHQL_*` setting stops startup before the process reserves fleet database
+  connections, so a misconfigured process no longer holds a reservation until it expires.
+- Suites: the agent evaluation benchmark serves its twins from its own fresh demo database, so apps
+  installed by earlier suites no longer change the offered tools; the furniture configurator flow
+  exists before the first configuration change; the platform AI settings tests hold with
+  `INFERENCE_ALLOW_LOOPBACK=true`; a unit test covers the feeds workspace; a failing component
+  mirror prints its failing tests.
+
 ## Nightly repair after Batches Q and S
 
 - Agent gateway: only storefront cart tools move a `cartToken` argument into the cart header; POS
