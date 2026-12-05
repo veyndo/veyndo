@@ -77,13 +77,18 @@
     "migration_assistant",
     "product_models",
     "schema_contracts",
-    "graphql"
+    "graphql",
+    "api_v1",
+    "extensibility",
+    "operations_console",
+    "category_tree_scale"
   ],
   "providers": [
     "outbox_subscribers",
     "services",
     "agentic_scenarios",
     "providers",
+    "webhook_delivery",
     "app_surfaces",
     "ui_documents",
     "durable_agents",

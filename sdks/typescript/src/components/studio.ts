@@ -36,6 +36,22 @@ export class StudioApi {
   getMerchantCatalogImportsByIdErrors(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/catalog-imports/{id}/errors", params, options);
   }
+  /** `GET /api/merchant/exports` · permission `read` */
+  getMerchantExports(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/exports", {}, options);
+  }
+  /** `GET /api/merchant/exports/{id}` · permission `read` */
+  getMerchantExportsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/exports/{id}", params, options);
+  }
+  /** `GET /api/merchant/exports/{id}/download` · permission `read` */
+  getMerchantExportsByIdDownload(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/exports/{id}/download", params, options);
+  }
+  /** `GET /api/merchant/health` · permission `overview.read` */
+  getMerchantHealth(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/health", {}, options);
+  }
   /** `GET /api/merchant/overview` · permission `read` */
   getMerchantOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/overview", {}, options);
@@ -91,6 +107,14 @@ export class StudioApi {
   /** `POST /api/merchant/catalog-imports/{id}/validate` · permission `catalog.write` */
   postMerchantCatalogImportsByIdValidate(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/catalog-imports/{id}/validate", params, options);
+  }
+  /** `POST /api/merchant/exports` · permission `read` */
+  postMerchantExports(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/exports", {}, options);
+  }
+  /** `POST /api/merchant/exports/{id}/cancel` · permission `read` */
+  postMerchantExportsByIdCancel(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/exports/{id}/cancel", params, options);
   }
   /** `POST /api/merchant/grid/plan` · permission `assistant.use` */
   postMerchantGridPlan(options?: RequestOptions): Promise<JsonValue> {

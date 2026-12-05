@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id,jsonb_build_object('id',id,'parentId',parent_id,'productNumber',product_number,'name',name,'active',active,'price',price_decimal::text,'taxRate',tax_rate_decimal::text,'listPrice',list_price_decimal::text,'stock',stock,'options',options,'properties',properties,'media',media,'revision',revision,'createdAt',created_at,'custom',custom) AS \"doc!\" FROM products WHERE tenant=$1 AND parent_id IS NOT NULL AND id>$2 AND ($4::jsonb IS NULL OR custom @> $4) ORDER BY id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "doc!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "0b78b88e45906074487aae8b8a922440a0af13e6db4393bb956ee5f45921c86f"
+}

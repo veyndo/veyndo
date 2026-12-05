@@ -20,6 +20,10 @@ export class IdentityApi {
   deleteWorkspaceInvitationsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("DELETE", "/api/workspace/invitations/{id}", params, options);
   }
+  /** `DELETE /api/workspace/oauth-clients/{id}` · permission `team.manage` */
+  deleteWorkspaceOauthClientsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("DELETE", "/api/workspace/oauth-clients/{id}", params, options);
+  }
   /** `DELETE /api/workspace/roles/{id}` · permission `team.manage` */
   deleteWorkspaceRolesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("DELETE", "/api/workspace/roles/{id}", params, options);
@@ -51,6 +55,10 @@ export class IdentityApi {
   /** `GET /api/workspace/members` · permission `team.manage` */
   getWorkspaceMembers(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/workspace/members", {}, options);
+  }
+  /** `GET /api/workspace/oauth-clients` · permission `team.manage` */
+  getWorkspaceOauthClients(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/workspace/oauth-clients", {}, options);
   }
   /** `GET /api/workspace/roles` · permission `team.manage` */
   getWorkspaceRoles(options?: RequestOptions): Promise<JsonValue> {
@@ -128,6 +136,10 @@ export class IdentityApi {
   postIdentitySession(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/identity/session", {}, options);
   }
+  /** `POST /api/oauth/token` · permission `public` */
+  postOauthToken(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/oauth/token", {}, options);
+  }
   /** `POST /api/workspace/integrations` · permission `team.manage` */
   postWorkspaceIntegrations(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/workspace/integrations", {}, options);
@@ -135,6 +147,14 @@ export class IdentityApi {
   /** `POST /api/workspace/invitations` · permission `team.manage` */
   postWorkspaceInvitations(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/workspace/invitations", {}, options);
+  }
+  /** `POST /api/workspace/oauth-clients` · permission `team.manage` */
+  postWorkspaceOauthClients(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/workspace/oauth-clients", {}, options);
+  }
+  /** `POST /api/workspace/oauth-clients/{id}/rotate` · permission `team.manage` */
+  postWorkspaceOauthClientsByIdRotate(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/workspace/oauth-clients/{id}/rotate", params, options);
   }
   /** `POST /api/workspaces` · permission `read` */
   postWorkspaces(options?: RequestOptions): Promise<JsonValue> {

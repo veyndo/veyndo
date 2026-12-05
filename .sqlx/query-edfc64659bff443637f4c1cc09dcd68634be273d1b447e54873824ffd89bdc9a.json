@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE webhook_subscriptions SET name=$4,url=$5,events=$6,active=$7,secret_fingerprint=coalesce($8,secret_fingerprint),revision=revision+1,updated_at=now() WHERE tenant=$1 AND id=$2 AND revision=$3 RETURNING revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "webhook_subscriptions",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "edfc64659bff443637f4c1cc09dcd68634be273d1b447e54873824ffd89bdc9a"
+}

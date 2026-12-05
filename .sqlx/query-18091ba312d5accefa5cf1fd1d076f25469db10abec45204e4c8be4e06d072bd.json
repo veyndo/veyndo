@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT to_char(hour AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:00:00\"Z\"') AS \"hour!\",database_bytes,processes,process_slots,http_replicas\n               FROM platform_capacity_samples WHERE tenant='__runtime' AND hour>now()-make_interval(days=>$1::int) ORDER BY hour",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hour!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "database_bytes",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "platform_capacity_samples",
+            "name": "database_bytes"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "processes",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "platform_capacity_samples",
+            "name": "processes"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "process_slots",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "platform_capacity_samples",
+            "name": "process_slots"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "http_replicas",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "platform_capacity_samples",
+            "name": "http_replicas"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "18091ba312d5accefa5cf1fd1d076f25469db10abec45204e4c8be4e06d072bd"
+}

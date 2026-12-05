@@ -10,11 +10,15 @@
         "components/core"
       ],
       "tables": [
+        "api_idempotency_keys",
         "channel_metrics",
+        "channel_metrics_hourly",
+        "custom_types",
         "outbox",
         "outbox_checkpoints",
         "outbox_subscriber_failures",
         "outbox_tenant_dispatch",
+        "platform_capacity_samples",
         "projections",
         "read_context_versions",
         "resource_leases",
@@ -58,6 +62,8 @@
         "merchant_mfa",
         "merchant_mfa_challenges",
         "merchant_users",
+        "oauth_clients",
+        "oauth_tokens",
         "user_invites",
         "user_sessions",
         "workspace_roles"
@@ -500,7 +506,9 @@
         "extensions",
         "onx_deliveries",
         "onx_partners",
-        "onx_receipts"
+        "onx_receipts",
+        "webhook_deliveries",
+        "webhook_subscriptions"
       ],
       "uses": [
         "b2b",
@@ -637,6 +645,8 @@
         "components/studio"
       ],
       "tables": [
+        "bulk_export_chunks",
+        "bulk_exports",
         "catalog_import_rows",
         "catalog_imports",
         "entity_history",
@@ -667,7 +677,8 @@
         "orders": "read: the CRM directory page derives guest contacts from orders and the report source aggregates orders, each in one statement (customer_directory.sql, customer_directory_default.sql, reports/source.sql)",
         "payment_attempts": "read: the report source joins refund and simulation state of each order's payment attempt in the same read-snapshot statement (reports/source.sql)",
         "sales_channels": "read: the report source joins the channel kind of each order in the same read-snapshot statement (reports/source.sql)",
-        "shop_environments": "read: reads stages and previews of a live shop (list, count, baseline lock, preview checks, task and translation scopes); writes go through veyndo_core::store::environments_write (reports.rs, staging_clone.rs, staging_release.rs, tasks.rs, translation_runs.rs, workspaces.rs)"
+        "shop_environments": "read: reads stages and previews of a live shop (list, count, baseline lock, preview checks, task and translation scopes); writes go through veyndo_core::store::environments_write (reports.rs, staging_clone.rs, staging_release.rs, tasks.rs, translation_runs.rs, workspaces.rs)",
+        "tenants": "read: the bulk export lease admits only jobs of active shops inside its SKIP LOCKED claim statement (bulk_exports.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
@@ -687,7 +698,8 @@
         "src/graphql",
         "src/onx.rs",
         "src/onx",
-        "src/agent_gateway"
+        "src/agent_gateway",
+        "src/api_v1"
       ],
       "tables": [],
       "uses": [
@@ -777,6 +789,8 @@
         "src/documents",
         "src/events.rs",
         "src/experience.rs",
+        "src/extensibility",
+        "src/extensibility.rs",
         "src/extensions.rs",
         "src/feeds.rs",
         "src/foundation.rs",
@@ -854,7 +868,7 @@
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
-      "runtime_sql": 0
+      "runtime_sql": 2
     },
     "connectors": {
       "title": "Standard provider services and their delivery queue; hosted by the separate connector binary in extensions/services/connectors",

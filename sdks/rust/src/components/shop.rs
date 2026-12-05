@@ -84,6 +84,18 @@ impl ShopApi<'_> {
             .request(Method::GET, "/api/platform/audit", &[], options)
             .await
     }
+    /// `GET /api/platform/backlogs` · permission `platform`
+    pub async fn get_platform_backlogs(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/platform/backlogs", &[], options)
+            .await
+    }
+    /// `GET /api/platform/capacity` · permission `platform`
+    pub async fn get_platform_capacity(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/platform/capacity", &[], options)
+            .await
+    }
     /// `GET /api/platform/feeds` · permission `platform`
     pub async fn get_platform_feeds(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -105,6 +117,12 @@ impl ShopApi<'_> {
             .request(Method::GET, "/api/platform/metrics", &[], options)
             .await
     }
+    /// `GET /api/platform/operations` · permission `platform`
+    pub async fn get_platform_operations(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/platform/operations", &[], options)
+            .await
+    }
     /// `GET /api/platform/outbox` · permission `platform`
     pub async fn get_platform_outbox(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -115,6 +133,12 @@ impl ShopApi<'_> {
     pub async fn get_platform_overview(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/platform/overview", &[], options)
+            .await
+    }
+    /// `GET /api/platform/quality` · permission `platform`
+    pub async fn get_platform_quality(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/platform/quality", &[], options)
             .await
     }
     /// `GET /api/platform/risk` · permission `platform`
@@ -180,6 +204,12 @@ impl ShopApi<'_> {
             )
             .await
     }
+    /// `GET /api/platform/statements` · permission `platform`
+    pub async fn get_platform_statements(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/platform/statements", &[], options)
+            .await
+    }
     /// `GET /api/settings/frontends` · permission `settings.read`
     pub async fn get_settings_frontends(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -241,10 +271,40 @@ impl ShopApi<'_> {
             )
             .await
     }
+    /// `POST /api/platform/outbox/{tenant}/replay` · permission `platform`
+    pub async fn post_platform_outbox_by_tenant_replay(
+        &self,
+        tenant: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/platform/outbox/{tenant}/replay",
+                &[("tenant", tenant)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/platform/shops` · permission `platform`
     pub async fn post_platform_shops(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/platform/shops", &[], options)
+            .await
+    }
+    /// `POST /api/platform/shops/{id}/cache/purge` · permission `platform`
+    pub async fn post_platform_shops_by_id_cache_purge(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/platform/shops/{id}/cache/purge",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `POST /api/platform/shops/{id}/status` · permission `platform`

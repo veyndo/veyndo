@@ -31,6 +31,7 @@ explains how the handbook is built and which pages are generated.
 | Using one component from your own system; repositories | [One shop, composable parts](one-shop-components.md), [component repositories](commerce-components.md) |
 | Standalone component mirrors | [Component mirrors](component-mirrors.md) |
 | OpenAPI contracts and generated TypeScript, Python and Rust clients | [Contracts and SDKs](sdks.md) |
+| The versioned API under `/v1`: paths, pagination, errors, idempotency, ETags, deprecation | [API style guide](api-style.md), [API v1 reference](reference/api-v1.md) |
 | GraphQL for storefronts and merchant tools | [GraphQL](graphql.md), [GraphQL reference](reference/graphql.md) |
 | The `veyndo` command-line client for merchants and developers | [CLI](cli.md) |
 | Connector service, schema baselines, checked queries, Python boundary | [Rust services](rust-services.md) |
@@ -95,6 +96,7 @@ explains how the handbook is built and which pages are generated.
 | --- | --- |
 | Setup, customers and admin orders | [Shop setup](shop-setup.md), [admin workflows](admin-workflows.md) |
 | Products, categories, media, 3D | [Product management](product-management.md), [catalogue imports](catalog-imports.md), [settings and media](settings-media.md), [3D models](product-3d-models.md) |
+| Extensibility | [Custom fields and types](custom-fields.md), [webhooks](webhooks.md), [bulk exports](bulk-exports.md), [OAuth client credentials](oauth-clients.md) |
 | Accounts, orders, documents | [Merchant operations](merchant-operations.md) |
 | Shipping | [Shipping workflows](shipping-workflows.md) |
 | Payments after checkout | [Payments](payments.md), [provider acceptance](shopware-payments-acceptance.md) |

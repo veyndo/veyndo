@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id,jsonb_build_object('id',id,'parentId',parent_id,'position',position,'data',data,'revision',revision,'custom',custom) AS \"doc!\" FROM categories WHERE tenant=$1 AND id>$2 AND ($4::jsonb IS NULL OR custom @> $4) ORDER BY id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "categories",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "doc!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "5ef00167b51141ac7084b84084e22b74c4d8aed4030631576f699afbfeef7c1e"
+}

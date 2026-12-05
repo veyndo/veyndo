@@ -21,6 +21,7 @@ import model  # noqa: E402
 import python  # noqa: E402
 import rust  # noqa: E402
 import typescript  # noqa: E402
+import v1  # noqa: E402
 
 ROOT = contracts.ROOT
 # Directories whose every file is generated: a file here that no generator writes is stale.
@@ -39,9 +40,12 @@ def rustfmt(files):
 def sdk_outputs():
     contract = model.load()
     files = {}
+    api = v1.load()
     files.update(typescript.render(contract))
+    files.update(v1.typescript(api))
     files.update(python.render(contract))
-    files.update(rustfmt(rust.render(contract)))
+    files.update(v1.python(api))
+    files.update(rustfmt({**rust.render(contract), **v1.rust(api)}))
     return files
 
 

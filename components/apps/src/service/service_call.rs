@@ -132,3 +132,85 @@ pub async fn service_call_pinned(
     }
     http_limits::json_body(response).await
 }
+
+/// Calls an operator-configured platform service that no package owns (for example the
+/// standard `webhooks` connector app). The same live-shop, sandbox, origin and egress policy
+/// applies; the connector's own refusal keeps its status so callers can tell a permanent
+/// rejection (400/404/409) from back-pressure (429) or unavailability (502).
+pub async fn platform_call(
+    a: &Platform,
+    t: &str,
+    id: &str,
+    path: &str,
+    v: &Value,
+) -> Result<Value> {
+    if parent(a, t).await?.is_some() {
+        return Err(bad("External services are disabled in private sandboxes"));
+    }
+    let status: Option<String> = veyndo_core::store::tenants::status(&a.db, t).await?;
+    if status.as_deref() != Some("active") {
+        return Err(Error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Shop is unavailable for platform service calls".into(),
+        ));
+    }
+    let body = serde_json::to_vec(v).map_err(|_| bad("Invalid platform request"))?;
+    if body.len() > 65536 {
+        return Err(bad("Platform request exceeds 64 KiB"));
+    }
+    let service: ServiceConfig = view(&process_config::get().services[id]);
+    let url = service.url.as_deref().ok_or(Error(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "Platform service is not configured".into(),
+    ))?;
+    let parsed = reqwest::Url::parse(url).map_err(|_| bad("Invalid service URL"))?;
+    let origins = &process_config::get().private_service_origins;
+    if !service_policy::allowed(&parsed, origins) {
+        return Err(bad(
+            "Service requires HTTPS, loopback or an explicitly approved private origin",
+        ));
+    }
+    let response = egress::client(&parsed, origins)
+        .await?
+        .post(format!("{}/{path}", url.trim_end_matches('/')))
+        .timeout(std::time::Duration::from_secs(5))
+        .bearer_auth(service.token.unwrap_or_default())
+        .header("x-tenant", t)
+        .header("content-type", "application/json")
+        .body(body)
+        .send()
+        .await
+        .map_err(|_| {
+            Error(
+                StatusCode::BAD_GATEWAY,
+                "Platform service unavailable".into(),
+            )
+        })?;
+    let code = response.status();
+    if code.is_success() {
+        return http_limits::json_body(response).await;
+    }
+    let kept = [
+        StatusCode::BAD_REQUEST,
+        StatusCode::NOT_FOUND,
+        StatusCode::CONFLICT,
+        StatusCode::TOO_MANY_REQUESTS,
+    ];
+    let message = http_limits::json_body(response)
+        .await
+        .ok()
+        .and_then(|v| {
+            v.get("error")
+                .and_then(Value::as_str)
+                .map(|s| s.chars().take(200).collect::<String>())
+        })
+        .unwrap_or_else(|| "Platform service rejected request".into());
+    Err(Error(
+        if kept.contains(&code) {
+            code
+        } else {
+            StatusCode::BAD_GATEWAY
+        },
+        message,
+    ))
+}

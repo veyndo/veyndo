@@ -29,6 +29,9 @@ from pathlib import Path
 import re
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import v1  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'contracts/http'
 OWNERSHIP = ROOT / 'contracts/ownership.json'
@@ -308,6 +311,8 @@ def build():
     combined = document('Veyndo Commerce API', combined_version, rows, operations, problem, envelope)
     combined['tags'] = [{'name': name, 'description': titles[name]} for name in names]
     docs['veyndo.openapi.json'] = combined
+    # API v1 (docs/api-style.md): typed from the route table the server embeds.
+    docs['v1.openapi.json'] = v1.openapi()
     return docs
 
 
@@ -364,7 +369,7 @@ def main():
         (OUT / name).unlink()
     combined = docs['veyndo.openapi.json']
     routes_count = sum(len(v) for v in combined['paths'].values())
-    print(f'PASS contracts: {len(docs) - 1} components, {routes_count} route/method pairs, {len(combined["x-veyndo-tools"])} native tools')
+    print(f'PASS contracts: {len(docs) - 2} components, API v1 ({len(docs["v1.openapi.json"]["paths"])} paths), {routes_count} route/method pairs, {len(combined["x-veyndo-tools"])} native tools')
 
 
 if __name__ == '__main__':

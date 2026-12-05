@@ -107,6 +107,11 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
             && operations::creation_visible(h, n)
             && (!operations::requires_pii(n) || auth::allowed(h, "customers.pii"));
     }
+    if n.starts_with("merchant.custom.") {
+        // Per-resource rights are checked by the operation; defining types is developer work.
+        return merchant(h).is_ok()
+            && (*n != "merchant.custom.type.save" || auth::permit(h, "developer.manage").is_ok());
+    }
     if n.starts_with("developer.") {
         return merchant(h).is_ok()
             && auth::permit(

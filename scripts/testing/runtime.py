@@ -24,6 +24,8 @@ RUST_SOURCES = ('src', 'components', 'crates', 'extensions/services', 'fixtures/
 def stale_binary(binary=None, roots=RUST_SOURCES):
     """The newest Rust, SQL or manifest source that is newer than the server binary, if any.
 
+    JSON beside Rust sources counts too: tables such as `src/api_v1/routes.json` are compiled in with `include_str!`.
+
     The suites start the prebuilt `target/debug/veyndo`; they never compile it.
     """
     binary = Path(binary or ROOT / 'target/debug/veyndo')
@@ -32,7 +34,8 @@ def stale_binary(binary=None, roots=RUST_SOURCES):
     built = binary.stat().st_mtime
     for root in roots:
         for path in (ROOT / root).rglob('*'):
-            if path.suffix in ('.rs', '.sql', '.toml') and 'target' not in path.parts and path.stat().st_mtime > built:
+            compiled = path.suffix in ('.rs', '.sql', '.toml') or (path.suffix == '.json' and 'src' in path.parts)
+            if compiled and 'target' not in path.parts and path.stat().st_mtime > built:
                 return path
     return None
 

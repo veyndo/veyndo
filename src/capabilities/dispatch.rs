@@ -43,6 +43,7 @@ pub(super) enum Owner {
     Automation,
     Operations,
     Developer,
+    CustomFields,
     Knowledge,
     Planner,
     Gateway,
@@ -101,6 +102,8 @@ impl Owner {
             Self::Operations
         } else if name.starts_with("developer.") {
             Self::Developer
+        } else if name.starts_with("merchant.custom.") {
+            Self::CustomFields
         } else if documents::knowledge_schema(name).is_some() {
             Self::Knowledge
         } else {
@@ -158,6 +161,9 @@ impl Owner {
             Self::Automation => Box::pin(marketing::invoke(a, h, name, v)),
             Self::Operations => Box::pin(operations::invoke(a, h, name, v)),
             Self::Developer => Box::pin(developer::invoke(a, h, name, v)),
+            Self::CustomFields => {
+                Box::pin(crate::extensibility::custom_fields::invoke(a, h, name, v))
+            }
             Self::Knowledge => Box::pin(documents::knowledge_invoke(a, h, name, v)),
             Self::Planner => Box::pin(super::planner::invoke(a, h, name, v)),
             Self::Gateway => Box::pin(crate::agent_gateway::invoke(a, h, name, v)),

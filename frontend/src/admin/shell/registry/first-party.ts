@@ -19,6 +19,9 @@ import environments from "../../../../../components/studio/ui/admin/environments
 import team from "../../../../../components/identity/ui/admin/team/studio-extension";
 import settings from "../../../../../components/shop/ui/admin/settings/studio-extension";
 import reports from "../../../../../components/studio/ui/admin/reports/studio-extension";
+import extensibility from "../../../../../components/studio/ui/admin/extensibility/studio-extension";
+import health from "../../../../../components/studio/ui/admin/health/studio-extension";
+import imports from "../../../../../components/studio/ui/admin/imports/studio-extension";
 import { createStudioRegistry } from "./registry";
 import type { Tab } from "../navigation";
 
@@ -31,6 +34,7 @@ export const studioRegistry = createStudioRegistry<Tab>([
   intelligence,
   agents,
   catalog,
+  imports,
   orders,
   payments,
   customers,
@@ -41,7 +45,9 @@ export const studioRegistry = createStudioRegistry<Tab>([
   apps,
   developer,
   environments,
+  health,
   team,
   settings,
   reports,
+  extensibility,
 ]);

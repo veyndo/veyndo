@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT to_char(date_trunc('day',hour) AT TIME ZONE 'UTC','YYYY-MM-DD') AS \"day!\",sum(calls)::bigint AS \"calls!\"\n           FROM channel_metrics_hourly WHERE hour>=date_trunc('day',now())-make_interval(days=>$1::int) GROUP BY 1 ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "day!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "calls!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "28bc00b8f987da5306e4fd4599f76147f4cfe352f16b83bf7ecd5f9398cd2036"
+}

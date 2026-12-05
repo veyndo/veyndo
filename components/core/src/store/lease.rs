@@ -90,8 +90,16 @@ impl Lease {
         }
         lease.heartbeat = Some(veyndo_runtime::tenant_scope::spawn(async move {
             let mut timer = tokio::time::interval(std::time::Duration::from_secs(15));
+            let mut ticks: u64 = 0;
             loop {
                 timer.tick().await;
+                // Once a minute: the hourly capacity sample, written by whichever replica comes first.
+                if ticks.is_multiple_of(4)
+                    && let Err(error) = super::capacity::sample_hour(&pool).await
+                {
+                    eprintln!("capacity_sample_failed status={}", error.0.as_u16());
+                }
+                ticks = ticks.wrapping_add(1);
                 let refreshed = sqlx::query!("UPDATE resource_leases SET expires_at=now()+interval '60 seconds' WHERE id=$1 AND expires_at>now()", &id).execute(&pool).await;
                 if !refreshed.is_ok_and(|r| r.rows_affected() == 1) {
                     // Re-register after a lost lease; the count stays at its last value meanwhile.

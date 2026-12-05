@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bulk_exports SET cursor=coalesce($4,cursor),rows_written=rows_written+$5::int4,chunks=chunks+CASE WHEN octet_length($6)>0 THEN 1 ELSE 0 END,bytes=bytes+octet_length($6),updated_at=now(),state=CASE WHEN $7 THEN 'completed' ELSE state END,finished_at=CASE WHEN $7 THEN now() END,lease=CASE WHEN $7 THEN NULL ELSE lease END,lease_until=CASE WHEN $7 THEN NULL ELSE lease_until END WHERE tenant=$1 AND id=$2 AND lease=$3 AND state='running' RETURNING chunks",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "chunks",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bulk_exports",
+            "name": "chunks"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "168c210300145b320b88a16ec9e37324a2d02f76a63f9ea5c89d7276172ac6c0"
+}

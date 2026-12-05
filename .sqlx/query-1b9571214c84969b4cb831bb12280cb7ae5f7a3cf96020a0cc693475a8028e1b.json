@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bulk_exports SET state='cancelled',lease=NULL,lease_until=NULL,updated_at=now(),finished_at=now() WHERE tenant=$1 AND id=$2 AND state IN ('queued','running')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1b9571214c84969b4cb831bb12280cb7ae5f7a3cf96020a0cc693475a8028e1b"
+}

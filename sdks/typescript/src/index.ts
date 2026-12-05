@@ -19,8 +19,10 @@ import { IntelligenceApi } from "./components/intelligence.ts";
 import { StudioApi } from "./components/studio.ts";
 import { ProtocolsApi } from "./components/protocols.ts";
 import { HostApi } from "./components/host.ts";
+import { V1Api } from "./v1.ts";
 export * from "./runtime.ts";
 export * from "./tools.ts";
+export * from "./v1.ts";
 export { IdentityApi } from "./components/identity.ts";
 export { ShopApi } from "./components/shop.ts";
 export { CatalogApi } from "./components/catalog.ts";
@@ -47,6 +49,8 @@ export const contractVersion = "1.0.0";
 export class VeyndoClient {
   readonly transport: Transport;
   readonly mcp: Mcp;
+  /** The versioned API under /v1 (docs/api-style.md). */
+  readonly v1: V1Api;
   readonly identity: IdentityApi;
   readonly shop: ShopApi;
   readonly catalog: CatalogApi;
@@ -68,6 +72,7 @@ export class VeyndoClient {
   constructor(options: ClientOptions) {
     this.transport = new Transport(options);
     this.mcp = new Mcp(this.transport);
+    this.v1 = new V1Api(this.transport);
     this.identity = new IdentityApi(this.transport);
     this.shop = new ShopApi(this.transport);
     this.catalog = new CatalogApi(this.transport);

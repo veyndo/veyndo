@@ -79,6 +79,14 @@ pub async fn handle(store: &Store, t: &str, a: &str, path: &str, v: &Value) -> R
     )?;
     // The native gateway admits the live tenant before calling this private service.
     // Connector writes retain tenant foreign keys; this role cannot read Core identities.
+    // Merchant webhooks keep their own envelope: one event per subscription, not per app.
+    if a == veyndo_provider_webhooks::APP {
+        return match (path.strip_prefix("actions/"), path) {
+            (Some(name), _) => veyndo_provider_webhooks::action(store, t, name, v).await,
+            (None, "events") => veyndo_provider_webhooks::receive(store, t, v).await,
+            _ => Err(Error::Invalid("Unknown app endpoint")),
+        };
+    }
     if let Some(name) = path.strip_prefix("actions/") {
         return action(store, t, a, name, v).await;
     }

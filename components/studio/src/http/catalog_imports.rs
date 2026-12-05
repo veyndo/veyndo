@@ -9,7 +9,7 @@ use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflic
 use veyndo_identity::{merchant, permit};
 
 fn view(j: &Job) -> Value {
-    json!({"id":j.id,"state":j.state,"source":j.source,"rows":{"total":j.rows_total,"valid":j.rows_valid,"invalid":j.rows_invalid,"published":j.rows_published},"error":j.error,"createdAt":j.created_at,"updatedAt":j.updated_at,"finishedAt":j.finished_at})
+    json!({"id":j.id,"state":j.state,"source":j.source,"rows":{"total":j.rows_total,"valid":j.rows_valid,"invalid":j.rows_invalid,"published":j.rows_published},"error":j.error,"createdAt":j.created_at,"updatedAt":j.updated_at,"finishedAt":j.finished_at,"approvedBy":j.approved_by})
 }
 
 fn missing() -> Error {
@@ -51,13 +51,14 @@ pub async fn create(
     current(&a, &t, &id).await
 }
 
-/// The shop's newest imports.
+/// The shop's newest imports and the row limit of one import.
 pub async fn list(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Value>> {
     permit(&h, "catalog.read")?;
     let t = merchant(&h)?;
     let jobs = db::recent(&a, &t).await?;
+    let limit = veyndo_core::store::resource_limits::import_rows(&a.db, &t).await?;
     Ok(Json(
-        json!({"elements":jobs.iter().map(view).collect::<Vec<_>>()}),
+        json!({"elements":jobs.iter().map(view).collect::<Vec<_>>(),"rowLimit":limit,"uploadChunk":UPLOAD_LIMIT}),
     ))
 }
 
@@ -92,8 +93,16 @@ pub async fn rows(
     if chunk.offset < 0 || chunk.rows.is_empty() || chunk.rows.len() > UPLOAD_LIMIT {
         return Err(bad("Upload 1 to 1000 rows from a non-negative offset"));
     }
-    if chunk.offset.checked_add(chunk.rows.len() as i32).is_none() {
-        return Err(bad("Row numbers exceed the import limit"));
+    let limit = veyndo_core::store::resource_limits::import_rows(&a.db, &t).await?;
+    if chunk
+        .offset
+        .checked_add(chunk.rows.len() as i32)
+        .is_none_or(|end| i64::from(end) > limit)
+    {
+        return Err(Error(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            format!("This shop's imports hold at most {limit} rows"),
+        ));
     }
     let mut staged = Vec::with_capacity(chunk.rows.len());
     for (i, row) in chunk.rows.into_iter().enumerate() {

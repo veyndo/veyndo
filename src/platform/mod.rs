@@ -9,6 +9,8 @@ mod bootstrap;
 mod feeds;
 pub(crate) use bootstrap::bootstrap_operator;
 mod ai;
+mod cache;
+mod capacity;
 mod infrastructure;
 mod lifecycle;
 mod metrics;
@@ -20,6 +22,8 @@ mod route_metrics;
 mod shop_detail;
 pub(crate) use lifecycle::admit;
 mod provision;
+mod quality;
+mod statements;
 pub(crate) use auth::authenticate;
 use veyndo_shop::http::operator_session::{audit, session};
 pub(crate) fn router() -> Router<App> {
@@ -98,6 +102,41 @@ pub(crate) fn router() -> Router<App> {
             "/api/platform/risk",
             &[("GET", "platform")],
             get(risk::snapshot),
+        )
+        .secure_route(
+            "/api/platform/outbox/{tenant}/replay",
+            &[("POST", "platform")],
+            post(outbox::replay_shop),
+        )
+        .secure_route(
+            "/api/platform/backlogs",
+            &[("GET", "platform")],
+            get(outbox::backlogs),
+        )
+        .secure_route(
+            "/api/platform/operations",
+            &[("GET", "platform")],
+            get(veyndo_shop::http::operator_operations::overview),
+        )
+        .secure_route(
+            "/api/platform/capacity",
+            &[("GET", "platform")],
+            get(capacity::snapshot),
+        )
+        .secure_route(
+            "/api/platform/statements",
+            &[("GET", "platform")],
+            get(statements::snapshot),
+        )
+        .secure_route(
+            "/api/platform/quality",
+            &[("GET", "platform")],
+            get(quality::snapshot),
+        )
+        .secure_route(
+            "/api/platform/shops/{id}/cache/purge",
+            &[("POST", "platform")],
+            post(cache::purge),
         )
         .secure_route("/api/platform/audit", &[("GET", "platform")], get(audit))
 }

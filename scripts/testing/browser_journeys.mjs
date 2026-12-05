@@ -16,6 +16,13 @@ const only = new Set(
   (process.env.JOURNEY_ONLY ?? "").split(",").filter(Boolean),
 );
 const screens = process.env.JOURNEY_ARTIFACTS ?? "artifacts/browser-journeys";
+/** Optional handbook captures: with JOURNEY_CAPTURE=<dir>, named checkpoints save a viewport screenshot there. */
+const captures = process.env.JOURNEY_CAPTURE;
+async function capture(page, name) {
+  if (!captures) return;
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.screenshot({ path: path.join(captures, `${name}.png`) });
+}
 mkdirSync(screens, { recursive: true });
 const browser = await chromium.launch();
 const failures = [];
@@ -965,6 +972,152 @@ await journey("operator-platform-ai", "de-DE", async (page) => {
   const unchanged = await api(page, operator, "/api/platform/ai");
   assert.equal(unchanged.revision, saved.revision);
   assert.equal(unchanged.settings.defaultProvider, "ollama");
+});
+
+// 17. Operator operations: the platform overview lists the shop with its status light, a
+//     targeted cache purge needs the typed shop ID and a reason, and the protocol records it.
+await journey("operator-operations", "de-DE", async (page) => {
+  const operator = shops.operator;
+  const target = shops.operations;
+  await page.goto(`${base}/#platform`);
+  await page.getByRole("textbox", { name: "E-Mail" }).fill(operator.email);
+  await page.getByRole("textbox", { name: "Passwort" }).fill(operator.password);
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  const nav = page.getByRole("navigation", { name: "Veyndo Plattform" });
+  await nav.getByRole("button", { name: "Plattform", exact: true }).click();
+  const table = page.getByTestId("operations-table");
+  await table.waitFor();
+  await capture(page, "operator-overview");
+  for (const [view, test] of [
+    ["Leistung", "route-table"],
+    ["Kapazität", "capacity-stats"],
+    ["Qualität", "quality-deployed"],
+  ]) {
+    await nav.getByRole("button", { name: view, exact: true }).click();
+    await page.getByTestId(test).waitFor();
+    await capture(page, `operator-${test}`);
+  }
+  await nav.getByRole("button", { name: "Plattform", exact: true }).click();
+  await page
+    .getByTestId("operations-table")
+    .getByRole("button", { name: new RegExp(target.id) })
+    .click();
+  await page.getByTestId("shop-plans").waitFor();
+  await capture(page, "operator-shop-controls");
+  await page.getByTestId("purge-scope").selectOption("lists");
+  await page.getByTestId("purge").click();
+  const dialog = page.getByRole("dialog");
+  const confirm = dialog.getByTestId("confirm-action");
+  assert.ok(await confirm.isDisabled(), "Purge waits for the reason and the shop ID");
+  await dialog
+    .getByRole("textbox", { name: /Grund/ })
+    .fill("Journey: stale listing");
+  await dialog
+    .getByRole("textbox", { name: new RegExp(`Shop-ID ${target.id}`) })
+    .fill(target.id);
+  await capture(page, "operator-purge-confirm");
+  await confirm.click();
+  await page.getByText("Auf allen Instanzen geleert und protokolliert.").waitFor();
+  const audit = await api(
+    page,
+    operator,
+    `/api/platform/audit?action=cache.&shop=${target.id}`,
+  );
+  assert.equal(audit.elements[0].details.scope, "lists");
+  assert.equal(audit.elements[0].details.reason, "Journey: stale listing");
+  await page.getByRole("button", { name: "Zurück" }).click();
+  await nav.getByRole("button", { name: "Aktivität" }).click();
+  await page.getByTestId("protocol-table").getByText("Cache geleert").first().waitFor();
+  await capture(page, "operator-protocol");
+});
+
+// 18. Merchant shop health: the shop's own requests, limits and warnings, read from the API.
+await journey("merchant-shop-health", "de-DE", async (page) => {
+  const shop = shops.operations;
+  await signIn(page, shop, "shopHealth");
+  await page.getByRole("heading", { name: "Shop-Zustand", level: 1 }).waitFor();
+  await page.getByTestId("shop-health-warnings").waitFor();
+  await capture(page, "merchant-shop-health");
+  const health = await api(page, shop, "/api/merchant/health");
+  await page
+    .getByText(`${health.ai.usedToday} von ${health.ai.dailyLimit.toLocaleString("de-DE")} (UTC-Tag)`)
+    .waitFor();
+});
+
+// 19. Import centre: an NDJSON file is uploaded, validated and its valid row published after
+//     confirmation; the rejected row stays in the error report.
+await journey("import-centre", "de-DE", async (page) => {
+  const shop = shops.imports;
+  const bag = await api(page, shop, "/api/merchant/products/bag");
+  const valid = structuredClone(bag);
+  valid.id = "journey-import-1";
+  valid.revision = 0;
+  valid.catalog.productNumber = "JOURNEY-IMPORT-1";
+  valid.catalog.parentId = null;
+  valid.catalog.options = {};
+  const duplicate = { ...structuredClone(valid), id: "journey-import-2" };
+  await signIn(page, shop, "imports");
+  await page.getByRole("heading", { name: "Importcenter", level: 1 }).waitFor();
+  await page.getByTestId("import-file").setInputFiles({
+    name: "journey.ndjson",
+    mimeType: "application/x-ndjson",
+    buffer: Buffer.from(
+      [valid, duplicate].map((row) => JSON.stringify(row)).join("\n"),
+    ),
+  });
+  await page.getByRole("button", { name: "Hochladen" }).click();
+  await page.getByText("Bereit zur Veröffentlichung").waitFor({ timeout: 60000 });
+  await page.getByTestId("import-errors").waitFor();
+  await capture(page, "import-centre-prepared");
+  await page.getByTestId("import-publish").click();
+  await page.getByTestId("import-confirm").click();
+  await page.getByText("Veröffentlicht", { exact: true }).waitFor({ timeout: 60000 });
+  const product = await api(page, shop, "/api/merchant/products/journey-import-1");
+  assert.equal(product.catalog.productNumber, "JOURNEY-IMPORT-1");
+  const jobs = await api(page, shop, "/api/merchant/catalog-imports");
+  assert.equal(jobs.elements[0].rows.published, 1);
+  assert.equal(jobs.elements[0].rows.invalid, 1);
+});
+
+// 20. Category tree: dragging a category onto another moves it inside; the API confirms the parent.
+await journey("category-tree-drag", "de-DE", async (page) => {
+  const shop = shops.tree;
+  const create = async (name) =>
+    (
+      await api(page, shop, "/api/merchant/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        data: {
+          revision: null,
+          parentId: "catalog-root",
+          position: 0,
+          data: {
+            active: true,
+            visible: true,
+            type: "page",
+            translations: { en: { name, description: null, slug: null } },
+          },
+        },
+      })
+    ).id;
+  const moved = await create("Ziehen Quelle");
+  const into = await create("Ziehen Ziel");
+  await signIn(page, shop, "productData");
+  await page.getByRole("tab", { name: "Kategorien" }).click();
+  const tree = page.getByRole("tree");
+  await tree.getByRole("button", { name: "Unterkategorien anzeigen" }).first().click();
+  const source = tree.locator(`[data-category="${moved}"]`);
+  const target = tree.locator(`[data-category="${into}"]`);
+  await source.waitFor();
+  await source.dragTo(target, { targetPosition: { x: 120, y: 22 } });
+  await page.getByText("Kategorie verschoben.").waitFor();
+  await capture(page, "category-tree-moved");
+  const [category] = (
+    await api(page, shop, `/api/merchant/categories?ids=${moved}`, {
+      headers: { "Cache-Control": "no-cache" },
+    })
+  ).elements;
+  assert.equal(category.parentId, into);
 });
 
 // Deployed read-mostly: storefront browsing up to the checkout review; nothing is ordered.

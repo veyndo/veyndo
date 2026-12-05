@@ -1,4 +1,4 @@
-//! Fleet capacity facts of one process: the server connection check, pool occupancy sampling and the live HTTP replica count that divides fleet-wide rate limits.
+//! Fleet capacity facts: the server connection check, pool occupancy sampling, the live HTTP replica count that divides fleet-wide rate limits, and the hourly capacity samples (database size, live processes) of the operator console.
 use super::config;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
@@ -152,4 +152,127 @@ pub fn shutdown_timing() -> (Duration, Duration) {
         Duration::from_millis(delay.into()),
         Duration::from_secs(timeout.into()),
     )
+}
+
+/// The live process leases of the fleet: every HTTP and worker process holds one connection-budget
+/// lease weighted by its pool size; HTTP processes also hold a replica lease.
+#[derive(serde::Serialize, Clone, Copy, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Processes {
+    pub processes: i64,
+    pub slots: i64,
+    pub http_replicas: i64,
+}
+
+/// Counts the live process and replica leases; a crashed process counts until its lease expires.
+pub async fn processes(db: &ScopedPool) -> crate::Result<Processes> {
+    let row = scoped(
+        Scope::System,
+        sqlx::query!(
+            r#"SELECT count(*) FILTER (WHERE class='db-connections') AS "processes!",coalesce(sum(slots) FILTER (WHERE class='db-connections'),0)::bigint AS "slots!",count(*) FILTER (WHERE class='http-replicas') AS "replicas!" FROM resource_leases WHERE tenant='__runtime' AND expires_at>now()"#
+        )
+        .fetch_one(db),
+    )
+    .await?;
+    Ok(Processes {
+        processes: row.processes,
+        slots: row.slots,
+        http_replicas: row.replicas,
+    })
+}
+
+/// One hourly capacity sample.
+#[derive(serde::Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Sample {
+    pub hour: String,
+    pub database_bytes: i64,
+    pub processes: i32,
+    pub process_slots: i32,
+    pub http_replicas: i32,
+}
+
+/// Writes the sample of the current UTC hour unless another replica already did, and prunes old
+/// hourly traffic buckets and samples when it wrote one. Returns whether this call wrote it.
+pub async fn sample_hour(db: &ScopedPool) -> crate::Result<bool> {
+    let written = scoped(
+        Scope::System,
+        sqlx::query!(
+            r#"INSERT INTO platform_capacity_samples(hour,database_bytes,processes,process_slots,http_replicas)
+               SELECT date_trunc('hour',now()),pg_database_size(current_database()),
+                 count(*) FILTER (WHERE class='db-connections'),coalesce(sum(slots) FILTER (WHERE class='db-connections'),0),count(*) FILTER (WHERE class='http-replicas')
+               FROM resource_leases WHERE tenant='__runtime' AND expires_at>now()
+               HAVING NOT EXISTS(SELECT 1 FROM platform_capacity_samples WHERE tenant='__runtime' AND hour=date_trunc('hour',now()))
+               ON CONFLICT DO NOTHING"#
+        )
+        .execute(db),
+    )
+    .await?
+    .rows_affected()
+        == 1;
+    if written {
+        scoped(Scope::System, async {
+            super::channel_metrics::prune_hours(db).await?;
+            sqlx::query!(
+                "DELETE FROM platform_capacity_samples WHERE tenant='__runtime' AND hour<now()-interval '400 days'"
+            )
+            .execute(db)
+            .await?;
+            crate::Result::Ok(())
+        })
+        .await?;
+    }
+    Ok(written)
+}
+
+/// The capacity samples of the last `days` days, oldest first.
+pub async fn samples(db: &ScopedPool, days: i64) -> crate::Result<Vec<Sample>> {
+    Ok(scoped(
+        Scope::System,
+        sqlx::query_as!(
+            Sample,
+            r#"SELECT to_char(hour AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:00:00"Z"') AS "hour!",database_bytes,processes,process_slots,http_replicas
+               FROM platform_capacity_samples WHERE tenant='__runtime' AND hour>now()-make_interval(days=>$1::int) ORDER BY hour"#,
+            days.clamp(1, 400) as i32
+        )
+        .fetch_all(db),
+    )
+    .await?)
+}
+
+/// Current size of the commerce database in bytes.
+pub async fn database_bytes(db: &ScopedPool) -> crate::Result<i64> {
+    Ok(
+        sqlx::query_scalar!(r#"SELECT pg_database_size(current_database()) AS "bytes!""#)
+            .fetch_one(db)
+            .await?,
+    )
+}
+
+/// One of the largest tables: total size (data, indexes, TOAST) and the planner's row estimate.
+#[derive(serde::Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct TableSize {
+    pub table: String,
+    pub bytes: i64,
+    pub estimated_rows: i64,
+}
+
+/// The ten largest tables of the public schema by total size.
+pub async fn largest_tables(db: &ScopedPool) -> crate::Result<Vec<TableSize>> {
+    let rows = sqlx::query!(
+        r#"SELECT c.relname AS "table!",pg_total_relation_size(c.oid) AS "bytes!",c.reltuples::bigint AS "rows!"
+           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+           WHERE n.nspname='public' AND c.relkind IN ('r','p') ORDER BY 2 DESC LIMIT 10"#
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| TableSize {
+            table: r.table,
+            bytes: r.bytes,
+            estimated_rows: r.rows.max(0),
+        })
+        .collect())
 }

@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE oauth_clients SET previous_secret_digest=CASE WHEN $4::int4>0 THEN secret_digest END,previous_expires_at=CASE WHEN $4::int4>0 THEN now()+$4::int4*interval '1 second' END,secret_digest=$3,revision=revision+1 WHERE tenant=$1 AND id=$2 AND revoked_at IS NULL AND expires_at>now() RETURNING revision,scopes",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "oauth_clients",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "scopes",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "oauth_clients",
+            "name": "scopes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ff9b101473ce372954f37ef4c6bb054418712bd6b6e40d989d3d1137b6610022"
+}

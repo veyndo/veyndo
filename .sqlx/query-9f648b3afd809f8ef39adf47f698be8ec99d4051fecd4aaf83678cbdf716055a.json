@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE webhook_deliveries SET state=$5,error=$6,available_at=now()+$7::int4*interval '1 second',lease_token=NULL,lease_until=NULL,handed_off_at=CASE WHEN $5='handed_off' THEN now() ELSE handed_off_at END WHERE tenant=$1 AND subscription_id=$2 AND event_id=$3 AND lease_token=$4 AND state='running'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9f648b3afd809f8ef39adf47f698be8ec99d4051fecd4aaf83678cbdf716055a"
+}

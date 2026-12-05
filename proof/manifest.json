@@ -1140,6 +1140,11 @@
       "sha256": "812685440fa03f0c05dea782b379ae9bad5a8873b3c98f479c2444d1411f3461",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "components/apps/src/http/webhook_subscriptions.rs": {
+      "status": "unproved",
+      "sha256": "a984661138b5cec4df7e1306b56377cf5d89f9032e1516a67e56ebed7edab39a",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/apps/src/http/webhooks.rs": {
       "status": "unproved",
       "sha256": "a2cda2dc2474613e544ffb675dd5c88273e4db010eb216c62a84b9f7bff8e5f9",
@@ -1147,8 +1152,8 @@
     },
     "components/apps/src/http.rs": {
       "status": "unproved",
-      "sha256": "d4f540e61b4a2a427bbcd8439d69f677cfff3c234867422672f51a0d045124f2",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "a914290496782d66717879f68ac3ac23baec47f25e65d8d59fe8d87154dabbc5",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/apps/src/lib.rs": {
       "status": "unproved",
@@ -1297,8 +1302,8 @@
     },
     "components/apps/src/service/service_call.rs": {
       "status": "unproved",
-      "sha256": "fd3cf369d5acabde89d2a7523a5332f7fc3f1f3f36669143d0446af9e9365f61",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "50cb87e7e1cadfd511e7952c748f8187d1a2c1a38de8014ad08e4391274bce6e",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/apps/src/service/ui_bundles.rs": {
       "status": "unproved",
@@ -1310,10 +1315,15 @@
       "sha256": "3870c6d8b902f0314fc5cbaeb287dfe818f8684b37835923ddce1ec1af8220ae",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/apps/src/service/webhook_dispatch.rs": {
+      "status": "unproved",
+      "sha256": "18de01d528b8a0fb4fc3fd811ea6d0cdfa0fc75e642d5186e4d2e5d6b285e249",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/apps/src/service.rs": {
       "status": "unproved",
-      "sha256": "88a6a58a7a96157a223b2755c12ec33abf9febb8033fc0e9b47e39815deac488",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "4a7dff87c4db06d86d30bb08e73bc16a1fad9189632966cd826359553109031a",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/apps/src/store/action_log.rs": {
       "status": "unproved",
@@ -1600,6 +1610,11 @@
       "sha256": "98c5de044ac626d7256c0e753edc776f6dcba54d7963e0fbf63286faee559e37",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "components/apps/src/store/webhook_subscriptions.rs": {
+      "status": "unproved",
+      "sha256": "989532f92519b190c3fa25ff289c6577886bd8578fdb04366d77ec6c13b795f4",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/apps/src/store/workspace.rs": {
       "status": "unproved",
       "sha256": "15496f5d5dfd72264f39608f649a8bac8897aadb20ea5e0b077ada4f176922cd",
@@ -1607,8 +1622,8 @@
     },
     "components/apps/src/store.rs": {
       "status": "unproved",
-      "sha256": "2b6c986042cc8b092b3ea905e14f169ea5719f90f382124807adaf7e8867f4ec",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "72ac31eb34f4787dd883aed197678fd43a2a3debdca8f2ed0f6282ee9a90b7f0",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/apps/src/types/events.rs": {
       "status": "unproved",
@@ -1827,8 +1842,8 @@
     },
     "components/catalog/src/domain/listing.rs": {
       "status": "unproved",
-      "sha256": "a2508ad903a943875579b231480ce792362e989afb7af46d36aae63083cdcf1f",
-      "review": "R2 storefront listing projection: catalog listing domain/store/service/types (facet keys, price ranges per currency via the existing conversion, keyset cursors, projected reads with live fallback and read-your-writes), listing settings port and worker in src, migrations catalog/0007 (projection, queue, state, names, sales; statement triggers) and orders/0007 (append-only sales log); veyndo-load facet workloads. No kernel policy or binding changed; all adapters stay unproved. Evidence: storefront_listing suite (live/projection page equality in five languages, fallback, facets, sorts, incremental updates, rebuild, RLS isolation) plus catalog_management, scalability, storefront_urls, schema_baseline/upgrade, production_foundations, browser_journeys, sql_prepare, query_plans, lexical/managed search green"
+      "sha256": "03b0b21147f7b84e6ce646df34ef10a754e37da644acbcb3b225e1f132dfa470",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/catalog/src/domain/media.rs": {
       "status": "unproved",
@@ -1987,8 +2002,8 @@
     },
     "components/catalog/src/service/listing.rs": {
       "status": "unproved",
-      "sha256": "71c8b8135988ecc8fe86f9e988789415ac1f3c63d7cb19905e8932b4ce6c1361",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "9f84c73f3e0a0b04b8f91389c5995a4b5c5e687f43b81dde2aedd25403f46bfb",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/catalog/src/service/media_objects.rs": {
       "status": "unproved",
@@ -2065,6 +2080,11 @@
       "sha256": "ec5c1b9ecf236a59a9cb7e6956ef8d615a6ccd8e5c085f54a3449c9909ed3a34",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/catalog/src/store/custom_values.rs": {
+      "status": "unproved",
+      "sha256": "18539ea952f6a4fae191a5b5cf1215ae245a2bd1f75ab6b6980e5364300f2b75",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/catalog/src/store/demo_template.rs": {
       "status": "unproved",
       "sha256": "2ccdcdc4040126b0106df7f07084ae7bd75a47ca2d0f7de90b056dbb6f87d9b2",
@@ -2079,6 +2099,11 @@
       "status": "unproved",
       "sha256": "14fb92db14efef964f87c27777f6930a8a4218209c65efb42fa1ebb351e58c5b",
       "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+    },
+    "components/catalog/src/store/export_pages.rs": {
+      "status": "unproved",
+      "sha256": "46c7a8df1d00a49dea82ea25a9731285cef9b8404151d0a3db6c9169f36469c3",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/catalog/src/store/feeds.rs": {
       "status": "unproved",
@@ -2167,8 +2192,8 @@
     },
     "components/catalog/src/store/shop_reads.rs": {
       "status": "unproved",
-      "sha256": "9fa165a0fa80aecb849f6a6bb8ad0080a42bafd2ecd01c941b5652d6cfe84e62",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "0d56f92ebe83a68f0b4748d29293867aa64246fcff728c324461a9001ab9d037",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/catalog/src/store/staging.rs": {
       "status": "unproved",
@@ -2207,8 +2232,8 @@
     },
     "components/catalog/src/store.rs": {
       "status": "unproved",
-      "sha256": "ec6e68f421c2ca888d3417cead5b467c8d28bf38f776591d37134d044620e841",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "0c5813847d90f9edbee60f331ae11bd7ea1f7158701596e5af2916f46bc67e23",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/catalog/src/types/asset.rs": {
       "status": "unproved",
@@ -2227,8 +2252,8 @@
     },
     "components/catalog/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "49ea59ff5e714356d1f8d3f1ba58f15db45f3febd7ebb8843272136745b0e19e",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "3e621ce187703f9c22b651fed908d4c8b823386f2c3df35ec6a417eda1fe6aa4",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/catalog/src/types/feeds.rs": {
       "status": "unproved",
@@ -2450,6 +2475,11 @@
       "sha256": "a1cec7b06d33677bdac5351452af0f03a8405c73fdc7295be2575d6e7e7fcf5d",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
+    "components/checkout/src/store/custom_values.rs": {
+      "status": "unproved",
+      "sha256": "6df919aa83e772343ba9ffe73863290ec02b025537579ae91f01529a70e6e054",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/checkout/src/store/customer_carts.rs": {
       "status": "unproved",
       "sha256": "375e710e5561b95e899187bdb3cb50a748212d33e5f1f01a8a693510e66950e7",
@@ -2527,13 +2557,13 @@
     },
     "components/checkout/src/store.rs": {
       "status": "unproved",
-      "sha256": "b983d9d937b7049a3fbba13a6dbfb88f13e44f434f8fb080573db0e64677290f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "914481285324c5142b23f14416e18b946e8bf459432658c7cdfba201518db0be",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/checkout/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "2de165ac539caf00da560d3159ff6d1a56395a6b82bc5746b33e841dafd311eb",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "eca77a72d9e34bd10a35e6d10d3614561d5f91ffdc385689a1be2ec8a0e65bde",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/checkout/src/types.rs": {
       "status": "unproved",
@@ -2572,8 +2602,8 @@
     },
     "components/core/src/admission.rs": {
       "status": "unproved",
-      "sha256": "edb12b617a8548829c0a8774f06de6cb6e2308198a7a8c52955691ad01ee0e44",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "509ca68667bb0426d028957f5a41277527ca454698e2cd79c85a6e5cac8fdbdb",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/core/src/agent_purchase.rs": {
       "status": "unproved",
@@ -2594,6 +2624,11 @@
       "status": "unproved",
       "sha256": "6a4ad272f91ee9ce23ecded4c69db741c0a0298838c2bbd6df5bb21cf8fa6678",
       "review": "The commerce crate became components/pricing with its rules under domain/; no rule changed"
+    },
+    "components/core/src/custom_fields.rs": {
+      "status": "unproved",
+      "sha256": "a93369e1b9cad3b2fde060cc22b5da18288ecbb2a01ba39a2771ab97d809e1e2",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/core/src/document.rs": {
       "status": "unproved",
@@ -2627,8 +2662,8 @@
     },
     "components/core/src/lib.rs": {
       "status": "reviewed-binding",
-      "sha256": "a7de6e5187b667e0b02588aaa6ce490c9a37f00be8bfb2061effba0107dce1ce",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "fa0dd6e4981785e0990a7dc92925234fadd8ff240edf390e04ee52478a4d8b79",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/core/src/localized/languages.rs": {
       "status": "unproved",
@@ -2677,8 +2712,8 @@
     },
     "components/core/src/public_reads.rs": {
       "status": "unproved",
-      "sha256": "4ca3b566d322e79c03eadd84146816c850f5d876c7580c6e7785ce5f31a2e0a3",
-      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
+      "sha256": "99bb1548c8995ff94880078aa6ba888a709e6a29b7bdcd2b8f0489726db3b07d",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/core/src/rate_limit/tests.rs": {
       "status": "unproved",
@@ -2722,18 +2757,23 @@
     },
     "components/core/src/store/capacity.rs": {
       "status": "unproved",
-      "sha256": "0c56c2b6e472abad1beb3f75c8b6a56d086f76c60d8cbfc840dedc47a8d5478b",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "6e74977f110dc5fcb54f0a7d20dc7a4036051fe4674bc5db61e0c808e1278b15",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/core/src/store/channel_metrics.rs": {
       "status": "unproved",
-      "sha256": "2864136a7d95127d4d63618f7c2b820e2198b384eb160616f3b4a9e596d2e0b3",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "fd7aa9a12c74e861ff34619bc64bad0975536e437aef3ad5b9b57c6e5f1888cc",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/core/src/store/config.rs": {
       "status": "unproved",
       "sha256": "06fa2c2bca78647233c2508fc871bca800ace8be44d46da88fe3e576db872db8",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/core/src/store/custom_types.rs": {
+      "status": "unproved",
+      "sha256": "64cba1ad6c5d5145519526d44ff593ed672ca3ee5cd25a80f3f40232dee37c3d",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/core/src/store/environments.rs": {
       "status": "unproved",
@@ -2750,10 +2790,15 @@
       "sha256": "87216e7595165d8e78c92f0b5898d4bc919a21b4ffb15963be0660be7ce3873f",
       "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
     },
+    "components/core/src/store/idempotency.rs": {
+      "status": "unproved",
+      "sha256": "56c21cf903413bfdf94bcda934fc09ab8b93ff2bed589c21b2e394a78781af92",
+      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+    },
     "components/core/src/store/lease.rs": {
       "status": "unproved",
-      "sha256": "c7b8a4b46e87686110b22e98c7fed9906083a13e1683b42768ae7906c2451cbb",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "4455b55af61f984fcd4913ce59042cc60e87aed96d3c8ca4119749cc34948cd9",
+      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
     },
     "components/core/src/store/live_shop.rs": {
       "status": "unproved",
@@ -2772,8 +2817,8 @@
     },
     "components/core/src/store/outbox.rs": {
       "status": "unproved",
-      "sha256": "ebd9a1a421653f350020fcc522b2802b2d90751c381d2fcdcf31a7530eabb768",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "b716d92c2f732bb0722601cca9a7d7732339c6194fe8acd55b63d42d35ba283f",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/core/src/store/outbox_activity.rs": {
       "status": "unproved",
@@ -2807,8 +2852,8 @@
     },
     "components/core/src/store/rate_limits.rs": {
       "status": "unproved",
-      "sha256": "d3bd86cd8687252fb5ff15b1f1c4d2cede91b9be3cf77687504cd9f6b1b0b963",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "92fbf21048959d012f8c0c5d1ec445a156861853211fff23ebbf42cab595f375",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/core/src/store/read_context.rs": {
       "status": "unproved",
@@ -2817,8 +2862,8 @@
     },
     "components/core/src/store/resource_limits.rs": {
       "status": "unproved",
-      "sha256": "8415c9898c52377063487fc82f2afcab7341dec124550272cbb03e4e2b0039b1",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "0ae1674df3938ad4ffc3c3844f5c45cd3e26b34cd87f090a25c0bbdd0fc75cf0",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/core/src/store/row_security.rs": {
       "status": "unproved",
@@ -2842,8 +2887,8 @@
     },
     "components/core/src/store.rs": {
       "status": "unproved",
-      "sha256": "4fdbcbc2ee1f59a92752fe70d3f050cf5964bc56cf776f1dc3ba25e9d0f22c01",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "50cc1791c0f1fc6b19086b8c4edbac8b905fe232fc103fa6ae1d3ec776db85dc",
+      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
     },
     "components/core/src/tool_contract.rs": {
       "status": "unproved",
@@ -2990,10 +3035,20 @@
       "sha256": "13b119a0e45b178eeaee1484889112008630a9977ff71fc2244b322088cd76af",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/customers/src/store/custom_values.rs": {
+      "status": "unproved",
+      "sha256": "2d806ffbba53cdbf165870b2538e3fe2abb03870a100aa011a56b279f62c2f0c",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/customers/src/store/customers.rs": {
       "status": "unproved",
       "sha256": "6ce8655d1532847d4907a166ef8ff4d3f5f4e82b9f081590b9b1abf7f721ed77",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "components/customers/src/store/export_pages.rs": {
+      "status": "unproved",
+      "sha256": "536af211a703470cb6c5c55aef25b37ff8b68af78898cf0c01da05f55416361b",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/customers/src/store/imports.rs": {
       "status": "unproved",
@@ -3042,13 +3097,13 @@
     },
     "components/customers/src/store.rs": {
       "status": "unproved",
-      "sha256": "14d7821120419e5d530bfb32646a3580ab00ae2f3b77297ee1276b60ffc450e0",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "106ef76e25aebc80a3c252736954752994ef98d286f635f0efce7456aebc7629",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/customers/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "165ae8a5ad1a9e420b43a5824722d56cb15c28e4588ae4880e7af99f8321c78b",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "1e4a134ed5d3fb3d0ac6cb311ab1b03d32046683fd4e519012fa257a6c2703a7",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/customers/src/types.rs": {
       "status": "unproved",
@@ -3097,8 +3152,8 @@
     },
     "components/identity/src/http/abuse.rs": {
       "status": "unproved",
-      "sha256": "8638b2b9931d019335dfe97b73be5291a844a7088ce78cbb07ea8034f9a063f7",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "3fde8524b1fa5cbba8e741a2ea69a0e7cb87b872269a5a5f0ae0f16a6c68e805",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/identity/src/http/access.rs": {
       "status": "unproved",
@@ -3140,6 +3195,11 @@
       "sha256": "0b9cb2d4a76201cd09b672e1b0dbde23e9736f916bd8e0156629075dac0253c3",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/identity/src/http/oauth_clients.rs": {
+      "status": "unproved",
+      "sha256": "45c8c96b1e70c4c32ff385b1a2d5eb81e2d3a03f49c29b11d5ba6f7bd8ec7fb2",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/identity/src/http/sessions.rs": {
       "status": "unproved",
       "sha256": "677b76bea279c8c5bcfe4ea8316ac2e777c822c2e794b9146b7949edb5754f2b",
@@ -3147,8 +3207,8 @@
     },
     "components/identity/src/http.rs": {
       "status": "unproved",
-      "sha256": "bbca8119fa834c2af72f472a51da90032afb4b7ef87ae34c9d4fc97266c8d35d",
-      "review": "Batch A: customer accounts, account orders, sign-in throttle, handoff and roles move into customers, orders and identity"
+      "sha256": "56a73869e3de0b1ce8fdab5d576a2608f76f7d45441546feba9342d966c0ad72",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/identity/src/lib.rs": {
       "status": "reviewed-binding",
@@ -3260,6 +3320,11 @@
       "sha256": "aebaec6a1237f435abb6c9f09647e4dcdaef71c97992b2bfdd0a9098eb70034d",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "components/identity/src/store/oauth_clients.rs": {
+      "status": "unproved",
+      "sha256": "586cd3910d68889a5c22b1fe0c70dac3a9ce41cec6825850308475d1e618f18d",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/identity/src/store/preview_sessions.rs": {
       "status": "unproved",
       "sha256": "423062024747cd096bfcfa3eb49f5f59c6e4c0a736a190c48787760b139a5ec6",
@@ -3287,8 +3352,8 @@
     },
     "components/identity/src/store.rs": {
       "status": "unproved",
-      "sha256": "09a8ee5641867bf61db8790b8a3a7c95083942243ee7acd74c700496fe62d3d4",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "837ffc05c8fc84f709816a819c6621f4f2999b7fa281ef08f5692228ed38e43c",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/identity/src/types/agent_identity.rs": {
       "status": "unproved",
@@ -3302,8 +3367,8 @@
     },
     "components/identity/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "9b811e1a8906ac9b49b9744527ac053d2f160f10954ffabe6ba83c0bd8b242e0",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "57d26239f23f53bc9257dacef089022eb51430b3fac2bd68a5cc5fed0a3418bb",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/identity/src/types.rs": {
       "status": "unproved",
@@ -4500,6 +4565,11 @@
       "sha256": "4132847351290e756589db5e5abbddb9f16979a3d2255d966826024f19c8ee79",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/orders/src/store/custom_values.rs": {
+      "status": "unproved",
+      "sha256": "da7f07a715f29db3d9c483b533d6c54cdeb3c6ab1e82f739229c798610f1c82e",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/orders/src/store/customer_orders.rs": {
       "status": "unproved",
       "sha256": "7fde926253602f4f9b76bb70ae564324d13a10169b9f2f0f35de04bef3b55e40",
@@ -4515,6 +4585,11 @@
       "sha256": "6d74a4e41685a652b4863105fc721eb0566cc9f2203eb384e4df867f451cb63a",
       "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
+    "components/orders/src/store/export_pages.rs": {
+      "status": "unproved",
+      "sha256": "6e1fc9fd7cb4f492e3ed45bcc708dcf748d266e3dd71f700eb888114968bde94",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/orders/src/store/imports.rs": {
       "status": "unproved",
       "sha256": "c5fe83bdde98edcbdf069cc3ac259706f2708bf1552a1440f28882b8b544bd06",
@@ -4527,8 +4602,8 @@
     },
     "components/orders/src/store/order_list.rs": {
       "status": "unproved",
-      "sha256": "78d153a3825464742ee57ef524971ed190a2defe5595bc10215632f3500e046d",
-      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
+      "sha256": "4a5fcc56ba800a3930e2d9252788b47160e16d1a33345ba475f8337477873203",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/orders/src/store/order_mutation.rs": {
       "status": "unproved",
@@ -4537,8 +4612,8 @@
     },
     "components/orders/src/store/order_reads.rs": {
       "status": "unproved",
-      "sha256": "bc12ed7d64b7778dcc3dd82a40e9c4fa1434047a5d8ceb39092e1b13f93b938f",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "6f791013586b374eb8724f6d7be30b7e57b24543546b4b5fa943e9cd9f215635",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/orders/src/store/order_totals.rs": {
       "status": "unproved",
@@ -4547,8 +4622,8 @@
     },
     "components/orders/src/store/placement.rs": {
       "status": "unproved",
-      "sha256": "91dfccc0d14683b5374e62bf2eea71ab4201ea4de569a342140f891cf580f1a6",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "ee5fb8811ecdb5dc11cc834ecb64f988da76c8a0dbf2f102d84c94b1acaf3be8",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/orders/src/store/product_demand.rs": {
       "status": "unproved",
@@ -4597,18 +4672,18 @@
     },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "c2d103e261ca76dbaf7895963c80124d644e2b74ae18d6dfe9efc582de04a042",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "64fe43b076b9a4f324fc2b03b4cd9c8023fee7726ec29bdd62d1bc118adeb1fd",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "a7a96078bf83c3434765020caad04f62c3263134767684ac625b8579a5b490ca",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "5b1a196ac69281e3f625beef0315fad493c0c74519e8bd5767a15e789d4cffd1",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/orders/src/types/list_criteria.rs": {
       "status": "unproved",
-      "sha256": "8fcad14ce0984b66e24f40f7673ecdbc63ca70f73f7a7b8693856ab95a977dd1",
-      "review": "Order list criteria, company model and receipts moved into components; kernel call sites unchanged"
+      "sha256": "5123c0b4d99e915855c1e2c50d41052ff24c4f0d89daa6741d351699fe231ab2",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/orders/src/types/order_document.rs": {
       "status": "unproved",
@@ -5470,6 +5545,11 @@
       "sha256": "a40280fd4e412836c2ce86807c2d6c47c83bc0376270d6516af1bd03197a5fd5",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "components/shop/src/domain/shop_health.rs": {
+      "status": "unproved",
+      "sha256": "9e806b9e30fafc7d891700e3524e849b800c49780784f30c2056ec17f06e4901",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+    },
     "components/shop/src/domain/tax_rules.rs": {
       "status": "unproved",
       "sha256": "d1fd4291154fe6e79ae550eb63bc854990f23d2cdd07d9412e79c9633118bc2f",
@@ -5482,8 +5562,8 @@
     },
     "components/shop/src/domain.rs": {
       "status": "unproved",
-      "sha256": "1ee144f7cc7e86cb59a03221f5b91f469829ef61ca0080fc8d38f1c00251a6c7",
-      "review": "Procurement lists move into b2b; configuration selection rules into shop"
+      "sha256": "42f827a340490d4de6ba22656018324603c7eea515e05b28a01e02de2c6f0d9f",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/shop/src/http/frontend_transport.rs": {
       "status": "unproved",
@@ -5505,20 +5585,25 @@
       "sha256": "5d9490d81bc7cf960bad31cc7f5397164946bff723bb1a2207aad38cd888a32e",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/shop/src/http/operator_operations.rs": {
+      "status": "unproved",
+      "sha256": "a0755954a2ee44852907a7d5671390aafcea37f16812fcdff2689999f97c5dfe",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+    },
     "components/shop/src/http/operator_quotas.rs": {
       "status": "reviewed-binding",
-      "sha256": "903d78919e65e5224ee397d1e543d21283a30b6e4a1cfca1659283b252450de5",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "969fd07d98f2398e9b7914abdc5c954d94977720bc917edfc6ecd52dc9b913c9",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/shop/src/http/operator_rate_limits.rs": {
       "status": "unproved",
-      "sha256": "7658e65fc00b592068d7f37380f562c78c2dfec3abc00c386dc645677adf4e4e",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "74d946ed4aa8287b27982d525730a8c45bfa28122e8c51922e87cb1f9dc4fdde",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/shop/src/http/operator_session.rs": {
       "status": "unproved",
-      "sha256": "374a7478cc5dea9ded99f1c1d41091abd170a6e729e3467d17be1aaa0d738857",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "40dd421a1e1c05f5d4948c26e34e6168150e342e3002358a4aad85a98be1862a",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/shop/src/http/operator_shop.rs": {
       "status": "unproved",
@@ -5527,8 +5612,8 @@
     },
     "components/shop/src/http.rs": {
       "status": "unproved",
-      "sha256": "055202066a0b8780d44d335778f746861c2e0f409384600443ea9f7aca68cf63",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "350f20d04934eaeaf15f56b5545563c7bfff293f07083de02cebf1e17667f0ff",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/shop/src/lib.rs": {
       "status": "unproved",
@@ -5622,13 +5707,13 @@
     },
     "components/shop/src/store/operator_control.rs": {
       "status": "unproved",
-      "sha256": "4dc46635c50b923aabeea7bdec36461ea7d8065a66a074dcc041052fe89b1bf9",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "7390e0b06cf4a427c6d963b32b5e932ce3b1c45e7c6bbaa946e8cafd5c618af1",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/shop/src/store/operator_metrics.rs": {
       "status": "unproved",
-      "sha256": "3df716866c6e451e34a7f27f7a775c833f826fd00f6176b54f4aea0cbddf3d18",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "4d98c36a58b1faea31b4ea219b32b4d78f9414fdfbb2ab9604d61f448b30875b",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/shop/src/store/operators.rs": {
       "status": "unproved",
@@ -5790,10 +5875,15 @@
       "sha256": "d227d7a346d81f07c68e9783b1d81be96f21e438d8f55947a2d1a7108912ec1f",
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
+    "components/studio/src/http/bulk_exports.rs": {
+      "status": "unproved",
+      "sha256": "e9491548866093c0ccea2fb9accf168c1ff2c9ea11b51c36612f9d722dbf03c2",
+      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015; studio export request struct renamed; adapters and stores only, nothing newly claimed as proved"
+    },
     "components/studio/src/http/catalog_imports.rs": {
       "status": "unproved",
-      "sha256": "9cb8e513ea76d9f6818b781388d5883e94e0193655c64992e5d18c1cd7ec3d00",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "c11b658a547e2c35a4d785fd06e98a596641bf6f8d24f22299f9f3b34935b70c",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/studio/src/http/customers.rs": {
       "status": "unproved",
@@ -5807,8 +5897,8 @@
     },
     "components/studio/src/http/orders.rs": {
       "status": "unproved",
-      "sha256": "190cae6f10ba315d4bf9e611f7edb0ec2774cd8c9c720e457f3d3a397e3522f7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "10d291166a78c5ae7992015fa1b98bd1dc438fe68ff77c35f2ceb74eaeac4836",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/studio/src/http/outbox.rs": {
       "status": "unproved",
@@ -5835,6 +5925,11 @@
       "sha256": "4bb88b3cf7ec3940eee777e123df27d03eed43479bea034fabbd20fa79a0d614",
       "review": "Report service moved into the studio component and the cart language chain into the checkout component; behaviour unchanged"
     },
+    "components/studio/src/http/shop_health.rs": {
+      "status": "unproved",
+      "sha256": "3a84934d1b4f39f7be912895264e8ecd875b1e699bdce297f6748e307e35dabd",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+    },
     "components/studio/src/http/workflow.rs": {
       "status": "unproved",
       "sha256": "3f9df81e2ad77f804ced2cdd7257a58db731134fa52e2f25fe9f537a11296f30",
@@ -5847,8 +5942,8 @@
     },
     "components/studio/src/http.rs": {
       "status": "unproved",
-      "sha256": "c2535906dae770e397472dffa974679006299c2310a42e75d79c80c9b8f21ef5",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "947c8a9f8ee442bd454aed0c3b4e8d84b946893c205852cfcec7bff72f32035e",
+      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
     },
     "components/studio/src/lib.rs": {
       "status": "unproved",
@@ -5859,6 +5954,11 @@
       "status": "unproved",
       "sha256": "e199205ad5068d21e5daba641548b4fbe7c1662ed7cd624381994b44f0140372",
       "review": "Batch F4: source-record imports moved into studio behind the ImportHost port"
+    },
+    "components/studio/src/service/bulk_export.rs": {
+      "status": "unproved",
+      "sha256": "0a78741f6e6e315eac1355e670f54c0a510340a74a5c83387e7b22391e1e1867",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/studio/src/service/catalog_import.rs": {
       "status": "unproved",
@@ -6012,18 +6112,23 @@
     },
     "components/studio/src/service.rs": {
       "status": "unproved",
-      "sha256": "3d2d154e618adb1584c1c6f9e6bbd3537ee40600512498c5b98462e57b935a6e",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "b9be1118ac8f268d1b2e241d6ed11a886874c0bc1f38ab5a7762c6b8736846dd",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/studio/src/store/app_previews.rs": {
       "status": "unproved",
       "sha256": "5bf52c2b52216023d5f1e9f974b90faf2c98174f2c4420fbf4697c14b236c855",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/studio/src/store/bulk_exports.rs": {
+      "status": "unproved",
+      "sha256": "1bbeba830134b7b9052a9f5b1d80235cb22543dc45acb5f0016e5f3ecec181e4",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/studio/src/store/catalog_imports.rs": {
       "status": "unproved",
-      "sha256": "971a0a90431446e94f8b64ac24ab905927cdd67a922148576124ebd068dfdbfd",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "23b61f48ad803efa8d8506159747f2675808955f990605d87dbeac2871033c54",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "components/studio/src/store/customer_directory.rs": {
       "status": "unproved",
@@ -6137,8 +6242,8 @@
     },
     "components/studio/src/store.rs": {
       "status": "unproved",
-      "sha256": "e31ffeb13ce19509928d62ea9e41cf1801395b95f3723dc1e849a3f0f4b32e28",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "6b64197cc6a7ac364f93d1567765c7e208f929de9914100df766d44901092e33",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/studio/src/types/events.rs": {
       "status": "unproved",
@@ -7250,6 +7355,11 @@
       "sha256": "d310748d2f30ac5e9d9fef1079e08ef55febccc0a29c91ec68f3497092eae04b",
       "review": "Reviewed app-owned Vercel/Klaviyo/HubSpot/Contentful/Algolia fixed transports, bounded redacted receipts, native compound action rights and encrypted CAS/lease fences; Shopware 6 read-only OAuth/currency/language projection delegates exact native import/reconciliation; generic tenant/app source reset and bounded source count use existing storage/admission owners. Provider protocols and SQL remain outside the extracted Lean proof scope; native two-worker, private/foreign, signed-login, migration and checkout regressions exercised."
     },
+    "extensions/apps/webhooks/src/lib.rs": {
+      "status": "unproved",
+      "sha256": "08339213fc62e7b7d007e02893fe546e4007d16f14149c296a653fcfa3ef98e0",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "extensions/sdk/rust-events.rs": {
       "status": "unproved",
       "sha256": "9d3e944a0a7dd0a3533925b3a5aa64071ef2af32d2bf7c496922f2e03cc10735",
@@ -8217,8 +8327,8 @@
     },
     "extensions/services/connector-runtime/src/queue.rs": {
       "status": "unproved",
-      "sha256": "f8bcf7292dfb16beecd489e759d5a95e7d3dd5710357f5cdc1b95285e28b6313",
-      "review": "F21: connector service split into runtime, provider crates and service; catalogue import crate"
+      "sha256": "c9e7c5451cfc7fb7c652816c189111c7f877a3211e3c83bde9cad3d28c10d01b",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "extensions/services/connector-runtime/src/store.rs": {
       "status": "unproved",
@@ -8227,8 +8337,8 @@
     },
     "extensions/services/connectors/src/actions.rs": {
       "status": "unproved",
-      "sha256": "cc7de27cc7e896c8f1f7ef3cec5e768bcb3f535dec49fd89db2aa4e0488d0187",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "a2605b90cb7c0f2e3adc3bee2caac26362a24c1426bc9f5798d8c98d1408922c",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "extensions/services/connectors/src/events.rs": {
       "status": "unproved",
@@ -8257,8 +8367,8 @@
     },
     "extensions/services/connectors/src/lib.rs": {
       "status": "unproved",
-      "sha256": "0b74bde2f9d8ffb1ced6fa703fb6ca05a5eb60f7c4b59a12087daa21a91316f1",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "e30f31c0be9aac2bbed017e6956c33dea06b95535d4ac70ac8528b3bb6cd8534",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "extensions/services/connectors/src/providers.rs": {
       "status": "unproved",
@@ -8277,8 +8387,8 @@
     },
     "extensions/services/connectors/src/worker.rs": {
       "status": "reviewed-binding",
-      "sha256": "4be8b156aa41f44a75330df950d9b161fe2932fbe603c9eec84d40b52f201b9b",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "6860b73473094903e32f909e83d09dd031e762839d6ac2084f3274267137d997",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "src/accounts/address_store.rs": {
       "status": "unproved",
@@ -8410,6 +8520,36 @@
       "sha256": "8588483722ccd77a3af4d80c720af51cd23224a14923e29dedb17053332241a2",
       "review": "F13: glob imports replaced by named imports in the server and the inference crate"
     },
+    "src/api_v1/compose.rs": {
+      "status": "unproved",
+      "sha256": "8250613f172f836e4ce75476673f9c8c1ec353c6228998643a559dc94bb9b170",
+      "review": "R4 API v1: core idempotency migration renumbered 0013 -> 0014 to avoid the R5/R8a core slot; adapters only, nothing newly claimed as proved"
+    },
+    "src/api_v1/mod.rs": {
+      "status": "unproved",
+      "sha256": "50de5853277532605c6844eaa0a6c6e28586a5c83eab8c9b05f4e22e7eef5cb5",
+      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+    },
+    "src/api_v1/replay.rs": {
+      "status": "unproved",
+      "sha256": "e18ec56f091b025c621db39c2812f9124cfe3ba4b8c6b71d09d3b06f2d3d7fce",
+      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+    },
+    "src/api_v1/request.rs": {
+      "status": "unproved",
+      "sha256": "c4e8dc52fba6036654a6a5ab9a6f6301fd9d14bdfd9b8930e3ad427995ce11e7",
+      "review": "R4 API v1: core idempotency migration renumbered 0013 -> 0014 to avoid the R5/R8a core slot; adapters only, nothing newly claimed as proved"
+    },
+    "src/api_v1/response.rs": {
+      "status": "unproved",
+      "sha256": "17299261d7d1a07a71f08dcbfda02cbecef1f3767b13d36ba9710ee18fd06c8a",
+      "review": "R4 API v1: core idempotency migration renumbered 0013 -> 0014 to avoid the R5/R8a core slot; adapters only, nothing newly claimed as proved"
+    },
+    "src/api_v1/table.rs": {
+      "status": "unproved",
+      "sha256": "84b7087d53bac27123ce856dc1bb901ba7e26c8ced9f00d050aa3fe49c892128",
+      "review": "R4 API v1: new protocol adapter src/api_v1 (request translation, response shaping, product price/stock composition over the existing editor route, idempotency replay layer) and core idempotency-key store; adapters only, no commerce domain rule, nothing newly claimed as proved"
+    },
     "src/apps/approval.rs": {
       "status": "unproved",
       "sha256": "bc5c0c48f39d2fe7b33616f535227d7361880f16489d2f2c415bb335dcb42606",
@@ -8487,8 +8627,8 @@
     },
     "src/apps/events.rs": {
       "status": "unproved",
-      "sha256": "ef13da6fdb9c66b509f1ed3fec5f5bf822a1e8b1131e0d917f46c7b25e91bb79",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "e9d301d8675547c2953316e54abeb62585d1c69602a37a2cec4cd8154cabffcd",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "src/apps/evidence.rs": {
       "status": "unproved",
@@ -8947,13 +9087,13 @@
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "e41c9bf06095878caf0fd61f3b7d091cc4ec01346b1d57980e22b87d687ba9f3",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "67475d9ec2e4962cdfa05257201629c51e87a2530a836171d4154a638b455e75",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
-      "sha256": "ebb877bf80a6887ccf272e580066cd123a92c8511ccc1b14937f743663301e8e",
-      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
+      "sha256": "a007e75da52dc0f2ac875d2a16adf7126d477d08d74eb95c8b41e751b4cf651b",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
@@ -8962,13 +9102,13 @@
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
-      "sha256": "81bc4919f0042acc187051680fd1bd24e26d2fa87493392aad83c706563d6d91",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "737aeba4bc4e5f3efe9fb88f4295c8667119c0890a64667b1d49b92995de5667",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "f4c56e4c556522933a3c474fafb20aa8680d8281784139ac52c624ecc77a297e",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "a87256ebe426a681869d301684e14262180833565fe4cc954b5eb9f7df9938d4",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
@@ -8982,8 +9122,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "50c77312c0321a4db218db3c5d73c5379d8221936e80e57488d8c3c8d1498cd5",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "e2284ae0b94b414ceab5fa5ca67549f1c12d5a4974f4dc2ce79ab50191d001f2",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -9027,8 +9167,8 @@
     },
     "src/catalog_routes.rs": {
       "status": "unproved",
-      "sha256": "22a8318ea5f7ad614aed38613cdc4f6bfe981a21e492fa248551ac5895afe009",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "a8021407343363e2d4bcc53fbff4c42a2c1c1aeca089b5687de00ffea6a80981",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "src/categories/admin.rs": {
       "status": "unproved",
@@ -9440,6 +9580,16 @@
       "sha256": "819e30d661fe857a69e62fd5391c54b26b24dc33673d1e89e0d215a4808621f7",
       "review": "F18: server state composed of component-owned state"
     },
+    "src/extensibility/custom_fields.rs": {
+      "status": "unproved",
+      "sha256": "28c8e7693505d1554cafa7dd92be043dd47ef02bdde2853edaada923bf381fbb",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
+    "src/extensibility.rs": {
+      "status": "unproved",
+      "sha256": "f6db6d7d7d66f64b1dd42014d2916a0f81ca081fbe9232e3f39d4802da3b86a2",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "src/extensions.rs": {
       "status": "unproved",
       "sha256": "afce6457c317a68299831f146abf8247b295304843c2400db1d5115045cbb320",
@@ -9537,8 +9687,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "0d0da60e938b647701bf5291c33db516f3413b69cae1e952405a0a4623bb3768",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "26fe51ffacceaa9720d9dc0582569efc770275ec97212059b16e17233583447d",
+      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -9692,8 +9842,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "740c704323bcc4dff0f4098d3af7f0e3c095735003f00569ae9afbf59c29b70a",
-      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
+      "sha256": "e9fd909e6fb74178f036fb39ea9499e664c5ce86eda8a10f1cdecd221d6efcd8",
+      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -9842,8 +9992,8 @@
     },
     "src/outbox.rs": {
       "status": "unproved",
-      "sha256": "d25aa6f7c291bac5a92e6cca79599d1038a90a097fbe3bc90fe5a476f5d9eb3a",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "601e920e7d114b53f9c37847a2a1bfce8c24a8fa64fbec41b96e642734ce69a0",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "src/payments/accounts.rs": {
       "status": "unproved",
@@ -10002,8 +10152,8 @@
     },
     "src/performance/public_cache.rs": {
       "status": "unproved",
-      "sha256": "2aa8e39c58920f33157add194aeb3855e68623da189a446015568b590f65fe7b",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "cbedd80cbab3418f1407c157a2427bf93d19d1f7bc55a5cce8b6633a5876ef60",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "src/planner.rs": {
       "status": "unproved",
@@ -10024,6 +10174,16 @@
       "status": "unproved",
       "sha256": "c344b3736795f74da56ab9b118a55f5101ef06a4d66763e711f1c65de2592db5",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "src/platform/cache.rs": {
+      "status": "unproved",
+      "sha256": "c6a9e54bfe884e94c209d8190db5bcf28bdbcf3daacd62827de46c7259a06328",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+    },
+    "src/platform/capacity.rs": {
+      "status": "unproved",
+      "sha256": "859c5979578d19562d194b289c263ecb95ca81a6714a35e3dc331f46ffc825b1",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "src/platform/feeds.rs": {
       "status": "unproved",
@@ -10047,18 +10207,23 @@
     },
     "src/platform/mod.rs": {
       "status": "unproved",
-      "sha256": "67d41080e96136f002f72208e2ef76896ae693a0433913f05e9995f8ff023eab",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "d5564f014ef30849f34ffcb30d27e752dca2c63383768f68736b491c0f12da56",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "src/platform/outbox.rs": {
       "status": "unproved",
-      "sha256": "afe4a8d15bfb5f009464231d301d6c8419d6eba9f2d99edafbac55ad890298b7",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "75193c637afb36f881d607caffef674ca32ab06302cffbec965cded2aff06ad6",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "src/platform/provision.rs": {
       "status": "unproved",
       "sha256": "4e0e0981c49e572927d4e1c3efe4d3e090490949441bd76d0eaf6c44b3ddc44a",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+    },
+    "src/platform/quality.rs": {
+      "status": "unproved",
+      "sha256": "72a19f1e0d5f2eaca03a587c7461f33ea720c9a6e5a551e395b8d00205c464ad",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "src/platform/quotas.rs": {
       "status": "unproved",
@@ -10084,6 +10249,11 @@
       "status": "unproved",
       "sha256": "e06d0ef7164d9c9f41ee208e5915c755a2e18a55fb199bc2d1b6d413e05435dc",
       "review": "Operator control plane (quotas, aggregate metrics, shop dossier, audited lifecycle change, container readings) moved verbatim into the shop component; operator authentication and availability admission stay in the server. Kernel admission calls unchanged."
+    },
+    "src/platform/statements.rs": {
+      "status": "unproved",
+      "sha256": "0362ba92fc6b2896b22bee319ca3240547819a364e4fac716c80f5980b286b61",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "src/port_contracts_tests.rs": {
       "status": "unproved",
@@ -10202,8 +10372,8 @@
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "a23e74e02bba2a1ef1f5285e5909f5f83936cbda55af43e9a4285311382acd05",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "04ac19bba3384112b73d75f2cc390be9719e2335dd7e7702590c00fe0aa2e3a2",
+      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -10280,10 +10450,15 @@
       "sha256": "b85654c5f0d187e764040ad81f785f9ebccf0d62532110e1d5335979eb69699c",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "src/store/statements.rs": {
+      "status": "unproved",
+      "sha256": "15344a0251ed3b463acfd88aa7192ca20b56b6c4deddbafa0c693a0455ad4670",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+    },
     "src/store.rs": {
       "status": "unproved",
-      "sha256": "16f2035ebd065ec358cc676eec124063fc5eeea02c180100369c707a83035002",
-      "review": "Release provisioning: veyndo --provision and post-migration grants run generated GRANT/REVOKE statements and the existing authority configure/activate functions on the migration-owner connection, verified by privilege coverage and the managed_install suite; browser origin refusal names the configured Studio origin in a header without admitting the host. No proved policy changes."
+      "sha256": "f42debc3b5fd287ffc7ac6282bb3c7c9714554a9d75e75b5fe52b7555a167a6b",
+      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
     },
     "src/storefront_islands.rs": {
       "status": "unproved",
@@ -10407,8 +10582,8 @@
     },
     "src/workers.rs": {
       "status": "unproved",
-      "sha256": "8bb8d88f9ed15c6c0f48d9ea01a0d559c1c7f7b9cdf8f641fa155f3ef51b2eeb",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "7403178f89ad5ec102bdc0bb2a20312cc00720a2d173b27b6b4b943b99ed8127",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     }
   },
   "inputs": {
@@ -10417,12 +10592,12 @@
       "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "7a66290ca81a2c6ec3e5e6ac5b30d2a3c9995639a15ada73993c3d3026f8453c",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "100c425de13fbbc4573ddf912134b4c98ff5e884dbda41700a2afa64e00bb0ce",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "Cargo.toml": {
-      "sha256": "c074f983b0175150345626ce1b35d543a30648092122831b15b635aa5259e15b",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "131ba62e4ee2ce8f452ca6554045c95f8304179c5b65e6f6deea66a4353426ab",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -10443,6 +10618,10 @@
     "components/apps/migrations/0012-onx-system-lane.sql": {
       "sha256": "6109359ca71ec59b3079ed3f42cb044174177ebbee6af07e328938b44903c1b2",
       "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
+    },
+    "components/apps/migrations/0013-webhook-subscriptions.sql": {
+      "sha256": "d5674bd0c1e3c8670d74db0b6c43cec8776490692d35624ccfb0230808f2abcd",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/b2b/migrations/0001-baseline.sql": {
       "sha256": "49f76cbb456f844b8b219d95d3a14f4c8d4cbe5b5a06f39d9a58467ec15e58fb",
@@ -10484,6 +10663,10 @@
       "sha256": "fec8a988f63a76b0f2a43ef31a32a168c64dee929d26d68ee0e845e92c22f812",
       "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
+    "components/catalog/migrations/0013-custom-fields.sql": {
+      "sha256": "d5a69ef8e8d3b3613cb5312ebc0e9c3f468432228e6634377a472c76bf2e3f0d",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/checkout/migrations/0001-baseline.sql": {
       "sha256": "2e379d1de9434ddcf03ec89a43a0b45ce8e0f5e59fc7a14fa1ffb32a4591ff16",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10495,6 +10678,10 @@
     "components/checkout/migrations/0008-exposure-reward-order.sql": {
       "sha256": "01b8996115dc32bf535ad31559ed6fd2cf883e97a12e8be55419281f688d2173",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/checkout/migrations/0013-custom-fields.sql": {
+      "sha256": "ea4c0cf04a975f347b09037d9116cb3d2ad12a2a4b0c5a8113b95bf9ffd2c959",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/core/migrations/0000-foundation.sql": {
       "sha256": "03fd16b2d40a47e32a1b0b8d57a7014495180a8cc4589ba281a0785ce09a011a",
@@ -10512,6 +10699,18 @@
       "sha256": "3b7ace88e88b33bdd01502f8786e1eb1b2c7d6b8fe3efdfc3866da87d6ead970",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
+    "components/core/migrations/0013-custom-types.sql": {
+      "sha256": "e046285e15c08fb92cbd3dc8a2cc0a657806f48f2585aa01bb5b185c1b1fda2f",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
+    "components/core/migrations/0014-api-idempotency.sql": {
+      "sha256": "48201525ed62b91b84dd0ba601a7fd85a380afdcd793ef6ea83d4c7c0e87ed09",
+      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
+    },
+    "components/core/migrations/0015-operations-telemetry.sql": {
+      "sha256": "eeb0bc2262e05cfcf8f5ea7dd91dd522d28cd7289dd4cc6d307d6f73cbe48507",
+      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
+    },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10524,6 +10723,10 @@
       "sha256": "fe7c50f34ccea49bd71a0b1a89caa2f0fa6297fac29df5c4e6acbf25125a0a46",
       "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
     },
+    "components/customers/migrations/0013-custom-fields.sql": {
+      "sha256": "a10e9826dedb3625a433bec1b695d9701296fce13b93de38d63e4423c5a6ea6e",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+    },
     "components/identity/migrations/0001-baseline.sql": {
       "sha256": "c66ccb54f7f39c1f42dc273a69fe758e58ac535299cebc1ab858fef516048dd7",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -10531,6 +10734,10 @@
     "components/identity/migrations/0004-agent-identity.sql": {
       "sha256": "435786e2f9a47ebef6adabcca8c6b0c5102ef12f3baa2b2fd09496efe424bbf0",
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+    },
+    "components/identity/migrations/0013-oauth-clients.sql": {
+      "sha256": "e0df165317317411e10232ce65c4d642f5916d7ba134506b1e29e81f533e8a01",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/intelligence/migrations/0001-baseline.sql": {
       "sha256": "a00941d2e1a0b0319b98d074bcd9fbaef4801c97d1805d7b21a8e931d066282f",
@@ -10563,6 +10770,10 @@
     "components/orders/migrations/0008-order-totals.sql": {
       "sha256": "fe9062210844dd63988153a20c8e8dc85e50224ec7105a951446a2d9de72624d",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/orders/migrations/0013-custom-fields.sql": {
+      "sha256": "93091803c9176dd741b4c0a3a9618a5457bed37d3d3e4a54fe8232a8e375567c",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
@@ -10599,6 +10810,10 @@
     "components/studio/migrations/0008-catalog-imports.sql": {
       "sha256": "4861c17ea3f1c918c9a32600ce576818a70849ff200ce9d56e3112861b18700a",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+    },
+    "components/studio/migrations/0013-bulk-exports.sql": {
+      "sha256": "74c48f2de830f324f9e426218c9f145b30a00c6deb1bd3bb6696b8bc4830803f",
+      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",

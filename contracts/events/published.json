@@ -400,6 +400,40 @@
         "namespace"
       ]
     },
+    "cart.custom_fields_changed.v1.json": {
+      "properties": {
+        "custom": {},
+        "id": {
+          "type": "string"
+        },
+        "lineItem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "custom",
+        "id",
+        "lineItem",
+        "resource",
+        "revision",
+        "type"
+      ]
+    },
     "catalog.import.completed.v1.json": {
       "properties": {
         "importId": {
@@ -450,6 +484,40 @@
         "rowsPublished",
         "rowsTotal",
         "state"
+      ]
+    },
+    "category.custom_fields_changed.v1.json": {
+      "properties": {
+        "custom": {},
+        "id": {
+          "type": "string"
+        },
+        "lineItem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "custom",
+        "id",
+        "lineItem",
+        "resource",
+        "revision",
+        "type"
       ]
     },
     "commerce.configured.v1.json": {
@@ -553,6 +621,40 @@
         "actor",
         "customerId",
         "source"
+      ]
+    },
+    "customer.custom_fields_changed.v1.json": {
+      "properties": {
+        "custom": {},
+        "id": {
+          "type": "string"
+        },
+        "lineItem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "custom",
+        "id",
+        "lineItem",
+        "resource",
+        "revision",
+        "type"
       ]
     },
     "customer.updated.v1.json": {
@@ -1100,6 +1202,140 @@
         }
       },
       "required": []
+    },
+    "oauth_client.created.v1.json": {
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "actor",
+        "clientId",
+        "revision",
+        "scopes"
+      ]
+    },
+    "oauth_client.revoked.v1.json": {
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "actor",
+        "clientId",
+        "revision",
+        "scopes"
+      ]
+    },
+    "oauth_client.rotated.v1.json": {
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "actor",
+        "clientId",
+        "revision",
+        "scopes"
+      ]
+    },
+    "oauth_client.token_issued.v1.json": {
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "actor",
+        "clientId",
+        "revision",
+        "scopes"
+      ]
+    },
+    "order.custom_fields_changed.v1.json": {
+      "properties": {
+        "custom": {},
+        "id": {
+          "type": "string"
+        },
+        "lineItem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "custom",
+        "id",
+        "lineItem",
+        "resource",
+        "revision",
+        "type"
+      ]
     },
     "order.placed.v1.json": {
       "properties": {
@@ -1825,6 +2061,40 @@
       "required": [
         "productId",
         "revision"
+      ]
+    },
+    "product.custom_fields_changed.v1.json": {
+      "properties": {
+        "custom": {},
+        "id": {
+          "type": "string"
+        },
+        "lineItem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "custom",
+        "id",
+        "lineItem",
+        "resource",
+        "revision",
+        "type"
       ]
     },
     "product.published.v1.json": {
@@ -2765,6 +3035,40 @@
         "deleted",
         "id",
         "revision"
+      ]
+    },
+    "variant.custom_fields_changed.v1.json": {
+      "properties": {
+        "custom": {},
+        "id": {
+          "type": "string"
+        },
+        "lineItem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "custom",
+        "id",
+        "lineItem",
+        "resource",
+        "revision",
+        "type"
       ]
     }
   }

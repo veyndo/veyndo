@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM api_idempotency_keys WHERE ctid IN (SELECT ctid FROM api_idempotency_keys WHERE tenant=$1 AND expires_at<now() LIMIT $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6a2168ca49aabbbe8214c79789dabd6e6c30f433738cd80cb9601c282140e6c1"
+}

@@ -6,6 +6,7 @@ from typing import Any, Optional
 
 from .runtime import Auth, McpProtocolError, Mcp, Problem, Transport, VeyndoError, encode, paginate
 from .tools import TOOLS
+from .v1 import API_VERSION, Page, V1Api
 from .components.identity import IdentityApi
 from .components.shop import ShopApi
 from .components.catalog import CatalogApi
@@ -27,7 +28,7 @@ from .components.host import HostApi
 
 CONTRACT_VERSION = "1.0.0"
 __version__ = CONTRACT_VERSION
-__all__ = ["Auth", "CONTRACT_VERSION", "McpProtocolError", "Mcp", "Problem", "TOOLS", "Transport", "VeyndoClient", "VeyndoError", "encode", "paginate"]
+__all__ = ["API_VERSION", "Auth", "CONTRACT_VERSION", "McpProtocolError", "Mcp", "Page", "Problem", "TOOLS", "Transport", "V1Api", "VeyndoClient", "VeyndoError", "encode", "paginate"]
 
 
 class VeyndoClient:
@@ -36,6 +37,7 @@ class VeyndoClient:
     def __init__(self, base_url: str, **options: Any):
         self.transport = Transport(base_url, **options)
         self.mcp = Mcp(self.transport)
+        self.v1 = V1Api(self.transport)
         self.identity = IdentityApi(self.transport)
         self.shop = ShopApi(self.transport)
         self.catalog = CatalogApi(self.transport)

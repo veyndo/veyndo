@@ -51,6 +51,7 @@ issuer is introduced. Its non-root runtime image contains no Python or compiler.
 | App `extensions/apps/email/src/smtp.rs`, runtime `network.rs` | Pinned SMTP addresses, verified TLS, fixed HTTP endpoints, bounded responses |
 | Runtime `oauth.rs`, app `extensions/apps/<app>/src/actions.rs` | Shared single-use state/token fencing over the policy the app declares; app-owned OAuth scope, protocol and field admission |
 | `extensions/apps/{gmail,google-analytics,slack}/src/`, runtime `exports.rs` | Gmail incremental cursors, exact GA4 rows, Slack notification and bounded exports |
+| App `extensions/apps/webhooks/src/lib.rs` | App-less webhook subscriptions: endpoint admission (public HTTPS or an exact `CONNECTOR_WEBHOOK_TEST_ORIGINS` origin), signing secrets with rotation grace, `t=…,v1=…` HMAC-SHA256 signatures, pinned delivery, retry with backoff, dead letter after eight attempts, test delivery, replay and the delivery log; commerce hands events over from the outbox apps lane ([webhooks](webhooks.md)) |
 | `extensions/services/connectors/migrations/0001-baseline.sql` | Six private tenant-scoped tables and forced RLS, applied by the commerce setup in the global baseline order |
 
 ## Distributed queue semantics

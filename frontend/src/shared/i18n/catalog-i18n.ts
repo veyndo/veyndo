@@ -274,6 +274,18 @@ const words = {
     "Aucune catégorie correspondante.",
     "Ninguna categoría coincide.",
   ],
+  dragHint: [
+    "Drag a category onto another to move it inside, or to its upper or lower edge to place it next to it.",
+    "Ziehe eine Kategorie auf eine andere, um sie hineinzuschieben, oder an deren oberen oder unteren Rand, um sie daneben einzuordnen.",
+    "Faites glisser une catégorie sur une autre pour l’y placer, ou sur son bord supérieur ou inférieur pour la ranger à côté.",
+    "Arrastra una categoría sobre otra para moverla dentro, o a su borde superior o inferior para colocarla al lado.",
+  ],
+  categoryMoved: [
+    "Category moved.",
+    "Kategorie verschoben.",
+    "Catégorie déplacée.",
+    "Categoría movida.",
+  ],
   moreCategories: [
     "Show more categories",
     "Weitere Kategorien anzeigen",

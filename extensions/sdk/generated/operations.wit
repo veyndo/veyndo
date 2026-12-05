@@ -293,6 +293,37 @@ interface inputs {
     %request-key: string,
     %revision: s64,
   }
+  record merchant-custom-types-input {
+    %resource: option<string>,
+  }
+  record merchant-custom-type-save-input {
+    %definition: string,
+    %id: option<string>,
+    %revision: option<s64>,
+  }
+  record merchant-custom-values-input {
+    %id: string,
+    %resource: string,
+  }
+  record merchant-custom-values-set-input {
+    %fields: option<string>,
+    %id: string,
+    %line-item: option<string>,
+    %resource: string,
+    %revision: option<s64>,
+    %type: option<string>,
+  }
+  record merchant-custom-search-input-filter-item {
+    %field: string,
+    %value: string,
+  }
+  record merchant-custom-search-input {
+    %after: option<string>,
+    %filter: list<merchant-custom-search-input-filter-item>,
+    %limit: option<s64>,
+    %resource: string,
+    %type: string,
+  }
   record developer-archive-input {
     %app: string,
     %approve: bool,
@@ -1777,6 +1808,11 @@ interface inputs {
   merchant-delivery-split: func(input: merchant-delivery-split-input) -> result<string, string>;
   merchant-receipts: func(input: merchant-receipts-input) -> result<string, string>;
   merchant-receipt-create: func(input: merchant-receipt-create-input) -> result<string, string>;
+  merchant-custom-types: func(input: merchant-custom-types-input) -> result<string, string>;
+  merchant-custom-type-save: func(input: merchant-custom-type-save-input) -> result<string, string>;
+  merchant-custom-values: func(input: merchant-custom-values-input) -> result<string, string>;
+  merchant-custom-values-set: func(input: merchant-custom-values-set-input) -> result<string, string>;
+  merchant-custom-search: func(input: merchant-custom-search-input) -> result<string, string>;
   developer-archive: func(input: developer-archive-input) -> result<string, string>;
   developer-builds: func(input: string) -> result<string, string>;
   developer-import: func(input: developer-import-input) -> result<string, string>;

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(l->>'referencedId',l->>'id') AS \"id!\" FROM orders o CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(o.data->'cart'->'lineItems')='array' THEN o.data->'cart'->'lineItems' ELSE '[]'::jsonb END) l WHERE o.tenant=$1 AND o.id=$2 AND coalesce(l->>'referencedId',l->>'id') IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8b0178e681efac0bdd9686e66c1d9762769fa736433c62eb25cd891e7a63ee61"
+}

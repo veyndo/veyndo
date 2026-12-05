@@ -8,8 +8,40 @@ export class HostApi {
   constructor(transport: Transport) {
     this.#transport = transport;
   }
+  /** `DELETE /api/merchant/custom-types/{id}` · permission `developer.manage` */
+  deleteMerchantCustomTypesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("DELETE", "/api/merchant/custom-types/{id}", params, options);
+  }
   /** `GET /health` */
   getHealth(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/health", {}, options);
+  }
+  /** `GET /api/merchant/custom-fields/{resource}` · permission `read` */
+  getMerchantCustomFieldsByResource(params: { "resource": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/custom-fields/{resource}", params, options);
+  }
+  /** `GET /api/merchant/custom-fields/{resource}/{id}` · permission `read` */
+  getMerchantCustomFieldsByResourceById(params: { "resource": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/custom-fields/{resource}/{id}", params, options);
+  }
+  /** `GET /api/merchant/custom-types` · permission `read` */
+  getMerchantCustomTypes(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/custom-types", {}, options);
+  }
+  /** `GET /api/merchant/custom-types/{id}` · permission `read` */
+  getMerchantCustomTypesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/custom-types/{id}", params, options);
+  }
+  /** `POST /api/merchant/custom-types` · permission `developer.manage` */
+  postMerchantCustomTypes(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/custom-types", {}, options);
+  }
+  /** `PUT /api/merchant/custom-fields/{resource}/{id}` · permission `read` */
+  putMerchantCustomFieldsByResourceById(params: { "resource": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/merchant/custom-fields/{resource}/{id}", params, options);
+  }
+  /** `PUT /api/merchant/custom-types/{id}` · permission `developer.manage` */
+  putMerchantCustomTypesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/merchant/custom-types/{id}", params, options);
   }
 }

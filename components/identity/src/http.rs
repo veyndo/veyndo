@@ -8,4 +8,5 @@ pub mod integrations;
 pub mod invitations;
 pub mod members;
 pub mod mfa;
+pub mod oauth_clients;
 pub mod sessions;

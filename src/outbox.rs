@@ -24,6 +24,11 @@ impl veyndo_core::store::outbox::Projector for Components {
                 "cognition" => cognition::project(tx, tenant, event, kind, data).await,
                 "apps" => {
                     apps::project_events(tx, tenant, event, kind).await?;
+                    // Merchant webhook subscriptions queue their hand-offs in the same transaction.
+                    veyndo_app_platform::store::webhook_subscriptions::project(
+                        tx, tenant, event, kind,
+                    )
+                    .await?;
                     // onX partners subscribe to order events through the same lane and transaction.
                     veyndo_app_platform::service::onx_partners::project(
                         tx, tenant, event, kind, data,

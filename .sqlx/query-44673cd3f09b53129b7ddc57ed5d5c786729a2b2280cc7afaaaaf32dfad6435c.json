@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM platform_capacity_samples WHERE tenant='__runtime' AND hour<now()-interval '400 days'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "44673cd3f09b53129b7ddc57ed5d5c786729a2b2280cc7afaaaaf32dfad6435c"
+}

@@ -17,7 +17,7 @@ pub async fn rows(
 ) -> Result<Vec<PgRow>> {
     let (sort, direction) = c.sort_for("orders")?;
     let mut q = QueryBuilder::<Postgres>::new(
-        "SELECT o.data #- '{cart,token}' AS data,o.created_at::text AS created,coalesce(o.data->'orderCustomer'->>'email',c.data->>'email') AS email FROM orders o JOIN carts c ON c.tenant=o.tenant AND c.id=o.cart_id WHERE o.tenant=",
+        "SELECT o.data #- '{cart,token}' AS data,o.custom,o.created_at::text AS created,coalesce(o.data->'orderCustomer'->>'email',c.data->>'email') AS email FROM orders o JOIN carts c ON c.tenant=o.tenant AND c.id=o.cart_id WHERE o.tenant=",
     );
     q.push_bind(t.to_string());
     if !c.after.is_empty() {

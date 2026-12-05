@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tenant_resource_limits(tenant,daily_ai,revision,import_rows) VALUES($1,$2,$3,$4) ON CONFLICT(tenant) DO UPDATE SET daily_ai=excluded.daily_ai,import_rows=excluded.import_rows,revision=tenant_resource_limits.revision+1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2355a3cb1487cb50734d0e74e3b6d5777ae57d7c3b9325e21f938e5dd1ea1855"
+}

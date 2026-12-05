@@ -1,0 +1,84 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.tenant,c.user_id,c.scopes,c.token_lifetime_seconds,c.revision,EXISTS(SELECT 1 FROM membership_grants m WHERE m.tenant=c.tenant AND m.user_id=c.user_id AND m.active) AS \"member!\" FROM oauth_clients c WHERE c.id=$1 AND c.revoked_at IS NULL AND c.expires_at>now() AND (c.secret_digest=$2 OR (c.previous_secret_digest=$2 AND c.previous_expires_at>now())) FOR UPDATE OF c",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_clients",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_clients",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "scopes",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "oauth_clients",
+            "name": "scopes"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "token_lifetime_seconds",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "oauth_clients",
+            "name": "token_lifetime_seconds"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "oauth_clients",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "member!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "83175f7903a670bc1ae2ac7df1810e4e0a2a22cd776bc398de53b19f97e93b67"
+}

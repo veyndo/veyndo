@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i->>'id' AS \"id!\" FROM carts c CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(c.data->'items')='array' THEN c.data->'items' ELSE '[]'::jsonb END) i WHERE c.tenant=$1 AND c.id=$2 AND i->>'id' IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "b17d71902ea5698b4491cfda30780dd9a93f90d1ef105e66184583a498b93341"
+}
