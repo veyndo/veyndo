@@ -150,3 +150,102 @@ describe("risk review", () => {
     });
   });
 });
+
+describe("risk review navigation and policy fields", () => {
+  it("cancels an approval, approves after confirmation, opens the order, goes back and edits every policy field", async () => {
+    let failSave = true;
+    const request = vi.fn(
+      async (path: string, _body?: unknown, method?: string) => {
+        if (path === "/api/payments/risk?filter=open")
+          return { assessments: [assessment], open: 1 };
+        if (path === "/api/payments/risk") return { assessments: [], open: 0 };
+        if (path === "/api/payments/risk/settings" && method === "PUT") {
+          if (failSave) {
+            failSave = false;
+            throw new Error("stale revision");
+          }
+          return {};
+        }
+        if (path === "/api/payments/risk/settings")
+          return {
+            policy: { ...policy, providers: [] },
+            revision: 4,
+            signals: [],
+          };
+        if (path === "/api/payments/risk/r1/review")
+          throw new Error("already reviewed");
+        if (path === "/api/payments/risk/r1") return assessment;
+        if (path === "/api/payments/risk/missing") throw new Error("not found");
+        throw new Error(path);
+      },
+    );
+    const onOrder = vi.fn();
+    wrap(<RiskView request={request as never} onOrder={onOrder} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText("already reviewed")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Order 10001" }));
+    expect(onOrder).toHaveBeenCalledWith("o1");
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    fireEvent.change(
+      await screen.findByRole("combobox", { name: "Review queue" }),
+      {
+        target: { value: "all" },
+      },
+    );
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith("/api/payments/risk"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: "Assess payments" }),
+    );
+    fireEvent.change(
+      screen.getByLabelText("Risk provider apps (IDs, comma separated)"),
+      { target: { value: "shield, , backup " } },
+    );
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Use the payment provider's risk signals",
+      }),
+    );
+    fireEvent.change(screen.getByLabelText("Review from score"), {
+      target: { value: "55" },
+    });
+    fireEvent.change(screen.getByLabelText("Decline from score"), {
+      target: { value: "95" },
+    });
+    fireEvent.change(screen.getByLabelText("When a provider fails"), {
+      target: { value: "decline" },
+    });
+    fireEvent.change(screen.getByLabelText("Velocity window (hours)"), {
+      target: { value: "48" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    fireEvent.change(screen.getByLabelText("Reason code"), {
+      target: { value: "big_basket" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save policy" }));
+    expect(await screen.findByText("stale revision")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save policy" }));
+    expect(await screen.findByText("Policy saved.")).toBeTruthy();
+    const saved = request.mock.calls.filter(
+      (c) => c[0] === "/api/payments/risk/settings" && c[2] === "PUT",
+    )[1] as unknown as [string, { policy: Record<string, any> }];
+    expect(saved[1].policy).toMatchObject({
+      enabled: false,
+      providers: ["shield", "backup"],
+      paymentSignals: false,
+      thresholds: { review: 55, decline: 95 },
+      failure: "decline",
+      velocityHours: 48,
+    });
+    expect(saved[1].policy.rules[0].reason).toBe("big_basket");
+  });
+});

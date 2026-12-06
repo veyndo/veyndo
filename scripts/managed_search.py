@@ -131,7 +131,8 @@ try:
     assert call('/api/knowledge/status',tenant='atelier')['errors']==[]
     sql("DELETE FROM embedding_jobs WHERE tenant='workshop' AND object_id LIKE 'diagnostic-%'")
     assert diagnostics()=={}
-    assert sql("SELECT pending_jobs FROM knowledge_index_status WHERE tenant='workshop'")=='0'
+    # Readers add the shop's unfolded deltas to the base row; the indexing worker folds them in later.
+    assert sql("SELECT s.pending_jobs+COALESCE((SELECT sum(d.pending_jobs) FROM knowledge_index_deltas d WHERE d.tenant=s.tenant),0) FROM knowledge_index_status s WHERE s.tenant='workshop'")=='0'
     print('PASS 1000 historical failed jobs backfill native diagnostic counters exactly across concurrent error changes, reset, deletion and foreign-shop reads')
     state['bad_rerank']=True
     assert not call('/api/knowledge/search',{'query':'lamp'},'workshop')['reranked']

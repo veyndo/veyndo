@@ -30,7 +30,10 @@ export default function PlatformCapacity({ token }: { token: string }) {
     <>
       <div className="platform-filters">
         <Field label={o("window")}>
-          <Select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          <Select
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+          >
             <option value={7}>{o("lastWeek")}</option>
             <option value={30}>{o("lastMonth")}</option>
           </Select>

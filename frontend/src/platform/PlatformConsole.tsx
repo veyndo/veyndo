@@ -13,14 +13,7 @@ import PlatformSidebar, {
   type PlatformView,
   usePlatformViewTitle,
 } from "./PlatformSidebar";
-import {
-  Button,
-  Card,
-  IconButton,
-  Notice,
-  Select,
-  Spinner,
-} from "../kit/ui";
+import { Button, Card, IconButton, Notice, Select, Spinner } from "../kit/ui";
 import Icon from "../shared/ui/Icon";
 import { usePlatformAIText } from "../shared/i18n/platform-ai-i18n";
 import { useEffect, useRef, useState } from "react";
@@ -368,7 +361,11 @@ export default function PlatformConsole() {
                 onDetail={(s) => openShop(s.id)}
               />
             ) : view === "operations" ? (
-              <PlatformOperations key={refresh} token={token} onShop={openShop} />
+              <PlatformOperations
+                key={refresh}
+                token={token}
+                onShop={openShop}
+              />
             ) : view === "performance" ? (
               <PlatformPerformance key={refresh} token={token} />
             ) : view === "capacity" ? (

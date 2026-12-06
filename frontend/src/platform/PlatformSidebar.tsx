@@ -46,10 +46,10 @@ export function usePlatformViewTitle() {
     v in operations
       ? o(operations[v as keyof typeof operations])
       : v === "security"
-      ? security("title")
-      : v === "ai" || v === "infrastructure"
-        ? c(v)
-        : t(v as "overview" | "shops" | "activity");
+        ? security("title")
+        : v === "ai" || v === "infrastructure"
+          ? c(v)
+          : t(v as "overview" | "shops" | "activity");
 }
 export default function PlatformSidebar({
   operator,

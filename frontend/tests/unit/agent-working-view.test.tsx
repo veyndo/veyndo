@@ -89,7 +89,8 @@ it("renders server rows, opens their native editor and saves a reusable componen
       </StudioContext.Provider>
     </LocaleScope>,
   );
-  await screen.findByRole("button", { name: /ORDER-100/ });
+  // The first render loads the record surface lazily; under coverage in CI it took over a second.
+  await screen.findByRole("button", { name: /ORDER-100/ }, { timeout: 5000 });
   expect(f.request).toHaveBeenCalledWith(
     expect.stringMatching(/\/api\/merchant\/orders\?.*state=open/),
   );
@@ -126,7 +127,8 @@ it("removes current rows immediately when rights are revoked and never mounts un
     </LocaleScope>
   );
   const rendered = render(view(f.context.access));
-  await screen.findByRole("button", { name: /ORDER-100/ });
+  // The first render loads the record surface lazily; under coverage in CI it took over a second.
+  await screen.findByRole("button", { name: /ORDER-100/ }, { timeout: 5000 });
   rendered.rerender(view([]));
   expect(screen.queryByRole("button", { name: /ORDER-100/ })).toBeNull();
   expect(screen.getByRole("alert")).toBeVisible();
@@ -167,7 +169,8 @@ it("shows a current shipping passage alongside real order rows and drops only th
   await screen.findByText(
     "Offer a new estimated date after checking tracking.",
   );
-  await screen.findByRole("button", { name: /ORDER-100/ });
+  // The first render loads the record surface lazily; under coverage in CI it took over a second.
+  await screen.findByRole("button", { name: /ORDER-100/ }, { timeout: 5000 });
   expect(f.request).toHaveBeenCalledWith("/api/knowledge/preview", {
     audience: "merchant",
     query: "shipping delivery delays",
@@ -201,7 +204,8 @@ it("keeps native orders available on a policy failure and retries just the polic
     </LocaleScope>,
   );
   await screen.findByRole("alert");
-  await screen.findByRole("button", { name: /ORDER-100/ });
+  // The first render loads the record surface lazily; under coverage in CI it took over a second.
+  await screen.findByRole("button", { name: /ORDER-100/ }, { timeout: 5000 });
   const orderReads = () =>
     f.request.mock.calls.filter(([path]) =>
       path.startsWith("/api/merchant/orders?"),

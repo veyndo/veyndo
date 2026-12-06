@@ -181,11 +181,16 @@ export default function PlatformShopControls({
     setPending({ action, run });
   };
   const saveLimits = (c: Confirmation, body: object) =>
-    request(token, `/api/platform/shops/${shop}/rate-limits`, {
-      ...body,
-      revision: limits.data?.revision,
-      reason: c.reason,
-    }, "PUT");
+    request(
+      token,
+      `/api/platform/shops/${shop}/rate-limits`,
+      {
+        ...body,
+        revision: limits.data?.revision,
+        reason: c.reason,
+      },
+      "PUT",
+    );
   const plans = limits.data ? Object.keys(limits.data.plans) : [];
   const quarantined = quarantine.data?.quarantined ?? [];
   return (
@@ -226,9 +231,7 @@ export default function PlatformShopControls({
             {limits.data.overridesExpired && (
               <Notice tone="warning">{o("overrideExpired")}</Notice>
             )}
-            {!expires && (
-              <p className="platform-muted">{o("noExpiry")}</p>
-            )}
+            {!expires && <p className="platform-muted">{o("noExpiry")}</p>}
             <div className="platform-table-scroll">
               <table className="platform-table" data-testid="rate-table">
                 <thead>
@@ -309,11 +312,16 @@ export default function PlatformShopControls({
                   overrides: fromText(overrides),
                   overridesExpireAt: localToInstant(expires),
                 });
-                await request(token, `/api/platform/shops/${shop}/quotas`, {
-                  dailyAi: Number(dailyAi),
-                  importRows: importRows.trim() ? Number(importRows) : null,
-                  revision: quotas.data!.revision,
-                }, "PUT");
+                await request(
+                  token,
+                  `/api/platform/shops/${shop}/quotas`,
+                  {
+                    dailyAi: Number(dailyAi),
+                    importRows: importRows.trim() ? Number(importRows) : null,
+                    revision: quotas.data!.revision,
+                  },
+                  "PUT",
+                );
                 limits.reload();
                 quotas.reload();
                 return o("saved");
@@ -358,11 +366,15 @@ export default function PlatformShopControls({
             }
             onClick={() =>
               ask("purge", async (c) => {
-                await request(token, `/api/platform/shops/${shop}/cache/purge`, {
-                  scope,
-                  ...(target.trim() ? { id: target.trim() } : {}),
-                  ...c,
-                });
+                await request(
+                  token,
+                  `/api/platform/shops/${shop}/cache/purge`,
+                  {
+                    scope,
+                    ...(target.trim() ? { id: target.trim() } : {}),
+                    ...c,
+                  },
+                );
                 return o("purged");
               })
             }
@@ -432,7 +444,10 @@ export default function PlatformShopControls({
           (quarantined.length ? (
             <>
               <div className="platform-table-scroll">
-                <table className="platform-table" data-testid="quarantine-table">
+                <table
+                  className="platform-table"
+                  data-testid="quarantine-table"
+                >
                   <thead>
                     <tr>
                       <th>{o("event")}</th>
@@ -481,11 +496,10 @@ export default function PlatformShopControls({
                 data-testid="replay-all"
                 onClick={() =>
                   ask("replayAll", async (c) => {
-                    const r = await request<{ released: number; more: boolean }>(
-                      token,
-                      `/api/platform/outbox/${shop}/replay`,
-                      c,
-                    );
+                    const r = await request<{
+                      released: number;
+                      more: boolean;
+                    }>(token, `/api/platform/outbox/${shop}/replay`, c);
                     quarantine.reload();
                     return `${o("replayed", { count: r.released })}${r.more ? ` ${o("replayMore")}` : ""}`;
                   })

@@ -59,6 +59,24 @@ function ControlsForm({
     minor === null ? "" : String(minor / scale);
   const minor = (text: string) =>
     text.trim() === "" ? null : Math.max(0, Math.round(Number(text) * scale));
+  // The typed text stays as entered ("75." on the way to "75.50"); only its minor-unit value is reported.
+  const [typed, setTyped] = useState({
+    order: amount(value.orderLimitMinor),
+    period: amount(value.periodLimitMinor),
+  });
+  useEffect(() => {
+    setTyped((v) => ({
+      order:
+        minor(v.order) === value.orderLimitMinor
+          ? v.order
+          : amount(value.orderLimitMinor),
+      period:
+        minor(v.period) === value.periodLimitMinor
+          ? v.period
+          : amount(value.periodLimitMinor),
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value.orderLimitMinor, value.periodLimitMinor, scale]);
   return (
     <div className="agent-link-controls">
       <fieldset>
@@ -79,10 +97,11 @@ function ControlsForm({
         <input
           inputMode="decimal"
           placeholder={t("noLimit")}
-          value={amount(value.orderLimitMinor)}
-          onChange={(e) =>
-            onChange({ ...value, orderLimitMinor: minor(e.target.value) })
-          }
+          value={typed.order}
+          onChange={(e) => {
+            setTyped({ ...typed, order: e.target.value });
+            onChange({ ...value, orderLimitMinor: minor(e.target.value) });
+          }}
         />
       </label>
       <label>
@@ -90,10 +109,11 @@ function ControlsForm({
         <input
           inputMode="decimal"
           placeholder={t("noLimit")}
-          value={amount(value.periodLimitMinor)}
-          onChange={(e) =>
-            onChange({ ...value, periodLimitMinor: minor(e.target.value) })
-          }
+          value={typed.period}
+          onChange={(e) => {
+            setTyped({ ...typed, period: e.target.value });
+            onChange({ ...value, periodLimitMinor: minor(e.target.value) });
+          }}
         />
       </label>
       <label>
@@ -115,6 +135,17 @@ function ControlsForm({
   );
 }
 
+/** Only the spending controls of a link, as the save request sends them. */
+function linkControls(link: AgentLink): LinkControls {
+  return {
+    orderLimitMinor: link.orderLimitMinor,
+    period: link.period,
+    periodLimitMinor: link.periodLimitMinor,
+    currency: link.currency,
+    approvalMode: link.approvalMode,
+  };
+}
+
 function LinkCard({
   link,
   busy,
@@ -131,8 +162,10 @@ function LinkCard({
   const t = useAgentLinkText(),
     money = useMoney();
   const { locale } = useLocale();
-  const [controls, setControls] = useState<LinkControls>(link);
-  useEffect(() => setControls(link), [link]);
+  const [controls, setControls] = useState<LinkControls>(() =>
+    linkControls(link),
+  );
+  useEffect(() => setControls(linkControls(link)), [link]);
   const currency = link.currency ?? "EUR";
   return (
     <article className="agent-link-card">

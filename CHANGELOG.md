@@ -1,5 +1,32 @@
 # Changelog
 
+## Nightly repair, third round
+
+- Personal agent limits in the shopper account accept decimal amounts again: typing "75.50" no
+  longer drops the decimal point and saves 7,550.00. Saving limits sends only the five spending
+  controls instead of the whole link.
+- The server's worker threads get an 8 MiB stack. The scripted checkout attacks over MCP drive
+  cart, legal and checkout operations within one request and overflowed the default 2 MiB stack,
+  which aborted the whole process.
+- The Python SDK no longer breaks on import when a tool input has a property called `field`
+  (custom-type search filters); such properties are generated as `field_`.
+- The SQL check skips the `pg_stat_statements` views when the extension is not installed; the
+  operations console checks for the extension before reading them.
+- The operator's SQL statement view no longer fails with 500 under the non-owner production role:
+  it reads the preload setting through `pg_settings` instead of `current_setting`, which that role
+  may not examine.
+- The category drag journey uses a taller window so the tree rows are not under the status bar.
+- The fresh-install schema reference includes the wave 4 tables (API v1 idempotency keys, custom
+  types and fields, OAuth clients, webhook subscriptions, bulk exports, operations telemetry); the
+  merge had regenerated it from a binary built before the merge.
+- Workspace boundaries know the webhook provider crate and the reviewed new dependencies (regex in
+  the app platform, chrono in core, futures-util in studio).
+- Suites: the schema upgrade waits until the previous release has processed its outbox and flow jobs
+  before comparing the order; the knowledge diagnostics check adds unfolded index deltas the way
+  readers do. Unit tests cover webhooks, OAuth clients, custom types, bulk exports, agent links,
+  personal agents, agent payments, the feed editor and the risk policy form, so new screens meet
+  the per-component coverage floors. Wave 4 frontend files are formatted.
+
 ## Nightly repair, second round
 
 - GraphQL batch loaders (cart line products, merchant categories) keep the request's database

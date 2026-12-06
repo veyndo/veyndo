@@ -2751,7 +2751,7 @@ class MerchantSiteTaskInput:
 class MerchantSiteProposeInput:
     """Input of the `merchant.site.propose` tool contract."""
     TOOL: ClassVar[str] = "merchant.site.propose"
-    fields: Any = field(metadata={"json": "fields"})
+    fields_: Any = field(metadata={"json": "fields"})
     id: str = field(metadata={"json": "id"})
     instruction: str = field(metadata={"json": "instruction"})
     revision: int = field(metadata={"json": "revision"})
@@ -2972,7 +2972,7 @@ class MerchantCustomValuesSetInput:
     id: str = field(metadata={"json": "id"})
     resource: Literal["product", "variant", "category", "customer", "cart", "order"] = field(metadata={"json": "resource"})
     type_: Optional[str] = field(metadata={"json": "type"})
-    fields: Optional[Any] = field(default=None, metadata={"json": "fields"})
+    fields_: Optional[Any] = field(default=None, metadata={"json": "fields"})
     line_item: Optional[str] = field(default=None, metadata={"json": "lineItem"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
 
@@ -2980,7 +2980,7 @@ class MerchantCustomValuesSetInput:
 @dataclass
 class MerchantCustomSearchInputFilterItem:
     """Part of the `MerchantCustomSearchInputFilterItem` tool contract."""
-    field: str = field(metadata={"json": "field"})
+    field_: str = field(metadata={"json": "field"})
     value: Any = field(metadata={"json": "value"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 

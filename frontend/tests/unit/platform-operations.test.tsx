@@ -113,9 +113,14 @@ it("shows an error with retry and an empty state", async () => {
   });
   expect(await screen.findByText("The data could not be loaded.")).toBeTruthy();
   transport([
-    [/\/api\/platform\/operations/, { ...operations, elements: [], matched: 0 }],
+    [
+      /\/api\/platform\/operations/,
+      { ...operations, elements: [], matched: 0 },
+    ],
   ]);
-  await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("No shops match.")).toBeTruthy();
 });
 
@@ -158,9 +163,9 @@ it("purges the cache only after the shop ID and a reason are confirmed", async (
   });
   await screen.findByText("No quarantined events.");
   await u.selectOptions(screen.getByTestId("purge-scope"), "product");
-  expect(
-    (screen.getByTestId("purge") as HTMLButtonElement).disabled,
-  ).toBe(true);
+  expect((screen.getByTestId("purge") as HTMLButtonElement).disabled).toBe(
+    true,
+  );
   await u.type(screen.getByLabelText("Product ID"), "p-1");
   await u.click(screen.getByTestId("purge"));
   const confirm = screen.getByTestId("confirm-action") as HTMLButtonElement;
@@ -171,8 +176,12 @@ it("purges the cache only after the shop ID and a reason are confirmed", async (
   await u.clear(screen.getByLabelText(/Type the shop ID/));
   await u.type(screen.getByLabelText(/Type the shop ID/), "big-shop");
   await u.click(confirm);
-  expect(await screen.findByText("Purged on every replica and recorded.")).toBeTruthy();
-  const call = f.mock.calls.find(([url]) => String(url).includes("cache/purge"));
+  expect(
+    await screen.findByText("Purged on every replica and recorded."),
+  ).toBeTruthy();
+  const call = f.mock.calls.find(([url]) =>
+    String(url).includes("cache/purge"),
+  );
   expect(JSON.parse(String(call?.[1]?.body))).toEqual({
     scope: "product",
     id: "p-1",
@@ -192,13 +201,21 @@ it("reports a revision conflict instead of overwriting", async () => {
     wrapper: LocaleProvider,
   });
   await screen.findByTestId("save-limits");
-  transport([[/rate-limits/, { errors: [{ detail: "Rate limit revision changed" }] }, 409]]);
+  transport([
+    [
+      /rate-limits/,
+      { errors: [{ detail: "Rate limit revision changed" }] },
+      409,
+    ],
+  ]);
   await u.click(screen.getByTestId("save-limits"));
   await u.type(screen.getByLabelText(/Reason/), "plan upgrade");
   await u.type(screen.getByLabelText(/Type the shop ID/), "big-shop");
   await u.click(screen.getByTestId("confirm-action"));
   expect(
-    await screen.findByText("Someone changed this in the meantime. Reload and try again."),
+    await screen.findByText(
+      "Someone changed this in the meantime. Reload and try again.",
+    ),
   ).toBeTruthy();
 });
 
@@ -217,7 +234,11 @@ it("states missing quality and cost sources instead of inventing them", async ()
           observedReplicasMin: 1,
           observedReplicasMax: 2,
         },
-        database: { bytes: 1048576, growthBytesPerDay: null, largestTables: [] },
+        database: {
+          bytes: 1048576,
+          growthBytesPerDay: null,
+          largestTables: [],
+        },
         samples: [],
         requestsPerDay: [],
         cost: null,
@@ -232,7 +253,9 @@ it("states missing quality and cost sources instead of inventing them", async ()
     </>,
     { wrapper: LocaleProvider },
   );
-  expect(await screen.findByText(/Not configured: set QUALITY_GITHUB_REPO/)).toBeTruthy();
+  expect(
+    await screen.findByText(/Not configured: set QUALITY_GITHUB_REPO/),
+  ).toBeTruthy();
   expect(await screen.findByText(/states no monthly cost/)).toBeTruthy();
   expect(screen.getByText(/Observed replicas in the window: 1–2/)).toBeTruthy();
   expect(screen.getByText("1.0 MB")).toBeTruthy();
@@ -240,8 +263,18 @@ it("states missing quality and cost sources instead of inventing them", async ()
 
 it("derives throttles, expiries, outcomes and protocol queries", () => {
   const t = throttleOverrides({ store: rule, admin: rule, mcp: rule }, 25);
-  expect(t.store).toEqual({ rate: 5, burst: 10, clientRate: 1.3, clientBurst: 2.5 });
-  expect(throttleOverrides({ store: { ...rule, rate: 0.2 }, admin: rule, mcp: rule }, 1).store.rate).toBe(0.1);
+  expect(t.store).toEqual({
+    rate: 5,
+    burst: 10,
+    clientRate: 1.3,
+    clientBurst: 2.5,
+  });
+  expect(
+    throttleOverrides(
+      { store: { ...rule, rate: 0.2 }, admin: rule, mcp: rule },
+      1,
+    ).store.rate,
+  ).toBe(0.1);
   expect(localToInstant("")).toBeNull();
   const local = instantToLocal("2026-12-05T10:30:00Z");
   expect(localToInstant(local)).toBe("2026-12-05T10:30:00.000Z");
