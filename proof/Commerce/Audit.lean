@@ -76,6 +76,9 @@ import Commerce.Claims
 #print axioms CommerceKernel.currency_scale_overflow_denied
 #print axioms CommerceKernel.customer_group_net_exact
 #print axioms CommerceKernel.customer_group_unknown_denied
+#print axioms CommerceKernel.delegation_conserves
+#print axioms CommerceKernel.delegation_exact
+#print axioms CommerceKernel.delegation_widening_denied
 #print axioms CommerceKernel.delivery_split_all_denied
 #print axioms CommerceKernel.delivery_split_closed_denied
 #print axioms CommerceKernel.delivery_split_exact

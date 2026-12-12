@@ -13,6 +13,7 @@ import { useCanvasText } from "../../../../../frontend/src/shared/canvas/canvas-
 import type { AppCanvasContext } from "./AppCanvasAgent";
 import ExtensionReview from "./ExtensionReview";
 import BusinessReview from "./BusinessReview";
+import MissionBuilder from "./MissionBuilder";
 import AppProposalTest from "./AppProposalTest";
 import AppProposalReview from "./AppProposalReview";
 import { useControlText } from "../../../../../frontend/src/shared/i18n/control-i18n";
@@ -271,11 +272,25 @@ export default function AppAgentPanel({
           parentRequest={request}
         />
       )}
+      {studio.env && sandboxRequest && !business && (
+        <MissionBuilder
+          key={studio.env}
+          scope={studio.env}
+          request={sandboxRequest(studio.env)}
+        />
+      )}
       {business && sandboxRequest ? (
         <BusinessReview
-          key={business.id}
+          key={JSON.stringify([business.id, studio.env])}
+          provider={provider}
+          model={
+            configured
+              ? model || studio.providers.find((p) => p.id === provider)?.model
+              : undefined
+          }
           environment={studio.env}
           source={business.source}
+          parentRequest={request}
           request={sandboxRequest(studio.env)}
         />
       ) : null}

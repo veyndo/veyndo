@@ -35,4 +35,19 @@ theorem agent_live_independent_of_preview (personal sameOwner current : Bool) :
     agent_preview_admissible true false personal sameOwner current = true := by
   simp [agent_preview_admissible]
 
+theorem delegation_exact (contained : Bool) (ceiling reserved requested : Nat) :
+    delegation_admissible contained ceiling reserved requested = true ↔
+    contained = true ∧ reserved ≤ ceiling ∧ requested ≤ ceiling - reserved := by
+  simp [delegation_admissible, and_assoc]
+
+theorem delegation_conserves (contained : Bool) (ceiling reserved requested : Nat)
+    (h : delegation_admissible contained ceiling reserved requested = true) :
+    reserved + requested ≤ ceiling := by
+  have safe := (delegation_exact contained ceiling reserved requested).mp h
+  omega
+
+theorem delegation_widening_denied (ceiling reserved requested : Nat) :
+    delegation_admissible false ceiling reserved requested = false := by
+  simp [delegation_admissible]
+
 end CommerceKernel

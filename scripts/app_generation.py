@@ -278,6 +278,42 @@ try:
  assert progress['preview']['passed'] and progress['preview']['checks'][0]['actual']['lineMatches'],progress
  assert 'token' not in json.dumps(progress) and 'commerce-0' not in json.dumps(progress)
  assert task['taskId']==operation('run',accepted)['taskId']
+ # The same task queue executes a bounded delegation with one local provider choice.
+ goal=json.loads((ROOT/'sdks/cli/examples/missions/rental.json').read_text())
+ goal.update(scope=stage,expiresAt=int(time.time())+600)
+ goal['agents'][0].update(maxDecisions=1,inference={'provider':'ollama','model':'synthetic-model'})
+ other=copy.deepcopy(goal['tasks'][0]['options'][0])
+ other.update(id='four',label='Four cameras')
+ other['action']['items'][0]['quantity']=4
+ goal['tasks'][0]['options'].append(other)
+ # A generated plan may rearrange options but cannot change the shopper's conditions.
+ menu={'expiresAt':goal['expiresAt'],'maxCalls':3,'maxDecisions':1,'options':goal['tasks'][0]['options'],'outcomes':[['two','four']]}
+ state['brief']={'tasks':[{'id':'buyer','instruction':'Check the requested pair','when':[],'options':['two','four'],'decide':True}]}
+ proposal=call('/api/developer/generate',{'mode':'mission','environment':stage,'prompt':goal['objective'],'mandate':menu,'inference':{'provider':'ollama','model':'synthetic-model'}})
+ assert not proposal['queued'] and proposal['missionSource']['tasks'][0]['options']==menu['options']
+ assert proposal['promptEvidence']['templates'][0]['id']=='mission-plan@1'
+ goal=proposal['missionSource']
+ state['brief']={'choice':'two'}
+ mission={'program':goal,'requestId':'mission_'+u}
+ operation('run',dict(mission,program=dict(goal,expiresAt=1)),deny=True)
+ operation('run',mission,scope=headers,deny=True)
+ offer=operation('run',mission)
+ assert offer['mission']['maxDecisions']==1 and offer['calls']==3 and not offer['queued']
+ accepted=dict(mission,approve=True,digest=offer['digest'])
+ operation('run',dict(accepted,program=dict(goal,objective='Other purpose')),deny=True)
+ start=len(seen)
+ task=operation('run',accepted)
+ assert task['taskId']==operation('run',accepted)['taskId']
+ for _ in range(300):
+  progress=status()
+  if progress['state'] not in ['queued','running']:break
+  time.sleep(.05)
+ assert progress['state']=='ready' and progress['commerce']['completed']==3,progress
+ outcome=progress['preview']
+ assert outcome['decisions']==1 and not outcome['passed'] and outcome['unmet']==[['buyer']],outcome
+ assert outcome['tasks'][0]['choice']=='two' and not outcome['purchased'] and not outcome['published']
+ assert 'token' not in json.dumps(progress) and len(seen)==start+1
+ print('PASS private mission preview, owner and expiry, single model decision, negative outcome and request replay')
  operation('launch',approval,deny=True)
  call(product,expected=404)
  print('PASS business brief, persisted source, collision rollback, approval binding, native product and guide, live isolation')

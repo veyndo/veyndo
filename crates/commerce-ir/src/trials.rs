@@ -60,21 +60,51 @@ pub fn from_release(scope: &str, release: &Release) -> Result<Vec<Journey>, &'st
     if scope.trim().is_empty() || !release.gaps.is_empty() {
         return Err("Resolve business gaps and select a sandbox");
     }
-    release.offers.iter().map(|offer|{
-        let product=offer.product.get("id").and_then(Value::as_str).ok_or("Missing product")?;
-        let price=&offer.price_probe;
-        let quantity=price.get("quantity").and_then(Value::as_u64).filter(|q|*q>0).ok_or("Missing minimum quantity")?;
-        let expected=Expected{
-            product:product.into(),quantity,currency:release.currency.clone(),
-            scale:price.get("scale").and_then(Value::as_u64).and_then(|v|v.try_into().ok()).ok_or("Invalid scale")?,
-            gross_minor:price.get("grossMinor").and_then(Value::as_u64).ok_or("Missing gross amount")?.to_string(),
-        };
-        let program=json!({"version":1,"scope":scope,"maxCalls":3,"steps":[
-            {"name":"cart.create","arguments":{}},
-            {"name":"cart.replace","arguments":{"items":[{"id":product,"quantity":quantity}]},"bindings":[
-                {"from":0,"source":"/token","target":"/cartToken"},{"from":0,"source":"/revision","target":"/revision"}]},
-            {"name":"cart.quote","arguments":{},"bindings":[{"from":1,"source":"/token","target":"/cartToken"}]}
-        ]});
-        Ok(Journey{program,expected:Some(expected)})
-    }).collect()
+    release
+        .offers
+        .iter()
+        .map(|offer| {
+            let product = offer
+                .product
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or("Missing product")?;
+            let price = &offer.price_probe;
+            let quantity = price
+                .get("quantity")
+                .and_then(Value::as_u64)
+                .filter(|q| *q > 0)
+                .ok_or("Missing minimum quantity")?;
+            let expected = Expected {
+                product: product.into(),
+                quantity,
+                currency: release.currency.clone(),
+                scale: price
+                    .get("scale")
+                    .and_then(Value::as_u64)
+                    .and_then(|v| v.try_into().ok())
+                    .ok_or("Invalid scale")?,
+                gross_minor: price
+                    .get("grossMinor")
+                    .and_then(Value::as_u64)
+                    .ok_or("Missing gross amount")?
+                    .to_string(),
+            };
+            let program = basket(scope, json!([{"id":product,"quantity":quantity}]));
+            Ok(Journey {
+                program,
+                expected: Some(expected),
+            })
+        })
+        .collect()
+}
+
+/// Quote an exact set of lines with a fresh cart and its own revision and session.
+pub fn basket(scope: &str, items: Value) -> Value {
+    json!({"version":1,"scope":scope,"maxCalls":3,"steps":[
+        {"name":"cart.create","arguments":{}},
+        {"name":"cart.replace","arguments":{"items":items},"bindings":[
+            {"from":0,"source":"/token","target":"/cartToken"},{"from":0,"source":"/revision","target":"/revision"}]},
+        {"name":"cart.quote","arguments":{},"bindings":[{"from":1,"source":"/token","target":"/cartToken"}]}
+    ]})
 }

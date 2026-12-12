@@ -19465,8 +19465,8 @@
       "requiresApproval": true
     },
     {
-      "cost": "batch",
-      "description": "Review or queue a private commerce program or all business buyer trials with an exact request ID and approval",
+      "cost": "model",
+      "description": "Review or queue a private program, buyer trials or a delegated mission with bounded optional model choices and exact approval",
       "facts": {
         "audience": "merchant",
         "conditions": [
@@ -19484,6 +19484,7 @@
           "stock": false
         },
         "effects": [
+          "modelCall",
           "backgroundJob"
         ],
         "permissions": [

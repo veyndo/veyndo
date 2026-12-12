@@ -1,5 +1,6 @@
 //! One reviewed, scope-bound queue entry for a native program or all buyer trials in a business.
 use super::{programs, registry};
+use crate::agent_runs::commerce::mission;
 use crate::foundation::App;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -54,21 +55,43 @@ pub(crate) struct Batch {
     request_id: String,
     source_lock: Option<String>,
     pub journeys: Vec<Journey>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mission: Option<mission::Mission>,
+}
+/// Compile all paths before a generated proposal is displayed. Actual grants
+/// are always re-evaluated in the sandbox before approval and during execution.
+pub(crate) fn check_mission(m: &mission::Mission, scope: &str) -> Result<usize> {
+    m.compile(scope, |document| {
+        compile(document, scope, |name| {
+            registry::find(name).map(|op| json!(op.plan()))
+        })
+        .map_err(bad)
+    })
+    .map(|plans| plans.len())
 }
 impl Batch {
     pub fn plans(&self, h: Option<&RequestContext>) -> Result<Vec<Plan>> {
+        let build = |document| {
+            compile(document, &self.scope, |name| {
+                let op = registry::find(name)?;
+                h.is_none_or(|actor| op.admitted_now(actor))
+                    .then(|| json!(op.plan()))
+            })
+            .map_err(bad)
+        };
+        if let Some(mission) = &self.mission {
+            if !self.journeys.is_empty() || self.source_lock.is_some() {
+                return Err(bad("A mission cannot contain an unrelated batch"));
+            }
+            return mission.compile(&self.scope, build);
+        }
         if self.journeys.is_empty() || self.journeys.len() > 20 {
             return Err(bad("Invalid journey count"));
         }
         let mut calls = 0;
         let mut plans = Vec::new();
         for journey in &self.journeys {
-            let plan = compile(journey.program.clone(), &self.scope, |name| {
-                let op = registry::find(name)?;
-                h.is_none_or(|actor| op.admitted_now(actor))
-                    .then(|| json!(op.plan()))
-            })
-            .map_err(bad)?;
+            let plan = build(journey.program.clone())?;
             calls += plan.contracts().len();
             if !plan.durable_eligible() || calls > 60 {
                 return Err(bad("Only bounded, typed sandbox operations may be queued"));
@@ -77,14 +100,31 @@ impl Batch {
         }
         Ok(plans)
     }
+    pub fn capacity(&self, plans: &[Plan]) -> usize {
+        self.mission
+            .as_ref()
+            .and_then(|m| m.agents.first())
+            .map_or_else(
+                || plans.iter().map(|plan| plan.contracts().len()).sum(),
+                |a| a.max_calls as usize,
+            )
+    }
     pub fn review(&self, plans: &[Plan]) -> String {
         let contracts = plans
             .iter()
             .map(|plan| plan.report.get("digest"))
             .collect::<Vec<_>>();
+        if self.mission.is_some() {
+            return digest(
+                &json!({"version":2,"batch":self,"contracts":contracts,"selector":mission::SYSTEM}),
+            );
+        }
         digest(&json!({"version":1,"batch":self,"contracts":contracts}))
     }
     pub async fn check(&self, a: &App, h: &RequestContext) -> Result<()> {
+        if let Some(m) = &self.mission {
+            m.deadline(chrono::Utc::now().timestamp())?;
+        }
         if !allowed(h)
             || veyndo_identity::merchant(h)? != self.scope
             || h.principal.user.as_deref() != Some(&self.actor)
@@ -130,7 +170,13 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
         return Err(bad("A personal session and unique request ID are required"));
     }
     let (shop, revision) = crate::commerce::config(a, &scope).await?;
+    let mut mission = None;
     let (journeys, source_lock) = match (request.program, request.source) {
+        (Some(program), None) if program.get("format") == Some(&json!(5)) => {
+            mission =
+                Some(serde_json::from_value(program).map_err(|_| bad("Invalid mission document"))?);
+            (vec![], None)
+        }
         (Some(program), None) => (
             vec![Journey {
                 program,
@@ -158,12 +204,18 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
         request_id: request.request_id,
         journeys,
         source_lock,
+        mission,
     };
     batch.check(a, h).await?;
     let plans = batch.plans(Some(h))?;
     let review = batch.review(&plans);
-    let count = plans.iter().map(|p| p.contracts().len()).sum::<usize>();
-    let job = json!({"instruction":"Execute reviewed private commerce trials","requestId":batch.request_id,
+    let count = batch.capacity(&plans);
+    let instruction = if batch.mission.is_some() {
+        "Execute a reviewed delegated mission"
+    } else {
+        "Execute reviewed private commerce trials"
+    };
+    let job = json!({"instruction":instruction,"requestId":batch.request_id,
        "locale":batch.locale,"channel":batch.channel,"commerceRun":{"batch":batch,"digest":review,"calls":count}});
     if job.to_string().len() > 32000 {
         return Err(bad("Split this batch into smaller runs"));
@@ -172,7 +224,8 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
         return Ok(
             json!({"scope":batch.scope,"channel":batch.channel,"requestId":batch.request_id,
             "calls":count,"digest":review,"queued":false,"storageReady":settings::encryption_ready(),
-            "plans":plans.iter().zip(&batch.journeys).map(|(p,j)|json!({"report":p.report,"expected":j.expected})).collect::<Vec<_>>()}),
+            "mission":batch.mission.as_ref().map(mission::Mission::summary),
+            "plans":plans.iter().enumerate().map(|(i,p)|json!({"report":p.report,"expected":batch.journeys.get(i).and_then(|j|j.expected.as_ref())})).collect::<Vec<_>>()}),
         );
     }
     if request.approve != Some(true) || request.digest.as_deref() != Some(&review) {
@@ -204,6 +257,7 @@ mod tests {
             locale: "en-GB".into(),
             settings_revision: 1,
             request_id: "review".into(),
+            mission: None,
             source_lock: Some(source_lock),
             journeys,
         }
@@ -281,5 +335,100 @@ mod tests {
         }
         batch.journeys[0].program["steps"][0]["arguments"] = json!({"session":"external"});
         assert!(batch.plans(None).is_err());
+    }
+    fn delegated(doc: Value) -> Result<(Batch, Vec<Plan>)> {
+        let mut job = batch();
+        job.journeys.clear();
+        job.source_lock = None;
+        job.mission =
+            Some(serde_json::from_value(doc).map_err(|_| bad("Invalid mission fixture"))?);
+        let plans = job.plans(None)?;
+        Ok((job, plans))
+    }
+    fn sample() -> Value {
+        serde_json::from_str(
+            &std::fs::read_to_string("sdks/cli/examples/missions/sourcing.json").unwrap(),
+        )
+        .unwrap()
+    }
+    #[test]
+    fn delegated_program_checks_each_budget_scope_and_peer_signal() {
+        let doc = sample();
+        let (job, plans) = delegated(doc.clone()).unwrap();
+        assert_eq!(job.capacity(&plans), 9);
+        assert_eq!(plans.len(), 5);
+        let commitment = job.review(&plans);
+        for (path, value) in [
+            ("/scope", json!("another_shop")),
+            ("/agents/1/maxDecisions", json!(1)),
+            ("/agents/0/maxCalls", json!(8)),
+            ("/agents/1/parent", json!("substitute")),
+            ("/agents/2/operations/0", json!("checkout.complete")),
+            ("/agents/2/resources/0", json!("alien")),
+            ("/agents/3/resources", json!([])),
+            ("/tasks/0/when", json!({"reorder":true})),
+            ("/tasks/1/options/0/action/items/0/quantity", json!(0)),
+            ("/success", json!([["missing"]])),
+        ] {
+            let mut changed = doc.clone();
+            *changed.pointer_mut(path).unwrap() = value;
+            assert!(delegated(changed).is_err(), "accepted {path}");
+        }
+        for (path, value) in [
+            ("/objective", json!("Changed")),
+            ("/agents/1/inference/model", json!("changed")),
+            ("/expiresAt", json!(800)),
+            ("/tasks/0/options/0/action/limitMinor", json!(34740)),
+            ("/tasks/1/when/initial", json!(true)),
+            ("/success", json!([["initial"]])),
+        ] {
+            let mut changed = doc.clone();
+            *changed.pointer_mut(path).unwrap() = value;
+            let (other, plans) = delegated(changed).unwrap();
+            assert_ne!(other.review(&plans), commitment, "unpinned {path}");
+        }
+    }
+    #[test]
+    fn mission_probes_compare_only_typed_required_fields_under_the_exact_grant() {
+        let mut doc = json!({"format":5,"scope":"private_demo","objective":"Confirm the product revision","expiresAt":1001,
+            "agents":[{"id":"owner","maxCalls":1,"maxDecisions":0,"operations":["merchant.product.content"],"resources":["bean"]}],
+            "tasks":[{"id":"check","agent":"owner","instruction":"Check current published version",
+                "options":[{"id":"version","label":"Original version","action":{"kind":"probe","name":"merchant.product.content",
+                "resource":"bean","field":"contentRevision","equals":3}}]}],"success":[["check"]]});
+        let (batch, _) = delegated(doc.clone()).unwrap();
+        let mission = batch.mission.unwrap();
+        assert!(mission.deadline(1000).is_ok());
+        assert!(mission.deadline(1001).is_err());
+        assert!(mission.deadline(1002).is_err());
+        let action = &mission.tasks[0].options[0].action;
+        let (passed, result) = action
+            .evaluate(&json!({"id":"bean","contentRevision":3,"private":"secret"}))
+            .unwrap();
+        assert!(passed && !result.to_string().contains("secret"));
+        assert!(
+            !action
+                .evaluate(&json!({"id":"bean","contentRevision":4}))
+                .unwrap()
+                .0
+        );
+        assert!(
+            action
+                .evaluate(&json!({"id":"other","contentRevision":3}))
+                .is_err()
+        );
+        assert!(action.evaluate(&json!({"contentRevision":3})).is_err());
+        for (path, value) in [
+            ("field", json!("id")),
+            ("field", json!("token")),
+            ("equals", json!(true)),
+            ("resource", json!("outside")),
+        ] {
+            let mut changed = doc.clone();
+            changed["tasks"][0]["options"][0]["action"][path] = value;
+            assert!(delegated(changed).is_err());
+        }
+        doc["agents"][0]["operations"] = json!(["merchant.operations.run"]);
+        doc["tasks"][0]["options"][0]["action"]["name"] = json!("merchant.operations.run");
+        assert!(delegated(doc).is_err());
     }
 }

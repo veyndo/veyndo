@@ -18,6 +18,7 @@ pub use access::scope_admissible;
 pub use access::shop_request_admissible;
 pub use access::workspace_length_admissible;
 pub use agents::agent_preview_admissible;
+pub use agents::delegation_admissible;
 pub use agents::planning_request_admissible;
 pub use apps::app_callback_admissible;
 pub use apps::app_configuration_release_admissible;

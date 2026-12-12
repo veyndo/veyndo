@@ -1,5 +1,6 @@
 //! Versioned commerce source, package integrity and sandbox-only operation plans.
 mod business;
+mod delegate;
 mod extension;
 mod flow;
 mod mirror;
@@ -32,6 +33,16 @@ pub enum Command {
         handoff: Option<PathBuf>,
         #[arg(long)]
         approve: Option<String>,
+    },
+    /// Ask an explicit model to divide a fixed outcome menu into tasks. Never executes it
+    Delegate {
+        sandbox: String,
+        mandate: PathBuf,
+        destination: PathBuf,
+        #[arg(long)]
+        provider: String,
+        #[arg(long)]
+        model: String,
     },
     /// Generate a reviewable business source from a UTF 8 brief with the selected shop provider
     Design {
@@ -137,6 +148,23 @@ pub async fn run(run: &Run, command: Command) -> Outcome {
                 handoff.as_deref(),
                 approve,
                 against.as_deref(),
+            )
+            .await?
+        }
+        Command::Delegate {
+            sandbox,
+            mandate,
+            destination,
+            provider,
+            model,
+        } => {
+            delegate::design(
+                run,
+                &sandbox,
+                read(&mandate)?,
+                &provider,
+                &model,
+                &destination,
             )
             .await?
         }

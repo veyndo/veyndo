@@ -7,6 +7,9 @@ from layout_tests import controls
 import domain_inventory
 
 MUTANTS=[
+ ("delegation_admissible", "contained &&", "true &&"),
+ ("delegation_admissible", "reserved <= ceiling", "true"),
+ ("delegation_admissible", "requested <= ceiling.saturating_sub(reserved)", "requested <= ceiling"),
  ("planning_request_admissible", "read_only || planning_post", "true"),
  ("planning_request_admissible", "read_only || planning_post", "read_only"),
  ("agent_preview_admissible", "active &&", "true &&"),

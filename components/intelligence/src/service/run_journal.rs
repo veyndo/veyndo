@@ -121,6 +121,13 @@ pub async fn save<H: AgentHost>(host: &H, key: &str, value: &Value) -> Result<()
     )
     .await
 }
+/// Stable receipt name shared with non-renewable decision reservations.
+pub fn model_key(choice: Option<&Choice>, system: &str, prompt: &str, schema: &Value) -> String {
+    format!(
+        "model-{}",
+        hash(&json!([system, prompt, schema, choice]).to_string())
+    )
+}
 /// One journaled model call: a completed result is replayed, an unknown outcome stays pending.
 #[tracing::instrument(skip_all,fields(trace_id=%veyndo_runtime::trace::current()))]
 pub async fn model<H: AgentHost>(
@@ -134,10 +141,7 @@ pub async fn model<H: AgentHost>(
 ) -> Result<Output> {
     let models = host.models();
     let a = models.core;
-    let key = format!(
-        "model-{}",
-        hash(&json!([system, prompt, schema, choice]).to_string())
-    );
+    let key = model_key(choice, system, prompt, schema);
     if let Some(value) = load(host, &key).await? {
         return serde_json::from_value(value).map_err(|_| bad("Invalid saved model checkpoint"));
     }

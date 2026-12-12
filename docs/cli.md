@@ -1,5 +1,7 @@
 # The `veyndo` command-line client
 
+Use [commerce delegate](commerce-missions.md#create-and-review-a-team-in-a-private-shop) to turn a mandate into a reviewable mission. The separate `commerce run` and `commerce status` commands handle approval and outcomes.
+
 `veyndo` manages shops, catalogues, apps and agents from a terminal. See [CommerceIR](commerce-ir.md) for program previews, generated workspaces and synthetic scenarios. It is a client: it calls
 the public HTTP and MCP APIs with your own credential through the generated Rust SDK
 (`sdks/rust`, crate `veyndo-sdk`), so every command has exactly the rights, tenant checks,

@@ -2127,7 +2127,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         )
         .on(&[E::Run, E::Operation, E::Cart])
         .money()
-        .effects(&[S::BackgroundJob])
+        .effects(&[S::ModelCall, S::BackgroundJob])
         .when(&[C::PersonalSession, C::Sandbox]),
     ),
     (

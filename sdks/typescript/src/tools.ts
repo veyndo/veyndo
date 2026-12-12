@@ -3413,7 +3413,7 @@ export const toolCatalog = {
   "merchant.operations.compile": { component: "protocols", readOnly: true, description: "Compile a scoped operation graph with typed result bindings, permissions, effects and approval boundaries" },
   "merchant.operations.package": { component: "protocols", readOnly: true, description: "Compile and validate a declarative business capability with native views, workflow examples and tool contracts, without installation" },
   "merchant.operations.launch": { component: "protocols", readOnly: false, description: "Create a reviewed business package, products and buyer guides in a private sandbox transaction" },
-  "merchant.operations.run": { component: "protocols", readOnly: false, description: "Review or queue a private commerce program or all business buyer trials with an exact request ID and approval" },
+  "merchant.operations.run": { component: "protocols", readOnly: false, description: "Review or queue a private program, buyer trials or a delegated mission with bounded optional model choices and exact approval" },
   "merchant.operations.simulate": { component: "protocols", readOnly: false, description: "Run a reviewed bounded program in a private sandbox using the exact compiled digest" },
   "merchant.operations.check": { component: "protocols", readOnly: true, description: "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing" },
   "merchant.custom.types": { component: "host", readOnly: false, description: "Read custom types and app object extensions with their limits" },

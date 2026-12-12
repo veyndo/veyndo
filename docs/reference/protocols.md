@@ -1342,7 +1342,7 @@ let result = client.mcp().call_raw("merchant.operations.package", json!({"source
 
 ### `merchant.operations.run` {: #tool-merchant-operations-run }
 
-Review or queue a private commerce program or all business buyer trials with an exact request ID and approval.
+Review or queue a private program, buyer trials or a delegated mission with bounded optional model choices and exact approval.
 
 | Fact | Value |
 | --- | --- |
@@ -1351,9 +1351,9 @@ Review or queue a private commerce program or all business buyer trials with an 
 | Risk | high |
 | Reversibility | irreversible |
 | Requires approval | yes |
-| Cost | batch |
+| Cost | model |
 | Permissions | `assistant.use`, `catalog.read`, `orders.read`, `knowledge.read`, `environments.manage` |
-| Effects | backgroundJob |
+| Effects | modelCall, backgroundJob |
 | Conditions | personalSession, sandbox |
 | Data | run, operation, cart · money |
 | Requires | none |

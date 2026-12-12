@@ -771,6 +771,16 @@
         "included_tax_within_gross",
         "cash_round_nearest_multiple"
       ]
+    },
+    "delegation_admissible": {
+      "bindings": [
+        "src/agent_runs/commerce/mission.rs"
+      ],
+      "theorems": [
+        "delegation_exact",
+        "delegation_conserves",
+        "delegation_widening_denied"
+      ]
     }
   },
   "sources": {
@@ -3716,8 +3726,8 @@
     },
     "components/intelligence/src/service/run_journal.rs": {
       "status": "unproved",
-      "sha256": "7aeeeb97d2b31ed126fc1c26f11c2402d76106b3953f995111ef8de720fed4bb",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "b3943e897d1666d55564b22ba179944e8f17de1863ca6a1ad5da4b0f0445be38",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "components/intelligence/src/service/scenarios/attack_store.rs": {
       "status": "unproved",
@@ -6426,8 +6436,8 @@
     },
     "crates/cognition/src/prompts.rs": {
       "status": "unproved",
-      "sha256": "0f4e5d182dc4456e33d0ac89fbdec15671a874b081a7d1640c6b40c6d339311c",
-      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
+      "sha256": "d5b2d721cfcaf92fdf02ae213a03db17dcba66acde979fadec8414a066c104a4",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "crates/cognition/src/types/events.rs": {
       "status": "unproved",
@@ -6461,13 +6471,13 @@
     },
     "crates/commerce-ir/src/program.rs": {
       "status": "unproved",
-      "sha256": "3b92d8b0109b96b4b9b5f2d1c429076b8e7a74cc08206aaa614568c00ff20e16",
-      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+      "sha256": "62a9d05f254de74ed27c25716195c0beb907fb4ed2f556924f7d0d5d90f39420",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "crates/commerce-ir/src/trials.rs": {
       "status": "unproved",
-      "sha256": "f93d51f300e7ed23859f244af9e7746e316c0c1ea4290573f2437898d3b72fad",
-      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+      "sha256": "f052f2dd5a2f7c3b63e19fdcc07bc166cd3ac2284d1978b870e1acd7ff28da05",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "crates/commerce-ir/src/workspace.rs": {
       "status": "unproved",
@@ -6511,8 +6521,8 @@
     },
     "crates/kernel/src/verified_kernel/agents.rs": {
       "status": "extracted-policy",
-      "sha256": "eae270bf08ced442cac9d9e2bf8dadef61e4ebf81179a43312a1e5c1d6021c96",
-      "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
+      "sha256": "00a1a068e491a4d0766a1d8f9c400c8bc6d9ec9736c9df456b4ba3ce715a2d66",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "crates/kernel/src/verified_kernel/apps.rs": {
       "status": "extracted-policy",
@@ -6541,8 +6551,8 @@
     },
     "crates/kernel/src/verified_kernel.rs": {
       "status": "extracted-policy",
-      "sha256": "e537dca04eb43251b6550feb62c47dc8a91b4590bc1fc289b02cc691ed10a46a",
-      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "a9ad36101a976d76d04daee3371519ab3684197cedff2d0f781beebe33e064e6",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -8534,15 +8544,25 @@
       "sha256": "c49c615e7237e24131e19eea8b0cd940254b1c17ea9fba17e1c5fc876bbdf2b8",
       "review": "F7: marketing configuration, channel admission and flow templates move into components"
     },
+    "src/agent_runs/commerce/mission.rs": {
+      "status": "reviewed-binding",
+      "sha256": "6533d0380d9f5d191a4da70411bc963412485608e11213635a5dab0708277844",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+    },
     "src/agent_runs/commerce/rehearsal.rs": {
       "status": "unproved",
-      "sha256": "61382ce6c8c607aad0525c02ef819d63a7765d9ec56474f4b6f98b3d40f14b40",
-      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+      "sha256": "11c366deb1ecd7fd653c16f1c58f185ef41c99ea1ed11799a902c6144b1d1777",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+    },
+    "src/agent_runs/commerce/team.rs": {
+      "status": "unproved",
+      "sha256": "2ea20205a21da1f7e531043d2c2ccf4fc2c12a8edd84bceb404050c4ae389df9",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/agent_runs/commerce.rs": {
       "status": "unproved",
-      "sha256": "8aafe712f97dd643e1419b0a69a77df67d3b08de660f1e2a517f7cc7964ce632",
-      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+      "sha256": "4b528c26df032f9a21030e2607d9ee8bd1b8173ceaffe6b7204fd2afce1f27c8",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/agent_runs/contract.rs": {
       "status": "unproved",
@@ -9096,8 +9116,8 @@
     },
     "src/bin/verified_kernel/dispatch/agents.rs": {
       "status": "conformance-driver",
-      "sha256": "10370120a3f9f093832860827b8f608c0491e2a1c080510a9b17e4c51835e5f0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "d456adf541a52b0cde50307f546dfe5b98940ee8c7a9e683dd7e3a2d10967e39",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/bin/verified_kernel/dispatch/apps.rs": {
       "status": "conformance-driver",
@@ -9126,8 +9146,8 @@
     },
     "src/bin/verified_kernel/dispatch.rs": {
       "status": "conformance-driver",
-      "sha256": "e5eb7c837914a2d130d3bc80a222c6537c413d3d34b90c614661de127b77fd00",
-      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "d06959ae71efda430295bcb336802b757144fb3b84e0d9d241e67ac8918950c8",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/bin/verified_kernel/main.rs": {
       "status": "conformance-driver",
@@ -9196,8 +9216,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "409a0ac2eae9092e5a6420e4f365d98a203e7978064f14b8f1c89b0e7710b81f",
-      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+      "sha256": "3b5c9e662cd3e7648c30221f9fa83386f42fb9bfc306848fbba2f6bcb57ee05f",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/capabilities/launch.rs": {
       "status": "unproved",
@@ -9206,8 +9226,8 @@
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
-      "sha256": "3b6ee593dd5a378271b0704ed890c7018cbd822006d6bc85ee5ef4a709f9012d",
-      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+      "sha256": "96ec8b4c60b319ec217295c431f9c29521c347a56f7c6be32b34ab9b61835e88",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/capabilities/portability.rs": {
       "status": "unproved",
@@ -9221,8 +9241,8 @@
     },
     "src/capabilities/programs.rs": {
       "status": "unproved",
-      "sha256": "9b7352ffb87a953b9f41dc3ecb63169d9385996dae1d1f293bb32c9ce45c2dd0",
-      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
+      "sha256": "4b7e1f8d6e0862ce79da699466fefb65dd09915bdf955e48b9812c098bd0fdac",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
@@ -9231,8 +9251,8 @@
     },
     "src/capabilities/runner.rs": {
       "status": "unproved",
-      "sha256": "132ccc767c6cd0fc09f7d0dd965399fcf2d38d9e2125b2fe492758b11ef024c8",
-      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+      "sha256": "fb5e3d29dda0dcad4dbeab01b3ed82291e344c136714f352fc6379eaa2229000",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -9631,13 +9651,18 @@
     },
     "src/developer/generation.rs": {
       "status": "unproved",
-      "sha256": "829977191975c26e20ee2fe218b35137e3d0a19a08989a17e9b98700d70115c0",
-      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "06dac0e81ba78111254d9449910cf04a38563903c62d849e96fd6c64033dba47",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+    },
+    "src/developer/mission.rs": {
+      "status": "unproved",
+      "sha256": "872a518b514f32793c7c25bb32923f749f4ef3cc719a28df8afbc0669d39075b",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/developer/mod.rs": {
       "status": "unproved",
-      "sha256": "0b2ded5940fb2e106b264ea5a1c6c979b55a5928afe437f1a7b4ef8faf59c2a1",
-      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "3f34b2392519eb7e36e14e11c3dc09427e11cdd04bf41bd2b3f581f429095d53",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/developer/routes.rs": {
       "status": "unproved",
@@ -11036,8 +11061,8 @@
       "review": "Reviewed native extension identity/private/unique anchors and current read/write/PII scopes; native projections use bounded fixed-store queries, exact indexed filters bind all input and fence the admitted package digest. Real four-object HTTP/MCP, role revocation, foreign reference, immutable upgrade, product/company clone and selected release tests passed. Added extracted configuration-only release predicate and operational false property; SQL and UI remain explicitly unproved. Reviewed canonical schema, preserved AI bindings and versioned grid prompt provenance without changing existing prompt revisions."
     },
     "crates/cognition/prompts/manifest.json": {
-      "sha256": "b6914ecff829f1eba8dfa34b3543ef14f519de4f7261cfc141652e9b7ca3d896",
-      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
+      "sha256": "f0c1a9fb6bddfcf6e855b97757647d3e2c16017bca223b39878763df551a86a5",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "crates/cognition/prompts/media-caption.v1.txt": {
       "sha256": "7d368215afb79fb94e5d266f1879eb961d91347be7fbb71ed83efcbd6a1a7f7b",
@@ -11070,6 +11095,14 @@
     "crates/cognition/prompts/merchant-repair.v1.txt": {
       "sha256": "703a48219790f0746e893117dfeddc88438de3a6eb123af0722900a3b87220ef",
       "review": "Review shared read-only planner admission and one checkpointed correction using original context, current authorized app contracts and unchanged personal approval; managed page fields use app-owned schema; translation and malicious checkout-correction HTTP regressions pass, workspace units and clippy pass"
+    },
+    "crates/cognition/prompts/mission-choice.v1.txt": {
+      "sha256": "1784dd5aa9bccb86d862297c56f04ca4c1e6c2b6cda448fc54f6eea1944329a5",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+    },
+    "crates/cognition/prompts/mission-plan.v1.txt": {
+      "sha256": "98ec708293651f1269212af83cc535456b5489b6f6902761abf7740d42754abe",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "crates/commerce-ir/Cargo.toml": {
       "sha256": "8e73d87b31b287d34023af4ffe0fc5d0bf89b5e5fa2bd10053abaf6d81b4d78e",
@@ -11192,8 +11225,8 @@
       "review": "The merchant check is bound to the proved merchant_scope_admissible rule: a credential of one shop never acts for another. Status codes and messages are unchanged."
     },
     "proof/Commerce/Claims/Agents.lean": {
-      "sha256": "c743b6d974b3535c2990f92adb926036f7e5a5993c291191afd6988157bb3ebb",
-      "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
+      "sha256": "6cba9c308c983c3007004ee5e09769cf221d5a9e11f26ba803006ea07037ed08",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "proof/Commerce/Claims/Apps.lean": {
       "sha256": "864196847ba9f772582dd81dfcaaf684659372a078fc09e19e1e2a560a62ed96",
@@ -11268,12 +11301,12 @@
       "review": "Proof layout controls follow the removed length limit; suite runner can continue after a failing suite; SQL check attributes errors on one ordered stream. No production rule changed in this step."
     },
     "scripts/formal/modules.py": {
-      "sha256": "7a6836439191d019f355e9fb68c0745946a72c4c58fc16ca2186b7faabba8399",
-      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "67b5a534a14b69442803d2c3c1eee58c78f8c728a6252f7e8a2b18fc88ab9269",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "scripts/formal/mutations.py": {
-      "sha256": "4ee6f53d03afb6a405c30d9bc72017cf4750377638b8463c0ca4f75c27efe25a",
-      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "695349b2445eec41ad479a63ec7c15cbcbc168d712d1fb48a6d0a3cbd8d49126",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "scripts/formal/registry.py": {
       "sha256": "3dd0c46e90f7ef256e3627f0e6f72a9b063edef0786e16d7b585f2b8c7f8cd9f",

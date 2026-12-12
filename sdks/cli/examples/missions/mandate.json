@@ -1,0 +1,103 @@
+{
+  "objective": "Find an affordable opening order for a cafe, then verify the replenishment quantity within its own limit.",
+  "maxCalls": 12,
+  "maxDecisions": 2,
+  "validSeconds": 3600,
+  "options": [
+    {
+      "id": "mix",
+      "label": "Twelve espresso and six decaf bags",
+      "action": {
+        "kind": "basket",
+        "items": [
+          {
+            "id": "twelve_bags",
+            "quantity": 12
+          },
+          {
+            "id": "six_decaf",
+            "quantity": 6
+          }
+        ],
+        "currency": "EUR",
+        "scale": 2,
+        "limitMinor": 30000
+      }
+    },
+    {
+      "id": "espresso",
+      "label": "One case of twelve espresso bags",
+      "action": {
+        "kind": "basket",
+        "items": [
+          {
+            "id": "twelve_bags",
+            "quantity": 12
+          }
+        ],
+        "currency": "EUR",
+        "scale": 2,
+        "limitMinor": 30000
+      }
+    },
+    {
+      "id": "decaf",
+      "label": "One case of six decaf bags",
+      "action": {
+        "kind": "basket",
+        "items": [
+          {
+            "id": "six_decaf",
+            "quantity": 6
+          }
+        ],
+        "currency": "EUR",
+        "scale": 2,
+        "limitMinor": 15000
+      }
+    },
+    {
+      "id": "small_mix",
+      "label": "Two cases of decaf",
+      "action": {
+        "kind": "basket",
+        "items": [
+          {
+            "id": "six_decaf",
+            "quantity": 12
+          }
+        ],
+        "currency": "EUR",
+        "scale": 2,
+        "limitMinor": 15000
+      }
+    },
+    {
+      "id": "regular",
+      "label": "Six decaf bags",
+      "action": {
+        "kind": "basket",
+        "items": [
+          {
+            "id": "six_decaf",
+            "quantity": 6
+          }
+        ],
+        "currency": "EUR",
+        "scale": 2,
+        "limitMinor": 13000
+      }
+    }
+  ],
+  "outcomes": [
+    [
+      "mix",
+      "espresso",
+      "decaf",
+      "small_mix"
+    ],
+    [
+      "regular"
+    ]
+  ]
+}

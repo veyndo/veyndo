@@ -44,7 +44,7 @@ pub(super) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         super::runner::RUN,
-        "Review or queue a private commerce program or all business buyer trials with an exact request ID and approval",
+        "Review or queue a private program, buyer trials or a delegated mission with bounded optional model choices and exact approval",
     ),
     (
         programs::SIMULATE,

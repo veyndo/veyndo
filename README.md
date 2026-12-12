@@ -48,6 +48,8 @@ testable before it goes live, and every number exact. That is Veyndo.
 
 ## Try the programmable platform
 
+[Delegate a goal](docs/commerce-missions.md) to a team with a fixed budget and verifiable outcomes. In the [offline mission lab](docs/mission-demo.html), change a ceiling to see when a second role takes over, when the team stops and which quotes support its decision.
+
 [Compile a business](docs/commerce-ir.md) from offers and workflows, [compare two strategies](docs/world.md) over the same simulated markets, or [exchange signed extensions](docs/extension-exchange.md) between independent catalogues. The [interactive demo](docs/business-demo.html) runs locally after download. It shows synthetic results from six business variants.
 
 ```sh

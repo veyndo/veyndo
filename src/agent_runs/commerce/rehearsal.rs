@@ -45,6 +45,8 @@ struct Local {
     saved: BTreeMap<String, (String, Value)>,
     calls: usize,
     stop: Option<usize>,
+    choices: BTreeMap<String, Value>,
+    decisions: usize,
 }
 impl Journal for Local {
     async fn guard(&self, _: &Batch) -> Result<()> {
@@ -70,7 +72,28 @@ impl Journal for Local {
         }
         Ok(())
     }
+    async fn decide(
+        &mut self,
+        _: &str,
+        _: &super::Model,
+        prompt: &Value,
+        _: &Value,
+    ) -> Result<Value> {
+        let id = prompt
+            .get("task")
+            .and_then(Value::as_str)
+            .ok_or(bad("Missing decision ID"))?;
+        self.decisions += 1;
+        self.choices
+            .remove(id)
+            .ok_or(bad("Supply an offline decision fixture for this delegate"))
+    }
     async fn dispatch(&mut self, _: &str, name: &str, args: &Value, _: bool) -> Result<Value> {
+        if !matches!(name, "cart.create" | "cart.replace" | "cart.quote") {
+            return Err(bad(
+                "Offline rehearsal only supports native cart quotes. Use the private worker for other operations",
+            ));
+        }
         self.calls += 1;
         let input: Input =
             serde_json::from_value(args.clone()).map_err(|_| bad("Invalid cart call"))?;
@@ -115,6 +138,15 @@ impl Journal for Local {
 
 /// Interrupt at every committed receipt, discard the cursor and start it again from the journal.
 pub(crate) async fn run(source: Value, settings: Value) -> Result<Value> {
+    rehearse(source, settings, None, json!({})).await
+}
+
+pub(crate) async fn rehearse(
+    source: Value,
+    settings: Value,
+    mission: Option<Value>,
+    choices: Value,
+) -> Result<Value> {
     let package = crate::capabilities::programs::package(&source)?;
     let release: Release = serde_json::from_value(
         package
@@ -123,14 +155,27 @@ pub(crate) async fn run(source: Value, settings: Value) -> Result<Value> {
             .ok_or(bad("Business source required"))?,
     )
     .map_err(|_| bad("Invalid business release"))?;
-    let journeys = veyndo_commerce_ir::trials::from_release("rehearsal", &release).map_err(bad)?;
-    let batch:Batch=serde_json::from_value(json!({"scope":"rehearsal","actor":"offline","channel":"default",
-        "locale":release.locale,"settingsRevision":0,"requestId":"offline","sourceLock":digest(&source),"journeys":journeys}))
-        .map_err(|_|bad("Invalid trial program"))?;
+    let mut batch = if let Some(spec) = mission {
+        let scope = spec
+            .get("scope")
+            .and_then(Value::as_str)
+            .ok_or(bad("Expected a mission scope"))?;
+        json!({"scope":scope,"journeys":[],"mission":spec})
+    } else {
+        let journeys =
+            veyndo_commerce_ir::trials::from_release("rehearsal", &release).map_err(bad)?;
+        json!({"scope":"rehearsal","journeys":journeys,"sourceLock":digest(&source)})
+    };
+    merge(
+        &mut batch,
+        json!({"actor":"offline","channel":"default","locale":release.locale,"settingsRevision":0,"requestId":"offline"}),
+    )?;
+    let batch: Batch =
+        serde_json::from_value(batch).map_err(|_| bad("Invalid trial or mission"))?;
     let plans = batch.plans(None)?;
     let job = Approved {
         digest: batch.review(&plans),
-        calls: 3 * plans.len(),
+        calls: batch.capacity(&plans),
         batch,
     };
     let mut local = Local {
@@ -141,21 +186,30 @@ pub(crate) async fn run(source: Value, settings: Value) -> Result<Value> {
         saved: BTreeMap::new(),
         calls: 0,
         stop: None,
+        choices: serde_json::from_value(choices).map_err(|_| bad("Invalid decision fixtures"))?,
+        decisions: 0,
     };
-    for stop in 1..=job.calls {
+    for stop in 1..=job.calls + 9 {
         local.stop = Some(stop);
         match drive(&mut local, "offline", &job, &plans).await {
-            Err(e) if e.1 == "Simulated interruption" && local.calls == stop => {}
+            Err(e) if e.1 == "Simulated interruption" && local.calls + local.decisions == stop => {}
             Err(e) => return Err(e),
-            _ => return Err(conflict("Unexpected trial replay")),
+            Ok(report) => {
+                if !local.choices.is_empty()
+                    || local.calls + local.decisions != stop - 1
+                    || report.get("completed").and_then(Value::as_u64) != Some(local.calls as u64)
+                {
+                    return Err(conflict(
+                        "Unused decision or duplicate dispatch after recovery",
+                    ));
+                }
+                return Ok(
+                    json!({"report":report,"dispatched":local.calls,"restarts":stop-1,
+                    "decisionFixtures":local.decisions,"storage":"memory","pricing":"nativeCartQuote",
+                    "database":false,"deadlineChecked":false,"model":false}),
+                );
+            }
         }
     }
-    local.stop = None;
-    let report = drive(&mut local, "offline", &job, &plans).await?;
-    if local.calls != job.calls {
-        return Err(conflict("Duplicate dispatch after recovery"));
-    }
-    Ok(
-        json!({"report":report,"dispatched":local.calls,"restarts":job.calls,"storage":"memory","pricing":"nativeCartQuote","database":false,"model":false}),
-    )
+    Err(conflict("Exceeded rehearsal bound"))
 }

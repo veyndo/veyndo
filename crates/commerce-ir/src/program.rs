@@ -465,3 +465,43 @@ pub fn project(schema: &Value, value: &Value) -> Value {
     }
     value.clone()
 }
+
+impl Plan {
+    /// A delegate may compare a required Boolean, integer or closed enum without
+    /// exposing text, credentials, other return fields or opaque app payloads.
+    pub fn observable(&self, field: &str, expected: &Value) -> bool {
+        let Some(last) = self
+            .contracts
+            .last()
+            .filter(|c| c.read_only && !c.facts.writes)
+        else {
+            return false;
+        };
+        let Some(schema) = last.output_schema.as_ref() else {
+            return false;
+        };
+        if field.is_empty() || field.contains(['/', '~']) {
+            return false;
+        }
+        let path = format!("/{field}");
+        if last
+            .ports
+            .outputs
+            .get(&path)
+            .is_some_and(|s| s.ends_with(".credential"))
+        {
+            return false;
+        }
+        match wire(schema, &path, true) {
+            Some("integer") => expected
+                .as_i64()
+                .is_some_and(|v| v.unsigned_abs() <= 9_007_199_254_740_991),
+            Some("boolean") => expected.is_boolean(),
+            Some("string") => schema
+                .pointer(&format!("/properties/{field}/enum"))
+                .and_then(Value::as_array)
+                .is_some_and(|items| expected.is_string() && items.contains(expected)),
+            _ => false,
+        }
+    }
+}

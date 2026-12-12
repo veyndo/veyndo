@@ -26,7 +26,9 @@ This lists every checked-in source module in these roots, including files with n
 | [src/agent_host.rs](../src/agent_host.rs) | The server side of the agent port: native capabilities, installed app tools, consent-bound preferences, studio order facts, the native work vocabulary, proposal admission and the shop twin simulation. |
 | [src/agent_runs/authority.rs](../src/agent_runs/authority.rs) | Saved runs retain an upper authority bound; the identity component rechecks credential, membership and private stage admission. |
 | [src/agent_runs/checkpoint.rs](../src/agent_runs/checkpoint.rs) | The run journal lives in the intelligence component; the server reuses its commit fence. |
+| [src/agent_runs/commerce/mission.rs](../src/agent_runs/commerce/mission.rs) | Compile delegated outcomes to the existing native programs. Authority is a |
 | [src/agent_runs/commerce/rehearsal.rs](../src/agent_runs/commerce/rehearsal.rs) | Exercise the real cursor, receipt replay and cart pricing with in-memory carts. No database or provider. |
+| [src/agent_runs/commerce/team.rs](../src/agent_runs/commerce/team.rs) | Run each admitted delegate on verified predecessor signals. No proposal can |
 | [src/agent_runs/commerce.rs](../src/agent_runs/commerce.rs) | Durable CommerceIR execution. Rebuild a cursor from authenticated receipts under the existing task lease. |
 | [src/agent_runs/contract.rs](../src/agent_runs/contract.rs) | HTTP/MCP share revision-bound run controls and safe progress; scenarios, agent controls and run operations are dispatched by name. |
 | [src/agent_runs/controls.rs](../src/agent_runs/controls.rs) | Live-only agent stop and existing-key admission live in the intelligence component; the server registers the routes. |
@@ -246,6 +248,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/developer/business.rs](../src/developer/business.rs) | Provider-neutral business authoring. The provider can propose data, never code, actions or permissions. |
 | [src/developer/extension.rs](../src/developer/extension.rs) | Translate a brief into typed example histories. No test expectations, |
 | [src/developer/generation.rs](../src/developer/generation.rs) | Structured provider output becomes a reviewable immutable manifest; it cannot write files or call shell tools. |
+| [src/developer/mission.rs](../src/developer/mission.rs) | Compile proposed team structures against a merchant's immutable action menu. |
 | [src/developer/mod.rs](../src/developer/mod.rs) | Prompt-generated declarative apps and native coding-agent handoff, never unsandboxed model code. |
 | [src/developer/routes.rs](../src/developer/routes.rs) | Developer HTTP transport and coding-agent task export; explicit staging precedes live release. |
 | [src/documents/ingestion.rs](../src/documents/ingestion.rs) | Source ingestion is owned by the intelligence component. |
@@ -841,6 +844,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/apps/ui/admin/developer/DeveloperView.tsx](../components/apps/ui/admin/developer/DeveloperView.tsx) | Visual App Studio orchestrates modular editors over the same executable schema used by coding agents. |
 | [components/apps/ui/admin/developer/DeveloperWorkspace.tsx](../components/apps/ui/admin/developer/DeveloperWorkspace.tsx) | Dedicated app and API workspaces retain App Studio state while switching the developer console. |
 | [components/apps/ui/admin/developer/ExtensionReview.tsx](../components/apps/ui/admin/developer/ExtensionReview.tsx) | Review example histories, exceptions, dependency order and consent before a private installation. |
+| [components/apps/ui/admin/developer/MissionBuilder.tsx](../components/apps/ui/admin/developer/MissionBuilder.tsx) | Turn a private catalogue and a merchant limit into a reviewable mission, or inspect a supplied mission. |
 | [components/apps/ui/admin/developer/OnxPartners.tsx](../components/apps/ui/admin/developer/OnxPartners.tsx) | onX partner connections: connect with a scoped key shown once, pause, revoke, and read or replay each partner's event log. |
 | [components/apps/ui/admin/developer/SandboxContextPicker.tsx](../components/apps/ui/admin/developer/SandboxContextPicker.tsx) | Bounded server search selects an owned object for testing editor-bound apps in a private sandbox. |
 | [components/apps/ui/admin/developer/SandboxPreview.tsx](../components/apps/ui/admin/developer/SandboxPreview.tsx) | Preview resolves the installed registry first; a newer staged package cannot masquerade as an older build. |
@@ -3657,6 +3661,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/ci_scope.py](../scripts/testing/ci_scope.py) | Choose prototype CI by the complete Git diff; unknown or sensitive changes retain full verification. |
 | [scripts/testing/collection_work.py](../scripts/testing/collection_work.py) | Exercise one reviewed collection task through native categories, pages and durable translation drafts. |
 | [scripts/testing/commerce_ir.py](../scripts/testing/commerce_ir.py) | Cross-check native program compilation, deterministic package locks and independent CLI verification. |
+| [scripts/testing/commerce_missions.py](../scripts/testing/commerce_missions.py) | Exercise the mission worker with deterministic decision fixtures and native product pricing. |
 | [scripts/testing/component_mirrors_check.py](../scripts/testing/component_mirrors_check.py) | Tooling suite: every component mirror builds and tests alone; negative controls for the mirror rules first. |
 | [scripts/testing/component_releases_test.py](../scripts/testing/component_releases_test.py) | Tooling suite: semantic version bumps follow contract changes (negative controls), and the publish only ever plans. |
 | [scripts/testing/component_sources_test.py](../scripts/testing/component_sources_test.py) | Mutation checks for the exact upstream component snapshot consumed by the Veyndo composition. |
@@ -3698,6 +3703,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/market_world.py](../scripts/testing/market_world.py) | Isolated market with native cart quotes, counterfactual random streams and delayed settlement. |
 | [scripts/testing/media_caption_checks.py](../scripts/testing/media_caption_checks.py) | Actual caption proposal, ownership, locale persistence and selected page-release regressions; synthetic provider only. |
 | [scripts/testing/merchant_guidance.py](../scripts/testing/merchant_guidance.py) | Explicit versioned merchant guidance reaches actual model input and is withdrawn by the native archive path. |
+| [scripts/testing/mission_demo.py](../scripts/testing/mission_demo.py) | Regenerate the standalone mission lab from native worker traces. |
 | [scripts/testing/model_fixture.py](../scripts/testing/model_fixture.py) | Original compact GLB furniture fixture with embedded geometry and two material variants; no external assets. |
 | [scripts/testing/mutation_domain.py](../scripts/testing/mutation_domain.py) | On-demand mutation testing of the pure `domain/` modules: a surviving mutant is a missing test. |
 | [scripts/testing/native_lifecycle_race.py](../scripts/testing/native_lifecycle_race.py) | Force native workflow editing against app installation at the real database boundary. |
@@ -3763,6 +3769,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/cli/src/apps.rs](../sdks/cli/src/apps.rs) | App developer loop over the native app API: scaffold from a pattern, review (`/api/apps/review`), install into a private sandbox and read the metadata-only activity log. |
 | [sdks/cli/src/catalog.rs](../sdks/cli/src/catalog.rs) | Product and order reads, and CSV import through the native catalogue intake into a private sandbox (never the live shop). |
 | [sdks/cli/src/commerce/business.rs](../sdks/cli/src/commerce/business.rs) | Agent authoring and human review of a scoped business on the same host used by Studio. |
+| [sdks/cli/src/commerce/delegate.rs](../sdks/cli/src/commerce/delegate.rs) | Request a constrained team proposal and independently compare every action |
 | [sdks/cli/src/commerce/extension.rs](../sdks/cli/src/commerce/extension.rs) | Check commitments independently, hand off a sealed source and install only on |
 | [sdks/cli/src/commerce/flow.rs](../sdks/cli/src/commerce/flow.rs) | CLI adapter for the same program compiler and execution cursor used by native operation dispatch. |
 | [sdks/cli/src/commerce/mirror.rs](../sdks/cli/src/commerce/mirror.rs) | Portable source snapshots. Only operator supplied keys are authoritative. |

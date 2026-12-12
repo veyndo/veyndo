@@ -1,10 +1,13 @@
 //! Durable CommerceIR execution. Rebuild a cursor from authenticated receipts under the existing task lease.
+pub(crate) mod mission;
 pub(crate) mod rehearsal;
+mod team;
 use crate::{
     agent_host::Host,
     capabilities::{self, runner::Batch},
     foundation::App,
 };
+use mission::{Model, SYSTEM};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_cognition::inference::settings;
@@ -24,6 +27,13 @@ struct Approved {
 trait Journal {
     async fn guard(&self, batch: &Batch) -> Result<()>;
     async fn load(&self, key: &str, binding: &str) -> Result<Option<Value>>;
+    async fn decide(
+        &mut self,
+        key: &str,
+        model: &Model,
+        prompt: &Value,
+        schema: &Value,
+    ) -> Result<Value>;
     async fn dispatch(&mut self, key: &str, name: &str, args: &Value, write: bool)
     -> Result<Value>;
     async fn save(&mut self, key: &str, binding: &str, receipt: &Value) -> Result<()>;
@@ -49,6 +59,45 @@ impl Journal for Worker<'_> {
             serde_json::from_str(&text).map_err(|_| bad("Invalid receipt"))?,
         ))
     }
+    async fn decide(
+        &mut self,
+        key: &str,
+        model: &Model,
+        prompt: &Value,
+        schema: &Value,
+    ) -> Result<Value> {
+        use veyndo_cognition::inference::Choice;
+        let host = Host(self.app);
+        let choice: Choice =
+            serde_json::from_value(json!(model)).map_err(|_| bad("Invalid provider"))?;
+        let instruction = prompt.to_string();
+        let checkpoint = run_journal::model_key(Some(&choice), SYSTEM, &instruction, schema);
+        if store::load(self.app, self.lease, &checkpoint)
+            .await?
+            .is_none()
+        {
+            if store::load(self.app, self.lease, key).await?.is_some() {
+                return Err(conflict(
+                    "Decision already reserved without a receipt. A new review is required",
+                ));
+            }
+            run_journal::save(&host, key, &json!(true)).await?;
+        }
+        let output = run_journal::model(
+            &host,
+            self.actor,
+            Some(&choice),
+            SYSTEM,
+            &instruction,
+            schema,
+            false,
+        )
+        .await?;
+        if json!(output.provider) != model.provider || output.model != model.model {
+            return Err(conflict("Model route changed after review"));
+        }
+        Ok(output.value)
+    }
     async fn dispatch(
         &mut self,
         key: &str,
@@ -70,6 +119,51 @@ impl Journal for Worker<'_> {
     }
 }
 
+async fn perform(
+    journal: &mut impl Journal,
+    id: &str,
+    job: &Approved,
+    plan: &Plan,
+    completed: &mut usize,
+) -> Result<Value> {
+    let batch = &job.batch;
+    let mut cursor = plan.cursor();
+    let mut last = Value::Null;
+    let mut step = 0;
+    while let Some((name, args)) = cursor.next_call(&batch.scope).map_err(bad)? {
+        if *completed >= job.calls {
+            return Err(conflict("Exhausted operation reservation"));
+        }
+        journal.guard(batch).await?;
+        let key = format!("commerce-{completed}");
+        let binding = digest(&json!([
+            "commerce-receipt-v1",
+            id,
+            job.digest,
+            key,
+            name,
+            args
+        ]));
+        let receipt = if let Some(row) = journal.load(&key, &binding).await? {
+            cursor.accept(row.clone()).map_err(bad)?;
+            row
+        } else {
+            let result = journal
+                .dispatch(&key, name, &args, plan.writes(step))
+                .await?;
+            let row = cursor.checkpoint(&result).map_err(bad)?;
+            cursor.accept(row.clone()).map_err(bad)?;
+            journal.save(&key, &binding, &row).await?;
+            row
+        };
+        last = receipt;
+        *completed += 1;
+        step += 1;
+    }
+
+    Ok(last)
+}
+
 async fn drive(
     journal: &mut impl Journal,
     id: &str,
@@ -77,47 +171,21 @@ async fn drive(
     plans: &[Plan],
 ) -> Result<Value> {
     let batch = &job.batch;
-    if plans.len() != batch.journeys.len()
+    if (batch.mission.is_none() && plans.len() != batch.journeys.len())
         || batch.review(plans) != job.digest
-        || job.calls != plans.iter().map(|p| p.contracts().len()).sum::<usize>()
+        || job.calls != batch.capacity(plans)
     {
         return Err(conflict(
             "Commerce program or contracts changed. Review again",
         ));
     }
+    if let Some(mission) = &batch.mission {
+        return team::drive(journal, id, job, plans, mission).await;
+    }
     let mut outcomes = Vec::new();
     let mut completed = 0;
     for (journey, plan) in batch.journeys.iter().zip(plans) {
-        let mut cursor = plan.cursor();
-        let mut last = Value::Null;
-        let mut step = 0;
-        while let Some((name, args)) = cursor.next_call(&batch.scope).map_err(bad)? {
-            journal.guard(batch).await?;
-            let key = format!("commerce-{completed}");
-            let binding = digest(&json!([
-                "commerce-receipt-v1",
-                id,
-                job.digest,
-                key,
-                name,
-                args
-            ]));
-            let receipt = if let Some(row) = journal.load(&key, &binding).await? {
-                cursor.accept(row.clone()).map_err(bad)?;
-                row
-            } else {
-                let result = journal
-                    .dispatch(&key, name, &args, plan.writes(step))
-                    .await?;
-                let row = cursor.checkpoint(&result).map_err(bad)?;
-                cursor.accept(row.clone()).map_err(bad)?;
-                journal.save(&key, &binding, &row).await?;
-                row
-            };
-            last = receipt;
-            completed += 1;
-            step += 1;
-        }
+        let last = perform(journal, id, job, plan, &mut completed).await?;
         if let Some(expected) = &journey.expected {
             outcomes.push(expected.compare(&last).map_err(bad)?);
         }

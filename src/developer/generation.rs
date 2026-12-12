@@ -138,6 +138,18 @@ pub(super) async fn generate(a: &App, t: &str, h: &RequestContext, v: &Value) ->
             "Inference capacity busy".into(),
         )
     })?;
+    if input.mode.as_deref() == Some("mission") {
+        return super::mission::draft(
+            a,
+            t,
+            stage,
+            prompt,
+            &choice,
+            v.get("mandate")
+                .ok_or(bad("Expected a bounded action menu"))?,
+        )
+        .await;
+    }
     if input.mode.as_deref() == Some("extension") {
         return super::extension::draft(a, t, h, stage, prompt, &choice).await;
     }

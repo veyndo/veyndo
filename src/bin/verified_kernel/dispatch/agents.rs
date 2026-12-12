@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use veyndo::verified_kernel::*;
 pub(super) fn eval(request: &Request) -> Result<Value, String> {
     let args = &request.args;
+    let n = |key: &str| args[key].as_u64().ok_or_else(|| format!("Invalid {key}"));
     let b = |key: &str| args[key].as_bool().ok_or_else(|| format!("Invalid {key}"));
     match request.function.as_deref() {
         Some("planning_request_admissible") => Ok(json!(planning_request_admissible(
@@ -16,6 +17,12 @@ pub(super) fn eval(request: &Request) -> Result<Value, String> {
             b("personal")?,
             b("same_owner")?,
             b("current")?
+        ))),
+        Some("delegation_admissible") => Ok(json!(delegation_admissible(
+            b("contained")?,
+            n("ceiling")?,
+            n("reserved")?,
+            n("requested")?
         ))),
         _ => Err("Unknown policy".into()),
     }

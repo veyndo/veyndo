@@ -6459,7 +6459,7 @@ impl Tool for MerchantOperationsLaunchInput {
     type Output = Value;
 }
 
-/// Input of `merchant.operations.run`: Review or queue a private commerce program or all business buyer trials with an exact request ID and approval
+/// Input of `merchant.operations.run`: Review or queue a private program, buyer trials or a delegated mission with bounded optional model choices and exact approval
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantOperationsRunInput {
     #[serde(rename = "approve", default, skip_serializing_if = "Option::is_none")]

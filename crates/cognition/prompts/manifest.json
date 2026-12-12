@@ -115,6 +115,16 @@
       "id": "commerce-extensions@1",
       "path": "prompts/commerce-extensions.v1.txt",
       "sha256": "441971d7c1cb6e286e53462e656e2bf9e22e903ad01f0e2c51d48167ed35c1df"
+    },
+    {
+      "id": "mission-choice@1",
+      "path": "prompts/mission-choice.v1.txt",
+      "sha256": "1784dd5aa9bccb86d862297c56f04ca4c1e6c2b6cda448fc54f6eea1944329a5"
+    },
+    {
+      "id": "mission-plan@1",
+      "path": "prompts/mission-plan.v1.txt",
+      "sha256": "98ec708293651f1269212af83cc535456b5489b6f6902761abf7740d42754abe"
     }
   ]
 }

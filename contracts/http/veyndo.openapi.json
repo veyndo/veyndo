@@ -43435,12 +43435,12 @@
     },
     {
       "name": "merchant.operations.run",
-      "description": "Review or queue a private commerce program or all business buyer trials with an exact request ID and approval",
+      "description": "Review or queue a private program, buyer trials or a delegated mission with bounded optional model choices and exact approval",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/MerchantOperationsRunInput"
       },
-      "cost": "batch",
+      "cost": "model",
       "requiresApproval": true,
       "facts": {
         "audience": "merchant",
@@ -43459,6 +43459,7 @@
           "stock": false
         },
         "effects": [
+          "modelCall",
           "backgroundJob"
         ],
         "permissions": [

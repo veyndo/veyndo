@@ -18,6 +18,7 @@ mod builds;
 mod business;
 mod extension;
 mod generation;
+mod mission;
 mod routes;
 pub(crate) use routes::router;
 

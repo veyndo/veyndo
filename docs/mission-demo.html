@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veyndo · Aufträge im Test</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5ee;color:#192f2d;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1060px,93%);margin:0 auto 50px}
+header,nav,.row,.summary{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #bccec5}
+b.logo{letter-spacing:-.05em;font-size:26px}
+small,.mono{font:600 12px/1.6 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}
+header small{background:#e2ebe2;border-radius:20px;padding:5px 13px}
+h1{font-size:clamp(34px,5.3vw,60px);letter-spacing:-.053em;line-height:1.04;margin:36px 0 15px}
+p{margin:0 0 18px;max-width:76ch}
+nav{justify-content:flex-start;margin:26px 0 18px;gap:6px}
+button{color:inherit;background:transparent;font:inherit;font-weight:600;cursor:pointer;border:1px solid #aebfb5;padding:9px 16px;border-radius:8px;transition:background .15s}
+button:hover{background:#e3e9dc}
+button[aria-pressed=true]{color:white;background:#193e37;border-color:#193e37}
+button:focus-visible,summary:focus-visible{outline:3px solid #c25928;outline-offset:3px}
+section{display:grid;grid-template-columns:34% 1fr;gap:16px;align-items:start}
+aside,article{border:1px solid #e0e1d7;background:#fff;border-radius:16px;overflow:hidden}
+aside{padding:24px 21px}
+h2{font-size:22px;letter-spacing:-.03em;line-height:1.22;margin:9px 0 18px}
+aside p{font-size:15px;color:#465b55}
+.controls{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 15px}
+.controls button{font-size:14px;padding:8px}
+.summary{background:#193e37;color:white;padding:22px 24px}
+.summary h2{color:#d8f786;margin:4px 0}
+.summary.no h2{color:#ffcca4}
+ul{list-style:none;padding:0 22px;margin:0}
+li{padding:18px 0;border-bottom:1px solid #e8ebe4}
+strong{font-size:18px;letter-spacing:-.025em}
+.tag{color:#1a693f;background:#e6f4e3;padding:3px 8px;border-radius:6px;font-size:13px;font-weight:600}
+.over{color:#853509;background:#fff0dd}
+.skip{color:#555;background:#eee}
+.note{font-size:14px;color:#4f625e;margin:6px 0}
+.money{font-variant-numeric:tabular-nums;font-weight:600}
+.stats{padding:16px 22px;display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+details{margin-top:19px;border-top:1px solid #cbd6cc;padding:15px 0}
+summary{cursor:pointer;font-weight:600}
+pre{overflow:auto;max-height:430px;background:#183831;color:#e3f3d9;padding:18px;border-radius:8px;font-size:13px}
+footer{margin-top:20px;font-size:14px;color:#506460}
+@media(max-width:740px){section{grid-template-columns:1fr}nav button{padding:7px 10px;font-size:14px}aside{padding:17px}.summary{padding:17px}li .row{gap:7px}h1{margin-top:26px}}
+</style>
+<main>
+<header><b class="logo">veyndo.</b><small>Mission Lab · Offline</small></header>
+<h1>Ein Ziel. Wer übernimmt?</h1>
+<p>Ändere das Budget und verfolge, welche Rolle den Auftrag weiterführt. Die Angebote stammen aus Veyndos Warenkorb. Jede Auswahl zeigt einen aufgezeichneten Testlauf.</p>
+<nav id="shops" aria-label="Geschäft"></nav>
+<section>
+<aside>
+<small>Auftrag</small><h2 id="goal"></h2>
+<p id="terms"></p>
+<small id="limit"></small><div class="controls" id="amount" role="group" aria-labelledby="limit"></div>
+<div id="preference"><small id="firstLabel">Erster Vorschlag</small><div id="first" class="controls" role="group" aria-labelledby="firstLabel"></div></div>
+</aside>
+<article aria-live="polite" aria-atomic="true">
+<div class="summary" id="summary"><div><small>Ergebnis</small><h2 id="status"></h2></div><div class="mono" id="calls"></div></div>
+<ul id="steps"></ul><div class="stats" id="stats"></div>
+</article>
+</section>
+<details><summary>Originalprotokoll des Testlaufs</summary><pre id="protocol"></pre></details>
+<footer>Synthetische Kataloge. Die Preise hat der Rust Kern berechnet. Beim Café sind die Modellantworten vorgegeben. Jeder Testlauf setzt die Arbeit nach jedem gespeicherten Schritt im Arbeitsspeicher fort. Keine Bestellung, keine Verbindung nach außen.</footer>
+</main>
+<script id="traces" type="application/json">[{"key":"sourcing","budget":200,"first":"mix","database":false,"deadlineChecked":false,"decisionFixtures":2,"dispatched":9,"model":false,"pricing":"nativeCartQuote","report":{"completed":9,"decisions":2,"digest":"55f8b2742f1dfcf9a4117d0a6015afc5fbc64c55ca65be7bbcbf28286e1eb390","maxCalls":9,"passed":true,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"buyer","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":20000,"lineMatches":true,"scale":2,"totalMinor":"34740"},"option":"mix","passed":false}],"choice":"mix","inference":{"model":"qwen3.6:35b","provider":"ollama"},"passed":false,"state":"checked","task":"initial"},{"agent":"substitute","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":15000,"lineMatches":true,"scale":2,"totalMinor":"12540"},"option":"decaf","passed":true}],"choice":"decaf","inference":{"model":"qwen3.6:35b","provider":"ollama"},"passed":true,"state":"checked","task":"alternative"},{"agent":"supply","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":13000,"lineMatches":true,"scale":2,"totalMinor":"12540"},"option":"regular","passed":true}],"choice":null,"inference":null,"passed":true,"state":"checked","task":"reorder"}],"unmet":[]},"restarts":11,"storage":"memory"},{"key":"sourcing","budget":200,"first":"espresso","database":false,"deadlineChecked":false,"decisionFixtures":2,"dispatched":9,"model":false,"pricing":"nativeCartQuote","report":{"completed":9,"decisions":2,"digest":"55f8b2742f1dfcf9a4117d0a6015afc5fbc64c55ca65be7bbcbf28286e1eb390","maxCalls":9,"passed":true,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"buyer","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":20000,"lineMatches":true,"scale":2,"totalMinor":"22200"},"option":"espresso","passed":false}],"choice":"espresso","inference":{"model":"qwen3.6:35b","provider":"ollama"},"passed":false,"state":"checked","task":"initial"},{"agent":"substitute","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":15000,"lineMatches":true,"scale":2,"totalMinor":"12540"},"option":"decaf","passed":true}],"choice":"decaf","inference":{"model":"qwen3.6:35b","provider":"ollama"},"passed":true,"state":"checked","task":"alternative"},{"agent":"supply","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":13000,"lineMatches":true,"scale":2,"totalMinor":"12540"},"option":"regular","passed":true}],"choice":null,"inference":null,"passed":true,"state":"checked","task":"reorder"}],"unmet":[]},"restarts":11,"storage":"memory"},{"key":"sourcing","budget":300,"first":"mix","database":false,"deadlineChecked":false,"decisionFixtures":2,"dispatched":9,"model":false,"pricing":"nativeCartQuote","report":{"completed":9,"decisions":2,"digest":"b874ee66ddafff4da46e76aa1057da7aebe8c91f00cb21f183ad048533aae1e1","maxCalls":9,"passed":true,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"buyer","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":30000,"lineMatches":true,"scale":2,"totalMinor":"34740"},"option":"mix","passed":false}],"choice":"mix","inference":{"model":"qwen3.6:35b","provider":"ollama"},"passed":false,"state":"checked","task":"initial"},{"agent":"substitute","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":15000,"lineMatches":true,"scale":2,"totalMinor":"12540"},"option":"decaf","passed":true}],"choice":"decaf","inference":{"model":"qwen3.6:35b","provider":"ollama"},"passed":true,"state":"checked","task":"alternative"},{"agent":"supply","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":13000,"lineMatches":true,"scale":2,"totalMinor":"12540"},"option":"regular","passed":true}],"choice":null,"inference":null,"passed":true,"state":"checked","task":"reorder"}],"unmet":[]},"restarts":11,"storage":"memory"},{"key":"sourcing","budget":300,"first":"espresso","database":false,"deadlineChecked":false,"decisionFixtures":1,"dispatched":6,"model":false,"pricing":"nativeCartQuote","report":{"completed":6,"decisions":1,"digest":"b874ee66ddafff4da46e76aa1057da7aebe8c91f00cb21f183ad048533aae1e1","maxCalls":9,"passed":true,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"buyer","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":30000,"lineMatches":true,"scale":2,"totalMinor":"22200"},"option":"espresso","passed":true}],"choice":"espresso","inference":{"model":"qwen3.6:35b","provider":"ollama"},"passed":true,"state":"checked","task":"initial"},{"agent":"substitute","state":"skipped","task":"alternative"},{"agent":"supply","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":13000,"lineMatches":true,"scale":2,"totalMinor":"12540"},"option":"regular","passed":true}],"choice":null,"inference":null,"passed":true,"state":"checked","task":"reorder"}],"unmet":[]},"restarts":7,"storage":"memory"},{"key":"sourcing","budget":350,"first":"mix","database":false,"deadlineChecked":false,"decisionFixtures":1,"dispatched":6,"model":false,"pricing":"nativeCartQuote","report":{"completed":6,"decisions":1,"digest":"301bfd4ff4a3951cab9a49e9966dccc4dc167c90100d4d1a79ad4d772e7c8ba6","maxCalls":9,"passed":true,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"buyer","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":35000,"lineMatches":true,"scale":2,"totalMinor":"34740"},"option":"mix","passed":true}],"choice":"mix","inference":{"model":"qwen3.6:35b","provider":"ollama"},"passed":true,"state":"checked","task":"initial"},{"agent":"substitute","state":"skipped","task":"alternative"},{"agent":"supply","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":13000,"lineMatches":true,"scale":2,"totalMinor":"12540"},"option":"regular","passed":true}],"choice":null,"inference":null,"passed":true,"state":"checked","task":"reorder"}],"unmet":[]},"restarts":7,"storage":"memory"},{"key":"sourcing","budget":350,"first":"espresso","database":false,"deadlineChecked":false,"decisionFixtures":1,"dispatched":6,"model":false,"pricing":"nativeCartQuote","report":{"completed":6,"decisions":1,"digest":"301bfd4ff4a3951cab9a49e9966dccc4dc167c90100d4d1a79ad4d772e7c8ba6","maxCalls":9,"passed":true,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"buyer","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":35000,"lineMatches":true,"scale":2,"totalMinor":"22200"},"option":"espresso","passed":true}],"choice":"espresso","inference":{"model":"qwen3.6:35b","provider":"ollama"},"passed":true,"state":"checked","task":"initial"},{"agent":"substitute","state":"skipped","task":"alternative"},{"agent":"supply","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":13000,"lineMatches":true,"scale":2,"totalMinor":"12540"},"option":"regular","passed":true}],"choice":null,"inference":null,"passed":true,"state":"checked","task":"reorder"}],"unmet":[]},"restarts":7,"storage":"memory"},{"key":"furnishing","budget":1200,"first":null,"database":false,"deadlineChecked":false,"decisionFixtures":0,"dispatched":6,"model":false,"pricing":"nativeCartQuote","report":{"completed":6,"decisions":0,"digest":"15a7eae788a9691650ca466926f22f413adb36cc23a6f06f5545a62e8b614b00","maxCalls":6,"passed":false,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"large","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":120000,"lineMatches":true,"scale":2,"totalMinor":"157900"},"option":"long","passed":false}],"choice":null,"inference":null,"passed":false,"state":"checked","task":"preferred"},{"agent":"compact","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":120000,"lineMatches":true,"scale":2,"totalMinor":"129900"},"option":"short","passed":false}],"choice":null,"inference":null,"passed":false,"state":"checked","task":"smaller"}],"unmet":[["preferred","smaller"]]},"restarts":6,"storage":"memory"},{"key":"furnishing","budget":1450,"first":null,"database":false,"deadlineChecked":false,"decisionFixtures":0,"dispatched":6,"model":false,"pricing":"nativeCartQuote","report":{"completed":6,"decisions":0,"digest":"91d2d3fd3a0a825d33116ba2d9e93379ef17b13eb928eb9f76843fb7088f13fe","maxCalls":6,"passed":true,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"large","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":145000,"lineMatches":true,"scale":2,"totalMinor":"157900"},"option":"long","passed":false}],"choice":null,"inference":null,"passed":false,"state":"checked","task":"preferred"},{"agent":"compact","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":145000,"lineMatches":true,"scale":2,"totalMinor":"129900"},"option":"short","passed":true}],"choice":null,"inference":null,"passed":true,"state":"checked","task":"smaller"}],"unmet":[]},"restarts":6,"storage":"memory"},{"key":"furnishing","budget":1650,"first":null,"database":false,"deadlineChecked":false,"decisionFixtures":0,"dispatched":3,"model":false,"pricing":"nativeCartQuote","report":{"completed":3,"decisions":0,"digest":"3e6a6f4754803290200740f43f88e22cb8efbae39e9f014b5f6d012d9e790f11","maxCalls":6,"passed":true,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"large","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":165000,"lineMatches":true,"scale":2,"totalMinor":"157900"},"option":"long","passed":true}],"choice":null,"inference":null,"passed":true,"state":"checked","task":"preferred"},{"agent":"compact","state":"skipped","task":"smaller"}],"unmet":[]},"restarts":3,"storage":"memory"},{"key":"rental","budget":700,"first":null,"database":false,"deadlineChecked":false,"decisionFixtures":0,"dispatched":3,"model":false,"pricing":"nativeCartQuote","report":{"completed":3,"decisions":0,"digest":"55c5b8e4a397e8875f52e1324b85295e71e548298af791cc00d5774cdfa763c7","maxCalls":3,"passed":false,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"studio","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":70000,"lineMatches":true,"scale":2,"totalMinor":"91800"},"option":"two","passed":false}],"choice":null,"inference":null,"passed":false,"state":"checked","task":"pair"}],"unmet":[["pair"]]},"restarts":3,"storage":"memory"},{"key":"rental","budget":800,"first":null,"database":false,"deadlineChecked":false,"decisionFixtures":0,"dispatched":3,"model":false,"pricing":"nativeCartQuote","report":{"completed":3,"decisions":0,"digest":"6fdfee03b163345cac0365a49e611b77c919e2fb656de4d2e31031864f559f0c","maxCalls":3,"passed":false,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"studio","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":80000,"lineMatches":true,"scale":2,"totalMinor":"91800"},"option":"two","passed":false}],"choice":null,"inference":null,"passed":false,"state":"checked","task":"pair"}],"unmet":[["pair"]]},"restarts":3,"storage":"memory"},{"key":"rental","budget":950,"first":null,"database":false,"deadlineChecked":false,"decisionFixtures":0,"dispatched":3,"model":false,"pricing":"nativeCartQuote","report":{"completed":3,"decisions":0,"digest":"4b6fd2b6d5e410cbb4d872849b7b607ed3d6db5e802490665177f8a4b52bbe73","maxCalls":3,"passed":true,"published":false,"purchased":false,"scope":"private_demo","taskId":"offline","tasks":[{"agent":"studio","attempts":[{"evidence":{"currency":"EUR","currencyMatches":true,"limitMinor":95000,"lineMatches":true,"scale":2,"totalMinor":"91800"},"option":"two","passed":true}],"choice":null,"inference":null,"passed":true,"state":"checked","task":"pair"}],"unmet":[]},"restarts":3,"storage":"memory"}]</script>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const runs=JSON.parse(byId('traces').textContent);
+const shops={
+ sourcing:['Café','Erstbestellung und Nachschub prüfen','Bei Überschreitung darf der Einkauf eine Alternative bis 150 € prüfen. Für den Nachschub gilt ein eigenes Limit von 130 €. Beide Ziele müssen erfüllt sein.','Erstangebot bis'],
+ furnishing:['Möbelstudio','Den größten passenden Tisch finden','Zuerst den Tisch mit 220 cm prüfen. Erst wenn er zu teuer ist, übernimmt die zweite Rolle den Tisch mit 180 cm.','Budget pro Tisch'],
+ rental:['Kameraverleih','Zwei Kameragehäuse beschaffen','Die Menge ist verbindlich. Ein einzelnes Gehäuse wäre günstiger, erfüllt den Auftrag aber nicht.','Budget für das Paar']
+};
+const roles={buyer:'Einkauf',substitute:'Ersatzbeschaffung',supply:'Nachschub',large:'Großformat',compact:'Kompaktformat',studio:'Studiobedarf'};
+const offers={mix:'12 Espresso und 6 entkoffeinierte Packungen',espresso:'12 Packungen Espresso',decaf:'6 entkoffeinierte Packungen',regular:'6 Packungen als Nachschub',long:'Eichentisch, 220 cm',short:'Eichentisch, 180 cm',two:'2 Kameragehäuse'};
+let key='sourcing', first='mix', budget=300;
+const money=(n,d=0,c='EUR')=>new Intl.NumberFormat('de-DE',{style:'currency',currency:c,minimumFractionDigits:d,maximumFractionDigits:d}).format(Number(n)/10**d);
+function buttons(id,items,active,select){
+ byId(id).replaceChildren(...items.map(([value,label])=>{
+  const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',String(value===active));
+  b.onclick=()=>{select(value);draw();byId(id).querySelector('[aria-pressed=true]').focus()};return b
+ }))
+}
+function node(tag,text,style=''){const e=document.createElement(tag);e.className=style;e.textContent=text;return e}
+function amounts(){return [...new Set(runs.filter(r=>r.key===key).map(r=>r.budget))]}
+function draw(){
+ const coffee=key==='sourcing',run=runs.find(r=>r.key===key&&r.budget===budget&&(!coffee||r.first===first)),report=run.report;
+ buttons('shops',Object.entries(shops).map(([id,s])=>[id,s[0]]),key,k=>{if(key!==k){key=k;budget=amounts()[1]}});
+ buttons('amount',amounts().map(v=>[v,money(v)]),budget,n=>budget=n);
+ byId('preference').hidden=!coffee;
+ buttons('first',[['mix','Gemischt'],['espresso','Nur Espresso']],first,k=>first=k);
+ ['goal','terms','limit'].forEach((id,i)=>byId(id).textContent=shops[key][i+1]);
+ byId('status').textContent=report.passed?'Ziel erreicht':'Ziel verfehlt';
+ byId('summary').classList.toggle('no',!report.passed);
+ byId('calls').textContent=run.dispatched+' von '+report.maxCalls+' Aufrufen';
+ byId('steps').replaceChildren(...report.tasks.map((t,i)=>{
+  const li=node('li',''),row=node('div','','row'),skip=t.state==='skipped';
+  row.append(node('strong',String(i+1).padStart(2,'0')+'  ·  '+roles[t.agent]),node('span',skip?'Nicht benötigt':t.passed?'Im Budget':'Über Budget','tag '+(skip?'skip':t.passed?'':'over')));
+  li.append(row);
+  if(skip)li.append(node('div','Die vorherige Rolle hat das Ziel bereits erreicht.','note'));
+  for(const a of t.attempts||[]){
+   const e=a.evidence;
+   li.append(node('div',offers[a.option],'note'),node('div',money(e.totalMinor,e.scale,e.currency)+' bei einem Limit von '+money(e.limitMinor,e.scale,e.currency),'money'))
+  }
+  return li
+ }));
+ byId('stats').replaceChildren(node('span',run.restarts+' Wiederaufnahmen'),node('span',run.decisionFixtures+' vorgegebene Modellantworten'),node('span','0 Bestellungen'));
+ byId('protocol').textContent=JSON.stringify(run,null,2)
+}
+draw()
+</script>
+</html>

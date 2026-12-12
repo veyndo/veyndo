@@ -1,0 +1,108 @@
+{
+  "format": 5,
+  "scope": "private_demo",
+  "objective": "Find a table within 1450 EUR. Try the largest table first and hand off to a smaller design only if needed.",
+  "expiresAt": 0,
+  "agents": [
+    {
+      "id": "planner",
+      "operations": [
+        "cart.create",
+        "cart.replace",
+        "cart.quote"
+      ],
+      "resources": [
+        "oak_220",
+        "oak_180"
+      ],
+      "maxCalls": 6,
+      "maxDecisions": 0
+    },
+    {
+      "id": "large",
+      "operations": [
+        "cart.create",
+        "cart.replace",
+        "cart.quote"
+      ],
+      "resources": [
+        "oak_220"
+      ],
+      "maxCalls": 3,
+      "maxDecisions": 0,
+      "parent": "planner"
+    },
+    {
+      "id": "compact",
+      "operations": [
+        "cart.create",
+        "cart.replace",
+        "cart.quote"
+      ],
+      "resources": [
+        "oak_180"
+      ],
+      "maxCalls": 3,
+      "maxDecisions": 0,
+      "parent": "planner"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "preferred",
+      "agent": "large",
+      "instruction": "Check the preferred size.",
+      "options": [
+        {
+          "id": "long",
+          "label": "220 cm oak table",
+          "action": {
+            "kind": "basket",
+            "items": [
+              {
+                "id": "oak_220",
+                "quantity": 1
+              }
+            ],
+            "currency": "EUR",
+            "scale": 2,
+            "limitMinor": 145000
+          }
+        }
+      ],
+      "when": {}
+    },
+    {
+      "id": "smaller",
+      "agent": "compact",
+      "instruction": "Check the smaller table with the same ceiling.",
+      "options": [
+        {
+          "id": "short",
+          "label": "180 cm oak table",
+          "action": {
+            "kind": "basket",
+            "items": [
+              {
+                "id": "oak_180",
+                "quantity": 1
+              }
+            ],
+            "currency": "EUR",
+            "scale": 2,
+            "limitMinor": 145000
+          }
+        }
+      ],
+      "when": {
+        "preferred": false
+      }
+    }
+  ],
+  "success": [
+    [
+      "preferred",
+      "smaller"
+    ]
+  ]
+}

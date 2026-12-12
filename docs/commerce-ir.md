@@ -66,6 +66,8 @@ The test in `scripts/app_generation.py` requires PostgreSQL, local HTTP listener
 
 ## Connected use
 
+For a goal with several roles, conditions and independent success criteria, see [commerce missions](commerce-missions.md). Format 5 compiles each alternative into a native program and uses the same approval and recovery path.
+
 Use the [CLI](cli.md) with a selected parent shop and credentials. `commerce bootstrap NAME` creates a private sandbox on that server. Replace the sample scope with the returned ID. `commerce plan FILE` previews the plan. Review the server, shop, effects, steps and eligibility before supplying `--approve REVIEW_DIGEST`. The CLI binds the server and parent shop to the program digest. Simulation excludes agents, apps, external effects, stock and personal data. Writes are limited to reversible shopper cart changes.
 
 `commerce compile SOURCE NEWDIR` builds a package through the host. `commerce verify DIR` checks the local lock. `commerce diff BASE CANDIDATE` compares the generated results of two source files. `commerce merge BASE LEFT RIGHT NEWDIR` takes three source files, merges independent edits and recompiles. Offers and processes merge by ID. Independent additions at the end use a stable ID order. Other arrays, including state sequences, stay atomic. Resolve conflicting commercial terms, incompatible ordering and agent exposure changes explicitly. This versions package definitions only. It never merges orders, stock or live shop data.

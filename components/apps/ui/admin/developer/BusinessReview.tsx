@@ -1,4 +1,5 @@
 /** Review the actual target shop's compiled business before creating any products or public guides. */
+import MissionBuilder from "./MissionBuilder";
 import BusinessTrials from "./BusinessTrials";
 import { useState } from "react";
 import { Button, Field, TextArea } from "../../../../../frontend/src/kit/ui";
@@ -63,9 +64,15 @@ type Report = {
 };
 export default function BusinessReview({
   source,
+  parentRequest,
   environment,
   request,
+  provider,
+  model,
 }: {
+  provider?: string;
+  model?: string;
+  parentRequest?: RequestFn;
   source: JsonValue;
   environment: string;
   request: RequestFn;
@@ -257,6 +264,19 @@ export default function BusinessReview({
           {done ? (
             <>
               <strong>{t("businessDone")}</strong>
+              <MissionBuilder
+                parentRequest={parentRequest}
+                scope={environment}
+                request={request}
+                provider={provider}
+                model={model}
+                offers={b.offers.map(({ product, guide, priceProbe }) => ({
+                  id: product.id,
+                  title: guide.fields.title[b.locale] ?? product.id,
+                  currency: b.currency,
+                  ...priceProbe,
+                }))}
+              />
               <BusinessTrials
                 draft={draft}
                 scope={environment}

@@ -12,3 +12,8 @@ pub fn agent_preview_admissible(
 ) -> bool {
     active && (!private_preview || personal && same_owner && current)
 }
+
+/// A child may narrow authority and reserve only unallocated capacity.
+pub fn delegation_admissible(contained: bool, ceiling: u64, reserved: u64, requested: u64) -> bool {
+    contained && reserved <= ceiling && requested <= ceiling.saturating_sub(reserved)
+}

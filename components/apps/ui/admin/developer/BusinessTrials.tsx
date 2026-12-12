@@ -13,12 +13,38 @@ type Preview = {
   scope: string;
   queued: boolean;
   storageReady: boolean;
+  mission?: {
+    objective: string;
+    expiresAt: number;
+    maxCalls: number;
+    maxDecisions: number;
+    agents: {
+      id: string;
+      maxCalls: number;
+      maxDecisions: number;
+      inference?: { provider: string; model: string };
+    }[];
+    tasks: unknown[];
+    success: string[][];
+  };
 };
 type Report = {
   scope: string;
   digest: string;
   passed: boolean;
-  checks: {
+  decisions?: number;
+  tasks?: {
+    task: string;
+    agent: string;
+    state: string;
+    passed?: boolean;
+    attempts?: {
+      option: string;
+      passed: boolean;
+      evidence: { totalMinor?: string; currency?: string; scale?: number };
+    }[];
+  }[];
+  checks?: {
     expected: { product: string; currency: string; grossMinor: string };
     actual: { grossMinor: string; currency: string };
     passed: boolean;
@@ -35,10 +61,14 @@ export default function BusinessTrials({
   request,
   draft,
   scope,
+  mission = false,
+  onStarted,
 }: {
   request: RequestFn;
   draft: string;
   scope: string;
+  mission?: boolean;
+  onStarted?: (locked: boolean) => void;
 }) {
   const t = useBuildingText();
   const api = useMemo(() => createApiClient(forApps(request)), [request]);
@@ -90,9 +120,10 @@ export default function BusinessTrials({
     setError(false);
     try {
       const source = JSON.parse(draft);
+      const body = mission ? { program: source } : { source };
       if (!preview) {
         const p = (await api.call("merchant.operations.run", {
-          source,
+          ...body,
           requestId,
         })) as Preview;
         if (
@@ -100,13 +131,20 @@ export default function BusinessTrials({
           p.scope !== scope ||
           p.queued !== false ||
           p.requestId !== requestId ||
-          p.calls !== source.offers.length * 3
+          (mission
+            ? !p.mission ||
+              p.mission.objective !== source.objective ||
+              p.mission.expiresAt !== source.expiresAt ||
+              p.calls !== source.agents[0].maxCalls ||
+              p.mission.maxCalls !== p.calls
+            : p.calls !== source.offers.length * 3)
         )
           throw Error();
         setPreview(p);
       } else {
+        onStarted?.(true);
         const r = (await api.call("merchant.operations.run", {
-          source,
+          ...body,
           requestId,
           approve: true,
           digest: preview.digest,
@@ -117,18 +155,70 @@ export default function BusinessTrials({
       }
     } catch {
       setError(true);
+      onStarted?.(false);
       setPreview(undefined);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function stop() {
+    if (!run || busy || !waiting || !run.revision) return;
+    setBusy(true);
+    try {
+      const updated = (await api.call("merchant.run.cancel", {
+        id: run.taskId,
+        revision: run.revision,
+        approve: true,
+      })) as unknown as Status;
+      if (updated.taskId !== run.taskId || updated.state !== "cancelled")
+        throw Error();
+      setRun(updated);
+      setError(false);
+    } catch {
+      setError(true);
     } finally {
       setBusy(false);
     }
   }
   return (
     <section aria-live="polite">
-      <h4>{t("trialTitle")}</h4>
-      <p>{t("trialHelp")}</p>
+      {!mission && (
+        <>
+          <h4>{t("trialTitle")}</h4>
+          <p>{t("trialHelp")}</p>
+        </>
+      )}
+      {preview?.mission && (
+        <article>
+          <strong>{preview.mission.objective}</strong>
+          <p>
+            {t("missionUntil")}{" "}
+            {new Date(preview.mission.expiresAt * 1000).toLocaleString()}
+          </p>
+          <ul>
+            {preview.mission.agents.map((agent) => (
+              <li key={agent.id}>
+                {agent.id} · {t("missionCalls")} {agent.maxCalls} ·{" "}
+                {t("missionChoices")} {agent.maxDecisions}{" "}
+                {agent.inference && (
+                  <code>
+                    {agent.inference.provider} / {agent.inference.model}
+                  </code>
+                )}
+              </li>
+            ))}
+          </ul>
+          <details>
+            <summary>{t("missionReview")}</summary>
+            <pre>{JSON.stringify(preview.mission, null, 2)}</pre>
+          </details>
+          {preview.mission.maxDecisions > 0 && <p>{t("missionCosts")}</p>}
+        </article>
+      )}
       {preview && (
         <p>
-          {t("trialSteps")} {preview.calls} · <code>{preview.scope}</code>
+          {mission ? t("missionCalls") : t("trialSteps")} {preview.calls} ·{" "}
+          <code>{preview.scope}</code>
         </p>
       )}
       {preview && !preview.storageReady && (
@@ -140,6 +230,11 @@ export default function BusinessTrials({
           {run.commerce?.completed ?? 0} / {preview?.calls}
         </p>
       )}
+      {mission && waiting && run?.revision && (
+        <Button disabled={busy} type="button" onClick={stop}>
+          {t("missionCancel")}
+        </Button>
+      )}
       {error && <p role="alert">{t("trialError")}</p>}
       {(!run || error) && (
         <Button
@@ -150,8 +245,12 @@ export default function BusinessTrials({
           {run
             ? t("trialRefresh")
             : preview
-              ? t("trialStart")
-              : t("trialPreview")}
+              ? mission
+                ? t("missionApprove")
+                : t("trialStart")
+              : mission
+                ? t("missionPreview")
+                : t("trialPreview")}
         </Button>
       )}
       {complete && run.preview && (
@@ -159,8 +258,33 @@ export default function BusinessTrials({
           <strong>
             {run.preview.passed ? t("trialPass") : t("trialFail")}
           </strong>
-          <p>{t("trialAmounts")}</p>
-          {run.preview.checks.map(({ expected, actual, passed }) => (
+          {mission &&
+            run.preview.tasks?.map((row) => (
+              <article key={row.task}>
+                <strong>
+                  {row.agent} · {row.task} ·{" "}
+                  {row.state === "skipped"
+                    ? t("missionSkip")
+                    : row.passed
+                      ? t("trialPass")
+                      : t("trialFail")}
+                </strong>
+                {row.attempts?.map(({ option, evidence, passed }) => (
+                  <p key={option}>
+                    {option} ·{" "}
+                    {evidence.totalMinor && (
+                      <>
+                        {evidence.totalMinor} {evidence.currency} ·{" "}
+                        {t("trialAmounts")} ·{" "}
+                      </>
+                    )}
+                    {passed ? t("trialPass") : t("trialFail")}
+                  </p>
+                ))}
+              </article>
+            ))}
+          {!mission && <p>{t("trialAmounts")}</p>}
+          {run.preview.checks?.map(({ expected, actual, passed }) => (
             <p key={expected.product}>
               {expected.product} · {expected.grossMinor} {expected.currency} →{" "}
               {actual.grossMinor} {actual.currency} ·{" "}
