@@ -12,7 +12,12 @@ type Experiment = {
   id: string;
   revision: number;
   state: "draft" | "running" | "stopped" | "completed";
-  design: { control: string; treatment: string; durationHours: number };
+  design: {
+    control: string;
+    treatment: string;
+    durationHours: number;
+    canaryPercent?: number;
+  };
   endsAt?: string | null;
 };
 type Readout = {
@@ -45,6 +50,7 @@ export default function ExperimentPanel({ page }: { page: Page }) {
   const [experiments, setExperiments] = useState<Experiment[]>([]),
     [currency, setCurrency] = useState(""),
     [variant, setVariant] = useState(""),
+    [percent, setPercent] = useState(50),
     [hours, setHours] = useState(168),
     [readout, setReadout] = useState<Readout>(),
     [busy, setBusy] = useState(false),
@@ -137,6 +143,7 @@ export default function ExperimentPanel({ page }: { page: Page }) {
             treatment: `page:${variant}`,
             currency,
             durationHours: hours,
+            ...(percent === 50 ? {} : { canaryPercent: percent }),
             settlementDays: 14,
             minimumPerArm: 100,
             outcomeCapMinor: 10000,
@@ -149,10 +156,12 @@ export default function ExperimentPanel({ page }: { page: Page }) {
       await load();
       setNotice(w("abPrepared"));
     });
-  const start = (e: Experiment) =>
+  const transition = (e: Experiment, stop = false) =>
     run(async () => {
       await request!(
-        "/api/intelligence/experiment.start",
+        stop
+          ? "/api/intelligence/experiment.stop"
+          : "/api/intelligence/experiment.start",
         { id: e.id, revision: e.revision, approve: true },
         "POST",
       );
@@ -218,6 +227,21 @@ export default function ExperimentPanel({ page }: { page: Page }) {
             {w("abCreateVariant")}
           </button>
           <label>
+            {w("abTraffic")}
+            <select
+              value={percent}
+              disabled={busy}
+              onChange={(e) => setPercent(Number(e.target.value))}
+            >
+              {[50, 25, 10, 5, 1].map((n) => (
+                <option value={n} key={n}>
+                  {n}%
+                </option>
+              ))}
+            </select>
+          </label>
+          {percent !== 50 && <p>{w("abCanary")}</p>}
+          <label>
             {w("abHours")}
             <input
               type="number"
@@ -250,6 +274,11 @@ export default function ExperimentPanel({ page }: { page: Page }) {
               treatment: mine.design.treatment.slice(5),
             })}
           </p>
+          {mine.design.canaryPercent && (
+            <p>
+              {w("abTraffic")} · {mine.design.canaryPercent}% · {w("abCanary")}
+            </p>
+          )}
           <ul>
             {[page, treatmentPage].map((p, index) => (
               <li key={index} className={live(p) ? "is-ok" : "is-open"}>
@@ -272,9 +301,18 @@ export default function ExperimentPanel({ page }: { page: Page }) {
               type="button"
               className="is-primary"
               disabled={busy || !live(page) || !live(treatmentPage)}
-              onClick={() => void start(mine)}
+              onClick={() => void transition(mine)}
             >
               {w("abStart")}
+            </button>
+          )}
+          {!canvas.sandbox && mine.state === "running" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void transition(mine, true)}
+            >
+              {w("abStop")}
             </button>
           )}
           {mine.state !== "draft" && (
@@ -297,7 +335,13 @@ export default function ExperimentPanel({ page }: { page: Page }) {
                 </span>
               ))}
               <strong>
-                {w(readout.causalUpliftProven ? "abProven" : "abNoReadout")}
+                {w(
+                  mine.design.canaryPercent
+                    ? "abCanary"
+                    : readout.causalUpliftProven
+                      ? "abProven"
+                      : "abNoReadout",
+                )}
               </strong>
             </div>
           )}

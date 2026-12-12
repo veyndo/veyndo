@@ -37,7 +37,25 @@ change you reviewed; a change edited in between is refused (exit 7).")]
         /// Release only these change keys (repeatable; see `veyndo sandbox diff`)
         #[arg(long = "key", value_name = "KEY")]
         keys: Vec<String>,
+        /// Require the lock revision shown by a prior sandbox diff
+        #[arg(long)]
+        revision: Option<String>,
         /// Approve without the interactive confirmation
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Reverse reviewed presentation changes without restoring prices or stock
+    Revert {
+        sandbox: String,
+        /// Original release ID shown in the REVERT column
+        #[arg(long)]
+        release: String,
+        /// Select only these reversible units
+        #[arg(long = "key", required = true)]
+        keys: Vec<String>,
+        /// Lock revision from sandbox diff
+        #[arg(long)]
+        revision: String,
         #[arg(long)]
         yes: bool,
     },
@@ -125,20 +143,42 @@ pub async fn run(run: &Run, command: SandboxCommand) -> Outcome {
         }
         SandboxCommand::Diff { sandbox } => {
             let diff = diff(run, &sandbox).await?;
-            let rows = rows(&diff);
+            let mut rows = rows(&diff);
+            rows.extend(diff["reverts"].as_array().into_iter().flatten().cloned());
+            if !run.json()
+                && let Some(revision) = diff["lock"]["revision"].as_str()
+            {
+                println!("Revision {revision}");
+            }
             output::rows(
                 run.format,
                 &diff,
                 &rows,
                 &[
                     column("KEY", &["/key"]),
-                    column("CONFLICT", &["/conflict"]),
+                    column("ACTION", &["/strategy"]),
+                    column("STAGE", &["/stagedParts"]),
+                    column("LIVE", &["/liveParts"]),
+                    column("CONFLICT", &["/conflicts", "/conflict"]),
+                    column("REVERT", &["/revertId"]),
                     column("DIGEST", &["/digest"]),
                 ],
             );
             Ok(())
         }
-        SandboxCommand::Release { sandbox, keys, yes } => release(run, &sandbox, &keys, yes).await,
+        SandboxCommand::Release {
+            sandbox,
+            keys,
+            yes,
+            revision,
+        } => release(run, &sandbox, &keys, yes, revision.as_deref(), None).await,
+        SandboxCommand::Revert {
+            sandbox,
+            release: id,
+            keys,
+            yes,
+            revision,
+        } => release(run, &sandbox, &keys, yes, Some(&revision), Some(&id)).await,
     }
 }
 
@@ -195,9 +235,58 @@ fn confirm(question: &str) -> Outcome<bool> {
     Ok(matches!(answer.trim(), "y" | "Y" | "yes"))
 }
 
-async fn release(run: &Run, sandbox: &str, keys: &[String], yes: bool) -> Outcome {
+fn reviewed(
+    diff: &Value,
+    keys: &[String],
+    revision: Option<&str>,
+    undo: Option<&str>,
+) -> Outcome<Vec<Value>> {
+    if revision.is_some() && diff["lock"]["revision"].as_str() != revision {
+        return Err(Failure::new(
+            Exit::Conflict,
+            "Shop revision changed. Review the diff again",
+        ));
+    }
+    let chosen = if let Some(id) = undo {
+        if keys.is_empty() || revision.is_none() {
+            return Err(Failure::usage("Select a release, revision and keys"));
+        }
+        let candidates: Vec<_> = diff["reverts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|row| row["revertId"].as_str() == Some(id))
+            .cloned()
+            .collect();
+        selection(&candidates, keys)?
+    } else {
+        selection(&rows(diff), keys)?
+    };
+    if revision.is_some() && chosen.len() > RELEASE_BATCH {
+        return Err(Failure::usage(
+            "An atomic review can select at most 50 units",
+        ));
+    }
+    Ok(chosen)
+}
+fn selection_body(change: &Value) -> Value {
+    let mut body = json!({"key":change["key"],"digest":change["digest"]});
+    if let Some(id) = change["revertId"].as_str() {
+        body["revertId"] = json!(id);
+    }
+    body
+}
+
+async fn release(
+    run: &Run,
+    sandbox: &str,
+    keys: &[String],
+    yes: bool,
+    revision: Option<&str>,
+    undo: Option<&str>,
+) -> Outcome {
     let diff = diff(run, sandbox).await?;
-    let chosen = selection(&rows(&diff), keys)?;
+    let chosen = reviewed(&diff, keys, revision, undo)?;
     if chosen.is_empty() {
         return Err(Failure::new(
             Exit::Findings,
@@ -207,12 +296,18 @@ async fn release(run: &Run, sandbox: &str, keys: &[String], yes: bool) -> Outcom
     let shop = run.context.require_shop()?;
     if !run.json() {
         for change in &chosen {
-            println!("  {}", output::cell(change.get("key")));
+            println!(
+                "  {} {} {}",
+                output::cell(change.get("strategy")),
+                output::cell(change.get("key")),
+                output::cell(change.get("stagedParts"))
+            );
         }
     }
     if !yes
         && !confirm(&format!(
-            "Release {} change(s) from {sandbox} to the live shop {shop}?",
+            "{} {} change(s) from {sandbox} in the live shop {shop}?",
+            if undo.is_some() { "Revert" } else { "Release" },
             chosen.len()
         ))?
     {
@@ -224,16 +319,14 @@ async fn release(run: &Run, sandbox: &str, keys: &[String], yes: bool) -> Outcom
     let client = run.context.client()?;
     let mut releases = Vec::new();
     for batch in chosen.chunks(RELEASE_BATCH) {
-        let selections: Vec<Value> = batch
-            .iter()
-            .map(|c| json!({"key": c["key"], "digest": c["digest"]}))
-            .collect();
+        let selections: Vec<Value> = batch.iter().map(selection_body).collect();
+        let mut body = json!({"approve":true,"selections":selections});
+        if let Some(id) = revision {
+            body["revision"] = json!(id);
+        }
         let released = client
             .studio()
-            .post_environments_by_id_release(
-                sandbox,
-                RequestOptions::json(json!({"approve": true, "selections": selections})),
-            )
+            .post_environments_by_id_release(sandbox, RequestOptions::json(body))
             .await?;
         releases.push(released);
     }
@@ -253,6 +346,24 @@ async fn release(run: &Run, sandbox: &str, keys: &[String], yes: bool) -> Outcom
 mod tests {
     use super::*;
 
+    #[test]
+    fn reversals_require_the_reviewed_revision_and_explicit_unit() {
+        let diff = json!({"lock":{"revision":"v1"},"changes":[{"key":"experience","digest":"forward"}],
+            "reverts":[{"key":"experience","digest":"undo","revertId":"r1","conflict":false}]});
+        let keys = ["experience".into()];
+        assert!(reviewed(&diff, &keys, Some("v0"), Some("r1")).is_err());
+        assert!(reviewed(&diff, &keys, Some("v1"), Some("r2")).is_err());
+        assert!(reviewed(&diff, &[], Some("v1"), Some("r1")).is_err());
+        assert_eq!(
+            reviewed(&diff, &[], Some("v1"), None).unwrap()[0]["digest"],
+            "forward"
+        );
+        let changes = reviewed(&diff, &keys, Some("v1"), Some("r1")).unwrap();
+        assert_eq!(
+            selection_body(&changes[0]),
+            json!({"key":"experience","digest":"undo","revertId":"r1"})
+        );
+    }
     #[test]
     fn selection_skips_conflicts_and_checks_named_keys() {
         let changes = [

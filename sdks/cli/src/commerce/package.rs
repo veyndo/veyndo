@@ -1,7 +1,10 @@
 //! Local files and three-way merge for packages compiled by the shared Rust kernel.
 use super::{Failure, Outcome, Value, json, read};
 use crate::Run;
-use std::{collections::BTreeSet, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 async fn compile(run: &Run, source: &Value) -> Outcome<(Value, Value, Value, Option<Value>)> {
     let response = run
         .context
@@ -166,6 +169,87 @@ pub(super) fn merge(base: Value, left: Value, right: Value) -> Outcome<Value> {
 
     Ok(merged)
 }
+/// Named catalogue entries and processes have stable identity. Action order,
+/// initial states and other positional lists remain indivisible.
+fn indexed<'a>(
+    rows: &'a [Value],
+    path: &str,
+) -> Outcome<(Vec<&'a str>, BTreeMap<&'a str, &'a Value>)> {
+    let mut ids = Vec::new();
+    let mut index = BTreeMap::new();
+    for row in rows {
+        let id = row["id"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| Failure::invalid(format!("Missing ID at {path}")))?;
+        if index.insert(id, row).is_some() {
+            return Err(Failure::invalid(format!("Duplicate ID at {path}/{id}")));
+        }
+        ids.push(id);
+    }
+    Ok((ids, index))
+}
+
+fn named(base: &[Value], a: &[Value], b: &[Value], path: &str) -> Outcome<Value> {
+    let (original, x) = indexed(base, path)?;
+    let (left, y) = indexed(a, path)?;
+    let (right, z) = indexed(b, path)?;
+    let order = if left == right || right == original {
+        left
+    } else if left == original {
+        right
+    } else if left.starts_with(&original) && right.starts_with(&original) {
+        let mut ids = original;
+        let added = left[ids.len()..]
+            .iter()
+            .chain(&right[ids.len()..])
+            .copied()
+            .collect::<BTreeSet<_>>();
+        ids.extend(added);
+        ids
+    } else {
+        return Err(Failure::invalid(format!("Resolve order at {path}")));
+    };
+    let mut results = BTreeMap::new();
+    for id in x
+        .keys()
+        .chain(y.keys())
+        .chain(z.keys())
+        .copied()
+        .collect::<BTreeSet<_>>()
+    {
+        let (old, l, r) = (x.get(id).copied(), y.get(id).copied(), z.get(id).copied());
+        if path == "/offers"
+            && let (Some(old), Some(l), Some(r)) = (old, l, r)
+        {
+            let commerce = |row: &Value| {
+                let mut fields = row.as_object().cloned().unwrap_or_default();
+                for key in ["name", "guide", "description"] {
+                    fields.remove(key);
+                }
+                fields
+            };
+            if commerce(old) != commerce(l)
+                && commerce(old) != commerce(r)
+                && commerce(l) != commerce(r)
+            {
+                return Err(Failure::invalid(format!(
+                    "Resolve commercial terms at {path}/{id}"
+                )));
+            }
+        }
+        if let Some(row) = combine(old, l, r, &format!("{path}/{id}"))? {
+            results.insert(id, row);
+        }
+    }
+    Ok(Value::Array(
+        order
+            .into_iter()
+            .filter_map(|id| results.remove(id))
+            .collect(),
+    ))
+}
+
 fn combine(
     base: Option<&Value>,
     a: Option<&Value>,
@@ -177,6 +261,11 @@ fn combine(
     }
     if a == base {
         return Ok(b.cloned());
+    }
+    if matches!(path, "/offers" | "/processes")
+        && let (Some(Value::Array(x)), Some(Value::Array(y)), Some(Value::Array(z))) = (base, a, b)
+    {
+        return named(x, y, z, path).map(Some);
     }
     let (Some(Value::Object(x)), Some(Value::Object(y)), Some(Value::Object(z))) = (base, a, b)
     else {
@@ -200,6 +289,44 @@ fn combine(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn merge_wholesale_sources_by_id_without_synthesizing_new_terms() {
+        let base: Value =
+            serde_json::from_str(include_str!("../../examples/business/trade_roast.json")).unwrap();
+        let mut a = base.clone();
+        let mut b = base.clone();
+        a["offers"][0]["priceMinor"] = json!(1900);
+        b["offers"][1]["deliveryDays"] = json!(7);
+        b["offers"][0]["description"] = json!("October harvest");
+        let merged = merge(base.clone(), a.clone(), b.clone()).unwrap();
+        assert_eq!(merged["offers"][0]["priceMinor"], 1900);
+        assert_eq!(merged["offers"][0]["description"], "October harvest");
+        assert_eq!(merged["offers"][1]["deliveryDays"], 7);
+        assert_eq!(merged, merge(base.clone(), b.clone(), a.clone()).unwrap());
+        b["offers"][0]["taxBasisPoints"] = json!(700);
+        assert!(merge(base.clone(), a.clone(), b.clone()).is_err());
+        b["offers"].as_array_mut().unwrap().remove(0);
+        assert!(merge(base, a, b).is_err());
+    }
+    #[test]
+    fn merges_new_processes_by_identity_but_preserves_state_order() {
+        let base = json!({"id":"shop","format":3,"processes":[{"id":"base","states":[1,2]}]});
+        let mut a = base.clone();
+        let mut b = base.clone();
+        a["processes"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"id":"z"}));
+        b["processes"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"id":"a"}));
+        let result = merge(base.clone(), a.clone(), b.clone()).unwrap();
+        assert_eq!(result["processes"][1]["id"], "a");
+        a["processes"][0]["states"] = json!([2, 1]);
+        b["processes"][0]["states"] = json!([1, 2, 3]);
+        assert!(merge(base, a, b).is_err());
+    }
     #[test]
     fn rejects_new_private_agent_grants_during_independent_catalogue_changes() {
         let base = json!({"id":"coffee","format":3,"processes":[{"id":"lots","agentRead":false}]});

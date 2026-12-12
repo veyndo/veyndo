@@ -337,3 +337,36 @@ it("creates a variant page and prepares an A/B test through the experiments owne
     }),
   );
 });
+
+it("preregisters a limited page rollout without applying it to live traffic", async () => {
+  const { request, calls, pages } = server();
+  await open(request);
+  fireEvent.click(screen.getByRole("tab", { name: "Quality" }));
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Create a variant of this page",
+    }),
+  );
+  await waitFor(() =>
+    expect(pages.some((p) => p.slug === "home-b")).toBe(true),
+  );
+  fireEvent.change(
+    screen.getByRole("combobox", { name: "Variant traffic share" }),
+    { target: { value: "5" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Prepare A/B test" }));
+  await waitFor(() =>
+    expect(
+      calls.find((c) => c.path === "/api/intelligence/experiment.create")?.body,
+    ).toMatchObject({
+      design: {
+        control: "page:home",
+        treatment: "page:home-b",
+        canaryPercent: 5,
+      },
+    }),
+  );
+  expect(
+    calls.some((c) => c.path === "/api/intelligence/experiment.start"),
+  ).toBe(false);
+});

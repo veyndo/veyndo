@@ -20,7 +20,7 @@ use veyndo_b2b::store::staging as b2b;
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::shop_scope::header;
 use veyndo_core::store::history_context::context;
-use veyndo_core::{RequestContext, Result, bad, conflict, hash, uid};
+use veyndo_core::{RequestContext, Result, bad, conflict, uid};
 use veyndo_identity::permit;
 use veyndo_marketing::types::promotion::preserve_import;
 use veyndo_orders::domain::order_machine::{OrderMachine, OrderMachineValidation};
@@ -34,11 +34,15 @@ use veyndo_shop::service::settings_writes::{publish_scope, validate_settings_rel
 struct Selection {
     key: String,
     digest: String,
+    #[serde(default, rename = "revertId")]
+    revert: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Release {
     approve: bool,
+    #[serde(default)]
+    revision: Option<String>,
     selections: Vec<Selection>,
 }
 /// A channel unit's operational kind.
@@ -112,22 +116,38 @@ async fn lock_units<H: ReleaseHost>(
     }
     Ok(())
 }
-/// A selection must still be the reviewed staged value on an unchanged live baseline.
+/// Recompute each reviewed target under the native locks. Keep the original
+/// stage separately so a later publication cannot replay unedited stale fields.
 fn admit_selections(
-    selections: &[Selection],
+    request: &Release,
     keys: &[String],
-    current: &Value,
-    actual: &Value,
-    input: &Baseline,
-) -> Result<()> {
-    for s in selections {
+    current: &mut Value,
+    fork: &super::versions::Fork<'_>,
+    h: &RequestContext,
+) -> Result<Value> {
+    let actual = fork.actual;
+    let mut staged = json!({});
+    if let Some(revision) = &request.revision
+        && super::review(fork, current, h)?
+            .pointer("/lock/revision")
+            .and_then(Value::as_str)
+            != Some(revision.as_str())
+    {
+        return Err(conflict("Shop revision changed. Review the diff again"));
+    }
+    for s in &request.selections {
+        if !access::can_read_unit(h, &s.key, current)? {
+            return Err(veyndo_core::Error(
+                veyndo_core::StatusCode::FORBIDDEN,
+                "The selected resource is no longer readable".into(),
+            ));
+        }
         let value = current.get(&s.key).ok_or(bad("Unknown change"))?;
-        if hash(&value.to_string()) != s.digest || input.stage.get(&s.key) == Some(value) {
-            return Err(conflict("Staged change changed or was already published"));
+        let target = fork.selected(&s.key, value, s.revert.as_deref(), &s.digest)?;
+        if s.revert.is_none() {
+            merge(&mut staged, json!({&s.key:value}))?;
         }
-        if actual.get(&s.key) != input.live.get(&s.key) {
-            return Err(conflict("Live content changed; resolve before release"));
-        }
+        merge(current, json!({&s.key:target}))?;
     }
     // Validate against the current live operational type before it can be overwritten.
     // The complete aggregate (including jointly selected categories/settings) is checked below.
@@ -144,7 +164,7 @@ fn admit_selections(
             ));
         }
     }
-    Ok(())
+    Ok(staged)
 }
 /// Publishes one selected unit through its native writer.
 async fn publish_unit<H: ReleaseHost>(
@@ -364,12 +384,24 @@ pub async fn release<H: ReleaseHost>(
     context(&mut tx, &h, "staging.release").await?;
     lock_units(host, &mut tx, &t, &id, &keys).await?;
     let mut base: Baseline = view(&db::baseline(&mut tx, &id, &t).await?);
-    let current = snapshot(&mut tx, &id).await?;
+    let mut current = snapshot(&mut tx, &id).await?;
     let actual = snapshot(&mut tx, &t).await?;
+    let staged = admit_selections(
+        &req,
+        &keys,
+        &mut current,
+        &super::versions::Fork {
+            live_id: &t,
+            stage_id: &id,
+            base: &base,
+            actual: &actual,
+        },
+        &h,
+    )?;
     for key in keys.iter().filter(|k| k.starts_with("flow:")) {
         host.authorize_flow(&h, &current[key])?;
     }
-    admit_selections(&req.selections, &keys, &current, &actual, &base)?;
+    let release = uid();
     categories::publish(&mut tx, &t, &current, &keys).await?;
     products::publish(&mut tx, &t, &current, &keys).await?;
     // App records validate current native references (languages, channels, packages).
@@ -382,16 +414,15 @@ pub async fn release<H: ReleaseHost>(
     // Page experiments last: both of their pages must be live after this release.
     let experiments = keys.iter().filter(|key| key.starts_with("experiment:"));
     for key in configuration.chain(records).chain(experiments) {
-        let s = req.selections.iter().find(|s| s.key == *key).unwrap();
-        let value = &current[&s.key];
-        publish_unit(host, &mut tx, &h, (&t, &id), (&s.key, value), &actual).await?;
-        let live = live_value(&mut tx, &t, &s.key, value).await?;
-        base.record(&s.key, Some(value.clone()), Some(live))?;
+        let value = &current[key];
+        publish_unit(host, &mut tx, &h, (&t, &id), (key, value), &actual).await?;
+        let live = live_value(&mut tx, &t, key, value).await?;
+        base.record(key, staged.get(key).cloned(), Some(live))?;
+        base.remember(&release, key, actual.get(key))?;
     }
     assets::validate_product_media(&mut tx, &t, &keys).await?;
     b2b::publish_configuration(&mut tx, &t, &keys, &current).await?;
     final_config::validate(host, &mut tx, &t, &h, &keys, (&current, &actual), &mut base).await?;
-    let release = uid();
     let selected = json!(keys);
     clone::set_baseline(&mut tx, &id, &json!(base)).await?;
     db::insert_release(
@@ -418,4 +449,54 @@ pub async fn release<H: ReleaseHost>(
     validate_company_release(&mut tx, &t).await?;
     tx.commit().await?;
     Ok(json!({"id":release,"published":selected}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{Baseline, review, versions::Fork};
+    use super::{Release, RequestContext, admit_selections, json};
+
+    #[test]
+    fn locked_publication_reconstructs_the_permission_filtered_review() {
+        let mut h = RequestContext::new();
+        h.insert("x-rac-role", "viewer".parse().unwrap());
+        h.insert(
+            "x-rac-permissions",
+            r#"["catalog.read","catalog.write"]"#.parse().unwrap(),
+        );
+        let key = "product:tea";
+        let initial = json!({key:{"name":"Tea","translations":[],"price_decimal":10},
+           "product:milk":{"name":"Milk","translations":[]},"app:private":{"manifest":{"version":"1"}}});
+        let base = Baseline {
+            stage: initial.clone(),
+            live: initial.clone(),
+            ..Default::default()
+        };
+        let mut current = initial.clone();
+        let mut actual = initial.clone();
+        current[key]["name"] = json!("Black tea");
+        current["app:private"]["manifest"]["version"] = json!("2");
+        actual[key]["price_decimal"] = json!(11);
+        let fork = Fork {
+            live_id: "shop",
+            stage_id: "draft",
+            base: &base,
+            actual: &actual,
+        };
+        let plan = review(&fork, &current, &h).unwrap();
+        assert_eq!(plan["changes"].as_array().unwrap().len(), 1);
+        assert!(plan["lock"]["units"].get("app:private").is_none());
+        let req: Release =
+            serde_json::from_value(json!({"approve":true,"revision":plan["lock"]["revision"],
+          "selections":[{"key":key,"digest":plan["changes"][0]["digest"]}]}))
+            .unwrap();
+        let keys = [key.to_string()];
+        let mut proposed = current.clone();
+        let original = admit_selections(&req, &keys, &mut proposed, &fork, &h).unwrap();
+        assert_eq!(original[key]["price_decimal"], 10);
+        assert_eq!(proposed[key]["price_decimal"], 11);
+        assert_eq!(proposed[key]["name"], "Black tea");
+        current["product:milk"]["name"] = json!("Oat milk");
+        assert!(admit_selections(&req, &keys, &mut current, &fork, &h).is_err());
+    }
 }

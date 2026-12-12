@@ -126,3 +126,73 @@ it("clears selected changes immediately when another sandbox is selected", async
     false,
   );
 });
+
+it("shows concurrent edits and publishes only the explicitly reviewed reversal", async () => {
+  const request = vi.fn(async (path: string, body?: unknown) => {
+    if (path.endsWith("/release")) return { id: "r2", body };
+    if (path.endsWith("/diff"))
+      return {
+        lock: { revision: "lock-123", units: {} },
+        changes: [
+          {
+            key: "product:coffee",
+            strategy: "merge",
+            digest: "new",
+            conflict: false,
+            stagedParts: ["translations/en"],
+            liveParts: ["definition"],
+          },
+          {
+            key: "experience",
+            strategy: "conflict",
+            conflicts: ["headline"],
+            conflict: true,
+          },
+        ],
+        reverts: [
+          {
+            key: "product:coffee",
+            strategy: "revert",
+            revertId: "r1",
+            digest: "inverse",
+            conflict: false,
+            stagedParts: ["translations/de"],
+          },
+        ],
+      };
+    return { releases: [] };
+  });
+  render(
+    <EnvironmentManager
+      request={request}
+      environments={[{ id: "draft", name: "Draft" }]}
+      onRefresh={async () => {}}
+      onSelect={() => {}}
+      role="owner"
+    />,
+  );
+  expect(
+    await screen.findByText("Mit dem aktuellen Shopstand zusammengeführt"),
+  ).toBeInTheDocument();
+  expect(screen.getByText("headline")).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "experience" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: "product:coffee" }));
+  fireEvent.click(screen.getByRole("button", { name: /Rücknahmen prüfen/ }));
+  const row = screen.getByRole("checkbox", { name: "product:coffee" });
+  expect(row).not.toBeChecked();
+  fireEvent.click(row);
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: /Ausgewählte Inhalte wiederherstellen/,
+    }),
+  );
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith("/api/environments/draft/release", {
+      approve: true,
+      revision: "lock-123",
+      selections: [
+        { key: "product:coffee", digest: "inverse", revertId: "r1" },
+      ],
+    }),
+  );
+});

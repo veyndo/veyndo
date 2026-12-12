@@ -129,6 +129,24 @@ change is released with the digest you reviewed, at most 50 per release; a chang
 the diff is refused. `veyndo sandbox create` and `veyndo sandbox list` manage sandboxes; a
 shop has at most ten.
 
+For a single reviewed transaction, copy the revision from the diff. The same lock appears in
+Studio. A revision includes the readable configuration index and the available proposals.
+With a revision, select at most 50 units. Check the combined result in JSON before publishing.
+
+```bash
+veyndo sandbox diff "$SANDBOX" --json
+veyndo sandbox release "$SANDBOX" --revision "$REVISION" --key product:mug
+```
+
+For a reversal, run the diff again. Use the **new** revision and the release ID shown in
+`reverts[].revertId`. Only reversible presentation units are eligible. Normal releases never
+select these rows. The [shop version guide](commerce-ir.md#shop-versions-and-limited-rollout)
+describes the merge and conflict rules.
+
+```bash
+veyndo sandbox revert "$SANDBOX" --revision "$NEW_REVISION" --release "$RELEASE" --key product:mug
+```
+
 ## Apps
 
 ```bash

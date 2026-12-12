@@ -77,6 +77,40 @@ call('/api/environments/'+stage+'/release',selection,reader,expected=403)
 call('/api/environments/'+stage+'/release',selection,a)
 assert call('/api/merchant/products/mug',session=a)['translations']['en']['name']=='Reviewed staged mug'
 passed('Releasing catalog content requires current catalog rights in addition to environment management')
+# One review covers the native product unit. Changing operational stock does not change it.
+def product_review(direction='changes'):
+    plan=call('/api/environments/'+stage+'/diff',session=a)
+    change=next(c for c in plan[direction] if c['key']=='product:mug')
+    selection={k:change[k] for k in ('key','digest','revertId') if k in change}
+    return change, {'approve':True,'revision':plan['lock']['revision'],'selections':[selection]}
+
+draft=call('/api/merchant/products/mug',session=a,tenant=stage)
+draft['translations']['en']['name']='Second revision'
+call('/api/merchant/products/mug',draft,a,stage,method='PUT')
+_,stale=product_review()
+current=call('/api/merchant/products/mug',session=a)
+price=current['commerce']['price']+1
+current['commerce']['price']=price
+call('/api/merchant/products/mug',current,a,method='PUT')
+call('/api/environments/'+stage+'/release',stale,a,expected=409)
+merged,reviewed=product_review()
+assert merged['strategy']=='merge' and not merged['conflict'],merged
+current=call('/api/merchant/products/mug',session=a)
+stock=current['commerce']['stock']+7
+current['commerce']['stock']=stock
+call('/api/merchant/products/mug',current,a,method='PUT')
+released=call('/api/environments/'+stage+'/release',reviewed,a)
+current=call('/api/merchant/products/mug',session=a)
+assert current['commerce']['price']==price and current['commerce']['stock']==stock
+assert current['translations']['en']['name']=='Second revision'
+undo,inverse=product_review('reverts')
+assert undo['revertId']==released['id'] and not undo['conflict']
+call('/api/environments/'+stage+'/release',inverse,a)
+call('/api/environments/'+stage+'/release',inverse,a,expected=409)
+current=call('/api/merchant/products/mug',session=a)
+assert current['commerce']['price']==price and current['commerce']['stock']==stock
+assert current['translations']['en']['name']=='Reviewed staged mug'
+passed('Shop revision refuses stale content, preserves stock during review and restores only published copy')
 call('/api/apps/care_guide/entities/guides',{'id':'restricted_record','fields':{'title':'Reviewed app data'}},a,stage)
 change=next(c for c in call('/api/environments/'+stage+'/diff',session=a)['changes'] if c['key']=='appdata:care_guide:guides:restricted_record')
 selection={'approve':True,'selections':[{'key':change['key'],'digest':change['digest']}]}

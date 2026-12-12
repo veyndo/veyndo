@@ -1,6 +1,6 @@
 /** Standard-shop routing is an app mount; commerce products, cart, account and checkout keep their original owners. */
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
-import { useEffect, type ReactNode } from "react";
+import { Component, useEffect, type ReactNode } from "react";
 import { useAppRegistry } from "../../../../frontend/src/shared/apps/AppSurfaces";
 import { useStorefront } from "../../../../frontend/src/storefront/shell/StorefrontContext";
 import { productURL } from "../../../../components/catalog/ui/storefront/catalog/product-url";
@@ -24,7 +24,52 @@ function safeSlug(value: string) {
     return "";
   }
 }
+// Keep failures local to one cart and experiment. The control mounts afresh,
+// including product selection, document title and SEO effects.
+export class RolloutBoundary extends Component<{
+  children: ReactNode;
+  control: ReactNode;
+}> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.control : this.props.children;
+  }
+}
 export default function ShopSite({ fallback }: { fallback: ReactNode }) {
+  const c = useStorefront();
+  const exp = c.experience;
+  if (
+    !exp?.canaryPercent ||
+    !exp.pages ||
+    exp.variant !== "page:" + exp.pages.treatment
+  )
+    return <ShopPage fallback={fallback} />;
+  return (
+    <RolloutBoundary
+      key={JSON.stringify([
+        c.shopTenant,
+        c.salesChannel,
+        c.cart?.id,
+        exp.experimentId,
+      ])}
+      control={<ShopPage fallback={fallback} control />}
+    >
+      <ShopPage fallback={fallback} limited />
+    </RolloutBoundary>
+  );
+}
+function ShopPage({
+  fallback,
+  control,
+  limited,
+}: {
+  fallback: ReactNode;
+  control?: boolean;
+  limited?: boolean;
+}) {
   const registry = useAppRegistry(),
     c = useStorefront(),
     t = useEditorText(),
@@ -39,8 +84,10 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
   // A running page experiment shows the assigned variant in place of the control page; a variant that is not live falls back to the control.
   const arms = c.experience?.pages,
     assigned =
+      !control &&
       arms &&
       slug === arms.control &&
+      shown(arms.control) &&
       c.experience?.variant === `page:${arms.treatment}`
         ? shown(arms.treatment)
         : undefined;
@@ -87,6 +134,8 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
       document.title = previousTitle;
     };
   }, [page, language, registry.mainLocale, c.salesChannel]);
+  if (limited && assigned && selection.error)
+    throw new Error("Variant catalogue unavailable");
   if (!available) return fallback;
   if (!loaded)
     return (

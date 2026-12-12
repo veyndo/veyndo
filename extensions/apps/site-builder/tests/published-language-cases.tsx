@@ -12,7 +12,7 @@ import { AppSurfaceProvider } from "../../../../frontend/src/shared/apps/AppSurf
 import { StorefrontContext } from "../../../../frontend/src/storefront/shell/StorefrontContext";
 import type { StorefrontController } from "../../../../frontend/src/storefront/shell/useStorefrontController";
 import PublishedSite from "../storefront/PublishedSite";
-import ShopSite from "../storefront/ShopSite";
+import ShopSite, { RolloutBoundary } from "../storefront/ShopSite";
 import { newPage, newBlock } from "../model";
 
 it.each([
@@ -80,3 +80,33 @@ it.each([
     ).toBe(description);
   },
 );
+
+it("contains a broken variant for the same assignment and retries a new rollout", () => {
+  function Broken(): never {
+    throw new Error("render failed");
+  }
+  const variant = <span data-testid="page-b" />;
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const { rerender } = render(
+      <RolloutBoundary key="one" control="control">
+        <Broken />
+      </RolloutBoundary>,
+    );
+    expect(screen.getByText("control")).toBeVisible();
+    rerender(
+      <RolloutBoundary key="one" control="control">
+        {variant}
+      </RolloutBoundary>,
+    );
+    expect(screen.getByText("control")).toBeVisible();
+    rerender(
+      <RolloutBoundary key="two" control="control">
+        {variant}
+      </RolloutBoundary>,
+    );
+    expect(screen.getByTestId("page-b")).toBeVisible();
+  } finally {
+    errors.mockRestore();
+  }
+});

@@ -11,7 +11,7 @@ Only completed parts are struck out. An open acceptance test keeps its release g
 | 2.0 | ~~Registry export, semantic ports, graph compiler, Studio preview, generated SDKs~~ | Remaining outputs, provider uncertainty, verified resource handoffs across all cohorts |
 | 2.1 | ~~Three source formats, native views and actions, catalogue generation, buyer guides, workflow matrices, price probes, package locks~~ | General expressions and rules, signed packages, upgrades with existing records |
 | 2.2 | ~~Approved work digest, sandbox cursor, durable program admission, encrypted receipt path, recovery tests with an in memory journal~~ | Real PostgreSQL restart and revocation tests, reconciliation for ambiguous effects, delegation, scheduling and broader write support |
-| 2.3 | ~~Source diff, three way package merge and generated workspaces~~ | Shop level history, concurrent changes by stable object ID, controlled rollout and revert |
+| 2.3 | ~~Generated workspaces, named source merges, scoped shop revisions, live conflict review, presentation undo, limited page allocation and local fallback~~ | Database concurrency evidence, versioned synthetic fixtures, shared error budget and independent schema and money rollout |
 | 2.4 | ~~Provider schema, Studio and CLI authoring, review, private creation code and buyer trial commands~~ | Fresh provider trials, independent installation and rollback evidence, signed discovery, adoption |
 | 2.5 | ~~Cohort submission, native pricing comparisons and deterministic buyer replay on fixtures~~ | Seeded markets, experimental controls, independent model comparisons and longitudinal outcomes |
 | 3.0 | ~~TRANSCEND plan and manifest inspection~~ | Executable foreign adapters, trace parity and performance measurements |
@@ -91,11 +91,14 @@ Extend `tasks`, existing run leases, worker checkpoints, outbox and agent grants
 
 ### 2.3 · Forkable shops and generated workspaces · weeks 8–15 · B and C
 
-Version configuration, apps, workflows, views, approved knowledge and synthetic fixtures. A fork records the base digest, package lock, schema versions and policy revisions. Implement a three-way merge by stable object ID. Show conflicting edits and affected resources. Existing inventory clocks and financial history stay authoritative. Never restore order history or real stock from a branch.
+* ~~Record scoped versions for configuration, installed app manifests and schemas, workflows, views and knowledge units. Bind reviewed selections to their shop, fork, two baselines, current values and proposed result.~~ The lock is calculated from the stored snapshots. Add a portable clone archive with policy engine versions, signed publisher locks and reproducible synthetic fixtures.
+* ~~Reconcile by stable resource ID. Show affected parts, both edits and conflicts in Studio and the CLI. Keep coupled commerce fields and ordered actions together.~~ The first split strategies cover catalogue copy, translations, layout headlines and automation names. Other native units remain atomic.
+* ~~Publish through the original writers and keep the last reversible presentation delta per unit.~~ Inventory clocks, customer data, payment and order history remain outside the branch. Run the added stock change and rollback scenario in `scripts/staging.py` against a disposable PostgreSQL shop.
+* ~~Prepare and explicitly start limited page variants, refresh assignment under consent, return to control on missing pages, failed product requests or render exceptions.~~ Local fallback protects the current visit. A shared error threshold and automatic shop wide stop still require measured operational telemetry. See [review and rollout](../commerce-ir.md#shop-versions-and-limited-rollout).
 
 Generate a merchant workspace and a buyer view from typed capabilities using existing A2UI and component slots. Support saved layouts and human edits, content language inheritance, accessibility, deep links, multiple devices and scope filtering. Disallow untrusted script execution in generated views. Repeat a journey after revoking access and changing the default locale.
 
-**Gate.** CLI and Studio show the same plan and diff. Simultaneous edits create an explicit conflict. Test one live inventory change during review. A canary routes a limited audience to reversible presentation changes and reverts on predefined errors. Schema and money changes require independent rollout rules.
+**Gate.** ~~CLI and Studio consume the same diff. Conflicting edits to a shared part block publication.~~ Verify the inventory interleaving and real page exposure on a disposable shop. Exercise a global stop under an injected failure rate. Schema and money changes require independent rollout rules.
 
 ### 2.4 · Agents that extend the platform · weeks 11–18 · A and B
 

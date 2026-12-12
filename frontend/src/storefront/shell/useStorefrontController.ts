@@ -11,8 +11,10 @@ import {
   useStorefrontNavigation,
 } from "./useStorefrontAnchors";
 import { useCatalog } from "./useCatalog";
-import { channelPreview } from "./ChannelPreview";
-import { useConsentedExperience } from "./useConsentedExperience";
+import {
+  useConsentedExperience,
+  type Experience,
+} from "./useConsentedExperience";
 import { usePersonalization } from "./usePersonalization";
 
 import { useEffect, useRef, useState } from "react";
@@ -84,12 +86,7 @@ export function useStorefrontController({
     locale,
     cart,
   );
-  const [experience, setExperience] = useState<{
-    variant: string;
-    headline?: string;
-    /** A page experiment: the assigned page (`variant` `page:<slug>`) stands in for `control`. */
-    pages?: { control: string; treatment: string } | null;
-  }>();
+  const [experience, setExperience] = useState<Experience>();
   const {
     products,
     setProducts,
@@ -219,13 +216,6 @@ export function useStorefrontController({
         if (!active) return;
         if (receipt) setCart(c);
         else save(c);
-        if (channelPreview()) return;
-        const exp = await shopApi<{
-          variant: string;
-          headline?: string;
-          pages?: { control: string; treatment: string } | null;
-        }>("/api/experience", { session }, c.token);
-        if (active) setExperience(exp);
       } catch (e) {
         if (active) setError((e as Error).message);
       }

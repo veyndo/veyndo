@@ -16,6 +16,9 @@ pub struct Design {
     pub minimum_per_arm: usize,
     pub outcome_cap_minor: i64,
     pub cuped_theta: f64,
+    /// Optional operational rollout. Never used as evidence for automatic adoption.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub canary_percent: Option<u8>,
     #[serde(default, skip_serializing_if = "Automation::is_off")]
     pub automation: Automation,
 }
@@ -52,7 +55,30 @@ impl Design {
     pub fn pages(&self) -> Option<(&str, &str)> {
         Some((page_slug(&self.control)?, page_slug(&self.treatment)?))
     }
+    /// Existing experiments retain their original parity split. For a canary,
+    /// use a uniform keyed 32 bit draw with a fixed, preregistered threshold.
+    pub fn arm(&self, draw: [u8; 4]) -> i32 {
+        match self.canary_percent {
+            None => i32::from(draw[0] % 2),
+            Some(percent) => {
+                i32::from(u64::from(u32::from_be_bytes(draw)) * 100 < (u64::from(percent) << 32))
+            }
+        }
+    }
+
+    pub fn propensity(&self, arm: i32) -> f64 {
+        let p = f64::from(self.canary_percent.unwrap_or(50)) / 100.;
+        if arm == 1 { p } else { 1. - p }
+    }
+
     pub fn validate(&self) -> Result<()> {
+        if let Some(percent) = self.canary_percent
+            && (!matches!(percent, 1 | 5 | 10 | 25) || self.pages().is_none())
+        {
+            return Err(bad(
+                "A page canary requires two page arms and 1, 5, 10 or 25 percent",
+            ));
+        }
         let layouts =
             LAYOUTS.contains(&self.control.as_str()) && LAYOUTS.contains(&self.treatment.as_str());
         if self.title.trim().is_empty()
@@ -110,6 +136,40 @@ mod tests {
     fn design() -> Value {
         json!({"title":"Listing layout","locale":"en-GB","channel":"default","control":"discovery","treatment":"comparison",
             "currency":"EUR","durationHours":24,"settlementDays":14,"minimumPerArm":100,"outcomeCapMinor":10000,"cupedTheta":0.5})
+    }
+
+    #[test]
+    fn canaries_are_bounded_and_do_not_change_existing_experiment_arms() {
+        let standard: Design = serde_json::from_value(design()).unwrap();
+        assert_eq!(standard.arm([1, 0, 0, 0]), 1);
+        assert_eq!(standard.arm([254, 255, 255, 255]), 0);
+        assert!(json!(standard).get("canaryPercent").is_none());
+        for percent in [0, 1, 5, 10, 25, 26, 50, 100] {
+            let mut d = standard.clone();
+            d.canary_percent = Some(percent);
+            assert!(d.validate().is_err());
+            d.control = "page:home".into();
+            d.treatment = "page:home-b".into();
+            if !matches!(percent, 1 | 5 | 10 | 25) {
+                assert!(d.validate().is_err());
+                continue;
+            }
+            d.validate().unwrap();
+            let treated = (0..10000u64)
+                .filter(|i| {
+                    let draw = (((i * 2 + 1) << 31) / 10000) as u32;
+                    d.arm(draw.to_be_bytes()) == 1
+                })
+                .count();
+            assert_eq!(treated, usize::from(percent) * 100);
+            assert_eq!(d.propensity(1), f64::from(percent) / 100.);
+            assert_eq!(d.propensity(0) + d.propensity(1), 1.);
+            d.automation = super::Automation {
+                apply: true,
+                finish: true,
+            };
+            assert!(d.validate().is_err());
+        }
     }
 
     #[test]

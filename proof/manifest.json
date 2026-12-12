@@ -3392,8 +3392,8 @@
     },
     "components/intelligence/src/domain/experiment_model.rs": {
       "status": "reviewed-binding",
-      "sha256": "1abb6c584a1fc3b95ae46de579b8cc7bceba2704abed9eacd85afc5c058dc8fb",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "525f350a676f4514bb37dc9b2025f203c8c4ddb3240f2865cd1cdd433a339022",
+      "review": "The shared shop review recomputes a candidate at publication. Current permission and writer guards remain authoritative. Limited page assignments use the existing experiment owner and do not qualify for causal evidence. Tested review conflicts, undo, allocation and page recovery. No database or browser proofs claimed."
     },
     "components/intelligence/src/domain/explanation.rs": {
       "status": "unproved",
@@ -3847,8 +3847,8 @@
     },
     "components/intelligence/src/store/experiments.rs": {
       "status": "unproved",
-      "sha256": "ff4800c302f5a7a67ca9597b4063c2ae545651d238a35829a68f2d81db8589d8",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "c50fc6149b5787cb6bd22037efa6d39da4be86592dab52116b56d5239d702b60",
+      "review": "The shared shop review recomputes a candidate at publication. Current permission and writer guards remain authoritative. Limited page assignments use the existing experiment owner and do not qualify for causal evidence. Tested review conflicts, undo, allocation and page recovery. No database or browser proofs claimed."
     },
     "components/intelligence/src/store/flow_proposals.rs": {
       "status": "unproved",
@@ -6082,18 +6082,28 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "605b9552363ad98d94f214a6ab423b06de86f43b1cbf17c10110ca3018da85ba",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "1cfec95ffcbe1e88763bf6e05d71853f7f55c0d8d3bb7e369b5e97715348e2cc",
+      "review": "The shared shop review recomputes a candidate at publication. Current permission and writer guards remain authoritative. Limited page assignments use the existing experiment owner and do not qualify for causal evidence. Tested review conflicts, undo, allocation and page recovery. No database or browser proofs claimed."
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
       "sha256": "0993e5cdae16e5d34a464751af0cffa4edbd716ab231c442b698717f533e70ea",
       "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
+    "components/studio/src/service/staging/versions/review_tests.rs": {
+      "status": "unproved",
+      "sha256": "562aae16d04fabb436583c93796c32fa7387a2d082fea257b16cb73da7109309",
+      "review": "Staging diff and publication use the same content bound proposal. Existing scope and native writers still decide admission. Unit tests cover conflict, rollback and independent edits. PostgreSQL execution remains unverified."
+    },
+    "components/studio/src/service/staging/versions.rs": {
+      "status": "unproved",
+      "sha256": "00a90e39a5b4f28609d666c12203dde8cc90a38302418bde30d1f5b9951a1770",
+      "review": "Staging diff and publication use the same content bound proposal. Existing scope and native writers still decide admission. Unit tests cover conflict, rollback and independent edits. PostgreSQL execution remains unverified."
+    },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
-      "sha256": "c32dbfc952e0806326f759c2a98d551ed94487f8b03638ad367f88206d93faf0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "2f3d0e3ee07da2c401c65b708aa4e0c1e09732fdf04223e05cefa365662f435e",
+      "review": "The shared shop review recomputes a candidate at publication. Current permission and writer guards remain authoritative. Limited page assignments use the existing experiment owner and do not qualify for causal evidence. Tested review conflicts, undo, allocation and page recovery. No database or browser proofs claimed."
     },
     "components/studio/src/service/translation_worker.rs": {
       "status": "unproved",
