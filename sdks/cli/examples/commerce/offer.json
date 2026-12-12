@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "maxCalls": 4,
+  "steps": [
+    {
+      "name": "cart.create",
+      "arguments": {}
+    },
+    {
+      "name": "cart.replace",
+      "arguments": {
+        "items": [
+          {
+            "id": "chair",
+            "quantity": 2
+          }
+        ]
+      },
+      "bindings": [
+        {
+          "source": "/token",
+          "target": "/cartToken",
+          "from": 0
+        },
+        {
+          "source": "/revision",
+          "target": "/revision",
+          "from": 0
+        }
+      ]
+    },
+    {
+      "name": "cart.offer",
+      "arguments": {},
+      "bindings": [
+        {
+          "source": "/token",
+          "target": "/cartToken",
+          "from": 1
+        }
+      ]
+    },
+    {
+      "name": "offer.verify",
+      "arguments": {},
+      "bindings": [
+        {
+          "source": "/payloadBase64",
+          "target": "/payloadBase64",
+          "from": 2
+        },
+        {
+          "source": "/signature",
+          "target": "/signature",
+          "from": 2
+        }
+      ]
+    }
+  ],
+  "scope": "private_demo"
+}

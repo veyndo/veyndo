@@ -1,0 +1,244 @@
+//! Local files and three-way merge for packages compiled by the shared Rust kernel.
+use super::{Failure, Outcome, Value, json, read};
+use crate::Run;
+use std::{collections::BTreeSet, path::Path};
+async fn compile(run: &Run, source: &Value) -> Outcome<(Value, Value, Value, Option<Value>)> {
+    let response = run
+        .context
+        .client()?
+        .mcp()
+        .call_raw("merchant.operations.package", json!({"source":source}))
+        .await?;
+    let (manifest, contract, lock) = (
+        &response["manifest"],
+        &response["contract"],
+        &response["lock"],
+    );
+    integrity(source, manifest, contract, lock)?;
+    let business = response.get("business");
+    check_release(source, lock, business)?;
+    Ok((
+        manifest.clone(),
+        contract.clone(),
+        lock.clone(),
+        business.cloned(),
+    ))
+}
+
+fn check_release(source: &Value, lock: &Value, release: Option<&Value>) -> Outcome {
+    match (source["format"].as_u64(), release, lock.get("business")) {
+        (Some(3), Some(value), Some(expected))
+            if value.is_object() && *expected == super::hash(value) =>
+        {
+            Ok(())
+        }
+        (Some(1 | 2), None, None) => Ok(()),
+        _ => Err(Failure::invalid(
+            "Business release differs from compiler lock",
+        )),
+    }
+}
+fn integrity(source: &Value, manifest: &Value, contract: &Value, lock: &Value) -> Outcome {
+    if lock["compiler"] != 1
+        || !manifest.is_object()
+        || !contract.is_object()
+        || lock["source"] != super::hash(source)
+        || lock["manifest"] != super::hash(manifest)
+        || lock["contract"] != super::hash(contract)
+    {
+        return Err(Failure::invalid(
+            "Generated files differ from lock. Compile again",
+        ));
+    }
+    Ok(())
+}
+
+pub(super) async fn write(run: &Run, source: Value, dir: &Path) -> Outcome<Value> {
+    use std::{fs, io::Write};
+    let (manifest, contract, lock, business) = compile(run, &source).await?;
+    fs::create_dir(dir)
+        .map_err(|_| Failure::invalid("Choose a new package directory with an existing parent"))?;
+    let mut files = vec![
+        ("commerce.source.json", source),
+        ("commerce.lock.json", lock.clone()),
+        ("contract.json", contract),
+        ("manifest.json", manifest),
+    ];
+    if let Some(release) = business {
+        files.push(("business.json", release));
+    }
+    for (file, value) in files {
+        let bytes = serde_json::to_vec_pretty(&value)
+            .map_err(|_| Failure::invalid("Cannot encode package"))?;
+        fs::File::create_new(dir.join(file))
+            .and_then(|mut f| f.write_all(&bytes))
+            .map_err(|_| Failure::invalid("Incomplete package. Use a fresh directory"))?;
+    }
+    Ok(lock)
+}
+pub(super) fn verify(dir: &Path, manifest: &Value, contract: Option<&Value>) -> Outcome<Value> {
+    let source = read(&dir.join("commerce.source.json"))?;
+    let lock = read(&dir.join("commerce.lock.json"))?;
+    integrity(&source, manifest, contract.unwrap_or(&Value::Null), &lock)?;
+    let path = dir.join("business.json");
+    let release = path.exists().then(|| read(&path)).transpose()?;
+    check_release(&source, &lock, release.as_ref())?;
+    Ok(lock)
+}
+pub(super) async fn diff(run: &Run, base: Value, candidate: Value) -> Outcome<Value> {
+    let (a, _, old, _) = compile(run, &base).await?;
+    let (b, _, new, _) = compile(run, &candidate).await?;
+    if a["id"] != b["id"] {
+        return Err(Failure::invalid("Different capability IDs"));
+    }
+    let mut changes = serde_json::Map::new();
+    for key in [
+        "version",
+        "name",
+        "capability",
+        "entities",
+        "permissions",
+        "actions",
+        "surfaces",
+        "apiRoutes",
+        "views",
+        "intelligence",
+        "lifecycles",
+    ] {
+        if a[key] != b[key] {
+            changes.insert(key.to_owned(), json!({"before":a[key],"after":b[key]}));
+        }
+    }
+    for key in ["offers", "gaps", "currency", "locale"] {
+        if base[key] != candidate[key] {
+            changes.insert(
+                key.to_owned(),
+                json!({"before":base[key],"after":candidate[key]}),
+            );
+        }
+    }
+    Ok(
+        json!({"base":old,"candidate":new,"changes":changes,"versionConflict":base!=candidate && a["version"]==b["version"]}),
+    )
+}
+
+pub(super) fn merge(base: Value, left: Value, right: Value) -> Outcome<Value> {
+    for v in [&base, &left, &right] {
+        if v["id"] != base["id"] || v["context"] != base["context"] || v["format"] != base["format"]
+        {
+            return Err(Failure::invalid("Cannot merge different capabilities"));
+        }
+    }
+    for key in [
+        "publicAgentRead",
+        "orderReview",
+        "quoteReview",
+        "storefront",
+        "agentRead",
+        "agentReads",
+        "readPermission",
+        "writePermission",
+    ] {
+        if left[key] != right[key] && left != base && right != base {
+            return Err(Failure::invalid(
+                "Resolve exposure changes explicitly before merging",
+            ));
+        }
+    }
+    if base["format"] == 3 && left != base && right != base {
+        let grants = |source: &Value| -> BTreeSet<String> {
+            source["processes"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|row| row["agentRead"] == true)
+                .map(|row| row["id"].to_string())
+                .collect()
+        };
+        if grants(&left) != grants(&right) {
+            return Err(Failure::invalid(
+                "Resolve private process grants before merging",
+            ));
+        }
+    }
+    let merged = combine(Some(&base), Some(&left), Some(&right), "")?
+        .ok_or_else(|| Failure::invalid("Missing source"))?;
+
+    Ok(merged)
+}
+fn combine(
+    base: Option<&Value>,
+    a: Option<&Value>,
+    b: Option<&Value>,
+    path: &str,
+) -> Outcome<Option<Value>> {
+    if a == b || b == base {
+        return Ok(a.cloned());
+    }
+    if a == base {
+        return Ok(b.cloned());
+    }
+    let (Some(Value::Object(x)), Some(Value::Object(y)), Some(Value::Object(z))) = (base, a, b)
+    else {
+        return Err(Failure::invalid(format!("Merge conflict at {path}")));
+    };
+    let mut fields = serde_json::Map::new();
+    for key in x
+        .keys()
+        .chain(y.keys())
+        .chain(z.keys())
+        .collect::<BTreeSet<_>>()
+    {
+        if let Some(value) = combine(x.get(key), y.get(key), z.get(key), &format!("{path}/{key}"))?
+        {
+            fields.insert(key.clone(), value);
+        }
+    }
+    Ok(Some(Value::Object(fields)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn rejects_new_private_agent_grants_during_independent_catalogue_changes() {
+        let base = json!({"id":"coffee","format":3,"processes":[{"id":"lots","agentRead":false}]});
+        let mut left = base.clone();
+        let mut right = base.clone();
+        left["processes"][0]["agentRead"] = json!(true);
+        right["offers"] = json!([{"id":"arabica"}]);
+        assert!(merge(base, left, right).is_err());
+    }
+    #[test]
+    fn combines_locales_but_rejects_competing_changes_and_exposure() {
+        let base =
+            json!({"id":"plans","format":2,"name":{"en":"Plans","de":"Pläne"},"agentReads":[]});
+        let mut a = base.clone();
+        let mut b = base.clone();
+        a["name"]["en"] = json!("Membership");
+        b["name"]["de"] = json!("Tarife");
+        let merged = merge(base.clone(), a.clone(), b.clone()).unwrap();
+        assert_eq!(merged["name"], json!({"en":"Membership","de":"Tarife"}));
+        b["name"]["en"] = json!("Contracts");
+        assert!(merge(base.clone(), a.clone(), b).is_err());
+        let mut c = base.clone();
+        c["agentReads"] = json!(["customers"]);
+        assert!(merge(base, a, c).is_err());
+    }
+    #[test]
+    fn lock_detects_changes_to_either_artifact_or_the_source() {
+        let source = json!({"format":2});
+        let manifest = json!({"id":"plans"});
+        let contract = json!({"app":"plans"});
+        let lock = json!({"compiler":1,"source":super::super::hash(&source),"manifest":super::super::hash(&manifest),"contract":super::super::hash(&contract)});
+        assert!(integrity(&source, &manifest, &contract, &lock).is_ok());
+        let changed = json!({});
+        for (s, m, c) in [
+            (&changed, &manifest, &contract),
+            (&source, &changed, &contract),
+            (&source, &manifest, &changed),
+        ] {
+            assert!(integrity(s, m, c, &lock).is_err());
+        }
+    }
+}

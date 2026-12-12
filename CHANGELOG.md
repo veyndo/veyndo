@@ -1,5 +1,11 @@
 # Changelog
 
+## Native cart result contracts
+
+- Signed-in and guest MCP callers get the same cart data as before. The registry now checks stable cart result fields and publishes the schemas for cart creation, replacement, quoting and checkout selection.
+- Regenerate clients as a set. Rust callers that previously indexed a JSON value should use the generated fields and the flattened extra map. In TypeScript, read the exact total as a string. A frozen quote may omit the token. Never retry a write solely because its output contract failed.
+- The [platform plan](docs/plans/2026-12-12-agentic-platform.md) separates this first change from the proposed compiler and runtime.
+
 ## Nightly repair, third round
 
 - Personal agent limits in the shopper account accept decimal amounts again: typing "75.50" no

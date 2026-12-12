@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "shop": "demo",
+  "sandbox": "private_demo",
+  "operation": "merchant.scenario.create",
+  "maxRuns": 2,
+  "arguments": {
+    "requestId": "chair_trial_01",
+    "title": "Furniture purchase with two budgets",
+    "instruction": "Compare the delivered total with the customer budget. Use simulated checkout only. Report a blocker if no chair meets the budget.",
+    "inference": {"provider": "ollama", "model": "qwen3.6:35b"},
+    "profiles": [
+      {"id":"buyer_a","name":"A","locale":"de-DE","country":"DE","goal":"Buy an office chair","budgetMinor":40000},
+      {"id":"buyer_b","name":"B","locale":"de-DE","country":"DE","goal":"Buy an office chair","budgetMinor":5000}
+    ]
+  }
+}

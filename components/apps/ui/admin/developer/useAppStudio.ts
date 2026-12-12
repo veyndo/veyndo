@@ -14,6 +14,7 @@ import { useDraftStorage } from "./useDraftStorage";
 import { compile, editHistory, template } from "./app-model";
 import { nextAppVersion } from "./app-version";
 export type Build = {
+  businessSource?: import("../../../../../frontend/src/kit/api").JsonValue;
   id: string;
   environment: string;
   app: string;
@@ -22,6 +23,7 @@ export type Build = {
   manifest: Manifest;
   summary: Record<string, string>;
   designEvidence?: {
+    businessSource?: import("../../../../../frontend/src/kit/api").JsonValue;
     version: number;
     context: Record<string, unknown>;
     sources: {
@@ -296,7 +298,7 @@ export function useAppStudio(
       prompt: string,
       provider: string,
       model: string,
-      mode: "edit" | "compose" = "edit",
+      mode: "edit" | "compose" | "business" = "edit",
       design?: {
         context?: {
           view: string;

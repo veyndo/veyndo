@@ -14,6 +14,7 @@ import type { WorkspaceView } from "../../shared/grid/workspace-view";
 import { useScenarioText } from "../../../../components/intelligence/ui/admin/scenarios/scenario-i18n";
 import OperationFacts, {
   useOperationFacts,
+  ProgramReview,
   type OperationFactsIndex,
 } from "../../shared/agents/OperationFacts";
 import type { RequestFn } from "./studio-types";
@@ -102,6 +103,20 @@ export default function ProposalCard({
           {preview.proposal.operations?.length || changes.length || 1}
         </span>
       </header>
+      {request &&
+      factsIndex["merchant.operations.compile"]?.scope &&
+      preview.proposal.operations?.length ? (
+        <ProgramReview
+          key={JSON.stringify([
+            factsIndex["merchant.operations.compile"].scope,
+            message.data.taskId,
+            preview.proposal.operations.map((s) => s.name),
+          ])}
+          request={request}
+          scope={factsIndex["merchant.operations.compile"].scope}
+          steps={preview.proposal.operations}
+        />
+      ) : null}
       {preview.proposal.operations?.map((step, index) => (
         <div className="review-product" key={index}>
           <b>

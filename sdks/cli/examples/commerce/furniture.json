@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "furniture_records",
+  "version": "1.0.0",
+  "name": {
+    "en": "Assembly",
+    "de": "Montage",
+    "fr": "Montage",
+    "es": "Montaje"
+  },
+  "intent": {
+    "en": "Assembly",
+    "de": "Montage",
+    "fr": "Montage",
+    "es": "Montaje"
+  },
+  "context": "product",
+  "storefront": true,
+  "agentRead": true,
+  "fields": {
+    "minutes": {
+      "kind": "integer",
+      "required": true,
+      "label": {
+        "en": "Minutes",
+        "de": "Minuten",
+        "fr": "Minutes",
+        "es": "Minutos"
+      }
+    }
+  }
+}

@@ -15,6 +15,7 @@ use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
 pub(crate) mod agent_connection;
 mod builds;
+mod business;
 mod generation;
 mod routes;
 pub(crate) use routes::router;

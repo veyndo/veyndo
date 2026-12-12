@@ -39,7 +39,7 @@ pub(super) struct Preconditions {
     explicit_approval: bool,
 }
 impl Preconditions {
-    fn of(input: &Value) -> Self {
+    pub(super) fn of(input: &Value) -> Self {
         let mut found = Self::default();
         found.collect(input, 0);
         found
@@ -119,6 +119,8 @@ fn assemble(
                     | "knowledge.source.detail"
                     | "merchant.operations.list"
                     | "merchant.operations.check"
+                    | super::programs::COMPILE
+                    | super::programs::PACKAGE
             );
             // Unclassified operations deliberately retain conservative mutating hints.
             let read = agent_read
@@ -217,7 +219,12 @@ impl Operation {
     }
     pub(super) fn check_output(&self, value: Value) -> Result<Value> {
         if let Some(schema) = &self.output {
-            apps::validate_native_input(schema, &value).map_err(|_| Error::output_contract())?;
+            // The input validator has a 64 KiB budget. A full cart with app data
+            // can exceed it after a successful write. Check its declared projection
+            // and keep the original response intact, including undeclared fields.
+            let projected = veyndo_commerce_ir::program::project(schema, &value);
+            apps::validate_native_input(schema, &projected)
+                .map_err(|_| Error::output_contract())?;
         }
         Ok(value)
     }
@@ -237,7 +244,10 @@ impl Operation {
     /// The planner view of this operation: its contract summary, facts and call preconditions.
     pub(super) fn plan(&self) -> OperationPlan<'_> {
         OperationPlan {
+            ports: super::ports::of(self.name),
+            input_schema: &self.input,
             name: self.name,
+            output_schema: self.output.as_ref(),
             description: self.description,
             read_only: self.effect == Effect::Read,
             cost: self.facts.cost(),
@@ -267,6 +277,10 @@ impl Operation {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct OperationPlan<'a> {
+    ports: super::ports::Ports,
+    input_schema: &'a Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    output_schema: Option<&'a Value>,
     pub(super) name: &'a str,
     description: &'a str,
     read_only: bool,
@@ -275,38 +289,9 @@ pub(super) struct OperationPlan<'a> {
     facts: &'a OperationFacts,
     preconditions: Preconditions,
 }
-/// One operation in the offline contract export.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ExportedOperation<'a> {
-    name: &'a str,
-    description: &'a str,
-    input_schema: &'a Value,
-    read_only: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    output_schema: Option<&'a Value>,
-    cost: Cost,
-    requires_approval: bool,
-    facts: &'a OperationFacts,
-    preconditions: Preconditions,
-}
-/// Build-time contract export is offline and includes no actor credentials or records.
+/// Discovery and offline export serialize the same immutable record.
 pub(crate) fn export() -> Value {
-    let operations = OPERATIONS
-        .iter()
-        .map(|operation| ExportedOperation {
-            name: operation.name,
-            description: operation.description,
-            input_schema: &operation.input,
-            read_only: operation.effect == Effect::Read,
-            output_schema: operation.output.as_ref(),
-            cost: operation.facts.cost(),
-            requires_approval: operation.facts.requires_approval(),
-            facts: &operation.facts,
-            preconditions: operation.preconditions,
-        })
-        .collect::<Vec<_>>();
-    json!({"version":1,"operations":operations})
+    json!({"version":1,"operations":OPERATIONS.iter().map(Operation::plan).collect::<Vec<_>>()})
 }
 
 #[cfg(test)]
@@ -325,7 +310,13 @@ mod tests {
                     value["outputSchema"] = schema.clone();
                 }
                 let plan = serde_json::to_value(operation.plan()).unwrap();
-                for key in ["cost", "requiresApproval", "facts", "preconditions"] {
+                for key in [
+                    "cost",
+                    "requiresApproval",
+                    "facts",
+                    "preconditions",
+                    "ports",
+                ] {
                     value[key] = plan[key].clone();
                 }
                 value
@@ -372,6 +363,116 @@ mod tests {
         }
         assert!(apps::validate_native_input(&schema, &json!({"categoryId":true})).is_err());
     }
+    #[test]
+    fn workflow_outputs_require_the_right_identity_clock_and_approval() {
+        for (name, value) in [
+            (
+                "merchant.run.create",
+                json!({"taskId":"r","state":"queued","revision":1,"approvalRequired":true}),
+            ),
+            (
+                "merchant.run.status",
+                json!({"taskId":"r","state":"ready","revision":4,"approvalRequired":false,"preview":null}),
+            ),
+            (
+                "merchant.order",
+                json!({"id":"o","state":"open","revision":1,"customerEmail":null}),
+            ),
+            (
+                "knowledge.source.detail",
+                json!({"id":"s","title":"Article","kind":"faq","visibility":"internal","revision":4}),
+            ),
+            (
+                "b2b.quote.get",
+                json!({"id":"q","state":"offered","revision":2}),
+            ),
+        ] {
+            let op = find(name).unwrap();
+            assert_eq!(op.check_output(value.clone()).unwrap(), value);
+            for field in op.output.as_ref().unwrap()["required"].as_array().unwrap() {
+                let mut missing = value.clone();
+                missing
+                    .as_object_mut()
+                    .unwrap()
+                    .remove(field.as_str().unwrap());
+                assert!(
+                    op.check_output(missing).is_err(),
+                    "{name} must supply {field}"
+                );
+            }
+            let mut wrong = value;
+            wrong["revision"] = json!("2");
+            assert!(op.check_output(wrong).is_err());
+        }
+    }
+
+    #[test]
+    fn cart_results_reach_planner_and_mcp_and_preserve_an_open_projection() {
+        let mut cart = json!({
+            "id":"c", "token":"private", "revision":7, "status":"open", "lineItems":[],
+            "price":{"currency":"EUR","currencyScale":2,"totalMinor":"1005","tax":1.6},
+            "additionalView":{"large":"x".repeat(70_000)}
+        });
+        // A server result may exceed the input cap. The request boundary stays unchanged.
+        assert!(apps::validate_native_input(&json!({"type":"object"}), &cart).is_err());
+        for name in [
+            "cart.create",
+            "cart.replace",
+            "cart.quote",
+            "checkout.select",
+        ] {
+            let op = find(name).unwrap();
+            let schema = op.output.as_ref().unwrap();
+            assert_eq!(json!(op.plan())["outputSchema"], *schema);
+            assert_eq!(op.tool()["outputSchema"], *schema);
+            assert_eq!(op.check_output(cart.clone()).unwrap(), cart);
+            for (path, value) in [
+                ("/revision", json!(-1)),
+                ("/revision", json!("7")),
+                ("/price/totalMinor", json!(1005)),
+                ("/price/currencyScale", json!(2.5)),
+                ("/price/currency", json!("")),
+                ("/lineItems", json!([false])),
+            ] {
+                let mut broken = cart.clone();
+                *broken.pointer_mut(path).unwrap() = value;
+                let failure = op.check_output(broken).unwrap_err().problem();
+                assert_eq!(failure["kind"], "output_contract_error");
+                assert_eq!(failure["retryable"], false);
+                assert!(!failure.to_string().contains("private"));
+            }
+        }
+        cart.as_object_mut().unwrap().remove("token");
+        cart["status"] = json!("completed");
+        assert!(
+            find("cart.quote")
+                .unwrap()
+                .check_output(cart.clone())
+                .is_ok()
+        );
+        for name in ["cart.create", "cart.replace", "checkout.select"] {
+            assert!(find(name).unwrap().check_output(cart.clone()).is_err());
+        }
+    }
+
+    #[test]
+    fn native_cart_result_supplies_the_revision_and_context_for_the_next_call() {
+        let created = find("cart.create")
+            .unwrap()
+            .check_output(json!({
+                "id":"c", "token":"private", "revision":7, "status":"open",
+                "price":{"currency":"EUR","currencyScale":2,"totalMinor":"0"}
+            }))
+            .unwrap();
+        let mut next = json!({"revision":created["revision"],"cartToken":created["token"],
+            "items":[{"id":"lamp","quantity":1}]});
+        let replace = find("cart.replace").unwrap();
+        assert!(replace.facts.requires.contains(&"cart.create"));
+        apps::validate_native_input(&replace.input, &next).unwrap();
+        next["revision"] = created["price"]["totalMinor"].clone();
+        assert!(apps::validate_native_input(&replace.input, &next).is_err());
+    }
+
     #[test]
     fn flow_check_result_cannot_claim_a_save_or_omit_its_revision() {
         let operation = find(marketing::DRAFT_CAPABILITY.0).unwrap();

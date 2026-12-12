@@ -275,10 +275,26 @@ export interface MerchantProductContentInput {
   "id": string;
 }
 
+/** Output of `merchant.product.content`. */
+export interface MerchantProductContentOutput {
+  "contentRevision": number;
+  "id": string;
+  "revision": number;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.product.save`. */
 export interface MerchantProductSaveInput {
   "id": string;
   "product": JsonValue;
+}
+
+/** Output of `merchant.product.save`. */
+export interface MerchantProductSaveOutput {
+  "contentRevision": number;
+  "id": string;
+  "revision": number;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.product.assets`. */
@@ -458,9 +474,59 @@ export interface CheckoutSelectInput {
   "revision": number;
 }
 
+/** Output of `checkout.select`. */
+export interface CheckoutSelectOutputLineItemsItem {
+  [key: string]: unknown;
+}
+
+/** Output of `checkout.select`. */
+export interface CheckoutSelectOutputPrice {
+  "currency": string;
+  "currencyScale": number;
+  "totalMinor": string;
+  [key: string]: unknown;
+}
+
+/** Output of `checkout.select`. */
+export interface CheckoutSelectOutput {
+  "id": string;
+  "lineItems"?: Array<CheckoutSelectOutputLineItemsItem>;
+  "price": CheckoutSelectOutputPrice;
+  "revision": number;
+  "status": string;
+  /** Cart credential. Keep private and scoped to the same shop and shopper. */
+  "token": string;
+  [key: string]: unknown;
+}
+
 /** Input of `cart.create`. */
 export interface CartCreateInput {
   "session"?: string;
+}
+
+/** Output of `cart.create`. */
+export interface CartCreateOutputLineItemsItem {
+  [key: string]: unknown;
+}
+
+/** Output of `cart.create`. */
+export interface CartCreateOutputPrice {
+  "currency": string;
+  "currencyScale": number;
+  "totalMinor": string;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.create`. */
+export interface CartCreateOutput {
+  "id": string;
+  "lineItems"?: Array<CartCreateOutputLineItemsItem>;
+  "price": CartCreateOutputPrice;
+  "revision": number;
+  "status": string;
+  /** Cart credential. Keep private and scoped to the same shop and shopper. */
+  "token": string;
+  [key: string]: unknown;
 }
 
 /** Input of `cart.replace`. */
@@ -478,10 +544,60 @@ export interface CartReplaceInput {
   "revision": number;
 }
 
+/** Output of `cart.replace`. */
+export interface CartReplaceOutputLineItemsItem {
+  [key: string]: unknown;
+}
+
+/** Output of `cart.replace`. */
+export interface CartReplaceOutputPrice {
+  "currency": string;
+  "currencyScale": number;
+  "totalMinor": string;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.replace`. */
+export interface CartReplaceOutput {
+  "id": string;
+  "lineItems"?: Array<CartReplaceOutputLineItemsItem>;
+  "price": CartReplaceOutputPrice;
+  "revision": number;
+  "status": string;
+  /** Cart credential. Keep private and scoped to the same shop and shopper. */
+  "token": string;
+  [key: string]: unknown;
+}
+
 /** Input of `cart.quote`. */
 export interface CartQuoteInput {
   /** The cart token from cart.create, when the client cannot send the sw-context-token header */
   "cartToken"?: string;
+}
+
+/** Output of `cart.quote`. */
+export interface CartQuoteOutputLineItemsItem {
+  [key: string]: unknown;
+}
+
+/** Output of `cart.quote`. */
+export interface CartQuoteOutputPrice {
+  "currency": string;
+  "currencyScale": number;
+  "totalMinor": string;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.quote`. */
+export interface CartQuoteOutput {
+  "id": string;
+  "lineItems"?: Array<CartQuoteOutputLineItemsItem>;
+  "price": CartQuoteOutputPrice;
+  "revision": number;
+  "status": string;
+  /** Cart credential. Keep private and scoped to the same shop and shopper. */
+  "token"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `cart.offer`. */
@@ -490,10 +606,25 @@ export interface CartOfferInput {
   "cartToken"?: string;
 }
 
+/** Output of `cart.offer`. */
+export interface CartOfferOutput {
+  "algorithm": string;
+  "keyId": string;
+  "payloadBase64": string;
+  "signature": string;
+  [key: string]: unknown;
+}
+
 /** Input of `offer.verify`. */
 export interface OfferVerifyInput {
   "payloadBase64": string;
   "signature": string;
+}
+
+/** Output of `offer.verify`. */
+export interface OfferVerifyOutput {
+  "valid": boolean;
+  [key: string]: unknown;
 }
 
 /** Input of `checkout.complete`. */
@@ -625,6 +756,14 @@ export interface MerchantOrderInput {
   "id": string;
 }
 
+/** Output of `merchant.order`. */
+export interface MerchantOrderOutput {
+  "id": string;
+  "revision": number;
+  "state": string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.order.transition`. */
 export interface MerchantOrderTransitionInput {
   "action"?: string;
@@ -643,6 +782,12 @@ export interface MerchantOrderNoteInput {
   "id": string;
   "revision": number;
   "text": string;
+}
+
+/** Output of `merchant.order.note`. */
+export interface MerchantOrderNoteOutput {
+  "saved": boolean;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.receipts`. */
@@ -1015,6 +1160,14 @@ export interface B2bQuoteGetInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quote.get`. */
+export interface B2bQuoteGetOutput {
+  "id": string;
+  "revision": number;
+  "state": string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.quote.current`. */
 export interface B2bQuoteCurrentInputLinesItem {
   "quantity": number;
@@ -1084,6 +1237,14 @@ export interface B2bQuoteRequestInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quote.request`. */
+export interface B2bQuoteRequestOutput {
+  "id": string;
+  "revision": number;
+  "state": string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.quote.offer`. */
 export interface B2bQuoteOfferInputLinesItem {
   "quantity": number;
@@ -1107,12 +1268,28 @@ export interface B2bQuoteOfferInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quote.offer`. */
+export interface B2bQuoteOfferOutput {
+  "id": string;
+  "revision": number;
+  "state": string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.quote.transition`. */
 export interface B2bQuoteTransitionInput {
   "action": string;
   "id": string;
   "message"?: string;
   "revision": number;
+}
+
+/** Output of `b2b.quote.transition`. */
+export interface B2bQuoteTransitionOutput {
+  "id": string;
+  "revision": number;
+  "state": string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.quote.message`. */
@@ -1138,6 +1315,14 @@ export interface B2bQuoteMessageInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quote.message`. */
+export interface B2bQuoteMessageOutput {
+  "id": string;
+  "revision": number;
+  "state": string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.quote.reject`. */
 export interface B2bQuoteRejectInputLinesItem {
   "quantity": number;
@@ -1159,6 +1344,14 @@ export interface B2bQuoteRejectInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.quote.reject`. */
+export interface B2bQuoteRejectOutput {
+  "id": string;
+  "revision": number;
+  "state": string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.quote.accept`. */
@@ -1184,6 +1377,14 @@ export interface B2bQuoteAcceptInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quote.accept`. */
+export interface B2bQuoteAcceptOutput {
+  "id": string;
+  "revision": number;
+  "state": string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.quote.release`. */
 export interface B2bQuoteReleaseInputLinesItem {
   "quantity": number;
@@ -1205,6 +1406,14 @@ export interface B2bQuoteReleaseInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.quote.release`. */
+export interface B2bQuoteReleaseOutput {
+  "id": string;
+  "revision": number;
+  "state": string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.lists`. */
@@ -1506,6 +1715,14 @@ export interface B2bApprovalRequestInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.approval.request`. */
+export interface B2bApprovalRequestOutput {
+  "id": string;
+  "revision": number;
+  "state": string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.approvals`. */
 export interface B2bApprovalsInputLinesItem {
   "quantity": number;
@@ -1550,6 +1767,14 @@ export interface B2bApprovalDecideInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.approval.decide`. */
+export interface B2bApprovalDecideOutput {
+  "id": string;
+  "revision": number;
+  "state": string;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.customers`. */
@@ -1642,6 +1867,37 @@ export interface PosCreateInput {
   "channelId": string;
 }
 
+/** Output of `pos.create`. */
+export interface PosCreateOutputCartLineItemsItem {
+  [key: string]: unknown;
+}
+
+/** Output of `pos.create`. */
+export interface PosCreateOutputCartPrice {
+  "currency": string;
+  "currencyScale": number;
+  "totalMinor": string;
+  [key: string]: unknown;
+}
+
+/** Output of `pos.create`. */
+export interface PosCreateOutputCart {
+  "id": string;
+  "lineItems"?: Array<PosCreateOutputCartLineItemsItem>;
+  "price": PosCreateOutputCartPrice;
+  "revision": number;
+  "status": string;
+  /** Cart credential. Keep private and scoped to the same shop and shopper. */
+  "token": string;
+  [key: string]: unknown;
+}
+
+/** Output of `pos.create`. */
+export interface PosCreateOutput {
+  "cart": PosCreateOutputCart;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.cart`. */
 export interface PosCartInput {
   "cartToken": string;
@@ -1662,12 +1918,62 @@ export interface PosReplaceInput {
   "revision": number;
 }
 
+/** Output of `pos.replace`. */
+export interface PosReplaceOutputLineItemsItem {
+  [key: string]: unknown;
+}
+
+/** Output of `pos.replace`. */
+export interface PosReplaceOutputPrice {
+  "currency": string;
+  "currencyScale": number;
+  "totalMinor": string;
+  [key: string]: unknown;
+}
+
+/** Output of `pos.replace`. */
+export interface PosReplaceOutput {
+  "id": string;
+  "lineItems"?: Array<PosReplaceOutputLineItemsItem>;
+  "price": PosReplaceOutputPrice;
+  "revision": number;
+  "status": string;
+  /** Cart credential. Keep private and scoped to the same shop and shopper. */
+  "token": string;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.select`. */
 export interface PosSelectInput {
   "cartToken": string;
   "channelId": string;
   "checkout": JsonValue;
   "revision": number;
+}
+
+/** Output of `pos.select`. */
+export interface PosSelectOutputLineItemsItem {
+  [key: string]: unknown;
+}
+
+/** Output of `pos.select`. */
+export interface PosSelectOutputPrice {
+  "currency": string;
+  "currencyScale": number;
+  "totalMinor": string;
+  [key: string]: unknown;
+}
+
+/** Output of `pos.select`. */
+export interface PosSelectOutput {
+  "id": string;
+  "lineItems"?: Array<PosSelectOutputLineItemsItem>;
+  "price": PosSelectOutputPrice;
+  "revision": number;
+  "status": string;
+  /** Cart credential. Keep private and scoped to the same shop and shopper. */
+  "token": string;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.accept`. */
@@ -1822,6 +2128,16 @@ export interface KnowledgeSourceDetailInput {
   "id"?: string;
 }
 
+/** Output of `knowledge.source.detail`. */
+export interface KnowledgeSourceDetailOutput {
+  "id": string;
+  "kind": string;
+  "revision": number;
+  "title": string;
+  "visibility": string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.source.create`. */
 export interface KnowledgeSourceCreateInputTranslationsValue {
   "content"?: string | null;
@@ -1914,6 +2230,15 @@ export interface MerchantRunCreateInput {
   "workspaceContext"?: MerchantRunCreateInputWorkspaceContext;
 }
 
+/** Output of `merchant.run.create`. */
+export interface MerchantRunCreateOutput {
+  "approvalRequired": boolean;
+  "revision": number;
+  "state": string;
+  "taskId": string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.run.status`. */
 export interface MerchantRunStatusInputInference {
   "model"?: string | null;
@@ -1941,6 +2266,15 @@ export interface MerchantRunStatusInput {
   "requestId"?: string;
   "revision"?: number;
   "workspaceContext"?: MerchantRunStatusInputWorkspaceContext;
+}
+
+/** Output of `merchant.run.status`. */
+export interface MerchantRunStatusOutput {
+  "approvalRequired": boolean;
+  "revision": number;
+  "state": string;
+  "taskId": string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.run.explain`. */
@@ -2001,6 +2335,15 @@ export interface MerchantRunCancelInput {
   "workspaceContext"?: MerchantRunCancelInputWorkspaceContext;
 }
 
+/** Output of `merchant.run.cancel`. */
+export interface MerchantRunCancelOutput {
+  "approvalRequired": boolean;
+  "revision": number;
+  "state": string;
+  "taskId": string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.run.resume`. */
 export interface MerchantRunResumeInputInference {
   "model"?: string | null;
@@ -2030,6 +2373,15 @@ export interface MerchantRunResumeInput {
   "workspaceContext"?: MerchantRunResumeInputWorkspaceContext;
 }
 
+/** Output of `merchant.run.resume`. */
+export interface MerchantRunResumeOutput {
+  "approvalRequired": boolean;
+  "revision": number;
+  "state": string;
+  "taskId": string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.scenario.create`. */
 export interface MerchantScenarioCreateInputInference {
   "model"?: string | null;
@@ -2056,6 +2408,14 @@ export interface MerchantScenarioCreateInput {
   "title": string;
 }
 
+/** Output of `merchant.scenario.create`. */
+export interface MerchantScenarioCreateOutput {
+  "id": string;
+  "private": boolean;
+  "synthetic": boolean;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.scenario.status`. */
 export interface MerchantScenarioStatusInput {
   "id": string;
@@ -2067,6 +2427,14 @@ export interface MerchantScenarioListInput {
 
 /** Input of `merchant.scenario.readiness`. */
 export interface MerchantScenarioReadinessInput {
+}
+
+/** Output of `merchant.scenario.readiness`. */
+export interface MerchantScenarioReadinessOutput {
+  "currency": string;
+  "ready": boolean;
+  "synthetic": boolean;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.scenario.stock`. */
@@ -2085,6 +2453,13 @@ export interface MerchantScenarioProbeInput {
 
 /** Input of `merchant.agents.status`. */
 export interface MerchantAgentsStatusInput {
+}
+
+/** Output of `merchant.agents.status`. */
+export interface MerchantAgentsStatusOutput {
+  "revision": number;
+  "stopped": boolean;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.agents.control`. */
@@ -2158,6 +2533,15 @@ export interface KnowledgeAutonomyRevertInput {
 
 /** Input of `knowledge.autonomy.status`. */
 export interface KnowledgeAutonomyStatusInput {
+}
+
+/** Output of `knowledge.autonomy.status`. */
+export interface KnowledgeAutonomyStatusOutput {
+  "area": string;
+  "enabled": boolean;
+  "level": number;
+  "settingsRevision": number;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.claims`. */
@@ -2393,6 +2777,75 @@ export interface MerchantImportRecordInput {
 export interface MerchantOperationsListInput {
   "includeUnavailable"?: boolean;
   "names"?: Array<string>;
+}
+
+/** Input of `merchant.operations.compile`. */
+export interface MerchantOperationsCompileInputProgramStepsItemBindingsItem {
+  "from": number;
+  "source": string;
+  "target": string;
+}
+
+/** Input of `merchant.operations.compile`. */
+export interface MerchantOperationsCompileInputProgramStepsItem {
+  "arguments": JsonValue;
+  "bindings"?: Array<MerchantOperationsCompileInputProgramStepsItemBindingsItem>;
+  "name": string;
+}
+
+/** Input of `merchant.operations.compile`. */
+export interface MerchantOperationsCompileInputProgram {
+  "maxCalls": number;
+  "scope": string;
+  "steps": Array<MerchantOperationsCompileInputProgramStepsItem>;
+  "version": number;
+}
+
+/** Input of `merchant.operations.compile`. */
+export interface MerchantOperationsCompileInput {
+  "program": MerchantOperationsCompileInputProgram;
+}
+
+/** Input of `merchant.operations.package`. */
+export interface MerchantOperationsPackageInput {
+  "source": JsonValue;
+}
+
+/** Input of `merchant.operations.launch`. */
+export interface MerchantOperationsLaunchInput {
+  "approve": boolean;
+  "digest": string;
+  "permissions": Array<string>;
+  "source": JsonValue;
+}
+
+/** Input of `merchant.operations.simulate`. */
+export interface MerchantOperationsSimulateInputProgramStepsItemBindingsItem {
+  "from": number;
+  "source": string;
+  "target": string;
+}
+
+/** Input of `merchant.operations.simulate`. */
+export interface MerchantOperationsSimulateInputProgramStepsItem {
+  "arguments": JsonValue;
+  "bindings"?: Array<MerchantOperationsSimulateInputProgramStepsItemBindingsItem>;
+  "name": string;
+}
+
+/** Input of `merchant.operations.simulate`. */
+export interface MerchantOperationsSimulateInputProgram {
+  "maxCalls": number;
+  "scope": string;
+  "steps": Array<MerchantOperationsSimulateInputProgramStepsItem>;
+  "version": number;
+}
+
+/** Input of `merchant.operations.simulate`. */
+export interface MerchantOperationsSimulateInput {
+  "approve": boolean;
+  "digest": string;
+  "program": MerchantOperationsSimulateInputProgram;
 }
 
 /** Input of `merchant.operations.check`. */
@@ -2673,6 +3126,10 @@ export interface ToolInputs {
   "merchant.import.inspect": MerchantImportInspectInput;
   "merchant.import.record": MerchantImportRecordInput;
   "merchant.operations.list": MerchantOperationsListInput;
+  "merchant.operations.compile": MerchantOperationsCompileInput;
+  "merchant.operations.package": MerchantOperationsPackageInput;
+  "merchant.operations.launch": MerchantOperationsLaunchInput;
+  "merchant.operations.simulate": MerchantOperationsSimulateInput;
   "merchant.operations.check": MerchantOperationsCheckInput;
   "merchant.custom.types": MerchantCustomTypesInput;
   "merchant.custom.type.save": MerchantCustomTypeSaveInput;
@@ -2683,7 +3140,39 @@ export interface ToolInputs {
 
 /** Tool name -> declared output type (tools without a declared output return any JSON). */
 export interface ToolOutputs {
+  "merchant.product.content": MerchantProductContentOutput;
+  "merchant.product.save": MerchantProductSaveOutput;
+  "checkout.select": CheckoutSelectOutput;
+  "cart.create": CartCreateOutput;
+  "cart.replace": CartReplaceOutput;
+  "cart.quote": CartQuoteOutput;
+  "cart.offer": CartOfferOutput;
+  "offer.verify": OfferVerifyOutput;
+  "merchant.order": MerchantOrderOutput;
+  "merchant.order.note": MerchantOrderNoteOutput;
   "automation.validate_flow": AutomationValidateFlowOutput;
+  "b2b.quote.get": B2bQuoteGetOutput;
+  "b2b.quote.request": B2bQuoteRequestOutput;
+  "b2b.quote.offer": B2bQuoteOfferOutput;
+  "b2b.quote.transition": B2bQuoteTransitionOutput;
+  "b2b.quote.message": B2bQuoteMessageOutput;
+  "b2b.quote.reject": B2bQuoteRejectOutput;
+  "b2b.quote.accept": B2bQuoteAcceptOutput;
+  "b2b.quote.release": B2bQuoteReleaseOutput;
+  "b2b.approval.request": B2bApprovalRequestOutput;
+  "b2b.approval.decide": B2bApprovalDecideOutput;
+  "pos.create": PosCreateOutput;
+  "pos.replace": PosReplaceOutput;
+  "pos.select": PosSelectOutput;
+  "knowledge.source.detail": KnowledgeSourceDetailOutput;
+  "merchant.run.create": MerchantRunCreateOutput;
+  "merchant.run.status": MerchantRunStatusOutput;
+  "merchant.run.cancel": MerchantRunCancelOutput;
+  "merchant.run.resume": MerchantRunResumeOutput;
+  "merchant.scenario.create": MerchantScenarioCreateOutput;
+  "merchant.scenario.readiness": MerchantScenarioReadinessOutput;
+  "merchant.agents.status": MerchantAgentsStatusOutput;
+  "knowledge.autonomy.status": KnowledgeAutonomyStatusOutput;
 }
 
 export type ToolName = keyof ToolInputs;
@@ -2911,6 +3400,10 @@ export const toolCatalog = {
   "merchant.import.inspect": { component: "studio", readOnly: true, description: "Read current mapped target fields and report missing/changed imports without writing" },
   "merchant.import.record": { component: "studio", readOnly: false, description: "Explicitly import a source record through current domain permissions; historical orders have no purchase effects" },
   "merchant.operations.list": { component: "protocols", readOnly: true, description: "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions" },
+  "merchant.operations.compile": { component: "protocols", readOnly: true, description: "Compile a scoped operation graph with typed result bindings, permissions, effects and approval boundaries" },
+  "merchant.operations.package": { component: "protocols", readOnly: true, description: "Compile and validate a declarative business capability with native views, workflow examples and tool contracts, without installation" },
+  "merchant.operations.launch": { component: "protocols", readOnly: false, description: "Create a reviewed business package, products and buyer guides in a private sandbox transaction" },
+  "merchant.operations.simulate": { component: "protocols", readOnly: false, description: "Run a reviewed bounded program in a private sandbox using the exact compiled digest" },
   "merchant.operations.check": { component: "protocols", readOnly: true, description: "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing" },
   "merchant.custom.types": { component: "host", readOnly: false, description: "Read custom types and app object extensions with their limits" },
   "merchant.custom.type.save": { component: "host", readOnly: false, description: "Create a custom type or replace it compatibly at its revision" },

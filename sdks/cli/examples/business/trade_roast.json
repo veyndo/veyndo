@@ -1,0 +1,94 @@
+{
+  "format": 3,
+  "id": "trade_roast",
+  "version": "1.0.0",
+  "locale": "en-GB",
+  "currency": "EUR",
+  "name": "Trade Roast",
+  "intent": "Sell coffee in cases. Track wholesale samples and permit technical checks before quoting.",
+  "offers": [
+    {
+      "id": "twelve_bags",
+      "sku": "BR12",
+      "name": "House espresso 1 kg",
+      "priceMinor": 1850,
+      "description": "Wholesale espresso. Each case holds twelve bags.",
+      "guide": "Order in multiples of twelve. Start with 18 g in and 36 g out.",
+      "minimum": 12,
+      "increment": 12,
+      "deliveryDays": 3,
+      "taxBasisPoints": 1900,
+      "stock": 120
+    },
+    {
+      "id": "six_decaf",
+      "sku": "DC06",
+      "name": "Decaffeinated blend 1 kg",
+      "priceMinor": 2090,
+      "description": "Decaf for professional machines.",
+      "guide": "Order in multiples of six. Grind slightly finer than house espresso.",
+      "minimum": 6,
+      "increment": 6,
+      "deliveryDays": 3,
+      "taxBasisPoints": 1900,
+      "stock": 120
+    }
+  ],
+  "processes": [
+    {
+      "id": "samples",
+      "title": "Sample batches",
+      "agentRead": true,
+      "fields": [
+        {
+          "id": "lot",
+          "label": "Lot",
+          "kind": "string",
+          "required": true,
+          "immutable": true,
+          "reference": ""
+        },
+        {
+          "id": "score",
+          "label": "Cup score",
+          "kind": "integer",
+          "required": true,
+          "immutable": false,
+          "reference": ""
+        }
+      ],
+      "states": [
+        {
+          "id": "cupping",
+          "label": "Cupping",
+          "next": [
+            "approved",
+            "declined"
+          ]
+        },
+        {
+          "id": "approved",
+          "label": "Approved",
+          "next": [
+            "shipped"
+          ]
+        },
+        {
+          "id": "declined",
+          "label": "Declined",
+          "next": []
+        },
+        {
+          "id": "shipped",
+          "label": "Shipped",
+          "next": []
+        }
+      ]
+    }
+  ],
+  "shopperTitle": "Case sizes and brewing",
+  "publicAgentRead": true,
+  "orderReview": "",
+  "quoteReview": "Wholesale specification check",
+  "gaps": []
+}

@@ -1,6 +1,6 @@
 # The `veyndo` command-line client
 
-`veyndo` manages shops, catalogues, apps and agents from a terminal. It is a client: it calls
+`veyndo` manages shops, catalogues, apps and agents from a terminal. See [CommerceIR](commerce-ir.md) for program previews, generated workspaces and synthetic scenarios. It is a client: it calls
 the public HTTP and MCP APIs with your own credential through the generated Rust SDK
 (`sdks/rust`, crate `veyndo-sdk`), so every command has exactly the rights, tenant checks,
 quotas and approvals the same call has from Studio or your own code. It has no database

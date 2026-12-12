@@ -30,6 +30,10 @@
         "type": "object"
       },
       "name": "currency.list",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -79,6 +83,10 @@
         "type": "object"
       },
       "name": "currency.select",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -127,6 +135,10 @@
         "type": "object"
       },
       "name": "merchant.currencies.refresh",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -183,6 +195,10 @@
         "type": "object"
       },
       "name": "merchant.currencies.generate",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -223,6 +239,10 @@
         "type": "object"
       },
       "name": "merchant.currencies.jobs",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -271,6 +291,10 @@
         "type": "object"
       },
       "name": "merchant.currencies.job",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -309,6 +333,10 @@
         "type": "object"
       },
       "name": "privacy.policy",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -361,6 +389,10 @@
         "type": "object"
       },
       "name": "privacy.consent",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -414,6 +446,10 @@
         "type": "object"
       },
       "name": "legal.accept",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -481,6 +517,10 @@
         "type": "object"
       },
       "name": "legal.request",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -522,6 +562,10 @@
         "type": "object"
       },
       "name": "merchant.legal.requests",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -585,6 +629,10 @@
         "type": "object"
       },
       "name": "merchant.legal.review",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -661,6 +709,10 @@
         "type": "object"
       },
       "name": "merchant.history",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -739,6 +791,10 @@
         "type": "object"
       },
       "name": "merchant.history.version",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -844,6 +900,10 @@
         "type": "object"
       },
       "name": "merchant.history.restore",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -884,6 +944,10 @@
         "type": "object"
       },
       "name": "merchant.customer.groups",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -930,6 +994,10 @@
         "type": "object"
       },
       "name": "merchant.media.list",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -984,6 +1052,10 @@
         "type": "object"
       },
       "name": "merchant.commerce.dependencies",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1024,6 +1096,10 @@
         "type": "object"
       },
       "name": "merchant.media.provider",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1099,6 +1175,10 @@
         "type": "object"
       },
       "name": "merchant.media.create",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -1147,6 +1227,10 @@
         "type": "object"
       },
       "name": "merchant.media.detail",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1203,6 +1287,10 @@
         "type": "object"
       },
       "name": "merchant.media.apply",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -1247,6 +1335,10 @@
         "type": "object"
       },
       "name": "merchant.company",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1307,6 +1399,10 @@
         "type": "object"
       },
       "name": "merchant.company.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -1361,6 +1457,10 @@
         "type": "object"
       },
       "name": "merchant.commerce.read",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1421,6 +1521,10 @@
         "type": "object"
       },
       "name": "merchant.commerce.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -1462,6 +1566,10 @@
         "type": "object"
       },
       "name": "merchant.translations.list",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1547,6 +1655,10 @@
         "type": "object"
       },
       "name": "merchant.translations.create",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1599,6 +1711,10 @@
         "type": "object"
       },
       "name": "merchant.translations.detail",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1657,6 +1773,10 @@
         "type": "object"
       },
       "name": "merchant.translations.control",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1713,6 +1833,10 @@
         "type": "object"
       },
       "name": "merchant.translations.apply",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1804,6 +1928,10 @@
         "type": "object"
       },
       "name": "merchant.products",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1855,6 +1983,10 @@
         "type": "object"
       },
       "name": "merchant.product.create",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1923,6 +2055,10 @@
         "type": "object"
       },
       "name": "merchant.categories",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2025,6 +2161,10 @@
         "type": "object"
       },
       "name": "merchant.category.create",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2128,6 +2268,10 @@
         "type": "object"
       },
       "name": "merchant.category.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -2169,6 +2313,10 @@
         "type": "object"
       },
       "name": "automation.catalog",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2209,6 +2357,10 @@
         "type": "object"
       },
       "name": "automation.list",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2281,6 +2433,10 @@
         "type": "object"
       },
       "name": "automation.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -2337,6 +2493,10 @@
         "type": "object"
       },
       "name": "automation.dependencies",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2400,6 +2560,10 @@
         "type": "object"
       },
       "name": "automation.delete",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -2447,6 +2611,10 @@
         "type": "object"
       },
       "name": "automation.preview",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2493,6 +2661,10 @@
         "type": "object"
       },
       "name": "automation.import",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2534,6 +2706,10 @@
         "type": "object"
       },
       "name": "merchant.workflow",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2585,6 +2761,10 @@
         "type": "object"
       },
       "name": "merchant.workflow.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -2631,6 +2811,36 @@
         "type": "object"
       },
       "name": "merchant.product.content",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "contentRevision": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contentRevision",
+          "id",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "product.id"
+        },
+        "outputs": {
+          "/contentRevision": "product.contentRevision",
+          "/id": "product.id",
+          "/revision": "product.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2687,6 +2897,36 @@
         "type": "object"
       },
       "name": "merchant.product.save",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "contentRevision": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contentRevision",
+          "id",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "product.id"
+        },
+        "outputs": {
+          "/contentRevision": "product.contentRevision",
+          "/id": "product.id",
+          "/revision": "product.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2734,6 +2974,10 @@
         "type": "object"
       },
       "name": "merchant.product.assets",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2791,6 +3035,10 @@
         "type": "object"
       },
       "name": "merchant.asset.publish",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2838,6 +3086,10 @@
         "type": "object"
       },
       "name": "merchant.customer.addresses",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2901,6 +3153,10 @@
         "type": "object"
       },
       "name": "merchant.customer.address.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2958,6 +3214,10 @@
         "type": "object"
       },
       "name": "merchant.customer.address.delete",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -3042,6 +3302,10 @@
         "type": "object"
       },
       "name": "merchant.customers",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3090,6 +3354,10 @@
         "type": "object"
       },
       "name": "merchant.customer",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3145,6 +3413,10 @@
         "type": "object"
       },
       "name": "merchant.customer.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3194,6 +3466,33 @@
         "type": "object"
       },
       "name": "merchant.order",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {
+          "/id": "order.id",
+          "/revision": "order.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3281,6 +3580,13 @@
         "type": "object"
       },
       "name": "merchant.order.transition",
+      "ports": {
+        "inputs": {
+          "/id": "order.id",
+          "/revision": "order.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -3339,6 +3645,25 @@
         "type": "object"
       },
       "name": "merchant.order.note",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "saved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saved"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "order.id",
+          "/revision": "order.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -3429,6 +3754,13 @@
         "type": "object"
       },
       "name": "merchant.delivery.split",
+      "ports": {
+        "inputs": {
+          "/id": "order.id",
+          "/revision": "order.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -3477,6 +3809,10 @@
         "type": "object"
       },
       "name": "merchant.receipts",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3563,6 +3899,13 @@
         "type": "object"
       },
       "name": "merchant.receipt.create",
+      "ports": {
+        "inputs": {
+          "/id": "order.id",
+          "/revision": "order.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -3614,6 +3957,10 @@
         "type": "object"
       },
       "name": "merchant.custom.types",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3673,6 +4020,10 @@
         "type": "object"
       },
       "name": "merchant.custom.type.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3734,6 +4085,10 @@
         "type": "object"
       },
       "name": "merchant.custom.values",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3816,6 +4171,10 @@
         "type": "object"
       },
       "name": "merchant.custom.values.set",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3904,6 +4263,10 @@
         "type": "object"
       },
       "name": "merchant.custom.search",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3958,6 +4321,10 @@
         "type": "object"
       },
       "name": "developer.archive",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -3998,6 +4365,10 @@
         "type": "object"
       },
       "name": "developer.builds",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4056,6 +4427,10 @@
         "type": "object"
       },
       "name": "developer.import",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4114,6 +4489,10 @@
         "type": "object"
       },
       "name": "developer.stage",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -4221,6 +4600,10 @@
         "type": "object"
       },
       "name": "developer.task",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4294,6 +4677,10 @@
         "type": "object"
       },
       "name": "catalog.search",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4348,6 +4735,10 @@
         "type": "object"
       },
       "name": "catalog.detail",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4393,6 +4784,10 @@
         "type": "object"
       },
       "name": "checkout.options",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4490,6 +4885,77 @@
         "type": "object"
       },
       "name": "checkout.select",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/cartToken": "cart.credential",
+          "/revision": "cart.revision"
+        },
+        "outputs": {
+          "/revision": "cart.revision",
+          "/token": "cart.credential"
+        }
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -4531,6 +4997,10 @@
         "type": "object"
       },
       "name": "knowledge.graph",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4576,6 +5046,10 @@
         "type": "object"
       },
       "name": "knowledge.search",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4622,6 +5096,10 @@
         "type": "object"
       },
       "name": "knowledge.external",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4666,6 +5144,10 @@
         "type": "object"
       },
       "name": "knowledge.product",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4719,6 +5201,10 @@
         "type": "object"
       },
       "name": "knowledge.workspace",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4774,6 +5260,10 @@
         "type": "object"
       },
       "name": "knowledge.preview",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4817,6 +5307,41 @@
         "type": "object"
       },
       "name": "knowledge.source.detail",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "revision",
+          "title",
+          "visibility"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {
+          "/id": "source.id",
+          "/revision": "source.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4921,6 +5446,10 @@
         "type": "object"
       },
       "name": "knowledge.source.create",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5027,6 +5556,13 @@
         "type": "object"
       },
       "name": "knowledge.source.edit",
+      "ports": {
+        "inputs": {
+          "/id": "source.id",
+          "/revision": "source.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5090,6 +5626,13 @@
         "type": "object"
       },
       "name": "knowledge.source.visibility",
+      "ports": {
+        "inputs": {
+          "/id": "source.id",
+          "/revision": "source.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5148,6 +5691,13 @@
         "type": "object"
       },
       "name": "knowledge.source.archive",
+      "ports": {
+        "inputs": {
+          "/id": "source.id",
+          "/revision": "source.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5190,6 +5740,74 @@
         "type": "object"
       },
       "name": "cart.create",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {
+          "/revision": "cart.revision",
+          "/token": "cart.credential"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5261,6 +5879,77 @@
         "type": "object"
       },
       "name": "cart.replace",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/cartToken": "cart.credential",
+          "/revision": "cart.revision"
+        },
+        "outputs": {
+          "/revision": "cart.revision",
+          "/token": "cart.credential"
+        }
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -5307,6 +5996,72 @@
         "type": "object"
       },
       "name": "cart.quote",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/cartToken": "cart.credential"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5353,6 +6108,39 @@
         "type": "object"
       },
       "name": "cart.offer",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "algorithm": {
+            "type": "string"
+          },
+          "keyId": {
+            "type": "string"
+          },
+          "payloadBase64": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "keyId",
+          "payloadBase64",
+          "signature"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/cartToken": "cart.credential"
+        },
+        "outputs": {
+          "/payloadBase64": "offer.payload",
+          "/signature": "offer.signature"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5405,6 +6193,25 @@
         "type": "object"
       },
       "name": "offer.verify",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/payloadBase64": "offer.payload",
+          "/signature": "offer.signature"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5464,6 +6271,12 @@
         "type": "object"
       },
       "name": "checkout.complete",
+      "ports": {
+        "inputs": {
+          "/cartToken": "cart.credential"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5516,6 +6329,10 @@
         "type": "object"
       },
       "name": "merchant.plan",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5577,6 +6394,10 @@
         "type": "object"
       },
       "name": "merchant.apply",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -5681,6 +6502,10 @@
         "type": "object"
       },
       "name": "merchant.orders",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5749,6 +6574,10 @@
         "type": "object"
       },
       "name": "merchant.media.caption",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5908,6 +6737,37 @@
         "type": "object"
       },
       "name": "merchant.run.create",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {
+          "/revision": "run.revision",
+          "/taskId": "run.id"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6064,6 +6924,39 @@
         "type": "object"
       },
       "name": "merchant.run.status",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "run.id"
+        },
+        "outputs": {
+          "/revision": "run.revision",
+          "/taskId": "run.id"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6220,6 +7113,12 @@
         "type": "object"
       },
       "name": "merchant.run.explain",
+      "ports": {
+        "inputs": {
+          "/id": "run.id"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6380,6 +7279,40 @@
         "type": "object"
       },
       "name": "merchant.run.cancel",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "run.id",
+          "/revision": "run.revision"
+        },
+        "outputs": {
+          "/revision": "run.revision",
+          "/taskId": "run.id"
+        }
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -6541,6 +7474,40 @@
         "type": "object"
       },
       "name": "merchant.run.resume",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "run.id",
+          "/revision": "run.revision"
+        },
+        "outputs": {
+          "/revision": "run.revision",
+          "/taskId": "run.id"
+        }
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -6695,6 +7662,32 @@
         "type": "object"
       },
       "name": "merchant.scenario.create",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "private": {
+            "type": "boolean"
+          },
+          "synthetic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "private",
+          "synthetic"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {
+          "/id": "scenario.id"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6754,6 +7747,12 @@
         "type": "object"
       },
       "name": "merchant.scenario.status",
+      "ports": {
+        "inputs": {
+          "/id": "scenario.id"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6801,6 +7800,10 @@
         "type": "object"
       },
       "name": "merchant.scenario.list",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6849,6 +7852,30 @@
         "type": "object"
       },
       "name": "merchant.scenario.readiness",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "synthetic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "currency",
+          "ready",
+          "synthetic"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6911,6 +7938,10 @@
         "type": "object"
       },
       "name": "merchant.scenario.stock",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -6960,6 +7991,10 @@
         "type": "object"
       },
       "name": "merchant.scenario.attacks",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7013,6 +8048,10 @@
         "type": "object"
       },
       "name": "merchant.scenario.probe",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7067,6 +8106,10 @@
         "type": "object"
       },
       "name": "merchant.apps.search",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7127,6 +8170,10 @@
         "type": "object"
       },
       "name": "merchant.apps.read",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7169,6 +8216,28 @@
         "type": "object"
       },
       "name": "merchant.agents.status",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "stopped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revision",
+          "stopped"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {
+          "/revision": "agentSettings.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7234,6 +8303,12 @@
         "type": "object"
       },
       "name": "merchant.agents.control",
+      "ports": {
+        "inputs": {
+          "/revision": "agentSettings.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -7301,6 +8376,10 @@
         "type": "object"
       },
       "name": "merchant.grid.plan",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7355,6 +8434,10 @@
         "type": "object"
       },
       "name": "merchant.customer.lookup",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7466,6 +8549,10 @@
         "type": "object"
       },
       "name": "team.roles",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7577,6 +8664,10 @@
         "type": "object"
       },
       "name": "team.role.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7688,6 +8779,10 @@
         "type": "object"
       },
       "name": "team.role.dependencies",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7801,6 +8896,10 @@
         "type": "object"
       },
       "name": "team.role.delete",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7850,6 +8949,10 @@
         "type": "object"
       },
       "name": "knowledge.behavior",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7896,6 +8999,10 @@
         "type": "object"
       },
       "name": "knowledge.behavior.journey",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7935,6 +9042,10 @@
         "type": "object"
       },
       "name": "knowledge.experiments",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7983,6 +9094,10 @@
         "type": "object"
       },
       "name": "knowledge.experiment.create",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8038,6 +9153,10 @@
         "type": "object"
       },
       "name": "knowledge.experiment.start",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8091,6 +9210,10 @@
         "type": "object"
       },
       "name": "knowledge.experiment.stop",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8144,6 +9267,10 @@
         "type": "object"
       },
       "name": "knowledge.experiment.finish",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8184,6 +9311,10 @@
         "type": "object"
       },
       "name": "knowledge.experiment.suggest",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8230,6 +9361,10 @@
         "type": "object"
       },
       "name": "knowledge.experiment.report",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8271,6 +9406,10 @@
         "type": "object"
       },
       "name": "catalog.facts",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8322,6 +9461,10 @@
         "type": "object"
       },
       "name": "knowledge.autonomy.apply",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8376,6 +9519,10 @@
         "type": "object"
       },
       "name": "knowledge.autonomy.revert",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8416,6 +9563,34 @@
         "type": "object"
       },
       "name": "knowledge.autonomy.status",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "area": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "integer"
+          },
+          "settingsRevision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "area",
+          "enabled",
+          "level",
+          "settingsRevision"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8460,6 +9635,10 @@
         "type": "object"
       },
       "name": "knowledge.claims",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8545,6 +9724,10 @@
         "type": "object"
       },
       "name": "knowledge.claim.propose",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8607,6 +9790,10 @@
         "type": "object"
       },
       "name": "knowledge.claim.review",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8664,6 +9851,12 @@
         "type": "object"
       },
       "name": "knowledge.extract",
+      "ports": {
+        "inputs": {
+          "/sourceId": "source.id"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8732,6 +9925,10 @@
         "type": "object"
       },
       "name": "knowledge.compile",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8770,6 +9967,10 @@
         "type": "object"
       },
       "name": "checkout.payment.methods",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8828,6 +10029,10 @@
         "type": "object"
       },
       "name": "checkout.payment.method.revoke",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -8873,6 +10078,10 @@
         "type": "object"
       },
       "name": "checkout.payment.instructions",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8922,6 +10131,10 @@
         "type": "object"
       },
       "name": "merchant.payment.instructions",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9005,6 +10218,10 @@
         "type": "object"
       },
       "name": "merchant.payment",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -9052,6 +10269,10 @@
         "type": "object"
       },
       "name": "merchant.payment.details",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9093,6 +10314,10 @@
         "type": "object"
       },
       "name": "merchant.payment.providers",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9172,6 +10397,10 @@
         "type": "object"
       },
       "name": "merchant.payment.onboarding",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9233,6 +10462,10 @@
         "type": "object"
       },
       "name": "catalog.lookup",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9278,6 +10511,12 @@
         "type": "object"
       },
       "name": "checkout.continue",
+      "ports": {
+        "inputs": {
+          "/cartToken": "cart.credential"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9326,6 +10565,10 @@
         "type": "object"
       },
       "name": "account.orders",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9390,6 +10633,12 @@
         "type": "object"
       },
       "name": "account.reorder",
+      "ports": {
+        "inputs": {
+          "/cartToken": "cart.credential"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9427,6 +10676,10 @@
         "type": "object"
       },
       "name": "account.profile",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9492,6 +10745,10 @@
         "type": "object"
       },
       "name": "merchant.app.history",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9563,6 +10820,10 @@
         "type": "object"
       },
       "name": "merchant.app.restore",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -9630,6 +10891,10 @@
         "type": "object"
       },
       "name": "merchant.site.task",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -9700,6 +10965,10 @@
         "type": "object"
       },
       "name": "merchant.site.propose",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -9786,6 +11055,10 @@
         "type": "object"
       },
       "name": "merchant.site.plan",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -9842,6 +11115,10 @@
         "type": "object"
       },
       "name": "merchant.site.apply",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -9934,6 +11211,10 @@
         "type": "object"
       },
       "name": "merchant.site.edit",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -10794,6 +12075,10 @@
         "type": "object"
       },
       "name": "merchant.site.commands",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -10907,6 +12192,10 @@
         "type": "object"
       },
       "name": "merchant.reports.read",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -10949,6 +12238,10 @@
         "type": "object"
       },
       "name": "studio.workspace.work.read",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -10989,6 +12282,10 @@
         "type": "object"
       },
       "name": "studio.workspace.read",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11042,6 +12339,10 @@
         "type": "object"
       },
       "name": "studio.workspace.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -11196,6 +12497,10 @@
         "type": "object"
       },
       "name": "merchant.import.inspect",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11362,6 +12667,10 @@
         "type": "object"
       },
       "name": "merchant.import.record",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -11404,6 +12713,10 @@
         "type": "object"
       },
       "name": "merchant.customer.creation",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11486,6 +12799,10 @@
         "type": "object"
       },
       "name": "merchant.customer.create",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11540,6 +12857,10 @@
         "type": "object"
       },
       "name": "merchant.order.context",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11638,6 +12959,10 @@
         "type": "object"
       },
       "name": "merchant.order.review",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11736,6 +13061,10 @@
         "type": "object"
       },
       "name": "merchant.order.complete",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -11777,6 +13106,10 @@
         "type": "object"
       },
       "name": "merchant.catalog.context",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11875,6 +13208,10 @@
         "type": "object"
       },
       "name": "merchant.catalog.prepare",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12012,6 +13349,10 @@
         "type": "object"
       },
       "name": "merchant.catalog.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -12067,6 +13408,10 @@
         "type": "object"
       },
       "name": "pos.customers",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12134,6 +13479,13 @@
         "type": "object"
       },
       "name": "pos.customer",
+      "ports": {
+        "inputs": {
+          "/cartToken": "pos.credential",
+          "/revision": "pos.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -12231,6 +13583,13 @@
         "type": "object"
       },
       "name": "pos.discount",
+      "ports": {
+        "inputs": {
+          "/cartToken": "pos.credential",
+          "/revision": "pos.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -12287,6 +13646,10 @@
         "type": "object"
       },
       "name": "pos.receipt",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12327,6 +13690,10 @@
         "type": "object"
       },
       "name": "pos.channels",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12380,6 +13747,10 @@
         "type": "object"
       },
       "name": "pos.payment",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12444,6 +13815,10 @@
         "type": "object"
       },
       "name": "pos.reconcile",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12507,6 +13882,10 @@
         "type": "object"
       },
       "name": "pos.catalog",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12554,6 +13933,10 @@
         "type": "object"
       },
       "name": "pos.context",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12612,6 +13995,10 @@
         "type": "object"
       },
       "name": "pos.detail",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12676,6 +14063,13 @@
         "type": "object"
       },
       "name": "pos.currency",
+      "ports": {
+        "inputs": {
+          "/cartToken": "pos.credential",
+          "/revision": "pos.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -12743,6 +14137,13 @@
         "type": "object"
       },
       "name": "pos.coupons",
+      "ports": {
+        "inputs": {
+          "/cartToken": "pos.credential",
+          "/revision": "pos.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -12790,6 +14191,83 @@
         "type": "object"
       },
       "name": "pos.create",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "cart": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "lineItems": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "price": {
+                "additionalProperties": true,
+                "properties": {
+                  "currency": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "currencyScale": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "totalMinor": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "currencyScale",
+                  "totalMinor"
+                ],
+                "type": "object"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "token": {
+                "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "status",
+              "price",
+              "token"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "cart"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {
+          "/cart/revision": "pos.revision",
+          "/cart/token": "pos.credential"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12844,6 +14322,12 @@
         "type": "object"
       },
       "name": "pos.cart",
+      "ports": {
+        "inputs": {
+          "/cartToken": "pos.credential"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12924,6 +14408,77 @@
         "type": "object"
       },
       "name": "pos.replace",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/cartToken": "pos.credential",
+          "/revision": "pos.revision"
+        },
+        "outputs": {
+          "/revision": "pos.revision",
+          "/token": "pos.credential"
+        }
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -12987,6 +14542,77 @@
         "type": "object"
       },
       "name": "pos.select",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/cartToken": "pos.credential",
+          "/revision": "pos.revision"
+        },
+        "outputs": {
+          "/revision": "pos.revision",
+          "/token": "pos.credential"
+        }
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -13054,6 +14680,12 @@
         "type": "object"
       },
       "name": "pos.accept",
+      "ports": {
+        "inputs": {
+          "/cartToken": "pos.credential"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13132,6 +14764,13 @@
         "type": "object"
       },
       "name": "pos.complete",
+      "ports": {
+        "inputs": {
+          "/cartToken": "pos.credential",
+          "/revision": "pos.revision"
+        },
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -13179,6 +14818,10 @@
         "type": "object"
       },
       "name": "pos.held",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13227,6 +14870,10 @@
         "type": "object"
       },
       "name": "pos.sales",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13347,6 +14994,10 @@
         "type": "object"
       },
       "name": "b2b.company.create",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13464,6 +15115,10 @@
         "type": "object"
       },
       "name": "b2b.settings.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13582,6 +15237,10 @@
         "type": "object"
       },
       "name": "b2b.configuration",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13700,6 +15359,10 @@
         "type": "object"
       },
       "name": "b2b.requisition.import",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13816,6 +15479,10 @@
         "type": "object"
       },
       "name": "b2b.unit.orders",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13936,6 +15603,10 @@
         "type": "object"
       },
       "name": "b2b.catalog.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14051,6 +15722,10 @@
         "type": "object"
       },
       "name": "b2b.quotes",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14167,6 +15842,33 @@
         "type": "object"
       },
       "name": "b2b.quote.get",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14283,6 +15985,10 @@
         "type": "object"
       },
       "name": "b2b.quote.current",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14401,6 +16107,10 @@
         "type": "object"
       },
       "name": "b2b.quotes.merchant",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14520,6 +16230,33 @@
         "type": "object"
       },
       "name": "b2b.quote.request",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14641,6 +16378,36 @@
         "type": "object"
       },
       "name": "b2b.quote.offer",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        },
+        "outputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14706,6 +16473,36 @@
         "type": "object"
       },
       "name": "b2b.quote.transition",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        },
+        "outputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -14825,6 +16622,36 @@
         "type": "object"
       },
       "name": "b2b.quote.message",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        },
+        "outputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14944,6 +16771,36 @@
         "type": "object"
       },
       "name": "b2b.quote.reject",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        },
+        "outputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15065,6 +16922,36 @@
         "type": "object"
       },
       "name": "b2b.quote.accept",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        },
+        "outputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15184,6 +17071,36 @@
         "type": "object"
       },
       "name": "b2b.quote.release",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        },
+        "outputs": {
+          "/id": "quote.id",
+          "/revision": "quote.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15299,6 +17216,10 @@
         "type": "object"
       },
       "name": "b2b.lists",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15416,6 +17337,10 @@
         "type": "object"
       },
       "name": "b2b.list.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15535,6 +17460,10 @@
         "type": "object"
       },
       "name": "b2b.list.delete",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15653,6 +17582,10 @@
         "type": "object"
       },
       "name": "b2b.list.apply",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15769,6 +17702,10 @@
         "type": "object"
       },
       "name": "b2b.quick-order",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15886,6 +17823,10 @@
         "type": "object"
       },
       "name": "b2b.companies",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16004,6 +17945,10 @@
         "type": "object"
       },
       "name": "b2b.company",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16125,6 +18070,10 @@
         "type": "object"
       },
       "name": "b2b.company.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16246,6 +18195,10 @@
         "type": "object"
       },
       "name": "b2b.unit.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16368,6 +18321,10 @@
         "type": "object"
       },
       "name": "b2b.member.save",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16483,6 +18440,10 @@
         "type": "object"
       },
       "name": "b2b.contexts",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16601,6 +18562,10 @@
         "type": "object"
       },
       "name": "b2b.select",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16721,6 +18686,33 @@
         "type": "object"
       },
       "name": "b2b.approval.request",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {},
+        "outputs": {
+          "/id": "approval.id",
+          "/revision": "approval.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16837,6 +18829,10 @@
         "type": "object"
       },
       "name": "b2b.approvals",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16958,6 +18954,36 @@
         "type": "object"
       },
       "name": "b2b.approval.decide",
+      "outputSchema": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ports": {
+        "inputs": {
+          "/id": "approval.id",
+          "/revision": "approval.revision"
+        },
+        "outputs": {
+          "/id": "approval.id",
+          "/revision": "approval.revision"
+        }
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -17033,6 +19059,10 @@
         "type": "object"
       },
       "name": "automation.compare_history",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -17115,6 +19145,10 @@
         ],
         "type": "object"
       },
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -17164,6 +19198,10 @@
         "type": "object"
       },
       "name": "merchant.operations.list",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -17171,6 +19209,404 @@
       },
       "readOnly": true,
       "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Compile a scoped operation graph with typed result bindings, permissions, effects and approval boundaries",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "operation"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "program": {
+            "additionalProperties": false,
+            "properties": {
+              "maxCalls": {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "scope": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "steps": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "arguments": {
+                      "type": "object"
+                    },
+                    "bindings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "from": {
+                            "maximum": 49,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "source": {
+                            "maxLength": 128,
+                            "type": "string"
+                          },
+                          "target": {
+                            "maxLength": 128,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "source",
+                          "target"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 16,
+                      "type": "array"
+                    },
+                    "name": {
+                      "maxLength": 120,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "arguments"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 50,
+                "minItems": 1,
+                "type": "array"
+              },
+              "version": {
+                "enum": [
+                  1
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "version",
+              "scope",
+              "maxCalls",
+              "steps"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "program"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.operations.compile",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Compile and validate a declarative business capability with native views, workflow examples and tool contracts, without installation",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "operation"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.operations.package",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Create a reviewed business package, products and buyer guides in a private sandbox transaction",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession",
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "app",
+            "product"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [
+          "publication",
+          "event"
+        ],
+        "permissions": [
+          "team.manage",
+          "apps.manage",
+          "catalog.write"
+        ],
+        "requires": [
+          "merchant.operations.package"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "type": "array"
+          },
+          "source": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "source",
+          "digest",
+          "permissions",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.operations.launch",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": true,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": true
+    },
+    {
+      "cost": "standard",
+      "description": "Run a reviewed bounded program in a private sandbox using the exact compiled digest",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "operation",
+            "cart"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [
+          "merchant.operations.compile"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "program": {
+            "additionalProperties": false,
+            "properties": {
+              "maxCalls": {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "scope": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "steps": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "arguments": {
+                      "type": "object"
+                    },
+                    "bindings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "from": {
+                            "maximum": 49,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "source": {
+                            "maxLength": 128,
+                            "type": "string"
+                          },
+                          "target": {
+                            "maxLength": 128,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "source",
+                          "target"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 16,
+                      "type": "array"
+                    },
+                    "name": {
+                      "maxLength": 120,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "arguments"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 50,
+                "minItems": 1,
+                "type": "array"
+              },
+              "version": {
+                "enum": [
+                  1
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "version",
+              "scope",
+              "maxCalls",
+              "steps"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "program",
+          "digest",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.operations.simulate",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": true,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": true
     },
     {
       "cost": "free",
@@ -17229,6 +19665,10 @@
         "type": "object"
       },
       "name": "merchant.operations.check",
+      "ports": {
+        "inputs": {},
+        "outputs": {}
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,

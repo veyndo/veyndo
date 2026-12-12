@@ -217,6 +217,42 @@ try:
  persisted=call(path)
  assert persisted['state']==order['state'] and persisted['nativeLifecycle']==order['nativeLifecycle']
  print('PASS model proposal → explicit private install → selected package release → native simulated order review; missing delivery blocks completion and the accepted workflow survives reload')
+ # Force a collision on the second product. A partial write would poison the next launch.
+ source=json.loads((ROOT/'sdks/cli/examples/business/camera_exchange.json').read_text())
+ source['locale']=call('/api/developer')['mainLocale']
+ state.update(compose=False,brief=source,invalid=False,manifest=json.loads((ROOT/'extensions/apps/assistant-examples/admin.json').read_text()))
+ draft=call('/api/developer/generate',{'mode':'business','prompt':'Sell inspected camera bodies with private intake records','environment':stage,'inference':{'provider':'ollama','model':'synthetic-model'}})
+ assert draft['businessSource']==source and draft['state']=='draft'
+ retained=next(x for x in call('/api/developer')['builds'] if x['id']==draft['id'])['designEvidence']
+ assert retained['businessSource']==source and retained['businessLock']==draft['designEvidence']['businessLock']
+ def operation(name,args,scope=sh,deny=False):
+  reply=call('/mcp',{'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'merchant.operations.'+name,'arguments':args}},scope=scope)
+  assert bool(reply.get('error') or reply.get('result',{}).get('isError'))==deny,reply
+  if not deny:return reply['result']['structuredContent']
+ def review(doc):
+  preview=operation('package',{'source':doc})
+  assert preview['target']['scope']==stage and preview['target']['compatible']
+  return {'source':doc,'approve':True,'digest':preview['reviewDigest'],'permissions':preview['manifest']['permissions']}
+ collision=copy.deepcopy(source)
+ collision['offers'].append(dict(source['offers'][0],id='mug',sku='SECOND'))
+ assert call('/api/merchant/products/mug',scope=sh)['id']=='mug'
+ operation('launch',review(collision),deny=True)
+ product='/api/merchant/products/body_f3'
+ call(product,expected=404,scope=sh)
+ approval=review(source)
+ operation('launch',approval,scope=headers,deny=True)
+ operation('launch',dict(approval,digest='0'*64),deny=True)
+ installed=operation('launch',approval)
+ assert installed['products']==['body_f3'] and installed['published'] is False
+ assert call(product,scope=sh)['commerce']['stock']==source['offers'][0]['stock']
+ guides=call('/api/apps/camera_exchange/actions/list_entries',{'limit':10},scope=sh)['elements']
+ assert [row['id'] for row in guides]==['body_f3']
+ private_cart=call('/store-api/checkout/cart',{'session':'business-'+u},scope=sh)
+ basket=call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'body_f3','quantity':1}]},scope={**sh,'sw-context-token':private_cart['token']})
+ assert any(row['id']=='body_f3' and row['quantity']==1 for row in basket['lineItems'])
+ operation('launch',approval,deny=True)
+ call(product,expected=404)
+ print('PASS business brief, persisted source, collision rollback, approval binding, native product and guide, live isolation')
 finally:
  if process is not None:stop(process)
  if log is not None:log.close()

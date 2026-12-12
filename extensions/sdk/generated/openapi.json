@@ -17318,6 +17318,388 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "merchant.operations.compile"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "program": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "maxCalls": {
+                                    "maximum": 50,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  "scope": {
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "steps": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "arguments": {
+                                          "type": "object"
+                                        },
+                                        "bindings": {
+                                          "items": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "from": {
+                                                "maximum": 49,
+                                                "minimum": 0,
+                                                "type": "integer"
+                                              },
+                                              "source": {
+                                                "maxLength": 128,
+                                                "type": "string"
+                                              },
+                                              "target": {
+                                                "maxLength": 128,
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "from",
+                                              "source",
+                                              "target"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "maxItems": 16,
+                                          "type": "array"
+                                        },
+                                        "name": {
+                                          "maxLength": 120,
+                                          "minLength": 1,
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "arguments"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "maxItems": 50,
+                                    "minItems": 1,
+                                    "type": "array"
+                                  },
+                                  "version": {
+                                    "enum": [
+                                      1
+                                    ],
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "version",
+                                  "scope",
+                                  "maxCalls",
+                                  "steps"
+                                ],
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "program"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.operations.package"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "source": {
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "source"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.operations.launch"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "enum": [
+                                  true
+                                ],
+                                "type": "boolean"
+                              },
+                              "digest": {
+                                "maxLength": 64,
+                                "minLength": 64,
+                                "type": "string"
+                              },
+                              "permissions": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "maxItems": 32,
+                                "type": "array"
+                              },
+                              "source": {
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "digest",
+                              "permissions",
+                              "approve"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.operations.simulate"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "enum": [
+                                  true
+                                ],
+                                "type": "boolean"
+                              },
+                              "digest": {
+                                "maxLength": 64,
+                                "minLength": 64,
+                                "type": "string"
+                              },
+                              "program": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "maxCalls": {
+                                    "maximum": 50,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  "scope": {
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "steps": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "arguments": {
+                                          "type": "object"
+                                        },
+                                        "bindings": {
+                                          "items": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "from": {
+                                                "maximum": 49,
+                                                "minimum": 0,
+                                                "type": "integer"
+                                              },
+                                              "source": {
+                                                "maxLength": 128,
+                                                "type": "string"
+                                              },
+                                              "target": {
+                                                "maxLength": 128,
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "from",
+                                              "source",
+                                              "target"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "maxItems": 16,
+                                          "type": "array"
+                                        },
+                                        "name": {
+                                          "maxLength": 120,
+                                          "minLength": 1,
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "arguments"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "maxItems": 50,
+                                    "minItems": 1,
+                                    "type": "array"
+                                  },
+                                  "version": {
+                                    "enum": [
+                                      1
+                                    ],
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "version",
+                                  "scope",
+                                  "maxCalls",
+                                  "steps"
+                                ],
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "program",
+                              "digest",
+                              "approve"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "merchant.operations.check"
                           },
                           "arguments": {
@@ -17372,6 +17754,953 @@
           }
         },
         "x-veyndo-operation-outputs": {
+          "merchant.product.content": {
+            "additionalProperties": true,
+            "properties": {
+              "contentRevision": {
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "contentRevision",
+              "id",
+              "revision"
+            ],
+            "type": "object"
+          },
+          "merchant.product.save": {
+            "additionalProperties": true,
+            "properties": {
+              "contentRevision": {
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "contentRevision",
+              "id",
+              "revision"
+            ],
+            "type": "object"
+          },
+          "merchant.order": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "state"
+            ],
+            "type": "object"
+          },
+          "merchant.order.note": {
+            "additionalProperties": true,
+            "properties": {
+              "saved": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "saved"
+            ],
+            "type": "object"
+          },
+          "checkout.select": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "lineItems": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "price": {
+                "additionalProperties": true,
+                "properties": {
+                  "currency": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "currencyScale": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "totalMinor": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "currencyScale",
+                  "totalMinor"
+                ],
+                "type": "object"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "token": {
+                "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "status",
+              "price",
+              "token"
+            ],
+            "type": "object"
+          },
+          "knowledge.source.detail": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              },
+              "visibility": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "revision",
+              "title",
+              "visibility"
+            ],
+            "type": "object"
+          },
+          "cart.create": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "lineItems": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "price": {
+                "additionalProperties": true,
+                "properties": {
+                  "currency": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "currencyScale": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "totalMinor": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "currencyScale",
+                  "totalMinor"
+                ],
+                "type": "object"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "token": {
+                "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "status",
+              "price",
+              "token"
+            ],
+            "type": "object"
+          },
+          "cart.replace": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "lineItems": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "price": {
+                "additionalProperties": true,
+                "properties": {
+                  "currency": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "currencyScale": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "totalMinor": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "currencyScale",
+                  "totalMinor"
+                ],
+                "type": "object"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "token": {
+                "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "status",
+              "price",
+              "token"
+            ],
+            "type": "object"
+          },
+          "cart.quote": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "lineItems": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "price": {
+                "additionalProperties": true,
+                "properties": {
+                  "currency": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "currencyScale": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "totalMinor": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "currencyScale",
+                  "totalMinor"
+                ],
+                "type": "object"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "token": {
+                "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "status",
+              "price"
+            ],
+            "type": "object"
+          },
+          "cart.offer": {
+            "additionalProperties": true,
+            "properties": {
+              "algorithm": {
+                "type": "string"
+              },
+              "keyId": {
+                "type": "string"
+              },
+              "payloadBase64": {
+                "type": "string"
+              },
+              "signature": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "algorithm",
+              "keyId",
+              "payloadBase64",
+              "signature"
+            ],
+            "type": "object"
+          },
+          "offer.verify": {
+            "additionalProperties": true,
+            "properties": {
+              "valid": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "valid"
+            ],
+            "type": "object"
+          },
+          "merchant.run.create": {
+            "additionalProperties": true,
+            "properties": {
+              "approvalRequired": {
+                "type": "boolean"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              },
+              "taskId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approvalRequired",
+              "revision",
+              "state",
+              "taskId"
+            ],
+            "type": "object"
+          },
+          "merchant.run.status": {
+            "additionalProperties": true,
+            "properties": {
+              "approvalRequired": {
+                "type": "boolean"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              },
+              "taskId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approvalRequired",
+              "revision",
+              "state",
+              "taskId"
+            ],
+            "type": "object"
+          },
+          "merchant.run.cancel": {
+            "additionalProperties": true,
+            "properties": {
+              "approvalRequired": {
+                "type": "boolean"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              },
+              "taskId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approvalRequired",
+              "revision",
+              "state",
+              "taskId"
+            ],
+            "type": "object"
+          },
+          "merchant.run.resume": {
+            "additionalProperties": true,
+            "properties": {
+              "approvalRequired": {
+                "type": "boolean"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              },
+              "taskId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "approvalRequired",
+              "revision",
+              "state",
+              "taskId"
+            ],
+            "type": "object"
+          },
+          "merchant.scenario.create": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "private": {
+                "type": "boolean"
+              },
+              "synthetic": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "private",
+              "synthetic"
+            ],
+            "type": "object"
+          },
+          "merchant.scenario.readiness": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "ready": {
+                "type": "boolean"
+              },
+              "synthetic": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "currency",
+              "ready",
+              "synthetic"
+            ],
+            "type": "object"
+          },
+          "merchant.agents.status": {
+            "additionalProperties": true,
+            "properties": {
+              "revision": {
+                "type": "integer"
+              },
+              "stopped": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "revision",
+              "stopped"
+            ],
+            "type": "object"
+          },
+          "knowledge.autonomy.status": {
+            "additionalProperties": true,
+            "properties": {
+              "area": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "level": {
+                "type": "integer"
+              },
+              "settingsRevision": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "area",
+              "enabled",
+              "level",
+              "settingsRevision"
+            ],
+            "type": "object"
+          },
+          "pos.create": {
+            "additionalProperties": true,
+            "properties": {
+              "cart": {
+                "additionalProperties": true,
+                "properties": {
+                  "id": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "lineItems": {
+                    "items": {
+                      "additionalProperties": true,
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "price": {
+                    "additionalProperties": true,
+                    "properties": {
+                      "currency": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "currencyScale": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "totalMinor": {
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "currency",
+                      "currencyScale",
+                      "totalMinor"
+                    ],
+                    "type": "object"
+                  },
+                  "revision": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "status": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "token": {
+                    "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "revision",
+                  "status",
+                  "price",
+                  "token"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "cart"
+            ],
+            "type": "object"
+          },
+          "pos.replace": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "lineItems": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "price": {
+                "additionalProperties": true,
+                "properties": {
+                  "currency": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "currencyScale": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "totalMinor": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "currencyScale",
+                  "totalMinor"
+                ],
+                "type": "object"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "token": {
+                "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "status",
+              "price",
+              "token"
+            ],
+            "type": "object"
+          },
+          "pos.select": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "lineItems": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "price": {
+                "additionalProperties": true,
+                "properties": {
+                  "currency": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "currencyScale": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "totalMinor": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "currencyScale",
+                  "totalMinor"
+                ],
+                "type": "object"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "token": {
+                "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "status",
+              "price",
+              "token"
+            ],
+            "type": "object"
+          },
+          "b2b.quote.get": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "state"
+            ],
+            "type": "object"
+          },
+          "b2b.quote.request": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "state"
+            ],
+            "type": "object"
+          },
+          "b2b.quote.offer": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "state"
+            ],
+            "type": "object"
+          },
+          "b2b.quote.transition": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "state"
+            ],
+            "type": "object"
+          },
+          "b2b.quote.message": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "state"
+            ],
+            "type": "object"
+          },
+          "b2b.quote.reject": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "state"
+            ],
+            "type": "object"
+          },
+          "b2b.quote.accept": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "state"
+            ],
+            "type": "object"
+          },
+          "b2b.quote.release": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "state"
+            ],
+            "type": "object"
+          },
+          "b2b.approval.request": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "state"
+            ],
+            "type": "object"
+          },
+          "b2b.approval.decide": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "state"
+            ],
+            "type": "object"
+          },
           "automation.validate_flow": {
             "additionalProperties": false,
             "properties": {

@@ -2911,6 +2911,34 @@
         },
         "type": "object"
       },
+      "KnowledgeSourceDetailOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "revision",
+          "title",
+          "visibility"
+        ],
+        "type": "object"
+      },
       "KnowledgeSourceCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -3230,6 +3258,30 @@
         ],
         "type": "object"
       },
+      "MerchantRunCreateOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
+        ],
+        "type": "object"
+      },
       "MerchantRunStatusInput": {
         "additionalProperties": false,
         "properties": {
@@ -3344,6 +3396,30 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "MerchantRunStatusOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
         ],
         "type": "object"
       },
@@ -3583,6 +3659,30 @@
         ],
         "type": "object"
       },
+      "MerchantRunCancelOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
+        ],
+        "type": "object"
+      },
       "MerchantRunResumeInput": {
         "additionalProperties": false,
         "properties": {
@@ -3702,6 +3802,30 @@
         ],
         "type": "object"
       },
+      "MerchantRunResumeOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
+        ],
+        "type": "object"
+      },
       "MerchantScenarioCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -3807,6 +3931,26 @@
         ],
         "type": "object"
       },
+      "MerchantScenarioCreateOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "private": {
+            "type": "boolean"
+          },
+          "synthetic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "private",
+          "synthetic"
+        ],
+        "type": "object"
+      },
       "MerchantScenarioStatusInput": {
         "additionalProperties": false,
         "properties": {
@@ -3829,6 +3973,26 @@
       "MerchantScenarioReadinessInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "MerchantScenarioReadinessOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "synthetic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "currency",
+          "ready",
+          "synthetic"
+        ],
         "type": "object"
       },
       "MerchantScenarioStockInput": {
@@ -3862,6 +4026,22 @@
       "MerchantAgentsStatusInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "MerchantAgentsStatusOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "stopped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revision",
+          "stopped"
+        ],
         "type": "object"
       },
       "MerchantAgentsControlInput": {
@@ -4014,6 +4194,30 @@
       "KnowledgeAutonomyStatusInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "KnowledgeAutonomyStatusOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "area": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "integer"
+          },
+          "settingsRevision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "area",
+          "enabled",
+          "level",
+          "settingsRevision"
+        ],
         "type": "object"
       },
       "KnowledgeClaimsInput": {
@@ -4398,6 +4602,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeSourceDetailOutput"
       }
     },
     {
@@ -4668,6 +4875,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunCreateOutput"
       }
     },
     {
@@ -4705,6 +4915,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunStatusOutput"
       }
     },
     {
@@ -4781,6 +4994,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunCancelOutput"
       }
     },
     {
@@ -4821,6 +5037,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunResumeOutput"
       }
     },
     {
@@ -4868,6 +5087,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioCreateOutput"
       }
     },
     {
@@ -4992,6 +5214,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioReadinessOutput"
       }
     },
     {
@@ -5157,6 +5382,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAgentsStatusOutput"
       }
     },
     {
@@ -5618,6 +5846,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeAutonomyStatusOutput"
       }
     },
     {

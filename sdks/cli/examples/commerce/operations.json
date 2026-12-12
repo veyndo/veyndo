@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "scope": "private_demo",
+  "maxCalls": 6,
+  "steps": [
+    {"name":"merchant.order","arguments":{"id":"order_one"}},
+    {"name":"knowledge.source.detail","arguments":{"id":"article_one"}},
+    {"name":"merchant.order.note","arguments":{"text":"Customer requested updated delivery instructions."},
+     "bindings":[{"from":0,"source":"/id","target":"/id"},{"from":0,"source":"/revision","target":"/revision"}]},
+    {"name":"knowledge.source.visibility","arguments":{"visibility":"private","approve":false},
+     "bindings":[{"from":1,"source":"/id","target":"/id"},{"from":1,"source":"/revision","target":"/revision"}]},
+    {"name":"merchant.run.create","arguments":{"instruction":"Review the delivery instructions."}},
+    {"name":"merchant.run.status","arguments":{},"bindings":[{"from":4,"source":"/taskId","target":"/id"}]}
+  ]
+}

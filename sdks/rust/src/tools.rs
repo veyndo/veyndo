@@ -588,9 +588,23 @@ pub struct MerchantProductContentInput {
     pub id: String,
 }
 
+/// Part of the `merchant.product.content` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantProductContentOutput {
+    #[serde(rename = "contentRevision")]
+    pub content_revision: i64,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for MerchantProductContentInput {
     const NAME: &'static str = "merchant.product.content";
-    type Output = Value;
+    type Output = MerchantProductContentOutput;
 }
 
 /// Input of `merchant.product.save`: Revision-bound product content update
@@ -602,9 +616,23 @@ pub struct MerchantProductSaveInput {
     pub product: Value,
 }
 
+/// Part of the `merchant.product.save` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantProductSaveOutput {
+    #[serde(rename = "contentRevision")]
+    pub content_revision: i64,
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for MerchantProductSaveInput {
     const NAME: &'static str = "merchant.product.save";
-    type Output = Value;
+    type Output = MerchantProductSaveOutput;
 }
 
 /// Input of `merchant.product.assets`: Read asset metadata without binary secrets
@@ -1014,9 +1042,52 @@ pub struct CheckoutSelectInput {
     pub revision: i64,
 }
 
+/// Part of the `checkout.select` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CheckoutSelectOutputLineItemsItem {
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `checkout.select` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CheckoutSelectOutputPrice {
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "currencyScale")]
+    pub currency_scale: i64,
+    #[serde(rename = "totalMinor")]
+    pub total_minor: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `checkout.select` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CheckoutSelectOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "lineItems", default, skip_serializing_if = "Option::is_none")]
+    pub line_items: Option<Vec<CheckoutSelectOutputLineItemsItem>>,
+    #[serde(rename = "price")]
+    pub price: CheckoutSelectOutputPrice,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "status")]
+    pub status: String,
+    /// Cart credential. Keep private and scoped to the same shop and shopper.
+    #[serde(rename = "token")]
+    pub token: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for CheckoutSelectInput {
     const NAME: &'static str = "checkout.select";
-    type Output = Value;
+    type Output = CheckoutSelectOutput;
 }
 
 /// Input of `cart.create`: Create customer cart
@@ -1026,9 +1097,52 @@ pub struct CartCreateInput {
     pub session: Option<String>,
 }
 
+/// Part of the `cart.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CartCreateOutputLineItemsItem {
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `cart.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CartCreateOutputPrice {
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "currencyScale")]
+    pub currency_scale: i64,
+    #[serde(rename = "totalMinor")]
+    pub total_minor: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `cart.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CartCreateOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "lineItems", default, skip_serializing_if = "Option::is_none")]
+    pub line_items: Option<Vec<CartCreateOutputLineItemsItem>>,
+    #[serde(rename = "price")]
+    pub price: CartCreateOutputPrice,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "status")]
+    pub status: String,
+    /// Cart credential. Keep private and scoped to the same shop and shopper.
+    #[serde(rename = "token")]
+    pub token: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for CartCreateInput {
     const NAME: &'static str = "cart.create";
-    type Output = Value;
+    type Output = CartCreateOutput;
 }
 
 /// Part of the `cart.replace` contract.
@@ -1055,9 +1169,52 @@ pub struct CartReplaceInput {
     pub revision: i64,
 }
 
+/// Part of the `cart.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CartReplaceOutputLineItemsItem {
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `cart.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CartReplaceOutputPrice {
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "currencyScale")]
+    pub currency_scale: i64,
+    #[serde(rename = "totalMinor")]
+    pub total_minor: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `cart.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CartReplaceOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "lineItems", default, skip_serializing_if = "Option::is_none")]
+    pub line_items: Option<Vec<CartReplaceOutputLineItemsItem>>,
+    #[serde(rename = "price")]
+    pub price: CartReplaceOutputPrice,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "status")]
+    pub status: String,
+    /// Cart credential. Keep private and scoped to the same shop and shopper.
+    #[serde(rename = "token")]
+    pub token: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for CartReplaceInput {
     const NAME: &'static str = "cart.replace";
-    type Output = Value;
+    type Output = CartReplaceOutput;
 }
 
 /// Input of `cart.quote`: Calculate authoritative cart
@@ -1068,9 +1225,52 @@ pub struct CartQuoteInput {
     pub cart_token: Option<String>,
 }
 
+/// Part of the `cart.quote` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CartQuoteOutputLineItemsItem {
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `cart.quote` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CartQuoteOutputPrice {
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "currencyScale")]
+    pub currency_scale: i64,
+    #[serde(rename = "totalMinor")]
+    pub total_minor: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `cart.quote` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CartQuoteOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "lineItems", default, skip_serializing_if = "Option::is_none")]
+    pub line_items: Option<Vec<CartQuoteOutputLineItemsItem>>,
+    #[serde(rename = "price")]
+    pub price: CartQuoteOutputPrice,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "status")]
+    pub status: String,
+    /// Cart credential. Keep private and scoped to the same shop and shopper.
+    #[serde(rename = "token", default, skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for CartQuoteInput {
     const NAME: &'static str = "cart.quote";
-    type Output = Value;
+    type Output = CartQuoteOutput;
 }
 
 /// Input of `cart.offer`: Sign the current cart quote so a buying agent can verify it offline
@@ -1081,9 +1281,25 @@ pub struct CartOfferInput {
     pub cart_token: Option<String>,
 }
 
+/// Part of the `cart.offer` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CartOfferOutput {
+    #[serde(rename = "algorithm")]
+    pub algorithm: String,
+    #[serde(rename = "keyId")]
+    pub key_id: String,
+    #[serde(rename = "payloadBase64")]
+    pub payload_base64: String,
+    #[serde(rename = "signature")]
+    pub signature: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for CartOfferInput {
     const NAME: &'static str = "cart.offer";
-    type Output = Value;
+    type Output = CartOfferOutput;
 }
 
 /// Input of `offer.verify`: Check a signed offer's signature, expiry and whether checkout would still confirm it
@@ -1095,9 +1311,19 @@ pub struct OfferVerifyInput {
     pub signature: String,
 }
 
+/// Part of the `offer.verify` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct OfferVerifyOutput {
+    #[serde(rename = "valid")]
+    pub valid: bool,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for OfferVerifyInput {
     const NAME: &'static str = "offer.verify";
-    type Output = Value;
+    type Output = OfferVerifyOutput;
 }
 
 /// Input of `checkout.complete`: Place order with simulated/manual payment and Idempotency-Key
@@ -1408,9 +1634,23 @@ pub struct MerchantOrderInput {
     pub id: String,
 }
 
+/// Part of the `merchant.order` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOrderOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for MerchantOrderInput {
     const NAME: &'static str = "merchant.order";
-    type Output = Value;
+    type Output = MerchantOrderOutput;
 }
 
 /// Input of `merchant.order.transition`: Revision-checked order payment or delivery transition
@@ -1468,9 +1708,19 @@ pub struct MerchantOrderNoteInput {
     pub text: String,
 }
 
+/// Part of the `merchant.order.note` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOrderNoteOutput {
+    #[serde(rename = "saved")]
+    pub saved: bool,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for MerchantOrderNoteInput {
     const NAME: &'static str = "merchant.order.note";
-    type Output = Value;
+    type Output = MerchantOrderNoteOutput;
 }
 
 /// Input of `merchant.receipts`: Read immutable order receipts
@@ -2400,9 +2650,23 @@ pub struct B2bQuoteGetInput {
     pub unit_id: Option<String>,
 }
 
+/// Part of the `b2b.quote.get` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct B2bQuoteGetOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for B2bQuoteGetInput {
     const NAME: &'static str = "b2b.quote.get";
-    type Output = Value;
+    type Output = B2bQuoteGetOutput;
 }
 
 /// Part of the `b2b.quote.current` contract.
@@ -2583,9 +2847,23 @@ pub struct B2bQuoteRequestInput {
     pub unit_id: Option<String>,
 }
 
+/// Part of the `b2b.quote.request` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct B2bQuoteRequestOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for B2bQuoteRequestInput {
     const NAME: &'static str = "b2b.quote.request";
-    type Output = Value;
+    type Output = B2bQuoteRequestOutput;
 }
 
 /// Part of the `b2b.quote.offer` contract.
@@ -2644,9 +2922,23 @@ pub struct B2bQuoteOfferInput {
     pub unit_id: Option<String>,
 }
 
+/// Part of the `b2b.quote.offer` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct B2bQuoteOfferOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for B2bQuoteOfferInput {
     const NAME: &'static str = "b2b.quote.offer";
-    type Output = Value;
+    type Output = B2bQuoteOfferOutput;
 }
 
 /// Input of `b2b.quote.transition`: Advance an accepted app-owned quote preparation state
@@ -2662,9 +2954,23 @@ pub struct B2bQuoteTransitionInput {
     pub revision: i64,
 }
 
+/// Part of the `b2b.quote.transition` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct B2bQuoteTransitionOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for B2bQuoteTransitionInput {
     const NAME: &'static str = "b2b.quote.transition";
-    type Output = Value;
+    type Output = B2bQuoteTransitionOutput;
 }
 
 /// Part of the `b2b.quote.message` contract.
@@ -2723,9 +3029,23 @@ pub struct B2bQuoteMessageInput {
     pub unit_id: Option<String>,
 }
 
+/// Part of the `b2b.quote.message` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct B2bQuoteMessageOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for B2bQuoteMessageInput {
     const NAME: &'static str = "b2b.quote.message";
-    type Output = Value;
+    type Output = B2bQuoteMessageOutput;
 }
 
 /// Part of the `b2b.quote.reject` contract.
@@ -2784,9 +3104,23 @@ pub struct B2bQuoteRejectInput {
     pub unit_id: Option<String>,
 }
 
+/// Part of the `b2b.quote.reject` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct B2bQuoteRejectOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for B2bQuoteRejectInput {
     const NAME: &'static str = "b2b.quote.reject";
-    type Output = Value;
+    type Output = B2bQuoteRejectOutput;
 }
 
 /// Part of the `b2b.quote.accept` contract.
@@ -2845,9 +3179,23 @@ pub struct B2bQuoteAcceptInput {
     pub unit_id: Option<String>,
 }
 
+/// Part of the `b2b.quote.accept` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct B2bQuoteAcceptOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for B2bQuoteAcceptInput {
     const NAME: &'static str = "b2b.quote.accept";
-    type Output = Value;
+    type Output = B2bQuoteAcceptOutput;
 }
 
 /// Part of the `b2b.quote.release` contract.
@@ -2906,9 +3254,23 @@ pub struct B2bQuoteReleaseInput {
     pub unit_id: Option<String>,
 }
 
+/// Part of the `b2b.quote.release` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct B2bQuoteReleaseOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for B2bQuoteReleaseInput {
     const NAME: &'static str = "b2b.quote.release";
-    type Output = Value;
+    type Output = B2bQuoteReleaseOutput;
 }
 
 /// Part of the `b2b.lists` contract.
@@ -3699,9 +4061,23 @@ pub struct B2bApprovalRequestInput {
     pub unit_id: Option<String>,
 }
 
+/// Part of the `b2b.approval.request` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct B2bApprovalRequestOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for B2bApprovalRequestInput {
     const NAME: &'static str = "b2b.approval.request";
-    type Output = Value;
+    type Output = B2bApprovalRequestOutput;
 }
 
 /// Part of the `b2b.approvals` contract.
@@ -3821,9 +4197,23 @@ pub struct B2bApprovalDecideInput {
     pub unit_id: Option<String>,
 }
 
+/// Part of the `b2b.approval.decide` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct B2bApprovalDecideOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for B2bApprovalDecideInput {
     const NAME: &'static str = "b2b.approval.decide";
-    type Output = Value;
+    type Output = B2bApprovalDecideOutput;
 }
 
 /// Input of `pos.customers`: Search active tenant customers or resolve a customer-number card
@@ -4026,9 +4416,62 @@ pub struct PosCreateInput {
     pub channel_id: String,
 }
 
+/// Part of the `pos.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosCreateOutputCartLineItemsItem {
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `pos.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosCreateOutputCartPrice {
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "currencyScale")]
+    pub currency_scale: i64,
+    #[serde(rename = "totalMinor")]
+    pub total_minor: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `pos.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosCreateOutputCart {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "lineItems", default, skip_serializing_if = "Option::is_none")]
+    pub line_items: Option<Vec<PosCreateOutputCartLineItemsItem>>,
+    #[serde(rename = "price")]
+    pub price: PosCreateOutputCartPrice,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "status")]
+    pub status: String,
+    /// Cart credential. Keep private and scoped to the same shop and shopper.
+    #[serde(rename = "token")]
+    pub token: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `pos.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosCreateOutput {
+    #[serde(rename = "cart")]
+    pub cart: PosCreateOutputCart,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for PosCreateInput {
     const NAME: &'static str = "pos.create";
-    type Output = Value;
+    type Output = PosCreateOutput;
 }
 
 /// Input of `pos.cart`: Read an owned POS cart and its authoritative quote
@@ -4067,9 +4510,52 @@ pub struct PosReplaceInput {
     pub revision: i64,
 }
 
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceOutputLineItemsItem {
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceOutputPrice {
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "currencyScale")]
+    pub currency_scale: i64,
+    #[serde(rename = "totalMinor")]
+    pub total_minor: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `pos.replace` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosReplaceOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "lineItems", default, skip_serializing_if = "Option::is_none")]
+    pub line_items: Option<Vec<PosReplaceOutputLineItemsItem>>,
+    #[serde(rename = "price")]
+    pub price: PosReplaceOutputPrice,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "status")]
+    pub status: String,
+    /// Cart credential. Keep private and scoped to the same shop and shopper.
+    #[serde(rename = "token")]
+    pub token: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for PosReplaceInput {
     const NAME: &'static str = "pos.replace";
-    type Output = Value;
+    type Output = PosReplaceOutput;
 }
 
 /// Input of `pos.select`: Select customer/contact and a configured payment through the shared checkout
@@ -4085,9 +4571,52 @@ pub struct PosSelectInput {
     pub revision: i64,
 }
 
+/// Part of the `pos.select` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosSelectOutputLineItemsItem {
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `pos.select` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosSelectOutputPrice {
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "currencyScale")]
+    pub currency_scale: i64,
+    #[serde(rename = "totalMinor")]
+    pub total_minor: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `pos.select` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PosSelectOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "lineItems", default, skip_serializing_if = "Option::is_none")]
+    pub line_items: Option<Vec<PosSelectOutputLineItemsItem>>,
+    #[serde(rename = "price")]
+    pub price: PosSelectOutputPrice,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "status")]
+    pub status: String,
+    /// Cart credential. Keep private and scoped to the same shop and shopper.
+    #[serde(rename = "token")]
+    pub token: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for PosSelectInput {
     const NAME: &'static str = "pos.select";
-    type Output = Value;
+    type Output = PosSelectOutput;
 }
 
 /// Input of `pos.accept`: Record explicit current legal acknowledgements through the shared legal owner
@@ -4429,9 +4958,27 @@ pub struct KnowledgeSourceDetailInput {
     pub id: Option<String>,
 }
 
+/// Part of the `knowledge.source.detail` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeSourceDetailOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "kind")]
+    pub kind: String,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "title")]
+    pub title: String,
+    #[serde(rename = "visibility")]
+    pub visibility: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for KnowledgeSourceDetailInput {
     const NAME: &'static str = "knowledge.source.detail";
-    type Output = Value;
+    type Output = KnowledgeSourceDetailOutput;
 }
 
 /// Part of the `knowledge.source.create` contract.
@@ -4628,9 +5175,25 @@ pub struct MerchantRunCreateInput {
     pub workspace_context: Option<MerchantRunCreateInputWorkspaceContext>,
 }
 
+/// Part of the `merchant.run.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunCreateOutput {
+    #[serde(rename = "approvalRequired")]
+    pub approval_required: bool,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    #[serde(rename = "taskId")]
+    pub task_id: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for MerchantRunCreateInput {
     const NAME: &'static str = "merchant.run.create";
-    type Output = Value;
+    type Output = MerchantRunCreateOutput;
 }
 
 /// Part of the `merchant.run.status` contract.
@@ -4687,9 +5250,25 @@ pub struct MerchantRunStatusInput {
     pub workspace_context: Option<MerchantRunStatusInputWorkspaceContext>,
 }
 
+/// Part of the `merchant.run.status` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunStatusOutput {
+    #[serde(rename = "approvalRequired")]
+    pub approval_required: bool,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    #[serde(rename = "taskId")]
+    pub task_id: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for MerchantRunStatusInput {
     const NAME: &'static str = "merchant.run.status";
-    type Output = Value;
+    type Output = MerchantRunStatusOutput;
 }
 
 /// Part of the `merchant.run.explain` contract.
@@ -4805,9 +5384,25 @@ pub struct MerchantRunCancelInput {
     pub workspace_context: Option<MerchantRunCancelInputWorkspaceContext>,
 }
 
+/// Part of the `merchant.run.cancel` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunCancelOutput {
+    #[serde(rename = "approvalRequired")]
+    pub approval_required: bool,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    #[serde(rename = "taskId")]
+    pub task_id: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for MerchantRunCancelInput {
     const NAME: &'static str = "merchant.run.cancel";
-    type Output = Value;
+    type Output = MerchantRunCancelOutput;
 }
 
 /// Part of the `merchant.run.resume` contract.
@@ -4864,9 +5459,25 @@ pub struct MerchantRunResumeInput {
     pub workspace_context: Option<MerchantRunResumeInputWorkspaceContext>,
 }
 
+/// Part of the `merchant.run.resume` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantRunResumeOutput {
+    #[serde(rename = "approvalRequired")]
+    pub approval_required: bool,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "state")]
+    pub state: String,
+    #[serde(rename = "taskId")]
+    pub task_id: String,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for MerchantRunResumeInput {
     const NAME: &'static str = "merchant.run.resume";
-    type Output = Value;
+    type Output = MerchantRunResumeOutput;
 }
 
 /// Part of the `merchant.scenario.create` contract.
@@ -4916,9 +5527,23 @@ pub struct MerchantScenarioCreateInput {
     pub title: String,
 }
 
+/// Part of the `merchant.scenario.create` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioCreateOutput {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "private")]
+    pub private: bool,
+    #[serde(rename = "synthetic")]
+    pub synthetic: bool,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for MerchantScenarioCreateInput {
     const NAME: &'static str = "merchant.scenario.create";
-    type Output = Value;
+    type Output = MerchantScenarioCreateOutput;
 }
 
 /// Input of `merchant.scenario.status`: Read actor-private customer journey observations
@@ -4946,9 +5571,23 @@ impl Tool for MerchantScenarioListInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantScenarioReadinessInput {}
 
+/// Part of the `merchant.scenario.readiness` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioReadinessOutput {
+    #[serde(rename = "currency")]
+    pub currency: String,
+    #[serde(rename = "ready")]
+    pub ready: bool,
+    #[serde(rename = "synthetic")]
+    pub synthetic: bool,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for MerchantScenarioReadinessInput {
     const NAME: &'static str = "merchant.scenario.readiness";
-    type Output = Value;
+    type Output = MerchantScenarioReadinessOutput;
 }
 
 /// Input of `merchant.scenario.stock`: Give empty products of a private sandbox a test stock quantity
@@ -4987,9 +5626,21 @@ impl Tool for MerchantScenarioProbeInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantAgentsStatusInput {}
 
+/// Part of the `merchant.agents.status` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantAgentsStatusOutput {
+    #[serde(rename = "revision")]
+    pub revision: i64,
+    #[serde(rename = "stopped")]
+    pub stopped: bool,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for MerchantAgentsStatusInput {
     const NAME: &'static str = "merchant.agents.status";
-    type Output = Value;
+    type Output = MerchantAgentsStatusOutput;
 }
 
 /// Input of `merchant.agents.control`: Explicitly stop or re-enable shop agents with current revision
@@ -5160,9 +5811,25 @@ impl Tool for KnowledgeAutonomyRevertInput {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct KnowledgeAutonomyStatusInput {}
 
+/// Part of the `knowledge.autonomy.status` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeAutonomyStatusOutput {
+    #[serde(rename = "area")]
+    pub area: String,
+    #[serde(rename = "enabled")]
+    pub enabled: bool,
+    #[serde(rename = "level")]
+    pub level: i64,
+    #[serde(rename = "settingsRevision")]
+    pub settings_revision: i64,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for KnowledgeAutonomyStatusInput {
     const NAME: &'static str = "knowledge.autonomy.status";
-    type Output = Value;
+    type Output = KnowledgeAutonomyStatusOutput;
 }
 
 /// Input of `knowledge.claims`: Read source-bound product evidence
@@ -5715,6 +6382,134 @@ impl Tool for MerchantOperationsListInput {
     type Output = Value;
 }
 
+/// Part of the `merchant.operations.compile` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsCompileInputProgramStepsItemBindingsItem {
+    #[serde(rename = "from")]
+    pub from_: i64,
+    #[serde(rename = "source")]
+    pub source: String,
+    #[serde(rename = "target")]
+    pub target: String,
+}
+
+/// Part of the `merchant.operations.compile` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsCompileInputProgramStepsItem {
+    #[serde(rename = "arguments")]
+    pub arguments: Value,
+    #[serde(rename = "bindings", default, skip_serializing_if = "Option::is_none")]
+    pub bindings: Option<Vec<MerchantOperationsCompileInputProgramStepsItemBindingsItem>>,
+    #[serde(rename = "name")]
+    pub name: String,
+}
+
+/// Part of the `merchant.operations.compile` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsCompileInputProgram {
+    #[serde(rename = "maxCalls")]
+    pub max_calls: i64,
+    #[serde(rename = "scope")]
+    pub scope: String,
+    #[serde(rename = "steps")]
+    pub steps: Vec<MerchantOperationsCompileInputProgramStepsItem>,
+    #[serde(rename = "version")]
+    pub version: i64,
+}
+
+/// Input of `merchant.operations.compile`: Compile a scoped operation graph with typed result bindings, permissions, effects and approval boundaries
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsCompileInput {
+    #[serde(rename = "program")]
+    pub program: MerchantOperationsCompileInputProgram,
+}
+
+impl Tool for MerchantOperationsCompileInput {
+    const NAME: &'static str = "merchant.operations.compile";
+    type Output = Value;
+}
+
+/// Input of `merchant.operations.package`: Compile and validate a declarative business capability with native views, workflow examples and tool contracts, without installation
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsPackageInput {
+    #[serde(rename = "source")]
+    pub source: Value,
+}
+
+impl Tool for MerchantOperationsPackageInput {
+    const NAME: &'static str = "merchant.operations.package";
+    type Output = Value;
+}
+
+/// Input of `merchant.operations.launch`: Create a reviewed business package, products and buyer guides in a private sandbox transaction
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsLaunchInput {
+    #[serde(rename = "approve")]
+    pub approve: bool,
+    #[serde(rename = "digest")]
+    pub digest: String,
+    #[serde(rename = "permissions")]
+    pub permissions: Vec<String>,
+    #[serde(rename = "source")]
+    pub source: Value,
+}
+
+impl Tool for MerchantOperationsLaunchInput {
+    const NAME: &'static str = "merchant.operations.launch";
+    type Output = Value;
+}
+
+/// Part of the `merchant.operations.simulate` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsSimulateInputProgramStepsItemBindingsItem {
+    #[serde(rename = "from")]
+    pub from_: i64,
+    #[serde(rename = "source")]
+    pub source: String,
+    #[serde(rename = "target")]
+    pub target: String,
+}
+
+/// Part of the `merchant.operations.simulate` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsSimulateInputProgramStepsItem {
+    #[serde(rename = "arguments")]
+    pub arguments: Value,
+    #[serde(rename = "bindings", default, skip_serializing_if = "Option::is_none")]
+    pub bindings: Option<Vec<MerchantOperationsSimulateInputProgramStepsItemBindingsItem>>,
+    #[serde(rename = "name")]
+    pub name: String,
+}
+
+/// Part of the `merchant.operations.simulate` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsSimulateInputProgram {
+    #[serde(rename = "maxCalls")]
+    pub max_calls: i64,
+    #[serde(rename = "scope")]
+    pub scope: String,
+    #[serde(rename = "steps")]
+    pub steps: Vec<MerchantOperationsSimulateInputProgramStepsItem>,
+    #[serde(rename = "version")]
+    pub version: i64,
+}
+
+/// Input of `merchant.operations.simulate`: Run a reviewed bounded program in a private sandbox using the exact compiled digest
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsSimulateInput {
+    #[serde(rename = "approve")]
+    pub approve: bool,
+    #[serde(rename = "digest")]
+    pub digest: String,
+    #[serde(rename = "program")]
+    pub program: MerchantOperationsSimulateInputProgram,
+}
+
+impl Tool for MerchantOperationsSimulateInput {
+    const NAME: &'static str = "merchant.operations.simulate";
+    type Output = Value;
+}
+
 /// Part of the `merchant.operations.check` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantOperationsCheckInputStepsItem {
@@ -6055,6 +6850,10 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.import.inspect", "studio", true),
     ("merchant.import.record", "studio", false),
     ("merchant.operations.list", "protocols", true),
+    ("merchant.operations.compile", "protocols", true),
+    ("merchant.operations.package", "protocols", true),
+    ("merchant.operations.launch", "protocols", false),
+    ("merchant.operations.simulate", "protocols", false),
     ("merchant.operations.check", "protocols", true),
     ("merchant.custom.types", "host", false),
     ("merchant.custom.type.save", "host", false),

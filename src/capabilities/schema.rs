@@ -7,10 +7,140 @@ use crate::{
 use serde_json::Value;
 use serde_json::json;
 use veyndo_core::document::merge;
+/// Stable cart projection used by native callers. A completed quote can be a
+/// frozen order snapshot without a bearer token. Keep app and channel fields open.
+fn cart_output(frozen_allowed: bool) -> Value {
+    let mut required = vec!["id", "revision", "status", "price"];
+    if !frozen_allowed {
+        required.push("token");
+    }
+    json!({
+        "type":"object",
+        "properties":{
+            "id":{"type":"string","minLength":1},
+            "token":{"type":"string","minLength":1,"description":"Cart credential. Keep private and scoped to the same shop and shopper."},
+            "revision":{"type":"integer","minimum":0},
+            "status":{"type":"string","minLength":1},
+            "price":{
+                "type":"object",
+                "properties":{
+                    "currency":{"type":"string","minLength":1},
+                    "currencyScale":{"type":"integer","minimum":0},
+                    "totalMinor":{"type":"string","minLength":1}
+                },
+                "required":["currency","currencyScale","totalMinor"],
+                "additionalProperties":true
+            },
+            "lineItems":{"type":"array","items":{"type":"object","properties":{},"additionalProperties":true}}
+        },
+        "required":required,
+        "additionalProperties":true
+    })
+}
+
+/// Only require fields shared by all successful paths, including replay.
+/// The projection leaves private and channel-specific response fields untouched.
+fn record(fields: &[(&str, &str)]) -> Value {
+    let properties = fields
+        .iter()
+        .map(|(key, ty)| (key.to_string(), json!({"type":ty})))
+        .collect::<serde_json::Map<_, _>>();
+    let required = properties.keys().collect::<Vec<_>>();
+    json!({"type":"object","properties":properties,"required":required,"additionalProperties":true})
+}
+
 /// Start with operations whose domain owners guarantee a stable result shape.
 pub(super) fn output(name: &str) -> Option<Value> {
-    if name != marketing::DRAFT_CAPABILITY.0 {
-        return None;
+    match name {
+        "cart.create" | "cart.replace" | "checkout.select" => return Some(cart_output(false)),
+        "cart.quote" => return Some(cart_output(true)),
+        "pos.replace" | "pos.select" => return Some(cart_output(false)),
+        "pos.create" => {
+            return Some(
+                json!({"type":"object","properties":{"cart":cart_output(false)},"required":["cart"],"additionalProperties":true}),
+            );
+        }
+        "merchant.run.create"
+        | "merchant.run.status"
+        | "merchant.run.cancel"
+        | "merchant.run.resume" => {
+            return Some(record(&[
+                ("taskId", "string"),
+                ("revision", "integer"),
+                ("state", "string"),
+                ("approvalRequired", "boolean"),
+            ]));
+        }
+        "b2b.quote.request"
+        | "b2b.quote.get"
+        | "b2b.quote.offer"
+        | "b2b.quote.transition"
+        | "b2b.quote.message"
+        | "b2b.quote.reject"
+        | "b2b.quote.accept"
+        | "b2b.quote.release"
+        | "b2b.approval.request"
+        | "b2b.approval.decide"
+        | "merchant.order" => {
+            return Some(record(&[
+                ("id", "string"),
+                ("state", "string"),
+                ("revision", "integer"),
+            ]));
+        }
+        "merchant.order.note" => return Some(record(&[("saved", "boolean")])),
+        "knowledge.source.detail" => {
+            return Some(record(&[
+                ("id", "string"),
+                ("revision", "integer"),
+                ("kind", "string"),
+                ("visibility", "string"),
+                ("title", "string"),
+            ]));
+        }
+        "merchant.product.content" | "merchant.product.save" => {
+            return Some(record(&[
+                ("id", "string"),
+                ("revision", "integer"),
+                ("contentRevision", "integer"),
+            ]));
+        }
+        "merchant.agents.status" => {
+            return Some(record(&[("stopped", "boolean"), ("revision", "integer")]));
+        }
+        "knowledge.autonomy.status" => {
+            return Some(record(&[
+                ("area", "string"),
+                ("level", "integer"),
+                ("enabled", "boolean"),
+                ("settingsRevision", "integer"),
+            ]));
+        }
+        "merchant.scenario.create" => {
+            return Some(record(&[
+                ("id", "string"),
+                ("private", "boolean"),
+                ("synthetic", "boolean"),
+            ]));
+        }
+        "merchant.scenario.readiness" => {
+            return Some(record(&[
+                ("currency", "string"),
+                ("ready", "boolean"),
+                ("synthetic", "boolean"),
+            ]));
+        }
+        "cart.offer" => {
+            return Some(record(&[
+                ("payloadBase64", "string"),
+                ("signature", "string"),
+                ("algorithm", "string"),
+                ("keyId", "string"),
+            ]));
+        }
+        "offer.verify" => return Some(record(&[("valid", "boolean")])),
+        name if name == marketing::DRAFT_CAPABILITY.0 => {}
+        _ => return None,
     }
     Some(json!({
         "type":"object",

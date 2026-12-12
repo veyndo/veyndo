@@ -1,0 +1,21 @@
+{
+  "format": 2, "id": "membership_plans", "version": "1.0.0",
+  "name": {"en":"Membership plans","de":"Mitgliedschaften","fr":"Abonnements","es":"Suscripciones"},
+  "intent": {"en":"Manage plans and membership contracts in a private workspace."},
+  "readPermission":"catalog.read", "writePermission":"catalog.write",
+  "agentReads":["plans"],
+  "entities":[
+    {"name":"plans","label":{"en":"Plans","de":"Tarife","fr":"Abonnements","es":"Suscripciones"},
+     "fields":[{"name":"name","kind":"string","required":true,"label":{"en":"Name"}}]},
+    {"name":"contracts","label":{"en":"Contracts","de":"Verträge","fr":"Contrats","es":"Contratos"},
+     "fields":[{"name":"plan","kind":"string","required":true,"references":"plans","label":{"en":"Plan"}},
+               {"name":"status","kind":"string","required":true,"label":{"en":"Status"},"choices":[
+                 {"value":"draft","label":{"en":"Draft"}},{"value":"active","label":{"en":"Active"}}]}],
+     "workflow":{"field":"status","initial":"draft","immutableFields":["plan"],"transitions":[{"from":"draft","to":"active"}]}}
+  ],
+  "transitions":[
+    {"entity":"contracts","after":{"status":"active","plan":"a"},"allowed":false},
+    {"entity":"contracts","before":{"status":"draft","plan":"a"},"after":{"status":"active","plan":"a"},"allowed":true},
+    {"entity":"contracts","before":{"status":"draft","plan":"a"},"after":{"status":"active","plan":"b"},"allowed":false}
+  ]
+}

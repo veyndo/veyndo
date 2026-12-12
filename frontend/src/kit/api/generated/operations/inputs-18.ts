@@ -119,7 +119,17 @@ export interface Inputs18 {
     includeUnavailable?: boolean;
     names?: Array<string>;
   };
-  "merchant.operations.check": {
-    steps: Array<{ arguments?: JsonValue; name: string }>;
+  "merchant.operations.compile": {
+    program: {
+      maxCalls: number;
+      scope: string;
+      steps: Array<{
+        arguments: JsonValue;
+        bindings?: Array<{ from: number; source: string; target: string }>;
+        name: string;
+      }>;
+      version: 1;
+    };
   };
+  "merchant.operations.package": { source: JsonValue };
 }

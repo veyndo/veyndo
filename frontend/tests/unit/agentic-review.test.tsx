@@ -1,4 +1,5 @@
 /** Review diagnostics count actual package/page declarations and route work into the existing editors and preview. */
+import BusinessReview from "../../../components/apps/ui/admin/developer/BusinessReview";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { LocaleScope } from "../../src/shared/i18n/i18n";
@@ -6,6 +7,7 @@ import AppDiagnostics from "../../../components/apps/ui/admin/developer/AppDiagn
 import { template } from "../../../components/apps/ui/admin/developer/app-model";
 import DesignReview from "../../../extensions/apps/site-builder/studio/DesignReview";
 import { newPage, newBlock } from "../../../extensions/apps/site-builder/model";
+import { ProgramReview } from "../../src/shared/agents/OperationFacts";
 import ProposalCard from "../../src/admin/shell/ProposalCard";
 it("shows every proposed work step for one explicit approval and never executes while rendering", () => {
   const approve = vi.fn();
@@ -324,4 +326,155 @@ it("compares stable block identity, theme changes and real responsive preview en
   fireEvent.click(screen.getByRole("button", { name: "Preview mobile" }));
   expect(preview).toHaveBeenCalledWith("mobile");
   expect(screen.getByText(/do not certify/)).toBeVisible();
+});
+
+it("checks a program on demand and keeps unresolved dependencies separate from execution", async () => {
+  const request = vi.fn(async () => ({
+    result: {
+      structuredContent: {
+        scope: "demo",
+        executed: false,
+        unresolved: ["merchant.order"],
+        steps: [
+          { index: 0, dependencies: [] },
+          { index: 1, dependencies: [0] },
+        ],
+      },
+    },
+  }));
+  render(
+    <LocaleScope locale="de-DE">
+      <ProgramReview
+        scope="demo"
+        request={request}
+        steps={[
+          {
+            name: "merchant.product.content",
+            arguments_json: '{"id":"product"}',
+          },
+          {
+            name: "merchant.product.save",
+            arguments_json: '{"id":"product","product":{}}',
+          },
+        ]}
+      />
+    </LocaleScope>,
+  );
+  expect(request).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Abhängigkeiten prüfen"));
+  expect(await screen.findByText("Schritt 2 benötigt 1")).toBeVisible();
+  expect(screen.getByText(/Vorab erforderlich/)).toHaveTextContent(
+    "merchant.order",
+  );
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request).toHaveBeenCalledWith(
+    "/mcp",
+    expect.objectContaining({
+      params: {
+        name: "merchant.operations.compile",
+        arguments: {
+          program: expect.objectContaining({ scope: "demo", maxCalls: 2 }),
+        },
+      },
+    }),
+    "POST",
+  );
+});
+
+it("binds a private launch to the reviewed draft and blocks unresolved gaps", async () => {
+  const source = { format: 3 };
+  const proposal = {
+    reviewDigest: "bound",
+    target: { scope: "sandbox", compatible: true },
+    manifest: {
+      permissions: ["admin.slot"],
+      intelligence: { tools: ["list_entries"] },
+      entities: [
+        {
+          name: "samples",
+          label: { "en-GB": "Samples" },
+          workflow: {
+            initial: "sent",
+            transitions: [{ from: "sent", to: "accepted" }],
+            immutableFields: ["lot"],
+          },
+        },
+      ],
+    },
+    business: {
+      locale: "en-GB",
+      currency: "EUR",
+      privateAgentReads: [],
+      shopWideReviews: [],
+      gaps: ["Check stock"],
+      lifecycleChecks: 8,
+      offers: [
+        {
+          priceProbe: { quantity: 12, grossMinor: 22200, scale: 2 },
+          product: {
+            id: "coffee",
+            catalog: { productNumber: "BR12" },
+            commerce: {
+              price: 18.5,
+              minPurchase: 12,
+              purchaseSteps: 12,
+              taxRate: 19,
+              stock: 120,
+            },
+          },
+          guide: {
+            fields: {
+              title: { "en-GB": "Coffee" },
+              body: { "en-GB": "12 bags per case" },
+            },
+          },
+        },
+      ],
+    },
+  };
+  const request = vi.fn(async (_path: string, body: any) => ({
+    result: {
+      structuredContent:
+        body.params.name === "merchant.operations.package"
+          ? structuredClone(proposal)
+          : { scope: "sandbox", published: false, digest: "bound" },
+    },
+  }));
+  const { container } = render(
+    <LocaleScope locale="en-GB">
+      <BusinessReview request={request} source={source} environment="sandbox" />
+    </LocaleScope>,
+  );
+  expect(request).not.toHaveBeenCalled();
+  const review = screen.getByRole("button", {
+    name: /Review the complete business/,
+  });
+  fireEvent.click(review);
+  expect(await screen.findByText("Check stock")).toBeVisible();
+  expect(screen.getByText(/sent → accepted/)).toBeVisible();
+  expect(screen.getByText(/222.00/)).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: /Approve and create/ }),
+  ).toBeDisabled();
+  fireEvent.change(container.querySelector("textarea")!, {
+    target: { value: '{"format":3,"id":"new"}' },
+  });
+  expect(
+    screen.queryByRole("button", { name: /Approve and create/ }),
+  ).toBeNull();
+  proposal.business.gaps = [];
+  fireEvent.click(review);
+  fireEvent.click(
+    await screen.findByRole("button", { name: /Approve and create/ }),
+  );
+  expect(await screen.findByText(/Created in the private shop/)).toBeVisible();
+  expect(request.mock.calls[2][1].params).toEqual({
+    name: "merchant.operations.launch",
+    arguments: {
+      source: { format: 3, id: "new" },
+      digest: "bound",
+      permissions: ["admin.slot"],
+      approve: true,
+    },
+  });
 });

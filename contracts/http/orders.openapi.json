@@ -1429,6 +1429,26 @@
         ],
         "type": "object"
       },
+      "MerchantOrderOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "MerchantOrderTransitionInput": {
         "additionalProperties": false,
         "properties": {
@@ -1493,6 +1513,18 @@
           "id",
           "revision",
           "text"
+        ],
+        "type": "object"
+      },
+      "MerchantOrderNoteOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "saved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saved"
         ],
         "type": "object"
       },
@@ -1940,6 +1972,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderOutput"
       }
     },
     {
@@ -2014,6 +2049,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderNoteOutput"
       }
     },
     {

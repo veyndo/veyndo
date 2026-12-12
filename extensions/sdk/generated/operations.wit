@@ -1740,6 +1740,55 @@ interface inputs {
     %include-unavailable: option<bool>,
     %names: option<list<string>>,
   }
+  record merchant-operations-compile-input-program-steps-item-bindings-item {
+    %from: s64,
+    %source: string,
+    %target: string,
+  }
+  record merchant-operations-compile-input-program-steps-item {
+    %arguments: string,
+    %bindings: option<list<merchant-operations-compile-input-program-steps-item-bindings-item>>,
+    %name: string,
+  }
+  record merchant-operations-compile-input-program {
+    %max-calls: s64,
+    %scope: string,
+    %steps: list<merchant-operations-compile-input-program-steps-item>,
+    %version: s64,
+  }
+  record merchant-operations-compile-input {
+    %program: merchant-operations-compile-input-program,
+  }
+  record merchant-operations-package-input {
+    %source: string,
+  }
+  record merchant-operations-launch-input {
+    %approve: bool,
+    %digest: string,
+    %permissions: list<string>,
+    %source: string,
+  }
+  record merchant-operations-simulate-input-program-steps-item-bindings-item {
+    %from: s64,
+    %source: string,
+    %target: string,
+  }
+  record merchant-operations-simulate-input-program-steps-item {
+    %arguments: string,
+    %bindings: option<list<merchant-operations-simulate-input-program-steps-item-bindings-item>>,
+    %name: string,
+  }
+  record merchant-operations-simulate-input-program {
+    %max-calls: s64,
+    %scope: string,
+    %steps: list<merchant-operations-simulate-input-program-steps-item>,
+    %version: s64,
+  }
+  record merchant-operations-simulate-input {
+    %approve: bool,
+    %digest: string,
+    %program: merchant-operations-simulate-input-program,
+  }
   record merchant-operations-check-input-steps-item {
     %arguments: option<string>,
     %name: string,
@@ -1973,15 +2022,273 @@ interface inputs {
   automation-compare-history: func(input: automation-compare-history-input) -> result<string, string>;
   automation-validate-flow: func(input: automation-validate-flow-input) -> result<string, string>;
   merchant-operations-list: func(input: merchant-operations-list-input) -> result<string, string>;
+  merchant-operations-compile: func(input: merchant-operations-compile-input) -> result<string, string>;
+  merchant-operations-package: func(input: merchant-operations-package-input) -> result<string, string>;
+  merchant-operations-launch: func(input: merchant-operations-launch-input) -> result<string, string>;
+  merchant-operations-simulate: func(input: merchant-operations-simulate-input) -> result<string, string>;
   merchant-operations-check: func(input: merchant-operations-check-input) -> result<string, string>;
 }
 
 interface typed-results {
-  use inputs.{automation-validate-flow-input};
+  use inputs.{merchant-product-content-input, merchant-product-save-input, merchant-order-input, merchant-order-note-input, checkout-select-input, knowledge-source-detail-input, cart-create-input, cart-replace-input, cart-quote-input, cart-offer-input, offer-verify-input, merchant-run-create-input, merchant-run-status-input, merchant-run-cancel-input, merchant-run-resume-input, merchant-scenario-create-input, merchant-scenario-readiness-input, merchant-agents-status-input, knowledge-autonomy-status-input, pos-create-input, pos-replace-input, pos-select-input, b2b-quote-get-input, b2b-quote-request-input, b2b-quote-offer-input, b2b-quote-transition-input, b2b-quote-message-input, b2b-quote-reject-input, b2b-quote-accept-input, b2b-quote-release-input, b2b-approval-request-input, b2b-approval-decide-input, automation-validate-flow-input};
+  record merchant-product-content-output {
+    %content-revision: s64,
+    %id: string,
+    %revision: s64,
+  }
+  record merchant-product-save-output {
+    %content-revision: s64,
+    %id: string,
+    %revision: s64,
+  }
+  record merchant-order-output {
+    %id: string,
+    %revision: s64,
+    %state: string,
+  }
+  record merchant-order-note-output {
+    %saved: bool,
+  }
+  record checkout-select-output-price {
+    %currency: string,
+    %currency-scale: s64,
+    %total-minor: string,
+  }
+  record checkout-select-output {
+    %id: string,
+    %line-items: option<list<string>>,
+    %price: checkout-select-output-price,
+    %revision: s64,
+    %status: string,
+    %token: string,
+  }
+  record knowledge-source-detail-output {
+    %id: string,
+    %kind: string,
+    %revision: s64,
+    %title: string,
+    %visibility: string,
+  }
+  record cart-create-output-price {
+    %currency: string,
+    %currency-scale: s64,
+    %total-minor: string,
+  }
+  record cart-create-output {
+    %id: string,
+    %line-items: option<list<string>>,
+    %price: cart-create-output-price,
+    %revision: s64,
+    %status: string,
+    %token: string,
+  }
+  record cart-replace-output-price {
+    %currency: string,
+    %currency-scale: s64,
+    %total-minor: string,
+  }
+  record cart-replace-output {
+    %id: string,
+    %line-items: option<list<string>>,
+    %price: cart-replace-output-price,
+    %revision: s64,
+    %status: string,
+    %token: string,
+  }
+  record cart-quote-output-price {
+    %currency: string,
+    %currency-scale: s64,
+    %total-minor: string,
+  }
+  record cart-quote-output {
+    %id: string,
+    %line-items: option<list<string>>,
+    %price: cart-quote-output-price,
+    %revision: s64,
+    %status: string,
+    %token: option<string>,
+  }
+  record cart-offer-output {
+    %algorithm: string,
+    %key-id: string,
+    %payload-base64: string,
+    %signature: string,
+  }
+  record offer-verify-output {
+    %valid: bool,
+  }
+  record merchant-run-create-output {
+    %approval-required: bool,
+    %revision: s64,
+    %state: string,
+    %task-id: string,
+  }
+  record merchant-run-status-output {
+    %approval-required: bool,
+    %revision: s64,
+    %state: string,
+    %task-id: string,
+  }
+  record merchant-run-cancel-output {
+    %approval-required: bool,
+    %revision: s64,
+    %state: string,
+    %task-id: string,
+  }
+  record merchant-run-resume-output {
+    %approval-required: bool,
+    %revision: s64,
+    %state: string,
+    %task-id: string,
+  }
+  record merchant-scenario-create-output {
+    %id: string,
+    %private: bool,
+    %synthetic: bool,
+  }
+  record merchant-scenario-readiness-output {
+    %currency: string,
+    %ready: bool,
+    %synthetic: bool,
+  }
+  record merchant-agents-status-output {
+    %revision: s64,
+    %stopped: bool,
+  }
+  record knowledge-autonomy-status-output {
+    %area: string,
+    %enabled: bool,
+    %level: s64,
+    %settings-revision: s64,
+  }
+  record pos-create-output-cart-price {
+    %currency: string,
+    %currency-scale: s64,
+    %total-minor: string,
+  }
+  record pos-create-output-cart {
+    %id: string,
+    %line-items: option<list<string>>,
+    %price: pos-create-output-cart-price,
+    %revision: s64,
+    %status: string,
+    %token: string,
+  }
+  record pos-create-output {
+    %cart: pos-create-output-cart,
+  }
+  record pos-replace-output-price {
+    %currency: string,
+    %currency-scale: s64,
+    %total-minor: string,
+  }
+  record pos-replace-output {
+    %id: string,
+    %line-items: option<list<string>>,
+    %price: pos-replace-output-price,
+    %revision: s64,
+    %status: string,
+    %token: string,
+  }
+  record pos-select-output-price {
+    %currency: string,
+    %currency-scale: s64,
+    %total-minor: string,
+  }
+  record pos-select-output {
+    %id: string,
+    %line-items: option<list<string>>,
+    %price: pos-select-output-price,
+    %revision: s64,
+    %status: string,
+    %token: string,
+  }
+  record b2b-quote-get-output {
+    %id: string,
+    %revision: s64,
+    %state: string,
+  }
+  record b2b-quote-request-output {
+    %id: string,
+    %revision: s64,
+    %state: string,
+  }
+  record b2b-quote-offer-output {
+    %id: string,
+    %revision: s64,
+    %state: string,
+  }
+  record b2b-quote-transition-output {
+    %id: string,
+    %revision: s64,
+    %state: string,
+  }
+  record b2b-quote-message-output {
+    %id: string,
+    %revision: s64,
+    %state: string,
+  }
+  record b2b-quote-reject-output {
+    %id: string,
+    %revision: s64,
+    %state: string,
+  }
+  record b2b-quote-accept-output {
+    %id: string,
+    %revision: s64,
+    %state: string,
+  }
+  record b2b-quote-release-output {
+    %id: string,
+    %revision: s64,
+    %state: string,
+  }
+  record b2b-approval-request-output {
+    %id: string,
+    %revision: s64,
+    %state: string,
+  }
+  record b2b-approval-decide-output {
+    %id: string,
+    %revision: s64,
+    %state: string,
+  }
   record automation-validate-flow-output {
     %revision: s64,
     %saved: bool,
     %valid: bool,
   }
+  merchant-product-content: func(input: merchant-product-content-input) -> result<merchant-product-content-output, string>;
+  merchant-product-save: func(input: merchant-product-save-input) -> result<merchant-product-save-output, string>;
+  merchant-order: func(input: merchant-order-input) -> result<merchant-order-output, string>;
+  merchant-order-note: func(input: merchant-order-note-input) -> result<merchant-order-note-output, string>;
+  checkout-select: func(input: checkout-select-input) -> result<checkout-select-output, string>;
+  knowledge-source-detail: func(input: knowledge-source-detail-input) -> result<knowledge-source-detail-output, string>;
+  cart-create: func(input: cart-create-input) -> result<cart-create-output, string>;
+  cart-replace: func(input: cart-replace-input) -> result<cart-replace-output, string>;
+  cart-quote: func(input: cart-quote-input) -> result<cart-quote-output, string>;
+  cart-offer: func(input: cart-offer-input) -> result<cart-offer-output, string>;
+  offer-verify: func(input: offer-verify-input) -> result<offer-verify-output, string>;
+  merchant-run-create: func(input: merchant-run-create-input) -> result<merchant-run-create-output, string>;
+  merchant-run-status: func(input: merchant-run-status-input) -> result<merchant-run-status-output, string>;
+  merchant-run-cancel: func(input: merchant-run-cancel-input) -> result<merchant-run-cancel-output, string>;
+  merchant-run-resume: func(input: merchant-run-resume-input) -> result<merchant-run-resume-output, string>;
+  merchant-scenario-create: func(input: merchant-scenario-create-input) -> result<merchant-scenario-create-output, string>;
+  merchant-scenario-readiness: func(input: merchant-scenario-readiness-input) -> result<merchant-scenario-readiness-output, string>;
+  merchant-agents-status: func(input: merchant-agents-status-input) -> result<merchant-agents-status-output, string>;
+  knowledge-autonomy-status: func(input: knowledge-autonomy-status-input) -> result<knowledge-autonomy-status-output, string>;
+  pos-create: func(input: pos-create-input) -> result<pos-create-output, string>;
+  pos-replace: func(input: pos-replace-input) -> result<pos-replace-output, string>;
+  pos-select: func(input: pos-select-input) -> result<pos-select-output, string>;
+  b2b-quote-get: func(input: b2b-quote-get-input) -> result<b2b-quote-get-output, string>;
+  b2b-quote-request: func(input: b2b-quote-request-input) -> result<b2b-quote-request-output, string>;
+  b2b-quote-offer: func(input: b2b-quote-offer-input) -> result<b2b-quote-offer-output, string>;
+  b2b-quote-transition: func(input: b2b-quote-transition-input) -> result<b2b-quote-transition-output, string>;
+  b2b-quote-message: func(input: b2b-quote-message-input) -> result<b2b-quote-message-output, string>;
+  b2b-quote-reject: func(input: b2b-quote-reject-input) -> result<b2b-quote-reject-output, string>;
+  b2b-quote-accept: func(input: b2b-quote-accept-input) -> result<b2b-quote-accept-output, string>;
+  b2b-quote-release: func(input: b2b-quote-release-input) -> result<b2b-quote-release-output, string>;
+  b2b-approval-request: func(input: b2b-approval-request-input) -> result<b2b-approval-request-output, string>;
+  b2b-approval-decide: func(input: b2b-approval-decide-input) -> result<b2b-approval-decide-output, string>;
   automation-validate-flow: func(input: automation-validate-flow-input) -> result<automation-validate-flow-output, string>;
 }

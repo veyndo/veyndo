@@ -50,7 +50,7 @@ testable before it goes live, and every number exact. That is Veyndo.
 
 | | |
 | --- | --- |
-| 🤖 **Agents are first-class** | 212 MCP tools, UCP cart transfer and signed offers. Agents buy, sell and run the shop through the real catalog, checkout and permissions, with budgets, approvals and a stop switch. [Agent purchase](docs/agent-purchase.md) · [Limits](docs/agent-authority-controls.md) |
+| 🤖 **Agents are first-class** | [Native MCP tools](docs/sdks.md), UCP cart transfer and signed offers. Agents buy, sell and run the shop through the real catalog, checkout and permissions, with budgets, approvals and a stop switch. [Agent purchase](docs/agent-purchase.md) · [Limits](docs/agent-authority-controls.md) |
 | 🧪 **Change without fear** | A private shop twin with fictional customers and scripted attackers tries every change first; releases publish exactly what you reviewed. [Shop twin](docs/shop-twin.md) · [Simulator](docs/customer-scenarios.md) |
 | 🧩 **Apps that are products** | Apps bring their own data, screens, settings, jobs and actions as sandboxed Wasm with declared capabilities. Describe one, edit it visually or code it. [App platform](docs/app-platform.md) · [Build five apps](docs/app-tutorials/README.md) |
 | ⚙️ **Automation you can read** | Flows connect events, conditions and actions; rule drafts are compared against recorded orders before they go live. [Automation](docs/automation.md) |

@@ -1,0 +1,141 @@
+{
+  "format": 1,
+  "id": "wholesale_records",
+  "version": "1.0.0",
+  "name": {
+    "en": "Dealer terms",
+    "de": "Händlerkonditionen",
+    "fr": "Conditions revendeur",
+    "es": "Condiciones mayoristas"
+  },
+  "intent": {
+    "en": "Dealer terms",
+    "de": "Händlerkonditionen",
+    "fr": "Conditions revendeur",
+    "es": "Condiciones mayoristas"
+  },
+  "context": "product",
+  "storefront": false,
+  "agentRead": true,
+  "fields": {
+    "minimum_units": {
+      "kind": "integer",
+      "required": true,
+      "label": {
+        "en": "Minimum units",
+        "de": "Mindestmenge",
+        "fr": "Quantité minimale",
+        "es": "Cantidad mínima"
+      }
+    },
+    "status": {
+      "kind": "string",
+      "required": true,
+      "label": {
+        "en": "Status",
+        "de": "Status",
+        "fr": "Statut",
+        "es": "Estado"
+      },
+      "choices": [
+        {
+          "value": "draft",
+          "label": {
+            "en": "Draft",
+            "de": "Entwurf",
+            "fr": "Brouillon",
+            "es": "Borrador"
+          }
+        },
+        {
+          "value": "review",
+          "label": {
+            "en": "Review",
+            "de": "Prüfung",
+            "fr": "Examen",
+            "es": "Revisión"
+          }
+        },
+        {
+          "value": "accepted",
+          "label": {
+            "en": "Accepted",
+            "de": "Akzeptiert",
+            "fr": "Accepté",
+            "es": "Aceptado"
+          }
+        }
+      ]
+    }
+  },
+  "workflow": {
+    "field": "status",
+    "initial": "draft",
+    "immutableFields": [
+      "product_id"
+    ],
+    "transitions": [
+      {
+        "from": "draft",
+        "to": "review"
+      },
+      {
+        "from": "review",
+        "to": "accepted"
+      }
+    ]
+  },
+  "transitions": [
+    {
+      "after": {
+        "product_id": "test",
+        "status": "draft"
+      },
+      "allowed": true
+    },
+    {
+      "before": {
+        "product_id": "test",
+        "status": "draft"
+      },
+      "after": {
+        "product_id": "test",
+        "status": "review"
+      },
+      "allowed": true
+    },
+    {
+      "before": {
+        "product_id": "test",
+        "status": "draft"
+      },
+      "after": {
+        "product_id": "test",
+        "status": "accepted"
+      },
+      "allowed": false
+    },
+    {
+      "before": {
+        "product_id": "test",
+        "status": "review"
+      },
+      "after": {
+        "product_id": "other",
+        "status": "accepted"
+      },
+      "allowed": false
+    },
+    {
+      "before": {
+        "product_id": "test",
+        "status": "review"
+      },
+      "after": {
+        "product_id": "test",
+        "status": "accepted"
+      },
+      "allowed": true
+    }
+  ]
+}

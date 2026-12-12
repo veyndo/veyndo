@@ -242,6 +242,7 @@ pub async fn approve<H: WorkHost>(
     if reviewed != json!(steps) {
         return Err(conflict("Work targets changed after review"));
     }
+    let execution_digest = host.work_digest(t, h, &steps)?;
     // The native coordinator reads the live-shop stop flag outside the private
     // tenant's SQL visibility, as enqueue/resume do. Actor-scoped reads and exact
     // rebinding above authorize this one task. Lock live control before its task,
@@ -263,7 +264,10 @@ pub async fn approve<H: WorkHost>(
     if let Some(conversation) = row.conversation_id {
         claim_conversation(&mut tx, t, &conversation, id).await?;
     }
-    merge(&mut request, json!({ "execution": steps }))?;
+    merge(
+        &mut request,
+        json!({ "execution": steps, "executionDigest": execution_digest }),
+    )?;
     merge(&mut request, json!({ "history": Value::Null }))?;
     let credential = header(h, "authorization")
         .and_then(|s| s.strip_prefix("Bearer "))

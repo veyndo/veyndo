@@ -11,6 +11,7 @@ import ReferenceInputs from "../../../../../frontend/src/shared/canvas/Reference
 import { designUrls } from "../../../../../frontend/src/shared/agents/reference-images";
 import { useCanvasText } from "../../../../../frontend/src/shared/canvas/canvas-i18n";
 import type { AppCanvasContext } from "./AppCanvasAgent";
+import BusinessReview from "./BusinessReview";
 import AppProposalTest from "./AppProposalTest";
 import AppProposalReview from "./AppProposalReview";
 import { useControlText } from "../../../../../frontend/src/shared/i18n/control-i18n";
@@ -39,7 +40,7 @@ export type AppAgentRequest = {
   app: string;
   environment: string;
   prompt: string;
-  mode?: "edit" | "compose";
+  mode?: "edit" | "compose" | "business";
 };
 export default function AppAgentPanel({
   studio,
@@ -73,12 +74,29 @@ export default function AppAgentPanel({
     setImages([]);
     setTask("");
   }, [referenceScope]);
+  const business = studio.proposal?.build.businessSource
+    ? studio.proposal.base === JSON.stringify(studio.manifest) &&
+      studio.proposal.build.environment === studio.env
+      ? {
+          id: studio.proposal.build.id,
+          source: studio.proposal.build.businessSource,
+        }
+      : null
+    : !studio.proposal &&
+        !studio.dirty &&
+        studio.saved?.environment === studio.env &&
+        studio.saved?.designEvidence?.businessSource
+      ? {
+          id: studio.saved.id,
+          source: studio.saved.designEvidence.businessSource,
+        }
+      : null;
   const c = useControlText(),
     t = useBuildingText();
   const { a } = useAppStudioText(),
     { w } = useWorkbenchText();
   const [prompt, setPrompt] = useState(""),
-    [mode, setMode] = useState<"edit" | "compose">("edit"),
+    [mode, setMode] = useState<"edit" | "compose" | "business">("edit"),
     [provider, setProvider] = useState("platform"),
     [model, setModel] = useState(""),
     [agent, setAgent] = useState<AgentEngine>("platform"),
@@ -195,9 +213,10 @@ export default function AppAgentPanel({
                 <Select
                   value={mode}
                   onChange={(e) =>
-                    setMode(e.target.value as "edit" | "compose")
+                    setMode(e.target.value as "edit" | "compose" | "business")
                   }
                 >
+                  <option value="business">{t("businessMode")}</option>
                   <option value="edit">{t("editMode")}</option>
                   <option value="compose">{t("composeMode")}</option>
                 </Select>
@@ -235,20 +254,37 @@ export default function AppAgentPanel({
           )}
         </AgentComposer>
       </section>
-      <AppProposalReview
-        studio={studio}
-        comparing={comparing}
-        onPreview={onPreview}
-      />
-      {studio.proposal && sandboxRequest && (
-        <AppProposalTest
-          key={studio.proposal.build.digest}
-          build={studio.proposal.build}
-          request={request}
-          sandboxRequest={sandboxRequest}
-          onRepair={setPrompt}
+      {business && sandboxRequest ? (
+        <BusinessReview
+          key={business.id}
+          environment={studio.env}
+          source={business.source}
+          request={sandboxRequest(studio.env)}
+        />
+      ) : null}
+      {!studio.proposal?.build.businessSource && (
+        <AppProposalReview
+          studio={studio}
+          comparing={comparing}
+          onPreview={onPreview}
         />
       )}
+      {studio.proposal?.build.businessSource && (
+        <Button type="button" onClick={studio.discardProposal}>
+          {t("businessDismiss")}
+        </Button>
+      )}
+      {studio.proposal &&
+        !studio.proposal.build.businessSource &&
+        sandboxRequest && (
+          <AppProposalTest
+            key={studio.proposal.build.digest}
+            build={studio.proposal.build}
+            request={request}
+            sandboxRequest={sandboxRequest}
+            onRepair={setPrompt}
+          />
+        )}
       {task && (
         <AgentTaskTransfer
           task={JSON.parse(task)}

@@ -1226,6 +1226,240 @@
         },
         "type": "object"
       },
+      "MerchantOperationsCompileInput": {
+        "additionalProperties": false,
+        "properties": {
+          "program": {
+            "additionalProperties": false,
+            "properties": {
+              "maxCalls": {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "scope": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "steps": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "arguments": {
+                      "type": "object"
+                    },
+                    "bindings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "from": {
+                            "maximum": 49,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "source": {
+                            "maxLength": 128,
+                            "type": "string"
+                          },
+                          "target": {
+                            "maxLength": 128,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "source",
+                          "target"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 16,
+                      "type": "array"
+                    },
+                    "name": {
+                      "maxLength": 120,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "arguments"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 50,
+                "minItems": 1,
+                "type": "array"
+              },
+              "version": {
+                "enum": [
+                  1
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "version",
+              "scope",
+              "maxCalls",
+              "steps"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "program"
+        ],
+        "type": "object"
+      },
+      "MerchantOperationsPackageInput": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "MerchantOperationsLaunchInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "type": "array"
+          },
+          "source": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "source",
+          "digest",
+          "permissions",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "MerchantOperationsSimulateInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "program": {
+            "additionalProperties": false,
+            "properties": {
+              "maxCalls": {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "scope": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "steps": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "arguments": {
+                      "type": "object"
+                    },
+                    "bindings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "from": {
+                            "maximum": 49,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "source": {
+                            "maxLength": 128,
+                            "type": "string"
+                          },
+                          "target": {
+                            "maxLength": 128,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "source",
+                          "target"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 16,
+                      "type": "array"
+                    },
+                    "name": {
+                      "maxLength": 120,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "arguments"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 50,
+                "minItems": 1,
+                "type": "array"
+              },
+              "version": {
+                "enum": [
+                  1
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "version",
+              "scope",
+              "maxCalls",
+              "steps"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "program",
+          "digest",
+          "approve"
+        ],
+        "type": "object"
+      },
       "MerchantOperationsCheckInput": {
         "additionalProperties": false,
         "properties": {
@@ -1311,6 +1545,146 @@
         },
         "risk": "low",
         "writes": false
+      }
+    },
+    {
+      "name": "merchant.operations.compile",
+      "description": "Compile a scoped operation graph with typed result bindings, permissions, effects and approval boundaries",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/MerchantOperationsCompileInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "operation"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      }
+    },
+    {
+      "name": "merchant.operations.package",
+      "description": "Compile and validate a declarative business capability with native views, workflow examples and tool contracts, without installation",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/MerchantOperationsPackageInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "operation"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      }
+    },
+    {
+      "name": "merchant.operations.launch",
+      "description": "Create a reviewed business package, products and buyer guides in a private sandbox transaction",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantOperationsLaunchInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession",
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "app",
+            "product"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [
+          "publication",
+          "event"
+        ],
+        "permissions": [
+          "team.manage",
+          "apps.manage",
+          "catalog.write"
+        ],
+        "requires": [
+          "merchant.operations.package"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      }
+    },
+    {
+      "name": "merchant.operations.simulate",
+      "description": "Run a reviewed bounded program in a private sandbox using the exact compiled digest",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantOperationsSimulateInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "operation",
+            "cart"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [
+          "merchant.operations.compile"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
       }
     },
     {

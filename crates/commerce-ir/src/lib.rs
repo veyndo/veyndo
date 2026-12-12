@@ -1,0 +1,6 @@
+//! Shared compiler boundary. A compiled document carries no permission or transport authority.
+pub mod capability;
+pub mod program;
+pub use veyndo_app_model::manifest::value_digest as digest;
+pub mod business;
+mod workspace;

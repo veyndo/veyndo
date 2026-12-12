@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OWNERS = {name: ROOT / 'crates' / name.removeprefix('veyndo-') for name in (
-    'veyndo-kernel', 'veyndo-flow-graph', 'veyndo-runtime', 'veyndo-apps', 'veyndo-cognition',
+    'veyndo-kernel', 'veyndo-commerce-ir', 'veyndo-flow-graph', 'veyndo-runtime', 'veyndo-apps', 'veyndo-cognition',
     'veyndo-automation', 'veyndo-ui-catalog')}
 # Complete components live under components/<name>; the plan in docs/plans moves the root crate there.
 OWNERS.update({'veyndo-core': ROOT / 'components/core', 'veyndo-pricing': ROOT / 'components/pricing',
@@ -58,6 +58,7 @@ OWNERS.update({'veyndo': ROOT, 'veyndo-port-contracts': ROOT / 'crates/port-cont
                'veyndo-dataset': ROOT / 'tools/dataset'})
 ALLOWED = {
     'veyndo-port-contracts': {'veyndo-core', 'veyndo-shop', 'veyndo-pricing', 'veyndo-shipping', 'veyndo-payments', 'veyndo-intelligence', 'veyndo-app-platform', 'veyndo-app-model'},
+    'veyndo-commerce-ir': {'veyndo-app-model'},
     'veyndo-app-model': set(),
     # The component catalog contract: pure data and validation, shared by apps, Studio and MCP.
     'veyndo-ui-catalog': set(),
@@ -124,6 +125,7 @@ ALLOWED = {
 # explicit architecture decision, including build/dev/optional/target variants.
 EXTERNAL = {
     'veyndo-port-contracts': {'serde_json', 'reqwest', 'sqlx', 'tokio'},
+    'veyndo-commerce-ir': {'serde', 'serde_json', 'semver'},
     'veyndo-app-model': {'serde', 'serde_json', 'chrono', 'cron', 'sha2', 'semver', 'url'},
     'veyndo-ui-catalog': {'serde', 'serde_json', 'regex', 'url'},
     'veyndo-sdk': {'reqwest', 'serde', 'serde_json', 'tokio'},

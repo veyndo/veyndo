@@ -1,6 +1,6 @@
 /** Shows the typed facts of a proposed operation from the operations graph; presentation only, admission stays on the server. */
 import { useEffect, useState } from "react";
-import { Badge, type Tone } from "../../kit/ui";
+import { Badge, Button, type Tone } from "../../kit/ui";
 import { createApiClient } from "../../kit/api";
 import { forApps, type ApiRequestFn } from "../api/types";
 import "./operation-facts.css";
@@ -11,6 +11,7 @@ import {
 
 /** The planner view of one operation, as `merchant.operations.list` returns it. */
 export type PlannedOperation = {
+  scope?: string;
   name: string;
   readOnly: boolean;
   cost: string;
@@ -38,14 +39,18 @@ export function useOperationFacts(request?: ApiRequestFn) {
     if (!pending) {
       pending = createApiClient(forApps(request))
         .call("merchant.operations.list", { includeUnavailable: true })
-        .then((result) =>
-          Object.fromEntries(
-            (
-              (result as unknown as { operations?: PlannedOperation[] })
-                .operations ?? []
-            ).map((operation) => [operation.name, operation]),
-          ),
-        );
+        .then((result) => {
+          const graph = result as {
+            scope?: string;
+            operations?: PlannedOperation[];
+          };
+          return Object.fromEntries(
+            (graph?.operations ?? []).map((operation) => [
+              operation.name,
+              { ...operation, scope: graph.scope },
+            ]),
+          );
+        });
       pending.catch(() => loaded.delete(request));
       loaded.set(request, pending);
     }
@@ -141,6 +146,96 @@ export default function OperationFacts({
           {t("permissions", { permissions: facts.permissions.join(", ") })}
         </small>
       )}
+    </div>
+  );
+}
+
+type ProgramReport = {
+  scope: string;
+  executed: boolean;
+  unresolved: string[];
+  steps: Array<{ index: number; dependencies: number[] }>;
+};
+
+/** The compiler returns structural dependencies. This read never submits an approval. */
+export function ProgramReview({
+  request,
+  scope,
+  steps,
+}: {
+  request: ApiRequestFn;
+  scope: string;
+  steps: ReadonlyArray<{ name: string; arguments_json: string }>;
+}) {
+  const t = useOperationFactsText();
+  const [busy, setBusy] = useState(false);
+  const [review, setReview] = useState<{
+    input: typeof steps;
+    report?: ProgramReport;
+  }>();
+  const current = review?.input === steps ? review : undefined;
+  async function inspect() {
+    setBusy(true);
+    try {
+      const answer = (await createApiClient(forApps(request)).call(
+        "merchant.operations.compile",
+        {
+          program: {
+            version: 1,
+            scope,
+            maxCalls: steps.length,
+            steps: steps.map((step) => ({
+              name: step.name,
+              arguments: JSON.parse(step.arguments_json),
+            })),
+          },
+        },
+      )) as ProgramReport;
+      if (
+        answer?.executed !== false ||
+        answer.scope !== scope ||
+        !Array.isArray(answer.unresolved) ||
+        answer.steps?.length !== steps.length ||
+        !answer.steps.every((step) => Array.isArray(step.dependencies))
+      )
+        throw new Error();
+      setReview({ input: steps, report: answer });
+    } catch {
+      setReview({ input: steps });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="operation-facts" aria-live="polite">
+      <Button type="button" disabled={busy} onClick={inspect}>
+        {t("inspectProgram")}
+      </Button>
+      {current &&
+        (current.report ? (
+          <>
+            <small>
+              {t("planChecked", { count: String(current.report.steps.length) })}
+            </small>
+            {current.report.unresolved.length > 0 && (
+              <Badge tone="warning">
+                {t("externalInputs")} {current.report.unresolved.join(", ")}
+              </Badge>
+            )}
+            {current.report.steps
+              .filter((s) => s.dependencies.length)
+              .map((s) => (
+                <small key={s.index}>
+                  {t("stepDepends", {
+                    step: String(s.index + 1),
+                    earlier: s.dependencies.map((n) => n + 1).join(", "),
+                  })}
+                </small>
+              ))}
+          </>
+        ) : (
+          <small>{t("programUnavailable")}</small>
+        ))}
     </div>
   );
 }

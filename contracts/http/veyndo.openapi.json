@@ -26246,6 +26246,26 @@
         ],
         "type": "object"
       },
+      "MerchantProductContentOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "contentRevision": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contentRevision",
+          "id",
+          "revision"
+        ],
+        "type": "object"
+      },
       "MerchantProductSaveInput": {
         "additionalProperties": false,
         "properties": {
@@ -26259,6 +26279,26 @@
         "required": [
           "id",
           "product"
+        ],
+        "type": "object"
+      },
+      "MerchantProductSaveOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "contentRevision": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contentRevision",
+          "id",
+          "revision"
         ],
         "type": "object"
       },
@@ -26443,6 +26483,26 @@
         ],
         "type": "object"
       },
+      "MerchantOrderOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "MerchantOrderTransitionInput": {
         "additionalProperties": false,
         "properties": {
@@ -26507,6 +26567,18 @@
           "id",
           "revision",
           "text"
+        ],
+        "type": "object"
+      },
+      "MerchantOrderNoteOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "saved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saved"
         ],
         "type": "object"
       },
@@ -27059,6 +27131,67 @@
         ],
         "type": "object"
       },
+      "CheckoutSelectOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
       "KnowledgeGraphInput": {
         "additionalProperties": false,
         "properties": {},
@@ -27141,6 +27274,34 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "KnowledgeSourceDetailOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "revision",
+          "title",
+          "visibility"
+        ],
         "type": "object"
       },
       "KnowledgeSourceCreateInput": {
@@ -27327,6 +27488,67 @@
         "required": [],
         "type": "object"
       },
+      "CartCreateOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
       "CartReplaceInput": {
         "additionalProperties": false,
         "properties": {
@@ -27364,6 +27586,67 @@
         ],
         "type": "object"
       },
+      "CartReplaceOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
       "CartQuoteInput": {
         "additionalProperties": false,
         "properties": {
@@ -27376,6 +27659,66 @@
         "required": [],
         "type": "object"
       },
+      "CartQuoteOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price"
+        ],
+        "type": "object"
+      },
       "CartOfferInput": {
         "additionalProperties": false,
         "properties": {
@@ -27386,6 +27729,30 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "CartOfferOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "algorithm": {
+            "type": "string"
+          },
+          "keyId": {
+            "type": "string"
+          },
+          "payloadBase64": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "keyId",
+          "payloadBase64",
+          "signature"
+        ],
         "type": "object"
       },
       "OfferVerifyInput": {
@@ -27403,6 +27770,18 @@
         "required": [
           "payloadBase64",
           "signature"
+        ],
+        "type": "object"
+      },
+      "OfferVerifyOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid"
         ],
         "type": "object"
       },
@@ -27668,6 +28047,30 @@
         ],
         "type": "object"
       },
+      "MerchantRunCreateOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
+        ],
+        "type": "object"
+      },
       "MerchantRunStatusInput": {
         "additionalProperties": false,
         "properties": {
@@ -27782,6 +28185,30 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "MerchantRunStatusOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
         ],
         "type": "object"
       },
@@ -28021,6 +28448,30 @@
         ],
         "type": "object"
       },
+      "MerchantRunCancelOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
+        ],
+        "type": "object"
+      },
       "MerchantRunResumeInput": {
         "additionalProperties": false,
         "properties": {
@@ -28140,6 +28591,30 @@
         ],
         "type": "object"
       },
+      "MerchantRunResumeOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalRequired",
+          "revision",
+          "state",
+          "taskId"
+        ],
+        "type": "object"
+      },
       "MerchantScenarioCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -28245,6 +28720,26 @@
         ],
         "type": "object"
       },
+      "MerchantScenarioCreateOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "private": {
+            "type": "boolean"
+          },
+          "synthetic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "private",
+          "synthetic"
+        ],
+        "type": "object"
+      },
       "MerchantScenarioStatusInput": {
         "additionalProperties": false,
         "properties": {
@@ -28267,6 +28762,26 @@
       "MerchantScenarioReadinessInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "MerchantScenarioReadinessOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "synthetic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "currency",
+          "ready",
+          "synthetic"
+        ],
         "type": "object"
       },
       "MerchantScenarioStockInput": {
@@ -28342,6 +28857,22 @@
       "MerchantAgentsStatusInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "MerchantAgentsStatusOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "stopped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revision",
+          "stopped"
+        ],
         "type": "object"
       },
       "MerchantAgentsControlInput": {
@@ -28858,6 +29389,30 @@
       "KnowledgeAutonomyStatusInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "KnowledgeAutonomyStatusOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "area": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "integer"
+          },
+          "settingsRevision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "area",
+          "enabled",
+          "level",
+          "settingsRevision"
+        ],
         "type": "object"
       },
       "KnowledgeClaimsInput": {
@@ -31295,6 +31850,76 @@
         ],
         "type": "object"
       },
+      "PosCreateOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "cart": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "lineItems": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "price": {
+                "additionalProperties": true,
+                "properties": {
+                  "currency": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "currencyScale": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "totalMinor": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "currencyScale",
+                  "totalMinor"
+                ],
+                "type": "object"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "token": {
+                "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "status",
+              "price",
+              "token"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "cart"
+        ],
+        "type": "object"
+      },
       "PosCartInput": {
         "additionalProperties": false,
         "properties": {
@@ -31357,6 +31982,67 @@
         ],
         "type": "object"
       },
+      "PosReplaceOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
       "PosSelectInput": {
         "additionalProperties": false,
         "properties": {
@@ -31380,6 +32066,67 @@
           "cartToken",
           "revision",
           "checkout"
+        ],
+        "type": "object"
+      },
+      "PosSelectOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
         ],
         "type": "object"
       },
@@ -32140,6 +32887,26 @@
         },
         "type": "object"
       },
+      "B2bQuoteGetOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bQuoteCurrentInput": {
         "additionalProperties": false,
         "properties": {
@@ -32389,6 +33156,26 @@
         },
         "type": "object"
       },
+      "B2bQuoteRequestOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bQuoteOfferInput": {
         "additionalProperties": false,
         "properties": {
@@ -32472,6 +33259,26 @@
         },
         "type": "object"
       },
+      "B2bQuoteOfferOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bQuoteTransitionInput": {
         "additionalProperties": false,
         "properties": {
@@ -32496,6 +33303,26 @@
           "id",
           "revision",
           "action"
+        ],
+        "type": "object"
+      },
+      "B2bQuoteTransitionOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
         ],
         "type": "object"
       },
@@ -32582,6 +33409,26 @@
         },
         "type": "object"
       },
+      "B2bQuoteMessageOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bQuoteRejectInput": {
         "additionalProperties": false,
         "properties": {
@@ -32663,6 +33510,26 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "B2bQuoteRejectOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
         "type": "object"
       },
       "B2bQuoteAcceptInput": {
@@ -32748,6 +33615,26 @@
         },
         "type": "object"
       },
+      "B2bQuoteAcceptOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bQuoteReleaseInput": {
         "additionalProperties": false,
         "properties": {
@@ -32829,6 +33716,26 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "B2bQuoteReleaseOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
         "type": "object"
       },
       "B2bListsInput": {
@@ -33910,6 +34817,26 @@
         },
         "type": "object"
       },
+      "B2bApprovalRequestOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bApprovalsInput": {
         "additionalProperties": false,
         "properties": {
@@ -34076,6 +35003,26 @@
         },
         "type": "object"
       },
+      "B2bApprovalDecideOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "AutomationCompareHistoryInput": {
         "additionalProperties": false,
         "properties": {
@@ -34172,6 +35119,240 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "MerchantOperationsCompileInput": {
+        "additionalProperties": false,
+        "properties": {
+          "program": {
+            "additionalProperties": false,
+            "properties": {
+              "maxCalls": {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "scope": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "steps": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "arguments": {
+                      "type": "object"
+                    },
+                    "bindings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "from": {
+                            "maximum": 49,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "source": {
+                            "maxLength": 128,
+                            "type": "string"
+                          },
+                          "target": {
+                            "maxLength": 128,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "source",
+                          "target"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 16,
+                      "type": "array"
+                    },
+                    "name": {
+                      "maxLength": 120,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "arguments"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 50,
+                "minItems": 1,
+                "type": "array"
+              },
+              "version": {
+                "enum": [
+                  1
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "version",
+              "scope",
+              "maxCalls",
+              "steps"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "program"
+        ],
+        "type": "object"
+      },
+      "MerchantOperationsPackageInput": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "MerchantOperationsLaunchInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 32,
+            "type": "array"
+          },
+          "source": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "source",
+          "digest",
+          "permissions",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "MerchantOperationsSimulateInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "program": {
+            "additionalProperties": false,
+            "properties": {
+              "maxCalls": {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "scope": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "steps": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "arguments": {
+                      "type": "object"
+                    },
+                    "bindings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "from": {
+                            "maximum": 49,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "source": {
+                            "maxLength": 128,
+                            "type": "string"
+                          },
+                          "target": {
+                            "maxLength": 128,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "source",
+                          "target"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 16,
+                      "type": "array"
+                    },
+                    "name": {
+                      "maxLength": 120,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "arguments"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 50,
+                "minItems": 1,
+                "type": "array"
+              },
+              "version": {
+                "enum": [
+                  1
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "version",
+              "scope",
+              "maxCalls",
+              "steps"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "program",
+          "digest",
+          "approve"
+        ],
         "type": "object"
       },
       "MerchantOperationsCheckInput": {
@@ -35772,6 +36953,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductContentOutput"
       }
     },
     {
@@ -35810,6 +36994,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductSaveOutput"
       }
     },
     {
@@ -36118,6 +37305,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderOutput"
       }
     },
     {
@@ -36192,6 +37382,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderNoteOutput"
       }
     },
     {
@@ -36760,6 +37953,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CheckoutSelectOutput"
       }
     },
     {
@@ -36989,6 +38185,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeSourceDetailOutput"
       }
     },
     {
@@ -37168,6 +38367,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartCreateOutput"
       }
     },
     {
@@ -37200,6 +38402,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartReplaceOutput"
       }
     },
     {
@@ -37232,6 +38437,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartQuoteOutput"
       }
     },
     {
@@ -37264,6 +38472,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartOfferOutput"
       }
     },
     {
@@ -37296,6 +38507,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/OfferVerifyOutput"
       }
     },
     {
@@ -37525,6 +38739,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunCreateOutput"
       }
     },
     {
@@ -37562,6 +38779,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunStatusOutput"
       }
     },
     {
@@ -37638,6 +38858,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunCancelOutput"
       }
     },
     {
@@ -37678,6 +38901,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunResumeOutput"
       }
     },
     {
@@ -37725,6 +38951,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioCreateOutput"
       }
     },
     {
@@ -37849,6 +39078,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioReadinessOutput"
       }
     },
     {
@@ -38082,6 +39314,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAgentsStatusOutput"
       }
     },
     {
@@ -38773,6 +40008,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeAutonomyStatusOutput"
       }
     },
     {
@@ -40606,6 +41844,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCreateOutput"
       }
     },
     {
@@ -40674,6 +41915,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosReplaceOutput"
       }
     },
     {
@@ -40709,6 +41953,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosSelectOutput"
       }
     },
     {
@@ -41108,6 +42355,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteGetOutput"
       }
     },
     {
@@ -41206,6 +42456,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteRequestOutput"
       }
     },
     {
@@ -41242,6 +42495,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteOfferOutput"
       }
     },
     {
@@ -41278,6 +42534,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteTransitionOutput"
       }
     },
     {
@@ -41312,6 +42571,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteMessageOutput"
       }
     },
     {
@@ -41346,6 +42608,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteRejectOutput"
       }
     },
     {
@@ -41382,6 +42647,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteAcceptOutput"
       }
     },
     {
@@ -41416,6 +42684,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteReleaseOutput"
       }
     },
     {
@@ -41848,6 +43119,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bApprovalRequestOutput"
       }
     },
     {
@@ -41915,6 +43189,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bApprovalDecideOutput"
       }
     },
     {
@@ -42020,6 +43297,146 @@
         },
         "risk": "low",
         "writes": false
+      }
+    },
+    {
+      "name": "merchant.operations.compile",
+      "description": "Compile a scoped operation graph with typed result bindings, permissions, effects and approval boundaries",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/MerchantOperationsCompileInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "operation"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      }
+    },
+    {
+      "name": "merchant.operations.package",
+      "description": "Compile and validate a declarative business capability with native views, workflow examples and tool contracts, without installation",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/MerchantOperationsPackageInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "operation"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      }
+    },
+    {
+      "name": "merchant.operations.launch",
+      "description": "Create a reviewed business package, products and buyer guides in a private sandbox transaction",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantOperationsLaunchInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession",
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "app",
+            "product"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": true
+        },
+        "effects": [
+          "publication",
+          "event"
+        ],
+        "permissions": [
+          "team.manage",
+          "apps.manage",
+          "catalog.write"
+        ],
+        "requires": [
+          "merchant.operations.package"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      }
+    },
+    {
+      "name": "merchant.operations.simulate",
+      "description": "Run a reviewed bounded program in a private sandbox using the exact compiled digest",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantOperationsSimulateInput"
+      },
+      "cost": "standard",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "operation",
+            "cart"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [
+          "merchant.operations.compile"
+        ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
       }
     },
     {

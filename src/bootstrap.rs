@@ -253,7 +253,52 @@ async fn shutdown() -> bool {
     }
 }
 
+/// Run the actual host compiler offline. Empty publisher trust cannot authorize a service.
+fn check_app() -> Result<(), String> {
+    use veyndo_app_platform::domain::{manifest_validation, package_contract};
+    let mut args = env::args().skip(2);
+    let path = args
+        .next()
+        .ok_or("Expected MANIFEST.json [CONTRACT.json]")?;
+    let read = |file| std::fs::read(file).map_err(|error| error.to_string());
+    let manifest = serde_json::from_slice(&read(path)?).map_err(|error| error.to_string())?;
+    let trust = serde_json::json!({});
+    manifest_validation::validate(&manifest, &trust).map_err(|error| error.1)?;
+    let contract = args.next();
+    if args.next().is_some() {
+        return Err("Expected MANIFEST.json [CONTRACT.json]".into());
+    }
+    if let Some(path) = &contract {
+        let facts =
+            serde_json::from_slice(&read(path.clone())?).map_err(|error| error.to_string())?;
+        package_contract::validate(&manifest, &facts, &trust).map_err(|error| error.1)?;
+    }
+    println!(
+        "{}",
+        serde_json::json!({"valid":true,"contractChecked":contract.is_some(),
+       "manifestDigest":veyndo_app_model::manifest::canonical_digest(&manifest)})
+    );
+    Ok(())
+}
+
 pub(crate) fn entry() {
+    if env::args().nth(1).as_deref() == Some("--commerce") {
+        match capabilities::compile_offline(&env::args().skip(2).collect::<Vec<_>>()) {
+            Ok(report) => println!("{report}"),
+            Err(error) => {
+                eprintln!("{}", error.1);
+                std::process::exit(2);
+            }
+        }
+        return;
+    }
+    if env::args().nth(1).as_deref() == Some("--check-app") {
+        if let Err(message) = check_app() {
+            eprintln!("{message}");
+            std::process::exit(2);
+        }
+        return;
+    }
     if env::args().nth(1).as_deref() == Some("--operation-contracts") {
         println!("{}", capabilities::export());
         return;

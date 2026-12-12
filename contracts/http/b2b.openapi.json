@@ -915,6 +915,26 @@
         },
         "type": "object"
       },
+      "B2bQuoteGetOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bQuoteCurrentInput": {
         "additionalProperties": false,
         "properties": {
@@ -1164,6 +1184,26 @@
         },
         "type": "object"
       },
+      "B2bQuoteRequestOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bQuoteOfferInput": {
         "additionalProperties": false,
         "properties": {
@@ -1247,6 +1287,26 @@
         },
         "type": "object"
       },
+      "B2bQuoteOfferOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bQuoteTransitionInput": {
         "additionalProperties": false,
         "properties": {
@@ -1271,6 +1331,26 @@
           "id",
           "revision",
           "action"
+        ],
+        "type": "object"
+      },
+      "B2bQuoteTransitionOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
         ],
         "type": "object"
       },
@@ -1357,6 +1437,26 @@
         },
         "type": "object"
       },
+      "B2bQuoteMessageOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bQuoteRejectInput": {
         "additionalProperties": false,
         "properties": {
@@ -1438,6 +1538,26 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "B2bQuoteRejectOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
         "type": "object"
       },
       "B2bQuoteAcceptInput": {
@@ -1523,6 +1643,26 @@
         },
         "type": "object"
       },
+      "B2bQuoteAcceptOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bQuoteReleaseInput": {
         "additionalProperties": false,
         "properties": {
@@ -1604,6 +1744,26 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "B2bQuoteReleaseOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
         "type": "object"
       },
       "B2bListsInput": {
@@ -2685,6 +2845,26 @@
         },
         "type": "object"
       },
+      "B2bApprovalRequestOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "B2bApprovalsInput": {
         "additionalProperties": false,
         "properties": {
@@ -2849,6 +3029,26 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "B2bApprovalDecideOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "state"
+        ],
         "type": "object"
       }
     },
@@ -3135,6 +3335,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteGetOutput"
       }
     },
     {
@@ -3233,6 +3436,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteRequestOutput"
       }
     },
     {
@@ -3269,6 +3475,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteOfferOutput"
       }
     },
     {
@@ -3305,6 +3514,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteTransitionOutput"
       }
     },
     {
@@ -3339,6 +3551,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteMessageOutput"
       }
     },
     {
@@ -3373,6 +3588,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteRejectOutput"
       }
     },
     {
@@ -3409,6 +3627,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteAcceptOutput"
       }
     },
     {
@@ -3443,6 +3664,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteReleaseOutput"
       }
     },
     {
@@ -3875,6 +4099,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bApprovalRequestOutput"
       }
     },
     {
@@ -3942,6 +4169,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bApprovalDecideOutput"
       }
     }
   ],

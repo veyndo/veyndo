@@ -12,6 +12,14 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
     if let Some(admitted) = crate::agent_gateway::visible(h, name) {
         return admitted;
     }
+    if name == super::launch::LAUNCH {
+        return merchant(h).is_ok() && super::launch::allowed(h);
+    }
+    if name == super::programs::SIMULATE {
+        return merchant(h).is_ok()
+            && auth::allowed(h, "environments.manage")
+            && h.principal.app.is_none();
+    }
     let n = &name;
     if name == "merchant.reports.read" {
         return merchant(h).is_ok() && studio::reports::visible(h);

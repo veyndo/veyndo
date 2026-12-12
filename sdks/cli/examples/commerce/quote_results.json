@@ -1,0 +1,35 @@
+[
+  {
+    "id": "sample",
+    "revision": 1,
+    "token": "synthetic1",
+    "status": "open",
+    "price": {
+      "currency": "EUR",
+      "currencyScale": 2,
+      "totalMinor": "0"
+    }
+  },
+  {
+    "id": "sample",
+    "revision": 2,
+    "token": "synthetic2",
+    "status": "open",
+    "price": {
+      "currency": "EUR",
+      "currencyScale": 2,
+      "totalMinor": "2000"
+    }
+  },
+  {
+    "id": "sample",
+    "revision": 2,
+    "token": "synthetic2",
+    "status": "open",
+    "price": {
+      "currency": "EUR",
+      "currencyScale": 2,
+      "totalMinor": "2000"
+    }
+  }
+]

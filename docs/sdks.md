@@ -28,12 +28,18 @@ agree with the declared owner. Components without routes or tools (core, automat
 inference, connectors) still get a contract, with empty `paths`, so their version can
 follow the rest.
 
-**What is typed and what is not.** The HTTP handlers take and return
-`serde_json::Value` (167 of the 180 `Json<…>` request extractors; nearly every handler returns `Json<Value>`), and the workspace has no `schemars`, so
-HTTP request and response bodies are declared as open JSON. The typed schemas are the
-212 native MCP tools: their input schemas are the ones the server validates before
-executing, and `automation.validate_flow` also declares its output. A typed HTTP body
-needs a typed Rust DTO first; the generator will not invent one.
+**Contract coverage.** The versioned v1 routes have their own typed contracts.
+Many older HTTP handlers exchange open JSON. Native MCP tools declare input schemas.
+Run `python3 scripts/testing/operation_coverage.py` to see which prerequisite producers
+still need result contracts. The current cart results and `automation.validate_flow`
+are checked by the server before MCP delivery.
+
+[Compose cart calls in TypeScript](../sdks/typescript/examples/typed-cart.ts) with a fresh
+shopper client. Pass the current cart credential and revision, keep exact minor totals
+as strings and check the returned identity. A completed quote may omit the token.
+Only stable fields are declared. Additional app data can coexist with them.
+Run `node sdks/typescript/tests/typed-cart.ts` for the offline transport checks.
+The registered `sdk_smoke` suite calls the same example against a running synthetic shop.
 
 ## The SDKs
 

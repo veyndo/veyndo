@@ -1,11 +1,11 @@
 //! Planner-facing reads of the operations graph: list admitted operations with typed facts and check a plan before execution.
 //!
-//! Both operations only read the compiled registry and the caller's current admission; they
+//! List and check only read the compiled registry and the caller's current admission. They
 //! never execute a step, grant a right or record an approval. A step that needs approval
 //! still goes through the existing controls: a person applies a proposal or calls the native
 //! operation, and budgeted agent credentials remain read-only.
 use super::registry::{self, Effect, Operation, OperationPlan};
-use super::surfaces;
+use super::{programs, surfaces};
 use crate::apps;
 use crate::foundation::App;
 use serde::{Deserialize, Serialize};
@@ -31,6 +31,22 @@ pub(super) const CAPABILITIES: &[(&str, &str)] = &[
         "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions",
     ),
     (
+        programs::COMPILE,
+        "Compile a scoped operation graph with typed result bindings, permissions, effects and approval boundaries",
+    ),
+    (
+        programs::PACKAGE,
+        "Compile and validate a declarative business capability with native views, workflow examples and tool contracts, without installation",
+    ),
+    (
+        super::launch::LAUNCH,
+        "Create a reviewed business package, products and buyer guides in a private sandbox transaction",
+    ),
+    (
+        programs::SIMULATE,
+        "Run a reviewed bounded program in a private sandbox using the exact compiled digest",
+    ),
+    (
         CHECK,
         "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing",
     ),
@@ -48,7 +64,7 @@ pub(super) fn schema(name: &str) -> Option<Value> {
                 "arguments":{"type":"object"}
             },"required":["name"],"additionalProperties":false}}
         },"required":["steps"],"additionalProperties":false})),
-        _ => None,
+        _ => programs::schema(name),
     }
 }
 
@@ -152,6 +168,11 @@ struct PlanCheck<'a> {
     approval_required: bool,
     /// No step is blocked or unknown.
     executable: bool,
+    /// Explicit arguments validated against native schemas. App input checks remain with the host.
+    inputs_complete: bool,
+    /// Structural ordering only. Execution still needs real results and fresh admission.
+    prerequisites_ordered: bool,
+    ready_for_dispatch: bool,
 }
 
 /// Facts of each installed app tool named by a plan, loaded once per distinct step; `None` means no such tool.
@@ -180,7 +201,7 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -
             }
             Ok(json!(check(h, &request.steps, &apps)))
         }
-        _ => Err(bad("Unknown planner operation")),
+        _ => programs::invoke(a, h, name, v).await,
     }
 }
 
@@ -231,7 +252,7 @@ fn list(h: &RequestContext, request: ListRequest) -> Value {
             }),
         })
         .collect::<Vec<_>>();
-    json!({"version":1,"operations":operations,"flowActions":flow_actions,"ucpCapabilities":ucp})
+    json!({"version":1,"scope":veyndo_identity::merchant(h).ok(),"operations":operations,"flowActions":flow_actions,"ucpCapabilities":ucp})
 }
 
 /// The same admission the dispatcher applies; agent credentials remain limited to reads.
@@ -322,7 +343,21 @@ fn check<'a>(h: &RequestContext, steps: &'a [Step], apps: &'a AppStepFacts) -> P
             argument_error,
         });
     }
+    let inputs_complete = steps.iter().zip(&checked).all(|(input, result)| {
+        input.arguments.is_some()
+            && result.argument_error.is_none()
+            && registry::find(&input.name).is_some()
+    });
+    let prerequisites_ordered = checked.iter().all(|step| step.unmet_requires.is_empty());
     PlanCheck {
+        inputs_complete,
+        prerequisites_ordered,
+        ready_for_dispatch: !checked.is_empty()
+            && inputs_complete
+            && prerequisites_ordered
+            && checked
+                .iter()
+                .all(|step| step.verdict == Verdict::Allowed && step.reasons.is_empty()),
         approval_required: checked.iter().any(|step| step.verdict == Verdict::Approval),
         executable: checked
             .iter()
@@ -576,6 +611,8 @@ mod tests {
         ));
         assert_eq!(ordered["steps"][1]["unmetRequires"], json!([]));
         assert_eq!(ordered["executable"], true);
+        assert_eq!(ordered["prerequisitesOrdered"], true);
+        assert_eq!(ordered["readyForDispatch"], false);
     }
 
     #[test]

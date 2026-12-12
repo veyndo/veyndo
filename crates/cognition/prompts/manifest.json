@@ -105,6 +105,11 @@
       "id": "merchant-planner@6",
       "path": "prompts/merchant-planner.v6.txt",
       "sha256": "00ce805b4c5cac4d6b54983f589367653e9a2550b4c937efc93c2a06cd2b4dc3"
+    },
+    {
+      "id": "commerce-business@1",
+      "path": "prompts/commerce-business.v1.txt",
+      "sha256": "29eeb1334fe8211af91596814ae169cfe5673bdb0004b26ba84cf6cb0be2f923"
     }
   ]
 }

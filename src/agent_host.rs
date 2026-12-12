@@ -129,6 +129,14 @@ impl AgentHost for Host<'_> {
     }
 }
 impl veyndo_studio::ports::WorkHost for Host<'_> {
+    fn work_digest(
+        &self,
+        tenant: &str,
+        h: &RequestContext,
+        steps: &[veyndo_studio::domain::proposal::Step],
+    ) -> veyndo_core::Result<String> {
+        agent_runs::work_plan::work_digest(tenant, h, steps)
+    }
     fn work_operations(&self, h: &RequestContext) -> Vec<(&'static str, Value)> {
         capabilities::OPERATIONS
             .iter()
