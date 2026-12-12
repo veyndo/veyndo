@@ -2,6 +2,7 @@
 mod business;
 mod extension;
 mod flow;
+mod mirror;
 mod package;
 mod portability;
 mod runs;
@@ -17,6 +18,9 @@ use std::path::{Path, PathBuf};
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
+    /// Build a static source mirror or discover and pin signed extensions without a shop
+    #[command(subcommand)]
+    Mirror(mirror::Command),
     /// Resolve a capability request or review a sealed handoff in a private sandbox
     Extend {
         sandbox: String,
@@ -118,6 +122,7 @@ pub(super) fn check_lock(root: &Path, manifest: &Value, contract: Option<&Value>
 }
 pub async fn run(run: &Run, command: Command) -> Outcome {
     let report = match command {
+        Command::Mirror(action) => mirror::run(action)?,
         Command::Extend {
             sandbox,
             source,

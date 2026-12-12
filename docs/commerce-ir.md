@@ -147,11 +147,11 @@ Write acceptance cases independently. Never copy a training record into a check.
 
 ### Rebuild and distribute
 
-A local mirror is an array of signed source bundles in the request. This example uses jq. Configure the signing seed as a private base64 encoded Ed25519 seed file. Only the publisher uses it.
+Use the [static catalogue and CLI](extension-exchange.md) to distribute and combine independently signed sources. A local mirror is an array of signed source bundles in the request. This example uses jq. Configure the signing seed as a private base64 encoded Ed25519 seed file. Only the publisher uses it.
 
 ```sh
 jq '.modules[1]' "$sample" > quality.json
-echo '{"publisher":"collective","keyId":"first","license":"MIT","host":">=0.1.0, <2","upgradeNotes":"First release"}' > metadata.json
+echo '{"publisher":"collective","keyId":"first","license":"LicenseRef-Veyndo-SUL-1.0","host":">=0.1.0, <2","upgradeNotes":"First release"}' > metadata.json
 "$server" --commerce sign quality.json metadata.json < "$seed_file" > signed.json
 jq --slurpfile signed signed.json '.mirror=[$signed[0].bundle]' "$sample" > request.json
 "$server" --commerce resolve request.json trusted-publishers.json > rebuilt.json

@@ -46,6 +46,16 @@ testable before it goes live, and every number exact. That is Veyndo.
 </tr>
 </table>
 
+## Try the programmable platform
+
+[Compile a business](docs/commerce-ir.md) from offers and workflows, [compare two strategies](docs/world.md) over the same simulated markets, or [exchange signed extensions](docs/extension-exchange.md) between independent catalogues. The [interactive demo](docs/business-demo.html) runs locally after download. It shows synthetic results from six business variants.
+
+```sh
+python3 scripts/testing/extension_exchange.py --build --output exchange
+```
+
+The local exchange builds the Rust client and host, signs two test packages, checks their dependencies and replays the merchant review. It uses public test keys and leaves shops untouched.
+
 ## Why Veyndo
 
 | | |

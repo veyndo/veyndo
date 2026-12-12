@@ -240,5 +240,6 @@ if __name__ == "__main__":
         program(root)
         extensions(root)
         comparisons(root)
+    subprocess.run([sys.executable, ROOT / "scripts/testing/extension_exchange.py"], cwd=ROOT, check=True)
     subprocess.run([sys.executable, ROOT / "scripts/testing/world_test.py"], cwd=ROOT, check=True)
     print("PASS 7 native packages including 3 businesses, independent digests, lock tampering, 6-step DAG, 2 synthetic replays and negative controls")

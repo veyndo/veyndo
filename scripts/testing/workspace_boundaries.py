@@ -224,7 +224,8 @@ def check(packages):
 # name, so it must never share a target directory). It is an external client: the generated SDK
 # is its only local dependency, and it never links a component, the server or a database driver.
 CLI = ROOT / 'sdks/cli'
-CLI_EXTERNAL = {'clap', 'clap_complete', 'serde', 'serde_json', 'tokio', 'sha2', 'rpassword'}
+# The CLI verifies publisher signatures with ring and base64 without linking the server.
+CLI_EXTERNAL = {'ring', 'base64', 'clap', 'clap_complete', 'serde', 'serde_json', 'tokio', 'sha2', 'rpassword'}
 
 
 def check_cli(packages):

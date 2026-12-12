@@ -13,6 +13,8 @@ the operator flags `--provision`, `--bootstrap-operator`, `--database-authority`
 in its own Cargo workspace with its own target directory, so the two executables never
 overwrite each other, and no production image contains the client.
 
+The offline [extension exchange](extension-exchange.md) supports `commerce mirror build`, `search` and `pull`. Verify signed sources and combine static catalogues before requesting a sandbox review.
+
 ## Install
 
 From a repository checkout:

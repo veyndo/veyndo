@@ -3674,6 +3674,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/database.py](../scripts/testing/database.py) | Use the same PostgreSQL fixtures through Docker or an explicitly selected native psql executable. |
 | [scripts/testing/delegated_provider.py](../scripts/testing/delegated_provider.py) | Neutral contract-fixture behaviour for agent-supplied delegated credentials (`input.delegatedCredential`). |
 | [scripts/testing/documentation_hygiene.py](../scripts/testing/documentation_hygiene.py) | Keep release notes out of the README, status canonical, and scoped instructions bounded; negative controls reject former regressions. |
+| [scripts/testing/extension_exchange.py](../scripts/testing/extension_exchange.py) | Exercise two synthetic publishers, a static registry and an independent reviewer via public binaries. |
 | [scripts/testing/extension_handoff.py](../scripts/testing/extension_handoff.py) | Shared sandbox integration with two personal identities and no live installation. |
 | [scripts/testing/extraction.py](../scripts/testing/extraction.py) | Native document-event extraction, review boundary and shared AI quotas; local provider only. |
 | [scripts/testing/host_exchange_contract.py](../scripts/testing/host_exchange_contract.py) | Keep exported host inputs connected to native deserialization fields and admission schemas. |
@@ -3762,6 +3763,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/cli/src/commerce/business.rs](../sdks/cli/src/commerce/business.rs) | Agent authoring and human review of a scoped business on the same host used by Studio. |
 | [sdks/cli/src/commerce/extension.rs](../sdks/cli/src/commerce/extension.rs) | Check commitments independently, hand off a sealed source and install only on |
 | [sdks/cli/src/commerce/flow.rs](../sdks/cli/src/commerce/flow.rs) | CLI adapter for the same program compiler and execution cursor used by native operation dispatch. |
+| [sdks/cli/src/commerce/mirror.rs](../sdks/cli/src/commerce/mirror.rs) | Portable source snapshots. Only operator supplied keys are authoritative. |
 | [sdks/cli/src/commerce/package.rs](../sdks/cli/src/commerce/package.rs) | Local files and three-way merge for packages compiled by the shared Rust kernel. |
 | [sdks/cli/src/commerce/portability.rs](../sdks/cli/src/commerce/portability.rs) | Inspect TRANSCEND translation plans against their native package. Every unresolved entry blocks promotion. |
 | [sdks/cli/src/commerce/runs.rs](../sdks/cli/src/commerce/runs.rs) | Submit reviewed goals and synthetic customer cohorts to the existing leased task worker. |
