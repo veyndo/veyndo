@@ -3512,6 +3512,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/demo/signed_offer.py](../scripts/demo/signed_offer.py) | Buying-agent view of a signed offer: fetch it for a cart, verify the Ed25519 signature offline, then ask the shop whether checkout would confirm it. |
 | [scripts/dev_account.py](../scripts/dev_account.py) | Create or verify a local development shop and its owner account for signing in to Studio. |
 | [scripts/developer_documents.py](../scripts/developer_documents.py) | Local model wire fixtures verify app generation, provenance and document privacy, without paid providers. |
+| [scripts/distribution_inventory.py](../scripts/distribution_inventory.py) | Inventory release inputs from a Git tree and locked package metadata without making licensing decisions. |
 | [scripts/durable_agents.py](../scripts/durable_agents.py) | Actual HTTP/PostgreSQL task continuation, killed Rust workers, current rights and no unapproved mutations; synthetic model only. |
 | [scripts/edi.py](../scripts/edi.py) | Registered EDI entry delegates app behavior and fixtures to the plugin owner. |
 | [scripts/email_tests.py](../scripts/email_tests.py) | Registered mail suite: archived differential contracts and the real Rust order/mail journey. |
@@ -3673,6 +3674,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/coverage_report.py](../scripts/testing/coverage_report.py) | Publish separate all-source coverage totals, untested files and enforce reviewed minimums. |
 | [scripts/testing/database.py](../scripts/testing/database.py) | Use the same PostgreSQL fixtures through Docker or an explicitly selected native psql executable. |
 | [scripts/testing/delegated_provider.py](../scripts/testing/delegated_provider.py) | Neutral contract-fixture behaviour for agent-supplied delegated credentials (`input.delegatedCredential`). |
+| [scripts/testing/distribution_inventory_test.py](../scripts/testing/distribution_inventory_test.py) | Check that release evidence stays attached to the exact package bytes and reports gaps explicitly. |
 | [scripts/testing/documentation_hygiene.py](../scripts/testing/documentation_hygiene.py) | Keep release notes out of the README, status canonical, and scoped instructions bounded; negative controls reject former regressions. |
 | [scripts/testing/extension_exchange.py](../scripts/testing/extension_exchange.py) | Exercise two synthetic publishers, a static registry and an independent reviewer via public binaries. |
 | [scripts/testing/extension_handoff.py](../scripts/testing/extension_handoff.py) | Shared sandbox integration with two personal identities and no live installation. |

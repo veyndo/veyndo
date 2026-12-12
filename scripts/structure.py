@@ -7,6 +7,7 @@ root=Path(__file__).resolve().parents[1]
 subprocess.run(['python3', 'scripts/component_sources.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/host_exchange_contract.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/component_sources_test.py'], cwd=root, check=True)
+subprocess.run(['python3', 'scripts/testing/distribution_inventory_test.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/composition_release_test.py'], cwd=root, check=True)
 if os.environ.get('GITHUB_ACTIONS') == 'true':
     subprocess.run(['python3', 'scripts/composition_release.py', '--shared-schema', '--fetch-pinned'],
