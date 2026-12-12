@@ -46,14 +46,28 @@ fn view(entity: &Entity, list: &str, save: &str) -> Value {
     ]})
 }
 pub(super) fn compile(source: &Value) -> Result<(Value, Value, Value), &'static str> {
+    for_language(source, "en")
+}
+/// An inferred workspace keeps the source language instead of inventing translations.
+pub(super) fn for_language(
+    source: &Value,
+    language: &str,
+) -> Result<(Value, Value, Value), &'static str> {
+    let localized = |text: &BTreeMap<String, String>| {
+        text.contains_key(language)
+            && text.len() <= 100
+            && text.iter().all(|(k, v)| {
+                !k.is_empty() && k.len() <= 35 && !v.trim().is_empty() && v.len() <= 1000
+            })
+    };
     let s: Workspace =
         serde_json::from_value(source.clone()).map_err(|_| "Invalid workspace declaration")?;
     if s.format != 2
         || !declarations::identifier(&s.id)
         || s.entities.is_empty()
         || s.transitions.len() > 64
-        || !super::capability::localized(&s.name)
-        || !super::capability::localized(&s.intent)
+        || !localized(&s.name)
+        || !localized(&s.intent)
         || s.agent_reads
             .iter()
             .any(|id| !s.entities.iter().any(|e| e.name == *id))

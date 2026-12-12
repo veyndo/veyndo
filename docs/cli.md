@@ -147,6 +147,14 @@ describes the merge and conflict rules.
 veyndo sandbox revert "$SANDBOX" --revision "$NEW_REVISION" --release "$RELEASE" --key product:mug
 ```
 
+## Connected extensions
+
+Use `commerce design --extensions` to draft several workspaces from a brief.
+Use `commerce extend SANDBOX SOURCE` for the reviewed dependency graph.
+The author can create a private `--handoff FILE`. A second merchant reviews it
+and supplies `--approve DIGEST` using the approval digest of that review.
+See [examples, signatures and installation](commerce-ir.md#build-connected-extensions).
+
 ## Apps
 
 ```bash

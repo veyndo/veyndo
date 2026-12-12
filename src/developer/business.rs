@@ -6,17 +6,17 @@ use veyndo_core::{Result, bad};
 pub(super) const SYSTEM: &str =
     include_str!("../../crates/cognition/prompts/commerce-business.v1.txt");
 
-fn object(properties: Value) -> Value {
+pub(super) fn object(properties: Value) -> Value {
     let keys = properties.as_object().unwrap().keys().collect::<Vec<_>>();
     json!({"type":"object","properties":properties,"required":keys,"additionalProperties":false})
 }
-fn list(item: Value, min: u32, max: u32) -> Value {
+pub(super) fn list(item: Value, min: u32, max: u32) -> Value {
     json!({"type":"array","items":item,"minItems":min,"maxItems":max})
 }
 fn number(min: u32, max: u32) -> Value {
     json!({"type":"integer","minimum":min,"maximum":max})
 }
-fn text(max: u32) -> Value {
+pub(super) fn text(max: u32) -> Value {
     json!({"type":"string","maxLength":max})
 }
 

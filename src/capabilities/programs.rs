@@ -203,6 +203,17 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -
         serde_json::from_value(v.clone()).map_err(|_| bad("Invalid compiler request"))?;
     let scope = merchant(a, h)?;
     if name == PACKAGE || name == super::launch::LAUNCH {
+        if input.source.get("format").and_then(Value::as_u64) == Some(4) {
+            return super::extension::invoke(
+                a,
+                h,
+                &scope,
+                &input.source,
+                v,
+                name == super::launch::LAUNCH,
+            )
+            .await;
+        }
         let mut result = package(&input.source)?;
         if let Some(release) = result.get("business") {
             let (settings, revision) = crate::commerce::config(a, &scope).await?;
@@ -293,11 +304,22 @@ pub(crate) fn offline(args: &[String]) -> Result<Value> {
         }
         serde_json::from_slice(&bytes).map_err(|_| bad("Expected JSON"))
     };
-    let usage = "Expected --commerce package SOURCE, compile PROGRAM, trial SOURCE SETTINGS or replay PROGRAM RESULTS";
+    let usage = "Expected --commerce resolve REQUEST [PUBLISHER_KEYS], sign MODULE METADATA, package SOURCE, compile PROGRAM, trial SOURCE SETTINGS or replay PROGRAM RESULTS";
     let [mode, file, rest @ ..] = args else {
         return Err(bad(usage));
     };
     let document = read(file)?;
+    if mode == "sign" && rest.len() == 1 {
+        return super::extension::artifact::sign(document, read(&rest[0])?);
+    }
+    if mode == "resolve" && rest.len() <= 1 {
+        let keys = rest
+            .first()
+            .map(|path| read(path))
+            .transpose()?
+            .unwrap_or_else(|| json!({}));
+        return super::extension::offline(&document, &keys);
+    }
     if mode == "trial" && rest.len() == 1 {
         return tokio::runtime::Builder::new_current_thread()
             .build()

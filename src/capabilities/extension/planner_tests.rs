@@ -1,0 +1,91 @@
+//! The native planner compiles unrelated histories and checks independent records.
+use super::{Value, json, offline};
+
+pub(super) fn source() -> Value {
+    serde_json::from_str(include_str!(
+        "../../../sdks/cli/examples/commerce/extension.json"
+    ))
+    .unwrap()
+}
+#[test]
+fn shared_dependency_order_and_admission() {
+    let result = offline(&source(), &json!({})).unwrap();
+    assert_eq!(result["gaps"], json!([]));
+    assert_eq!(result["ready"], true);
+    assert_eq!(
+        result["lock"]["order"],
+        json!(["collective_quality", "collective_dispatch"])
+    );
+    assert_eq!(
+        result["lock"]["bindings"][0]["provider"],
+        "collective_quality"
+    );
+    assert_eq!(result["operations"][0]["origin"], "native");
+    assert_eq!(result["installed"], false);
+}
+
+#[test]
+fn active_provider_passes_the_same_held_out_cases() {
+    use super::*;
+    let mut s = source();
+    let m = Artifact::build(&request(&s).unwrap().modules[1]).unwrap();
+    let active = Catalogue::from([(m.manifest.id.clone(), m.contract)]);
+    let registered = BTreeMap::from([(m.manifest.id.clone(), json!(m.manifest))]);
+    let ctx = Context {
+        active: &active,
+        registered: &registered,
+        keys: &json!({}),
+        target: json!({"locale":"en-GB"}),
+        actor: None,
+        tools: BTreeMap::new(),
+    };
+    let run = |s: &Value| compile(s, &request(s).unwrap(), &ctx).unwrap().report;
+    let result = run(&s);
+    assert_eq!(result["lock"]["order"], json!(["collective_dispatch"]));
+    assert_eq!(result["modules"][1]["origin"]["kind"], "installed");
+    assert_eq!(result["ready"], true);
+    s["checks"][1]["allowed"] = json!(true);
+    assert_eq!(run(&s)["ready"], false);
+}
+
+#[test]
+fn gaps_and_conflicts_do_not_pass_review() {
+    let run = |s: &Value| offline(s, &json!({})).unwrap();
+    let first = run(&source());
+    for (p, value) in [
+        ("/modules/0/consumes/0/version", json!("^2.0")),
+        ("/operations/0", json!("merchant.nonexistent")),
+        ("/checks/2/allowed", json!(false)),
+        (
+            "/checks/0/after",
+            source()["modules"][1]["traces"][0][0].clone(),
+        ),
+        ("/checks/1/after", json!({"lot":false})),
+        ("/checks", json!([])),
+    ] {
+        let mut s = source();
+        *s.pointer_mut(p).unwrap() = value;
+        let result = run(&s);
+        assert_ne!(result["reviewDigest"], first["reviewDigest"]);
+        assert_eq!(result["ready"], false);
+    }
+    let mut s = source();
+    s["modules"][1]["consumes"] = json!([{"name":"logistics.dispatch","version":"^1"}]);
+    assert_eq!(run(&s)["ready"], false);
+    s["modules"][1]["id"] = s["modules"][0]["id"].clone();
+    assert!(offline(&s, &json!({})).is_err());
+}
+
+#[test]
+fn the_managed_page_satisfies_the_declared_interface() {
+    let result = offline(&source(), &json!({})).unwrap();
+    let port = &result["modules"][1]["contract"]["provides"][0];
+    veyndo_core::model_contract::validate_native(&port["inputSchema"], &json!({})).unwrap();
+    veyndo_core::model_contract::validate_value(&port["outputSchema"],&json!({
+        "elements":[{"id":"one","lot":"test","status":"received","revision":1}],"limit":20,"nextCursor":null,"hasMore":false
+    })).unwrap();
+    assert!(
+        veyndo_core::model_contract::validate_value(&port["outputSchema"], &json!({"elements":42}))
+            .is_err()
+    );
+}

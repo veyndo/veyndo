@@ -28,6 +28,8 @@ import Commerce.Claims
 #print axioms CommerceKernel.app_package_unapproved_denied
 #print axioms CommerceKernel.app_read_exact
 #print axioms CommerceKernel.app_read_safe
+#print axioms CommerceKernel.app_review_exact
+#print axioms CommerceKernel.app_review_self_denied
 #print axioms CommerceKernel.app_service_transport_exact
 #print axioms CommerceKernel.app_service_transport_unapproved_denied
 #print axioms CommerceKernel.app_service_transport_unsafe_denied

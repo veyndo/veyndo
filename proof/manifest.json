@@ -225,6 +225,15 @@
         "customer_group_net_exact"
       ]
     },
+    "app_review_admissible": {
+      "bindings": [
+        "src/capabilities/extension/admission.rs"
+      ],
+      "theorems": [
+        "app_review_exact",
+        "app_review_self_denied"
+      ]
+    },
     "app_tool_admissible": {
       "bindings": [
         "components/apps/src/store/tool_catalogue.rs",
@@ -6440,10 +6449,15 @@
       "sha256": "c9a8707db2be16a173327205848ce46c543c79cfe342ad9cc66b2af048774330",
       "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
     },
+    "crates/commerce-ir/src/examples.rs": {
+      "status": "unproved",
+      "sha256": "b3e7b99b9fc240c474f1b0fd5cef6b2b866ffecb5490e26230702aa8c50afd3a",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+    },
     "crates/commerce-ir/src/lib.rs": {
       "status": "unproved",
-      "sha256": "b0fce3a2a082ac849a1ac26fd0795c728a078be10dc6fd86a62a5c59cfb3633e",
-      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+      "sha256": "c195667a307aabd0942c4971c831ca0e91a4a7ea669668c50fe3762cb3179937",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "crates/commerce-ir/src/program.rs": {
       "status": "unproved",
@@ -6457,8 +6471,8 @@
     },
     "crates/commerce-ir/src/workspace.rs": {
       "status": "unproved",
-      "sha256": "f984f6281d734f38dfe0c176498b1fee023d197e3c3cbfbfce7e300ce8e7118e",
-      "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
+      "sha256": "0dfd9ce49d6ad4ceefe27cf418c25016aa54176773f603b0d137f53695c8494a",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "crates/flow-graph/src/catalog.rs": {
       "status": "unproved",
@@ -6502,8 +6516,8 @@
     },
     "crates/kernel/src/verified_kernel/apps.rs": {
       "status": "extracted-policy",
-      "sha256": "6cc569eb42ede4266cbd72c7f6f0aa0906ae38ad867dd7f45290a7d2a2db2c12",
-      "review": "Reviewed original Shopware app controller, bounded fixed-origin lifecycle jobs and durable uncertain fences; opaque pinned app UI response CSP; operational records excluded by extracted release policy and native clone/publication path. Real container, native permissions/MCP, migration retention and app surface regressions passed; PHP and controller adapters remain unproved."
+      "sha256": "9eb5aaa2a1e2b7ba32b6c7e4f159c3c7c73136733fb5d26d5e913665769ea993",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "crates/kernel/src/verified_kernel/automation.rs": {
       "status": "extracted-policy",
@@ -6527,8 +6541,8 @@
     },
     "crates/kernel/src/verified_kernel.rs": {
       "status": "extracted-policy",
-      "sha256": "9a986555ac16afaa3ad4dfd23075ff73aab36fe6f10aeb71c16c92f4d4d6fd9d",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "e537dca04eb43251b6550feb62c47dc8a91b4590bc1fc289b02cc691ed10a46a",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -9087,8 +9101,8 @@
     },
     "src/bin/verified_kernel/dispatch/apps.rs": {
       "status": "conformance-driver",
-      "sha256": "a560a28f0962ff9739fa393adac46d22d95598d65484b96bc717b13456796a9b",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ba8e1da904ae3a238c462cdb5b951a53ac9a20f82dd1f53ba9688a691e916291",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "src/bin/verified_kernel/dispatch/automation.rs": {
       "status": "conformance-driver",
@@ -9112,8 +9126,8 @@
     },
     "src/bin/verified_kernel/dispatch.rs": {
       "status": "conformance-driver",
-      "sha256": "15fb30010a1323afdbfc9e3d972768e6a9dae677cffaeddbdbff9bc15eee5f97",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "e5eb7c837914a2d130d3bc80a222c6537c413d3d34b90c614661de127b77fd00",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "src/bin/verified_kernel/main.rs": {
       "status": "conformance-driver",
@@ -9155,6 +9169,26 @@
       "sha256": "737aeba4bc4e5f3efe9fb88f4295c8667119c0890a64667b1d49b92995de5667",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "src/capabilities/extension/admission.rs": {
+      "status": "reviewed-binding",
+      "sha256": "70e2d7e18453a949ab9ff6dd98481ae317f4c978982693eb44a289e314cdfeef",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+    },
+    "src/capabilities/extension/artifact.rs": {
+      "status": "unproved",
+      "sha256": "1c9e4eab6410095440a36140cbf05428682631b91f6995e66d615f2d7628368c",
+      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+    },
+    "src/capabilities/extension/planner_tests.rs": {
+      "status": "unproved",
+      "sha256": "ff2127aed672942916a746c90345e14d2939193c556dd598e06bea88d80cfe57",
+      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+    },
+    "src/capabilities/extension.rs": {
+      "status": "unproved",
+      "sha256": "994488a7f8653059802f9785a5c6092602333b91a60462852c8c70d4fc9374e0",
+      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+    },
     "src/capabilities/facts.rs": {
       "status": "unproved",
       "sha256": "409a0ac2eae9092e5a6420e4f365d98a203e7978064f14b8f1c89b0e7710b81f",
@@ -9177,8 +9211,8 @@
     },
     "src/capabilities/programs.rs": {
       "status": "unproved",
-      "sha256": "2abe3370864f85c069ae8716d12c35ab0f6a4eeb487c54943d83fb1bb62e2a22",
-      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+      "sha256": "0d2c3f3e73257f2c3f9234b25d836e8d816df78e7aaacc7fd90b63cf1522f35d",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
@@ -9202,8 +9236,8 @@
     },
     "src/capabilities.rs": {
       "status": "unproved",
-      "sha256": "3d98f17190c4406ab72f59cdba2f2327370b155b3844795b7c663a95d4251c43",
-      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+      "sha256": "a87e15eca594118f54b4f512f4bb2a9822432549fa7f335731aaa71c52fd6b49",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
@@ -9577,18 +9611,23 @@
     },
     "src/developer/business.rs": {
       "status": "unproved",
-      "sha256": "f3b283c45464fd8e436d135e8463fb8f9a8b368f307c261ffacd6792c824c39e",
-      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+      "sha256": "ed7cac55fcc34b43631d0f3f40ee32e42d12f5576fdc95f02a9a3e266dffd9c2",
+      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+    },
+    "src/developer/extension.rs": {
+      "status": "unproved",
+      "sha256": "e2f2405a325ff6afc9d88596b0ea6047bc8f7254db4f77c367c475e1f925f6cd",
+      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "src/developer/generation.rs": {
       "status": "unproved",
-      "sha256": "1d0de95e4679547b37e6cfb9ffb5708b131c7f67135244051ecbd38b701962f0",
-      "review": "Reviewed persistence of original business draft in existing build evidence and checked native Studio language and package admission. Database and model transport remain unverified."
+      "sha256": "829977191975c26e20ee2fe218b35137e3d0a19a08989a17e9b98700d70115c0",
+      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "src/developer/mod.rs": {
       "status": "unproved",
-      "sha256": "047db552c82e6f53106659eba79c0f063676af334eed435a1890ab81d15f53ef",
-      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
+      "sha256": "0b2ded5940fb2e106b264ea5a1c6c979b55a5928afe437f1a7b4ef8faf59c2a1",
+      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "src/developer/routes.rs": {
       "status": "unproved",
@@ -10974,6 +11013,10 @@
       "sha256": "29eeb1334fe8211af91596814ae169cfe5673bdb0004b26ba84cf6cb0be2f923",
       "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
     },
+    "crates/cognition/prompts/commerce-extensions.v1.txt": {
+      "sha256": "2912bc49616f801716cff0edc426e03b39c31cd1e8868c6bb093639c6328b9fe",
+      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+    },
     "crates/cognition/prompts/customer-scenario.v1.txt": {
       "sha256": "7152ef16376490cc9a0727ca2ec75fd6856acc3dce4f6c79578d5f61345b24eb",
       "review": "Customer scenarios: independent scenario_security_review completed; native signed-role, cohort, replay, injection, cancellation and post-lock lease-expiry regressions pass. Shared checkout preflight avoids nested-pool deadlock; authority is rechecked at the fenced transaction commit."
@@ -11143,8 +11186,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/Commerce/Claims/Apps.lean": {
-      "sha256": "9fcdccbea70de5ca771f39be1b93a292d890351fee22286fe4620b44f835fdaf",
-      "review": "Reviewed original Shopware app controller, bounded fixed-origin lifecycle jobs and durable uncertain fences; opaque pinned app UI response CSP; operational records excluded by extracted release policy and native clone/publication path. Real container, native permissions/MCP, migration retention and app surface regressions passed; PHP and controller adapters remain unproved."
+      "sha256": "864196847ba9f772582dd81dfcaaf684659372a078fc09e19e1e2a560a62ed96",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "proof/Commerce/Claims/Automation.lean": {
       "sha256": "cfce83a5e1a9be0036d7a2ddc118ec22a9f8c3677b76d23d36dfe488493db202",
@@ -11215,12 +11258,12 @@
       "review": "Proof layout controls follow the removed length limit; suite runner can continue after a failing suite; SQL check attributes errors on one ordered stream. No production rule changed in this step."
     },
     "scripts/formal/modules.py": {
-      "sha256": "3084aab3e19b4aec6f7d8ea4a0f773db55dfc83a20d406833e5a72d9c8d8042c",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "7a6836439191d019f355e9fb68c0745946a72c4c58fc16ca2186b7faabba8399",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "scripts/formal/mutations.py": {
-      "sha256": "bfbcc658d04f583efb919b703dbd7bc4e591b1d1a18ffad0d8ab52d72da23777",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "4ee6f53d03afb6a405c30d9bc72017cf4750377638b8463c0ca4f75c27efe25a",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "scripts/formal/registry.py": {
       "sha256": "3dd0c46e90f7ef256e3627f0e6f72a9b063edef0786e16d7b585f2b8c7f8cd9f",

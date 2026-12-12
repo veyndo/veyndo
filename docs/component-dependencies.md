@@ -14,7 +14,7 @@ run SQL without being in a `store` folder; "Runtime SQL" counts queries the comp
 
 | Component | Lines of Rust | Glob imports | Untyped accesses | SQL outside store | Runtime SQL | Tables | Uses | Foreign tables |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
-| core | 13813 | 0 | 0 | 0 | 2 | 18 | none | 7 |
+| core | 14068 | 0 | 0 | 0 | 2 | 18 | none | 7 |
 | identity | 6225 | 0 | 0 | 0 | 0 | 17 | core (136), inference (2) | 4 |
 | shop | 6539 | 0 | 0 | 0 | 0 | 12 | catalog (9), core (140), identity (8), inventory (1), pricing (26), shipping (11) | 6 |
 | catalog | 15776 | 0 | 0 | 0 | 2 | 25 | core (156), identity (12), pricing (37) | 7 |
@@ -33,8 +33,8 @@ run SQL without being in a `store` folder; "Runtime SQL" counts queries the comp
 | inference | 2944 | 0 | 0 | 0 | 0 | 0 | core (36) | 0 |
 | intelligence | 17706 | 0 | 0 | 0 | 16 | 29 | catalog (18), checkout (15), core (283), customers (1), identity (30), inference (11), inventory (1), marketing (20), pricing (27), shipping (3), shop (57) | 18 |
 | studio | 13589 | 0 | 0 | 0 | 3 | 8 | apps (41), b2b (3), catalog (76), checkout (3), core (214), customers (15), identity (46), inference (4), intelligence (63), marketing (24), orders (36), pos (2), pricing (20), shop (50) | 8 |
-| protocols | 20017 | 0 | 0 | 0 | 0 | 0 | apps (6), catalog (26), checkout (3), core (461), customers (11), host (306), identity (1), inference (2), intelligence (6), orders (12), pricing (17), shop (25) | 0 |
-| host | 28766 | 0 | 0 | 0 | 2 | 1 | apps (49), b2b (3), catalog (63), checkout (10), core (1386), customers (3), identity (8), inference (7), intelligence (18), inventory (4), marketing (14), orders (5), payments (16), pricing (22), shipping (15), shop (70), studio (10) | 0 |
+| protocols | 20868 | 0 | 0 | 0 | 0 | 0 | apps (9), catalog (26), checkout (3), core (485), customers (11), host (312), identity (1), inference (2), intelligence (6), orders (12), pricing (17), shop (25) | 0 |
+| host | 29004 | 0 | 0 | 0 | 2 | 1 | apps (49), b2b (3), catalog (63), checkout (10), core (884), customers (3), identity (8), inference (7), intelligence (18), inventory (4), marketing (14), orders (5), payments (16), pricing (22), shipping (15), shop (70), studio (7) | 0 |
 | connectors | 0 | 0 | 0 | 0 | 0 | 11 | none | 0 |
 
 ## Cycles
@@ -48,24 +48,23 @@ those pairs close when the server files that still hold their logic move into th
 
 | From | To | Item | References |
 | --- | --- | --- | ---: |
-| host | core | `State` | 509 |
-| host | core | `RequestContext` | 388 |
+| host | core | `RequestContext` | 390 |
 | apps | core | `veyndo_core::` | 333 |
 | intelligence | core | `veyndo_core::` | 266 |
 | studio | core | `veyndo_core::` | 207 |
+| protocols | core | `Result` | 176 |
 | host | core | `PortFuture` | 166 |
-| protocols | core | `Result` | 161 |
 | catalog | core | `veyndo_core::` | 154 |
 | payments | core | `veyndo_core::` | 145 |
 | shop | core | `veyndo_core::` | 137 |
 | marketing | core | `veyndo_core::` | 128 |
 | identity | core | `veyndo_core::` | 123 |
-| protocols | core | `RequestContext` | 116 |
+| protocols | core | `RequestContext` | 120 |
 | checkout | core | `veyndo_core::` | 116 |
 | orders | core | `veyndo_core::` | 110 |
 | checkout | shop | `veyndo_shop::` | 94 |
 | studio | catalog | `veyndo_catalog::` | 76 |
-| host | core | `Error` | 72 |
+| host | core | `Error` | 74 |
 | customers | core | `veyndo_core::` | 72 |
 | protocols | core | `State` | 71 |
 | b2b | core | `veyndo_core::` | 66 |
@@ -76,18 +75,19 @@ those pairs close when the server files that still hold their logic move into th
 | studio | shop | `veyndo_shop::` | 50 |
 | studio | identity | `veyndo_identity::` | 46 |
 | host | shop | `StoredCart` | 45 |
+| protocols | host | `auth::` | 42 |
 | studio | apps | `veyndo_app_platform::` | 41 |
-| protocols | host | `auth::` | 40 |
 | b2b | shop | `veyndo_shop::` | 40 |
-| protocols | host | `apps::` | 38 |
+| protocols | host | `apps::` | 39 |
 | catalog | pricing | `veyndo_pricing::` | 37 |
 | studio | orders | `veyndo_orders::` | 36 |
+| protocols | host | `foundation::` | 33 |
 | pos | core | `veyndo_core::` | 33 |
 | host | core | `conflict` | 33 |
-| protocols | host | `foundation::` | 32 |
 | inference | core | `veyndo_core::` | 31 |
 | host | core | `merge` | 31 |
 | intelligence | identity | `veyndo_identity::` | 30 |
+| marketing | shop | `veyndo_shop::` | 29 |
 
 ## Foreign table access
 

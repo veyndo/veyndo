@@ -11,6 +11,7 @@ import ReferenceInputs from "../../../../../frontend/src/shared/canvas/Reference
 import { designUrls } from "../../../../../frontend/src/shared/agents/reference-images";
 import { useCanvasText } from "../../../../../frontend/src/shared/canvas/canvas-i18n";
 import type { AppCanvasContext } from "./AppCanvasAgent";
+import ExtensionReview from "./ExtensionReview";
 import BusinessReview from "./BusinessReview";
 import AppProposalTest from "./AppProposalTest";
 import AppProposalReview from "./AppProposalReview";
@@ -254,6 +255,22 @@ export default function AppAgentPanel({
           )}
         </AgentComposer>
       </section>
+      {studio.env && sandboxRequest && (
+        <ExtensionReview
+          key={studio.env}
+          environment={studio.env}
+          provider={provider}
+          model={
+            configured
+              ? model ||
+                studio.providers.find((p) => p.id === provider)?.model ||
+                ""
+              : ""
+          }
+          request={sandboxRequest(studio.env)}
+          parentRequest={request}
+        />
+      )}
       {business && sandboxRequest ? (
         <BusinessReview
           key={business.id}

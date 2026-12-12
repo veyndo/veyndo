@@ -33,6 +33,8 @@ mod admission;
 mod catalog;
 pub(crate) use veyndo_core::tool_contract::ToolContract;
 mod dispatch;
+mod extension;
+pub(crate) use extension::offline as preview_extensions;
 mod facts;
 mod launch;
 mod planner;

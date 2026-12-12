@@ -122,3 +122,54 @@ In the page designer, create a variant, choose its share and duration, prepare t
 Assignment uses the existing secret keyed cart allocation and persisted experiment row. A limited assignment is refreshed every minute while active in the storefront. A missing variant, failed product request or render error falls back to the control for that visit. A failed refresh clears the assignment. Stop the experiment to end new assignments. Already loaded clients observe the stop on their next successful refresh or revert on a failed refresh. No client error can stop traffic for the entire shop. Limited runs never claim causal uplift or automatically promote a page.
 
 Run `cargo test --locked -p veyndo-studio --lib`, `cargo test --locked -p veyndo-intelligence --lib` and the CLI and frontend suites. The database and HTTP scenarios live in `scripts/staging.py` and `scripts/site_commands.py`. Use disposable shops. The review lock is a consistency check. It conveys no authority and it cannot be used as a financial restore point.
+
+## Build connected extensions
+
+One merchant request can use existing operations and compose multiple app packages. The [example](../sdks/cli/examples/commerce/extension.json) connects two separately versioned workspaces. Dispatch reads the quality register via `supply.quality` in the range `^1.0`. It can list inspections. It cannot certify a batch or automatically block shipping. Cross-record enforcement needs its own domain contract.
+
+### From a brief or example histories
+
+Use **Build connected extensions** in App Studio or the CLI. Configure a model for drafting only. For a first offline run use the checked in request.
+
+```sh
+server=target/debug/veyndo
+cli=sdks/cli/target/debug/veyndo
+sample=sdks/cli/examples/commerce/extension.json
+"$server" --commerce resolve "$sample" > report.json
+"$cli" commerce design "$stage" brief.txt proposed.json --extensions --provider "$provider" --model "$model"
+```
+
+The developer endpoint accepts `mode=extension`. Its structured response can suggest processes, field types, immutable fields, sample values and paths. The host chooses permissions, sets private visibility and leaves the acceptance set empty. Each unsupported requirement stays in `unresolved` and blocks a handoff. A provider draft receives the brief and available native operation names. Keep credentials, customer records and independent tests out of that brief.
+
+A format 4 source gives the goal, the exact operation names, up to eight modules and a separate list of checks. Supply synthetic records. Each path starts at the same state. The compiler infers scalar types, required fields and directed transitions from adjacent observations. Each module compiles through the native workspace compiler. Labels use the shop's main locale. Agent read access defaults off. The generated list port is read only and saving requires native actor permissions.
+
+Write acceptance cases independently. Never copy a training record into a check. Include a successful state change and a denied operation on well shaped records per port. For instance, a different lot may move from inspected to failed. It may never skip directly from received to passed. The compiler only receives the positive traces. The separate evaluator uses native field and lifecycle validation. The hash of the whole acceptance set is fixed before compilation. This separation cannot establish who authored a test or that all requirements are covered.
+
+### Rebuild and distribute
+
+A local mirror is an array of signed source bundles in the request. This example uses jq. Configure the signing seed as a private base64 encoded Ed25519 seed file. Only the publisher uses it.
+
+```sh
+jq '.modules[1]' "$sample" > quality.json
+echo '{"publisher":"collective","keyId":"first","license":"MIT","host":">=0.1.0, <2","upgradeNotes":"First release"}' > metadata.json
+"$server" --commerce sign quality.json metadata.json < "$seed_file" > signed.json
+jq --slurpfile signed signed.json '.mirror=[$signed[0].bundle]' "$sample" > request.json
+"$server" --commerce resolve request.json trusted-publishers.json > rebuilt.json
+python3 scripts/testing/commerce_ir.py
+```
+
+The publisher name must own the app ID prefix. Establish trust in the public key independently. The operator's trusted file has shape `{"collective":{"first":"BASE64_PUBLIC_KEY"}}`. Only the offline command takes a key file. The running host uses its configured `APP_PUBLISHERS`. Removing a key prevents future mirror admissions after configuration reload. It does not uninstall apps. A signed lock commits to source, compiler recipe, workspace, unsigned manifest and contract. The installer also checks the native package and port signatures. No registry network is required. The offline report cannot check a shop's current grants or installed packages.
+
+### Review and hand off
+
+Run these commands with an authenticated parent shop and a shared sandbox. Adapt the locale in the unsigned example before signing. Configure the server's existing secret storage to seal handoffs. The author runs the first command. A different merchant with the required installation rights runs the other two after receiving the private handoff and inspecting its contents.
+
+```sh
+"$cli" commerce extend "$stage" request.json --handoff review.json
+"$cli" commerce extend "$stage" review.json
+"$cli" commerce extend "$stage" review.json --approve "$approvalDigest"
+```
+
+The second command prints an approval digest bound to the server and review. Edits require a new handoff. The ticket expires after 24 hours. Review includes the actual shop, versions, permissions, source, derived screens, dependencies and failed cases. The planner checks exact installed ports first, then matching mirror entries, then locally compiled proposals. It rejects implicit upgrades, rewiring existing consumers, missing dependencies and cycles. A fully reused request requires no installation. Both Studio and CLI use `merchant.operations.package` and `merchant.operations.launch`. The latter rebuilds under the installer lock and installs all new packages in one sandbox transaction. Nothing is published. With the example installed, POST an empty object to `/api/apps/collective_dispatch/ports/supply.quality` in the sandbox to read the provider's page.
+
+[Python](../sdks/python/examples/extension.py), [TypeScript](../sdks/typescript/examples/extension.ts) and [Rust](../sdks/rust/examples/extension.rs) clients show review only. Supply VEYNDO_URL, VEYNDO_SANDBOX and VEYNDO_SESSION through a private environment. Pass the JSON on stdin for Python and Rust or in VEYNDO_SOURCE for TypeScript. The [integration test](../scripts/testing/extension_handoff.py) runs in the app package suite with disposable accounts.

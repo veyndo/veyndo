@@ -1,5 +1,6 @@
 //! Versioned commerce source, package integrity and sandbox-only operation plans.
 mod business;
+mod extension;
 mod flow;
 mod package;
 mod portability;
@@ -16,11 +17,22 @@ use std::path::{Path, PathBuf};
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
+    /// Resolve a capability request or review a sealed handoff in a private sandbox
+    Extend {
+        sandbox: String,
+        source: PathBuf,
+        #[arg(long, conflicts_with = "approve")]
+        handoff: Option<PathBuf>,
+        #[arg(long)]
+        approve: Option<String>,
+    },
     /// Generate a reviewable business source from a UTF 8 brief with the selected shop provider
     Design {
         sandbox: String,
         brief: PathBuf,
         destination: PathBuf,
+        #[arg(long)]
+        extensions: bool,
         #[arg(long)]
         provider: String,
         #[arg(long)]
@@ -103,13 +115,31 @@ pub(super) fn check_lock(root: &Path, manifest: &Value, contract: Option<&Value>
 }
 pub async fn run(run: &Run, command: Command) -> Outcome {
     let report = match command {
+        Command::Extend {
+            sandbox,
+            source,
+            handoff,
+            approve,
+        } => extension::extend(run, &sandbox, read(&source)?, handoff.as_deref(), approve).await?,
         Command::Design {
             sandbox,
             brief,
             destination,
             provider,
             model,
-        } => business::design(run, &sandbox, &brief, &provider, &model, &destination).await?,
+            extensions,
+        } => {
+            business::design(
+                run,
+                &sandbox,
+                &brief,
+                &provider,
+                &model,
+                &destination,
+                extensions,
+            )
+            .await?
+        }
         Command::Launch {
             sandbox,
             source,

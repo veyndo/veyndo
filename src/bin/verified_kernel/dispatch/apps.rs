@@ -15,6 +15,11 @@ pub(super) fn eval(request: &Request) -> Result<Value, String> {
         Some("app_read_admissible") => {
             Ok(json!(app_read_admissible(b("read_only")?, b("mutating")?)))
         }
+        Some("app_review_admissible") => Ok(json!(app_review_admissible(
+            b("distinct")?,
+            b("not_future")?,
+            n("age")?
+        ))),
         Some("app_tool_admissible") => {
             Ok(json!(app_tool_admissible(b("enabled")?, b("authorized")?)))
         }

@@ -40,6 +40,7 @@ pub(super) fn eval(j: &Value) -> Result<Value, String> {
         | Some("app_flow_admissible")
         | Some("app_package_authorized")
         | Some("app_read_admissible")
+        | Some("app_review_admissible")
         | Some("app_service_transport_admissible")
         | Some("app_submission_admissible")
         | Some("app_surface_admissible")

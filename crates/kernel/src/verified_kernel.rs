@@ -25,6 +25,7 @@ pub use apps::app_core_reference_admissible;
 pub use apps::app_flow_admissible;
 pub use apps::app_package_authorized;
 pub use apps::app_read_admissible;
+pub use apps::app_review_admissible;
 pub use apps::app_service_transport_admissible;
 pub use apps::app_submission_admissible;
 pub use apps::app_surface_admissible;

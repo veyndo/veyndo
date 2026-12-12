@@ -156,6 +156,47 @@ def program(directory):
         call(SERVER, "--commerce", "replay", plan, bad, expected=2)
 
 
+
+def extensions(directory):
+    """Use a disposable public test key and independently rebuild a whole mirror."""
+    import base64
+    source = CASES / "extension.json"
+    document = json.loads(source.read_text())
+    draft = call(SERVER, "--commerce", "resolve", source)
+    assert draft == call(SERVER, "--commerce", "resolve", source)
+    assert draft["ready"] and not draft["installed"] and not draft["published"]
+    assert draft["lock"]["acceptance"] == digest(document["checks"])
+    assert draft["lock"]["order"] == ["collective_quality", "collective_dispatch"]
+    metadata, module, keys, request = (directory / (name + ".json") for name in ("metadata", "module", "keys", "request"))
+    metadata.write_text(json.dumps({"publisher": "collective", "keyId": "first", "license": "MIT",
+                                   "host": ">=0.1.0, <2", "upgradeNotes": "Initial version"}))
+    document["mirror"] = []
+    for item in document["modules"]:
+        module.write_text(json.dumps(item))
+        signed = json.loads(subprocess.check_output([SERVER, "--commerce", "sign", module, metadata],
+                            input=base64.b64encode(bytes(range(32))), timeout=30))
+        keys.write_text(json.dumps(signed["publisherKeys"]))
+        document["mirror"].append(signed["bundle"])
+    request.write_text(json.dumps(document))
+    report = call(SERVER, "--commerce", "resolve", request, keys)
+    assert report["ready"] and report["lock"]["bindings"] == draft["lock"]["bindings"]
+    assert report["lock"]["source"] == digest(document)
+    for proposal, entry in zip(report["modules"], document["mirror"]):
+        assert proposal["origin"]["kind"] == "registry"
+        assert entry["lock"]["workspace"] == digest(proposal["workspace"])
+    call(SERVER, "--commerce", "resolve", request, expected=2)
+    for key in ("signature", "contractSignature", "manifestSignature"):
+        changed = deepcopy(document)
+        changed["mirror"][0][key] = "AAAA"
+        request.write_text(json.dumps(changed))
+        call(SERVER, "--commerce", "resolve", request, keys, expected=2)
+    changed = deepcopy(document)
+    changed["mirror"][1]["source"]["agentRead"] = False
+    request.write_text(json.dumps(changed))
+    call(SERVER, "--commerce", "resolve", request, keys, expected=2)
+    print("PASS 2 signed modules, replayed locks, denied revoked key and 4 tampered bundles")
+
+
 if __name__ == "__main__":
     with TemporaryDirectory() as folder:
         root = Path(folder)
@@ -163,4 +204,5 @@ if __name__ == "__main__":
                            "studio_oak", "trade_roast", "camera_exchange"):
             package(root / capability, capability)
         program(root)
+        extensions(root)
     print("PASS 7 native packages including 3 businesses, independent digests, lock tampering, 6-step DAG, 2 synthetic replays and negative controls")

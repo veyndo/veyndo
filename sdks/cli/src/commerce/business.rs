@@ -12,6 +12,7 @@ pub(super) async fn design(
     provider: &str,
     model: &str,
     destination: &Path,
+    extensions: bool,
 ) -> Outcome<Value> {
     use std::io::Read;
     if destination.exists() || model.trim().is_empty() {
@@ -26,8 +27,25 @@ pub(super) async fn design(
     }
     sandbox::known(run, environment).await?;
     let draft=run.context.client()?.apps().post_developer_generate(RequestOptions::json(json!({
-        "mode":"business","prompt":prompt,"environment":environment,"inference":{"provider":provider,"model":model}
+        "mode":if extensions {"extension"}else{"business"},"prompt":prompt,"environment":environment,"inference":{"provider":provider,"model":model}
     }))).await?;
+    if extensions {
+        let source = &draft["extensionSource"];
+        if draft["environment"] != environment
+            || source["format"] != 4
+            || source["checks"] != json!([])
+            || draft["preview"]["lock"]["source"] != hash(source)
+            || draft["preview"]["ready"] != false
+        {
+            return Err(Failure::invalid("Invalid extension draft"));
+        }
+        let bytes =
+            serde_json::to_vec_pretty(source).map_err(|_| Failure::invalid("Invalid source"))?;
+        std::fs::File::create_new(destination)?.write_all(&bytes)?;
+        return Ok(
+            json!({"sandbox":environment,"source":destination,"gaps":draft["preview"]["gaps"],"installed":false}),
+        );
+    }
     let source = &draft["businessSource"];
     if draft["environment"] != environment
         || source["format"] != 3

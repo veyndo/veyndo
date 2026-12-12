@@ -9,10 +9,10 @@ Only completed parts are struck out. An open acceptance test keeps its release g
 | Release | Delivered and checked locally | Still open |
 | --- | --- | --- |
 | 2.0 | ~~Registry export, semantic ports, graph compiler, Studio preview, generated SDKs~~ | Remaining outputs, provider uncertainty, verified resource handoffs across all cohorts |
-| 2.1 | ~~Three source formats, native views and actions, catalogue generation, buyer guides, workflow matrices, price probes, package locks~~ | General expressions and rules, signed packages, upgrades with existing records |
+| 2.1 | ~~Four source formats, native views and actions, catalogue generation, buyer guides, workflow matrices, price probes, package locks~~ | General expressions and rules, signed upgrades with existing records |
 | 2.2 | ~~Approved work digest, sandbox cursor, durable program admission, encrypted receipt path, recovery tests with an in memory journal~~ | Real PostgreSQL restart and revocation tests, reconciliation for ambiguous effects, delegation, scheduling and broader write support |
 | 2.3 | ~~Generated workspaces, named source merges, scoped shop revisions, live conflict review, presentation undo, limited page allocation and local fallback~~ | Database concurrency evidence, versioned synthetic fixtures, shared error budget and independent schema and money rollout |
-| 2.4 | ~~Provider schema, Studio and CLI authoring, review, private creation code and buyer trial commands~~ | Fresh provider trials, independent installation and rollback evidence, signed discovery, adoption |
+| 2.4 | ~~Provider schema, Studio and CLI authoring, capability resolution, independent test evaluation, signed source mirror, sealed review and private install code, SDK examples~~ | Fresh provider trials, PostgreSQL installation and rollback evidence, external authors, public discovery and adoption |
 | 2.5 | ~~Cohort submission, native pricing comparisons and deterministic buyer replay on fixtures~~ | Seeded markets, experimental controls, independent model comparisons and longitudinal outcomes |
 | 3.0 | ~~TRANSCEND plan and manifest inspection~~ | Executable foreign adapters, trace parity and performance measurements |
 
@@ -102,9 +102,9 @@ Generate a merchant workspace and a buyer view from typed capabilities using exi
 
 ### 2.4 · Agents that extend the platform · weeks 11–18 · A and B
 
-Add a capability gap report to planning. Retrieve installed and registry candidates first. If none fit, generate an IR proposal and example inputs in a private workspace. Freeze acceptance cases independently before compilation. A separate reviewer checks permissions, migrations, UI previews, side effects and failed cases. Submit the immutable artifact through the normal approval path.
+~~Resolve native operations, installed ports and signed mirror candidates. Compile missing workspaces from histories. Bind separate acceptance cases, derived screens, permissions and effects into the reviewed artifact. Require a second identity for the sandbox installation.~~ See [connected extensions](../commerce-ir.md#build-connected-extensions).
 
-Ship local commands for creating a capability, building, verifying, diffing and installing into a sandbox. Each command calls the same owner as Studio. Provide an SDK example in Rust, TypeScript and Python. Register signed packages with source, license, publisher key, lockfile, compatible host ranges, revocation status, upgrade notes and a reproducible build recipe. Support a local registry mirror for offline installs.
+~~Provide CLI and Studio workflows, offline package checks, signed sources, license and host metadata, upgrade notes, revocable trust keys and examples in three SDKs.~~ The mirror travels with the request. Public discovery, independently maintained trust lists and automated upgrades are open. Check authorship is a process requirement. The host enforces disjoint records and distinct reviewer identity.
 
 **Gate.** Two third-party developers each implement a different extension without monorepo changes. One package consumes a versioned port from the other. Reject incompatible upgrades and undeclared privileged access. A user can reproduce the published result from the source bundle.
 

@@ -3,5 +3,6 @@ pub mod capability;
 pub mod program;
 pub use veyndo_app_model::manifest::value_digest as digest;
 pub mod business;
+pub mod examples;
 pub mod trials;
 mod workspace;

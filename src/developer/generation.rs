@@ -138,6 +138,9 @@ pub(super) async fn generate(a: &App, t: &str, h: &RequestContext, v: &Value) ->
             "Inference capacity busy".into(),
         )
     })?;
+    if input.mode.as_deref() == Some("extension") {
+        return super::extension::draft(a, t, h, stage, prompt, &choice).await;
+    }
     let locale = language_context(a, h).await?.0;
     let versions = veyndo_app_platform::store::developer_builds::recent(a, t).await?;
     let (settings, _) = commerce::config(a, t).await?;

@@ -2,6 +2,16 @@
 import Commerce.Generated
 namespace CommerceKernel
 
+/-- The sealed proposal is current for a day, including the boundary second. -/
+theorem app_review_exact (distinct notFuture : Bool) (age : Nat) :
+    app_review_admissible distinct notFuture age = true ↔
+    distinct = true ∧ notFuture = true ∧ age ≤ 86400 := by
+  simp [app_review_admissible, and_assoc]
+
+theorem app_review_self_denied (notFuture : Bool) (age : Nat) :
+    app_review_admissible false notFuture age = false := by
+  simp [app_review_admissible]
+
 /-- Eligibility requires an explicit private mutation capability. -/
 theorem app_flow_exact (allowed readOnly isPublic : Bool) :
     app_flow_admissible allowed readOnly isPublic = true ↔

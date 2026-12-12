@@ -1,6 +1,78 @@
 /** Shared translated app recipes and reviewed AI changes; no alternate app schema. */
 import { useLocale } from "./i18n";
 export const buildingWords = {
+  extensionTitle: [
+    "Build connected extensions",
+    "Zusammenhängende Erweiterungen entwickeln",
+    "Créer des extensions liées",
+    "Crear extensiones conectadas",
+  ],
+  extensionHelp: [
+    "Use synthetic examples. Add an allowed transition and a forbidden change with fresh records per module in checks. Review the exact package before installation in",
+    "Nutze Beispieldaten. Ergänze unter checks pro Modul einen erlaubten Übergang und eine verbotene Änderung mit neuen Datensätzen. Prüfe das Paket vor der Installation in",
+    "Utilisez des exemples fictifs. Dans checks, ajoutez par module une transition permise et un changement interdit sur de nouvelles données. Vérifiez le paquet avant son installation dans",
+    "Usa ejemplos ficticios. En checks, añade por módulo una transición permitida y un cambio prohibido con registros nuevos. Revisa el paquete antes de instalarlo en",
+  ],
+  extensionBrief: [
+    "Describe your workflows",
+    "Beschreibe deine Abläufe",
+    "Décrivez vos processus",
+    "Describe tus procesos",
+  ],
+  extensionDraft: [
+    "Draft modules",
+    "Module entwerfen",
+    "Proposer des modules",
+    "Proponer módulos",
+  ],
+  extensionSource: [
+    "Definition or review handoff (JSON)",
+    "Entwurf oder Übergabe zur Prüfung (JSON)",
+    "Définition ou demande de validation (JSON)",
+    "Definición o solicitud de revisión (JSON)",
+  ],
+  extensionCheck: [
+    "Check dependencies and examples",
+    "Abhängigkeiten und Beispiele prüfen",
+    "Vérifier les dépendances et les exemples",
+    "Verificar dependencias y ejemplos",
+  ],
+  extensionOrder: [
+    "Installation order",
+    "Installationsreihenfolge",
+    "Ordre d’installation",
+    "Orden de instalación",
+  ],
+  extensionHandoff: [
+    "Copy and share privately with a second reviewer within 24 hours",
+    "Kopiere den Inhalt und teile ihn innerhalb von 24 Stunden vertraulich mit einem zweiten Prüfer",
+    "Copiez et transmettez en privé à une autre personne pour validation sous 24 heures",
+    "Copia y comparte en privado con otra persona para su revisión en 24 horas",
+  ],
+  extensionOther: [
+    "A different reviewer must approve within 24 hours.",
+    "Eine zweite Person muss innerhalb von 24 Stunden freigeben.",
+    "Une autre personne doit valider sous 24 heures.",
+    "Otra persona debe aprobar en 24 horas.",
+  ],
+  extensionInstall: [
+    "Approve and install in sandbox",
+    "Freigeben und in der Sandbox installieren",
+    "Valider et installer dans le bac à sable",
+    "Aprobar e instalar en el entorno de pruebas",
+  ],
+  extensionDone: [
+    "Installed in the private sandbox only.",
+    "Nur in der privaten Sandbox installiert.",
+    "Installation limitée au bac à sable privé.",
+    "Instalado solo en el entorno privado de pruebas.",
+  ],
+  extensionError: [
+    "Check the definition, permissions and expiry before trying again.",
+    "Prüfe Entwurf, Rechte und Ablaufdatum vor einem neuen Versuch.",
+    "Vérifiez la définition, les droits et la date d’expiration.",
+    "Revisa la definición, los permisos y la fecha de caducidad.",
+  ],
   trialTitle: [
     "Buyer trials",
     "Käuferabläufe testen",

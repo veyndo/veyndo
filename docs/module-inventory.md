@@ -153,6 +153,10 @@ This lists every checked-in source module in these roots, including files with n
 | [src/capabilities/catalog/core_catalog.rs](../src/capabilities/catalog/core_catalog.rs) | Public HTTP/MCP capability catalogue, separate from authorization and dispatch. |
 | [src/capabilities/catalog.rs](../src/capabilities/catalog.rs) | Shared catalogue composes native capabilities and cognitive contracts without duplicating authorization. |
 | [src/capabilities/dispatch.rs](../src/capabilities/dispatch.rs) | Closed native domain routing selected once by the operation registry; inactive futures stay boxed. |
+| [src/capabilities/extension/admission.rs](../src/capabilities/extension/admission.rs) | An authenticated proposer hands a sealed review to a different merchant. |
+| [src/capabilities/extension/artifact.rs](../src/capabilities/extension/artifact.rs) | Reproducible registry bundles. The existing app distribution signature and |
+| [src/capabilities/extension/planner_tests.rs](../src/capabilities/extension/planner_tests.rs) | The native planner compiles unrelated histories and checks independent records. |
+| [src/capabilities/extension.rs](../src/capabilities/extension.rs) | Resolve a merchant's capability request against admitted operations and active |
 | [src/capabilities/facts.rs](../src/capabilities/facts.rs) | The typed facts of every native operation, keyed by its catalogue name; the registry refuses an operation without them. |
 | [src/capabilities/launch.rs](../src/capabilities/launch.rs) | A reviewed business is created in one private environment transaction with the native install and product owners. |
 | [src/capabilities/planner.rs](../src/capabilities/planner.rs) | Planner-facing reads of the operations graph: list admitted operations with typed facts and check a plan before execution. |
@@ -238,6 +242,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/developer/agent_connection.rs](../src/developer/agent_connection.rs) | Credential-free local coding-agent connection shared by native editors. |
 | [src/developer/builds.rs](../src/developer/builds.rs) | App Studio builds live in the apps component; this module supplies the shop main language and the payment provider actions. |
 | [src/developer/business.rs](../src/developer/business.rs) | Provider-neutral business authoring. The provider can propose data, never code, actions or permissions. |
+| [src/developer/extension.rs](../src/developer/extension.rs) | Translate a brief into typed example histories. No test expectations, |
 | [src/developer/generation.rs](../src/developer/generation.rs) | Structured provider output becomes a reviewable immutable manifest; it cannot write files or call shell tools. |
 | [src/developer/mod.rs](../src/developer/mod.rs) | Prompt-generated declarative apps and native coding-agent handoff, never unsandboxed model code. |
 | [src/developer/routes.rs](../src/developer/routes.rs) | Developer HTTP transport and coding-agent task export; explicit staging precedes live release. |
@@ -494,6 +499,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/cognition/src/types.rs](../crates/cognition/src/types.rs) | Records the inference crate publishes to other components. |
 | [crates/commerce-ir/src/business.rs](../crates/commerce-ir/src/business.rs) | Compile a business description to one native app, merchant workflows and a reproducible catalogue. |
 | [crates/commerce-ir/src/capability.rs](../crates/commerce-ir/src/capability.rs) | Lower a localized product or order capability to the native manifest and tool contract. |
+| [crates/commerce-ir/src/examples.rs](../crates/commerce-ir/src/examples.rs) | Infer private workspaces from positive record histories. Acceptance cases are |
 | [crates/commerce-ir/src/lib.rs](../crates/commerce-ir/src/lib.rs) | Shared compiler boundary. A compiled document carries no permission or transport authority. |
 | [crates/commerce-ir/src/program.rs](../crates/commerce-ir/src/program.rs) | Compile a bounded dependency DAG against the caller's registry. Resolve only declared paths from this invocation. |
 | [crates/commerce-ir/src/trials.rs](../crates/commerce-ir/src/trials.rs) | Derive executable buyer journeys from the same priced offers that a merchant reviewed. |
@@ -832,6 +838,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/apps/ui/admin/developer/DeveloperRoute.tsx](../components/apps/ui/admin/developer/DeveloperRoute.tsx) | Developer route: the developer workspace on the live shop, with sandbox-scoped requests and test scenarios. |
 | [components/apps/ui/admin/developer/DeveloperView.tsx](../components/apps/ui/admin/developer/DeveloperView.tsx) | Visual App Studio orchestrates modular editors over the same executable schema used by coding agents. |
 | [components/apps/ui/admin/developer/DeveloperWorkspace.tsx](../components/apps/ui/admin/developer/DeveloperWorkspace.tsx) | Dedicated app and API workspaces retain App Studio state while switching the developer console. |
+| [components/apps/ui/admin/developer/ExtensionReview.tsx](../components/apps/ui/admin/developer/ExtensionReview.tsx) | Review example histories, exceptions, dependency order and consent before a private installation. |
 | [components/apps/ui/admin/developer/OnxPartners.tsx](../components/apps/ui/admin/developer/OnxPartners.tsx) | onX partner connections: connect with a scoped key shown once, pause, revoke, and read or replay each partner's event log. |
 | [components/apps/ui/admin/developer/SandboxContextPicker.tsx](../components/apps/ui/admin/developer/SandboxContextPicker.tsx) | Bounded server search selects an owned object for testing editor-bound apps in a private sandbox. |
 | [components/apps/ui/admin/developer/SandboxPreview.tsx](../components/apps/ui/admin/developer/SandboxPreview.tsx) | Preview resolves the installed registry first; a newer staged package cannot masquerade as an older build. |
@@ -3664,6 +3671,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/database.py](../scripts/testing/database.py) | Use the same PostgreSQL fixtures through Docker or an explicitly selected native psql executable. |
 | [scripts/testing/delegated_provider.py](../scripts/testing/delegated_provider.py) | Neutral contract-fixture behaviour for agent-supplied delegated credentials (`input.delegatedCredential`). |
 | [scripts/testing/documentation_hygiene.py](../scripts/testing/documentation_hygiene.py) | Keep release notes out of the README, status canonical, and scoped instructions bounded; negative controls reject former regressions. |
+| [scripts/testing/extension_handoff.py](../scripts/testing/extension_handoff.py) | Shared sandbox integration with two personal identities and no live installation. |
 | [scripts/testing/extraction.py](../scripts/testing/extraction.py) | Native document-event extraction, review boundary and shared AI quotas; local provider only. |
 | [scripts/testing/host_exchange_contract.py](../scripts/testing/host_exchange_contract.py) | Keep exported host inputs connected to native deserialization fields and admission schemas. |
 | [scripts/testing/hotpath.py](../scripts/testing/hotpath.py) | Real HTTP wire bytes and SQL tracing checks for the existing read-performance suite. |
@@ -3745,6 +3753,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/cli/src/apps.rs](../sdks/cli/src/apps.rs) | App developer loop over the native app API: scaffold from a pattern, review (`/api/apps/review`), install into a private sandbox and read the metadata-only activity log. |
 | [sdks/cli/src/catalog.rs](../sdks/cli/src/catalog.rs) | Product and order reads, and CSV import through the native catalogue intake into a private sandbox (never the live shop). |
 | [sdks/cli/src/commerce/business.rs](../sdks/cli/src/commerce/business.rs) | Agent authoring and human review of a scoped business on the same host used by Studio. |
+| [sdks/cli/src/commerce/extension.rs](../sdks/cli/src/commerce/extension.rs) | Check commitments independently, hand off a sealed source and install only on |
 | [sdks/cli/src/commerce/flow.rs](../sdks/cli/src/commerce/flow.rs) | CLI adapter for the same program compiler and execution cursor used by native operation dispatch. |
 | [sdks/cli/src/commerce/package.rs](../sdks/cli/src/commerce/package.rs) | Local files and three-way merge for packages compiled by the shared Rust kernel. |
 | [sdks/cli/src/commerce/portability.rs](../sdks/cli/src/commerce/portability.rs) | Inspect TRANSCEND translation plans against their native package. Every unresolved entry blocks promotion. |
@@ -3757,6 +3766,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/cli/src/sandbox.rs](../sdks/cli/src/sandbox.rs) | Private sandboxes over the existing staging API: create, list, review the diff and release selected changes with explicit approval. |
 | [sdks/cli/src/templates.rs](../sdks/cli/src/templates.rs) | App starter templates: the same app-owned pattern Manifests App Studio clones (components/apps/ui/admin/developer/app-recipes.ts). |
 | [sdks/python/examples/catalog.py](../sdks/python/examples/catalog.py) | Example: list a shop's products page by page, then call a typed MCP tool. |
+| [sdks/python/examples/extension.py](../sdks/python/examples/extension.py) | Review a format 4 source on stdin. No installation or ticket export. |
 | [sdks/python/tests/smoke.py](../sdks/python/tests/smoke.py) | Smoke test of the generated Python SDK against a running Veyndo server (BASE_URL); synthetic accounts only. |
 | [sdks/python/veyndo_sdk/__init__.py](../sdks/python/veyndo_sdk/__init__.py) | Veyndo client: one typed API object per component plus MCP. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/components/__init__.py](../sdks/python/veyndo_sdk/components/__init__.py) | One module per component with HTTP routes. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
@@ -3782,6 +3792,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/python/veyndo_sdk/tools.py](../sdks/python/veyndo_sdk/tools.py) | Typed inputs and declared outputs of every native MCP tool. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/v1.py](../sdks/python/veyndo_sdk/v1.py) | Typed client of the versioned API under /v1 (docs/api-style.md). Generated by scripts/sdks/v1.py from src/api_v1/routes.json; do not edit. |
 | [sdks/rust/examples/catalog.rs](../sdks/rust/examples/catalog.rs) | Example: list a shop's products page by page, then call a typed MCP tool. Run with `VEYNDO_URL=... VEYNDO_SHOP=... cargo run -p veyndo-sdk --example catalog`. |
+| [sdks/rust/examples/extension.rs](../sdks/rust/examples/extension.rs) | Review a format 4 source on stdin without exporting a ticket or installing. |
 | [sdks/rust/smoke/main.rs](../sdks/rust/smoke/main.rs) | Smoke test of the generated Rust SDK against a running Veyndo server (BASE_URL); synthetic accounts only. Run by scripts/sdk_smoke.py. |
 | [sdks/rust/src/components/apps.rs](../sdks/rust/src/components/apps.rs) | HTTP routes of the apps component: App packages, managed data, UI surfaces, Wasm extensions and the app builder. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/components/b2b.rs](../sdks/rust/src/components/b2b.rs) | HTTP routes of the b2b component: Company procurement: organisations, budgets, approvals and quotes. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
@@ -3807,6 +3818,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/rust/src/tools.rs](../sdks/rust/src/tools.rs) | Typed inputs and declared outputs of every native MCP tool. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/v1.rs](../sdks/rust/src/v1.rs) | Typed client of the versioned API under /v1 (docs/api-style.md). Generated by scripts/sdks/v1.py from src/api_v1/routes.json; do not edit. |
 | [sdks/typescript/examples/catalog.ts](../sdks/typescript/examples/catalog.ts) | Example: list a shop's products page by page, then call a typed MCP tool. Run with `VEYNDO_URL=... VEYNDO_SHOP=... node examples/catalog.ts`. |
+| [sdks/typescript/examples/extension.ts](../sdks/typescript/examples/extension.ts) | Review VEYNDO_SOURCE (JSON text) without exporting a ticket or installing. |
 | [sdks/typescript/examples/graphql.ts](../sdks/typescript/examples/graphql.ts) | Example: a typed GraphQL client for the storefront (`/graphql`) and merchant (`/api/graphql`) endpoints. |
 | [sdks/typescript/examples/typed-cart.ts](../sdks/typescript/examples/typed-cart.ts) | Compose native MCP calls on a fresh shopper client. Never log the cart credential. |
 | [sdks/typescript/src/components/apps.ts](../sdks/typescript/src/components/apps.ts) | HTTP routes of the apps component: App packages, managed data, UI surfaces, Wasm extensions and the app builder. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |

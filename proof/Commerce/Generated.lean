@@ -48,6 +48,9 @@ def app_flow_admissible (allowed : Bool) (read_only : Bool) (is_public : Bool) :
 def app_read_admissible (read_only : Bool) (mutating : Bool) : Bool :=
   (read_only && (!mutating))
 
+def app_review_admissible (distinct : Bool) (not_future : Bool) (age : Nat) : Bool :=
+  ((distinct && not_future) && (decide (age ≤ 86400)))
+
 def app_tool_admissible (enabled : Bool) (authorized : Bool) : Bool :=
   (enabled && authorized)
 
