@@ -1,0 +1,21 @@
+{
+  "version": "veyndo.market/1",
+  "hypothesis": "Matching yesterday's public competitor tier improves settled contribution over a constant list price at equal replenishment budgets.",
+  "primary": "contributionMinor",
+  "control": "fixed",
+  "treatment": "match",
+  "days": 90,
+  "seeds": [11, 23, 31, 47, 53, 61, 71, 83, 97, 103, 113, 127],
+  "tiersBps": [9500, 10000, 10500],
+  "paymentFailureBps": 700,
+  "returnBps": 1000,
+  "lateBps": 1300,
+  "costBps": 6300,
+  "fulfillmentBps": 500,
+  "returnHandlingBps": 400,
+  "lateCreditBps": 300,
+  "restockLeadDays": 4,
+  "returnWindowDays": 14,
+  "maximumLotsPerDay": 6,
+  "inferenceBudgetMinor": 0
+}

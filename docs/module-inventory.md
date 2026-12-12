@@ -3689,6 +3689,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/mail_contracts/mixed.py](../scripts/testing/mail_contracts/mixed.py) | Measure catalog, simulated checkout and agent requests while a private worker restarts. |
 | [scripts/testing/mail_contracts/release.py](../scripts/testing/mail_contracts/release.py) | Exercise purchase continuity while independent confirmation and the app worker are paused. |
 | [scripts/testing/mail_contracts/wire.py](../scripts/testing/mail_contracts/wire.py) | Loopback SMTP/TLS and HTTP mail-provider fixtures plus consent-aware test requests. |
+| [scripts/testing/market_world.py](../scripts/testing/market_world.py) | Isolated market with native cart quotes, counterfactual random streams and delayed settlement. |
 | [scripts/testing/media_caption_checks.py](../scripts/testing/media_caption_checks.py) | Actual caption proposal, ownership, locale persistence and selected page-release regressions; synthetic provider only. |
 | [scripts/testing/merchant_guidance.py](../scripts/testing/merchant_guidance.py) | Explicit versioned merchant guidance reaches actual model input and is withdrawn by the native archive path. |
 | [scripts/testing/model_fixture.py](../scripts/testing/model_fixture.py) | Original compact GLB furniture fixture with embedded geometry and two material variants; no external assets. |
@@ -3735,6 +3736,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/workspace_boundaries.py](../scripts/testing/workspace_boundaries.py) | Enforce reviewed Cargo owners and dependency capabilities, including aliases and unnamed helper crates. |
 | [scripts/testing/workspace_boundary_tests.py](../scripts/testing/workspace_boundary_tests.py) | Mutation controls against real Cargo metadata: aliases, hidden helpers, build scripts and source-owner escapes. |
 | [scripts/testing/workspace_composition.py](../scripts/testing/workspace_composition.py) | Current-role and foreign-shop admission through the real merchant planner and directory. |
+| [scripts/testing/world_test.py](../scripts/testing/world_test.py) | Rebuild business catalogues, replay whole markets and independently balance every ledger. |
 | [scripts/transaction_pooler.py](../scripts/transaction_pooler.py) | Repeat the real strict-runtime and multi-replica regressions through a one-backend transaction pooler. |
 | [scripts/translations.py](../scripts/translations.py) | Durable translation jobs against a local provider fixture, real SQL, native MCP and a cold restart; no paid calls. |
 | [scripts/ui_documents.py](../scripts/ui_documents.py) | Server-emitted catalog UI documents end to end: MCP tool results, app view documents at install and delivery, Studio working views. |
@@ -3743,6 +3745,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/visual_workspace.py](../scripts/visual_workspace.py) | Actual Rust/PostgreSQL workspace, page publication, form privacy and reviewed AI paths; synthetic model only. |
 | [scripts/webhook_delivery.py](../scripts/webhook_delivery.py) | Webhook subscriptions without an app, end to end on real processes: an order custom field set over the API travels outbox → apps lane → Rust connector → PostgreSQL delivery queue → a signed loopback receiver, with test delivery, retry, delivery log, replay and secret rotation. No external services. |
 | [scripts/workspace_roles.py](../scripts/workspace_roles.py) | Real HTTP/PostgreSQL role edits, current session/key/worker grants and native B2B setup regressions. |
+| [scripts/world.py](../scripts/world.py) | Compare policies on the same customer streams or drive one isolated episode with JSON lines. |
 
 ## Generated client SDKs and the CLI
 

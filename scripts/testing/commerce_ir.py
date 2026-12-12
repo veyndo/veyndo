@@ -3,6 +3,7 @@ from copy import deepcopy
 import hashlib
 import json
 import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -205,4 +206,5 @@ if __name__ == "__main__":
             package(root / capability, capability)
         program(root)
         extensions(root)
+    subprocess.run([sys.executable, ROOT / "scripts/testing/world_test.py"], cwd=ROOT, check=True)
     print("PASS 7 native packages including 3 businesses, independent digests, lock tampering, 6-step DAG, 2 synthetic replays and negative controls")
