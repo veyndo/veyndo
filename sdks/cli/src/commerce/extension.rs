@@ -42,12 +42,62 @@ fn verify(report: &Value, source: &Value, parent: &str, env: &str) -> Outcome {
     Ok(())
 }
 
+fn changes(prior: &Value, current: &Value) -> Outcome<Value> {
+    use std::collections::{BTreeMap, BTreeSet};
+    if prior["target"] != current["target"] {
+        return Err(Failure::invalid("The sandbox changed during comparison"));
+    }
+    fn index(report: &Value) -> Outcome<BTreeMap<&str, &Value>> {
+        let mut modules = BTreeMap::new();
+        for row in report["modules"]
+            .as_array()
+            .ok_or_else(|| Failure::invalid("Missing modules"))?
+        {
+            let port = row["port"]
+                .as_str()
+                .ok_or_else(|| Failure::invalid("Missing port"))?;
+            if modules.insert(port, row).is_some() {
+                return Err(Failure::invalid("Ambiguous provider"));
+            }
+        }
+        Ok(modules)
+    }
+    let old = index(prior)?;
+    let new = index(current)?;
+    let mut modules = vec![];
+    for key in old.keys().chain(new.keys()).collect::<BTreeSet<_>>() {
+        let (a, b) = (old.get(key), new.get(key));
+        if a != b {
+            modules.push(json!({"port":key,"before":a,"after":b}));
+        }
+    }
+    let mut diffs = serde_json::Map::new();
+    for field in ["goal", "permissions", "gaps", "operations"] {
+        if prior[field] != current[field] {
+            diffs.insert(
+                field.into(),
+                json!({"before":prior[field],"after":current[field]}),
+            );
+        }
+    }
+    for field in ["acceptance", "bindings", "order", "source"] {
+        if prior["lock"][field] != current["lock"][field] {
+            diffs.insert(
+                field.into(),
+                json!({"before":prior["lock"][field],"after":current["lock"][field]}),
+            );
+        }
+    }
+    Ok(json!({"target":current["target"],"changes":diffs,"modules":modules,"installed":false}))
+}
+
 pub(super) async fn extend(
     run: &Run,
     env: &str,
     mut source: Value,
     handoff: Option<&Path>,
     approve: Option<String>,
+    against: Option<&Path>,
 ) -> Outcome<Value> {
     let parent = run.context.require_shop()?;
     sandbox::known(run, env).await?;
@@ -57,6 +107,15 @@ pub(super) async fn extend(
         .call_raw("merchant.operations.package", json!({"source":source}))
         .await?;
     verify(&report, &source, &parent, env)?;
+    if let Some(other) = against {
+        let original = super::read(other)?;
+        let prior = client
+            .mcp()
+            .call_raw("merchant.operations.package", json!({"source":original}))
+            .await?;
+        verify(&prior, &original, &parent, env)?;
+        return changes(&prior, &report);
+    }
     let ticket = report.as_object_mut().and_then(|o| o.remove("ticket"));
     let token = hash(&json!({"server":run.context.server,"review":report["reviewDigest"]}));
     let ready = report["ready"] == true
@@ -114,6 +173,18 @@ pub(super) async fn extend(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn compares_by_port_without_exposing_handoffs() {
+        let a = json!({"ticket":"sensitive","modules":[{"port":"a","version":1},{"port":"b","version":1}],"target":{"scope":"stage"}});
+        let mut b = a.clone();
+        b["modules"] = json!([{"port":"b","version":1},{"port":"a","version":2}]);
+        let result = changes(&a, &b).unwrap();
+        assert_eq!(result["modules"].as_array().unwrap().len(), 1);
+        assert_eq!(result["modules"][0]["port"], "a");
+        assert!(!result.to_string().contains("sensitive"));
+        b["target"]["scope"] = json!("another");
+        assert!(changes(&a, &b).is_err());
+    }
     #[test]
     fn ticket_does_not_change_the_source_commitment_but_checks_and_builds_do() {
         let mut source = json!({"format":4,"checks":[]});

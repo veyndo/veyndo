@@ -2,6 +2,7 @@
 //! app ports. Only missing modules are proposed. This layer has no write access.
 mod admission;
 pub(super) mod artifact;
+mod wiring;
 use super::registry;
 pub(super) use admission::invoke;
 use artifact::{Artifact, Bundle};
@@ -10,9 +11,8 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_app_model::{lifecycle, manifest::Manifest};
 use veyndo_app_platform::domain::{
-    action_admission, field_values, manifest_validation,
+    field_values,
     package_contract::{self, Contract},
-    port_wiring::{self, Installed},
 };
 use veyndo_commerce_ir::{digest, examples::Module};
 use veyndo_core::{RequestContext, Result, bad};
@@ -73,59 +73,6 @@ fn request(document: &Value) -> Result<Request> {
 }
 
 type Catalogue = BTreeMap<String, Contract>;
-
-/// Use the same resolver used on actual app-to-app calls and at install time.
-/// A package can only depend on a provider installed earlier in the transaction.
-fn order(
-    active: &Catalogue,
-    candidates: &BTreeMap<String, Artifact>,
-    gaps: &mut Vec<Value>,
-) -> (Vec<String>, Vec<Value>) {
-    let mut orders = vec![];
-    let mut bindings = vec![];
-    let mut installed: Vec<_> = active
-        .iter()
-        .map(|(app, contract)| Installed { app, contract })
-        .collect();
-    let prior = installed.clone();
-    let mut pending = BTreeSet::from_iter(candidates.keys());
-    while !pending.is_empty() {
-        let Some(id) = pending
-            .iter()
-            .find(|id| port_wiring::admit(id, &candidates[**id].contract, &installed).is_ok())
-            .copied()
-        else {
-            for id in pending {
-                gaps.push(json!({"kind":"missingIncompatibleOrCyclicDependency","app":id,"requires":candidates[id].contract.consumes}));
-            }
-            break;
-        };
-        pending.remove(id);
-        orders.push(id.clone());
-        installed.push(Installed {
-            app: id,
-            contract: &candidates[id].contract,
-        });
-    }
-    // A later provider can change which compatible version wins. Pin final wiring.
-    for consumer in &installed {
-        for need in &consumer.contract.consumes {
-            if let Some((provider, p)) = port_wiring::resolve(consumer.app, need, &installed) {
-                if active.contains_key(consumer.app) {
-                    if port_wiring::resolve(consumer.app, need, &prior).map(|p| p.0)
-                        != Some(provider)
-                    {
-                        gaps.push(json!({"kind":"existingBindingWouldChange","consumer":consumer.app,"port":need.name}));
-                    }
-                    continue;
-                }
-                bindings.push(json!({"consumer":consumer.app,"provider":provider,"port":p.name,"version":p.version,
-                    "action":p.action,"schema":digest(&json!([p.input_schema,p.output_schema]))}));
-            }
-        }
-    }
-    (orders, bindings)
-}
 
 /// Both sides of a negative case must be valid records. An invalid shape must
 /// not count as a successful negative lifecycle test.
@@ -244,24 +191,14 @@ fn candidates(
                 .any(|p| p.name == m.port && p.version == m.version)
         });
         if let Some((id, c)) = installed {
-            let manifest: Manifest = serde_json::from_value(
-                ctx.registered
-                    .get(id)
-                    .ok_or(bad("Missing active provider"))?
-                    .clone(),
-            )
-            .map_err(|_| bad("Invalid provider"))?;
-            manifest_validation::validate(&manifest, ctx.keys)?;
-            package_contract::validate(&manifest, c, ctx.keys)?;
+            let manifest = ctx.provider(id, c)?;
             let requested = Artifact::build(m)?;
             let compatible = c.provides.iter().any(|p| {
                 requested.contract.provides.contains(p)
                     && manifest.actions.iter().any(|a| {
                         a.name == p.action
-                            && !a.public
+                            && ctx.readable(a)
                             && a.entity.as_deref() == Some(m.entity.as_str())
-                            && a.handler == "list"
-                            && ctx.actor.is_none_or(|h| action_admission::authorized(h, a))
                     })
             });
             if !compatible || !m.consumes.is_empty() && c.consumes != requested.contract.consumes {
@@ -326,7 +263,7 @@ fn compile(document: &Value, req: &Request, ctx: &Context<'_>) -> Result<Plan> {
         .collect::<Vec<_>>();
     let operations = inventory(req, ctx, &mut gaps);
     let (artifacts, modules) = candidates(req, ctx, &mut gaps)?;
-    let (order, bindings) = order(ctx.active, &artifacts, &mut gaps);
+    let (order, bindings) = wiring::order(req, ctx, &artifacts, &mut gaps)?;
     let permissions = artifacts
         .values()
         .flat_map(|a| a.manifest.permissions.iter())

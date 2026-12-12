@@ -1,0 +1,31 @@
+{
+  "actions": [],
+  "category": "operations",
+  "coreApi": "1",
+  "entities": [],
+  "id": "magento_projection48b6db9dc6",
+  "name": {
+    "de": "MagentoProjection48b6db9dc6",
+    "en": "MagentoProjection48b6db9dc6"
+  },
+  "permissions": [],
+  "presentation": {
+    "description": {
+      "de": "Imported settings",
+      "en": "Imported settings"
+    }
+  },
+  "runtime": "declarative",
+  "settings": [
+    {
+      "key": "instructions",
+      "kind": "string",
+      "label": {
+        "de": "Delivery instructions",
+        "en": "Delivery instructions"
+      }
+    }
+  ],
+  "slots": [],
+  "version": "1.0.0"
+}

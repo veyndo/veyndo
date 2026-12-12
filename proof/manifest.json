@@ -6426,8 +6426,8 @@
     },
     "crates/cognition/src/prompts.rs": {
       "status": "unproved",
-      "sha256": "d34a9cda2cac81e142aebc939293c0b76875a8aee7a30aa8120a1264dd6b061e",
-      "review": "Designer second wave: review tasks, variants, page creation, structured agent output, reusable sections and crop/motion style tokens in the site-builder command model; covered by the command fixture and site_commands suite, not formally proved"
+      "sha256": "0f4e5d182dc4456e33d0ac89fbdec15671a874b081a7d1640c6b40c6d339311c",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
     },
     "crates/cognition/src/types/events.rs": {
       "status": "unproved",
@@ -9181,13 +9181,18 @@
     },
     "src/capabilities/extension/planner_tests.rs": {
       "status": "unproved",
-      "sha256": "ff2127aed672942916a746c90345e14d2939193c556dd598e06bea88d80cfe57",
-      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "9dc94dc46c16a5b7e53dfd3222e3354078725af948e188d9f45ce94e80319bcb",
+      "review": "Changed only fixture loading for planner tests after review of port wiring, prompt provenance and offline TRANSCEND comparison. Test data now follows the runtime fixture convention. All eight host extension tests and all eight Rust image context checks pass. No changes to extracted decisions or database claims."
+    },
+    "src/capabilities/extension/wiring.rs": {
+      "status": "unproved",
+      "sha256": "0e1e2215eaa4133a01cd2fe593dfd627c915845976bdd75c6e3356aab50fcc11",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
     },
     "src/capabilities/extension.rs": {
       "status": "unproved",
-      "sha256": "994488a7f8653059802f9785a5c6092602333b91a60462852c8c70d4fc9374e0",
-      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "c2099394f482ce5ddae433c452712443e7283582368c802d32e5ca9155565044",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
@@ -9204,6 +9209,11 @@
       "sha256": "3b6ee593dd5a378271b0704ed890c7018cbd822006d6bc85ee5ef4a709f9012d",
       "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
+    "src/capabilities/portability.rs": {
+      "status": "unproved",
+      "sha256": "9e822a30792f936f78cb0fc88699f9034468d5bcb1a2944b7ae3f37a0cee53b1",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
+    },
     "src/capabilities/ports.rs": {
       "status": "unproved",
       "sha256": "2cbc4dc8a244760f595ffe509c6d9e340a8087a4c467a620cd7c113064aef481",
@@ -9211,8 +9221,8 @@
     },
     "src/capabilities/programs.rs": {
       "status": "unproved",
-      "sha256": "0d2c3f3e73257f2c3f9234b25d836e8d816df78e7aaacc7fd90b63cf1522f35d",
-      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "9b7352ffb87a953b9f41dc3ecb63169d9385996dae1d1f293bb32c9ce45c2dd0",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
@@ -9236,8 +9246,8 @@
     },
     "src/capabilities.rs": {
       "status": "unproved",
-      "sha256": "a87e15eca594118f54b4f512f4bb2a9822432549fa7f335731aaa71c52fd6b49",
-      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "9727c30cef135c312af538e2cc46a31a724ed5387add310505755bceaf3fecc9",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
@@ -9616,8 +9626,8 @@
     },
     "src/developer/extension.rs": {
       "status": "unproved",
-      "sha256": "e2f2405a325ff6afc9d88596b0ea6047bc8f7254db4f77c367c475e1f925f6cd",
-      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "f0271565874cd287a6575e8907629fa72a3214b11852edf1eb664d0e31e999fe",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
     },
     "src/developer/generation.rs": {
       "status": "unproved",
@@ -11014,8 +11024,8 @@
       "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
     },
     "crates/cognition/prompts/commerce-extensions.v1.txt": {
-      "sha256": "2912bc49616f801716cff0edc426e03b39c31cd1e8868c6bb093639c6328b9fe",
-      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "441971d7c1cb6e286e53462e656e2bf9e22e903ad01f0e2c51d48167ed35c1df",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
     },
     "crates/cognition/prompts/customer-scenario.v1.txt": {
       "sha256": "7152ef16376490cc9a0727ca2ec75fd6856acc3dce4f6c79578d5f61345b24eb",
@@ -11026,8 +11036,8 @@
       "review": "Reviewed native extension identity/private/unique anchors and current read/write/PII scopes; native projections use bounded fixed-store queries, exact indexed filters bind all input and fence the admitted package digest. Real four-object HTTP/MCP, role revocation, foreign reference, immutable upgrade, product/company clone and selected release tests passed. Added extracted configuration-only release predicate and operational false property; SQL and UI remain explicitly unproved. Reviewed canonical schema, preserved AI bindings and versioned grid prompt provenance without changing existing prompt revisions."
     },
     "crates/cognition/prompts/manifest.json": {
-      "sha256": "2ed4dfad513bf083f50860050536370278575968d9e4bc4c69b51d6c58500804",
-      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
+      "sha256": "b6914ecff829f1eba8dfa34b3543ef14f519de4f7261cfc141652e9b7ca3d896",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
     },
     "crates/cognition/prompts/media-caption.v1.txt": {
       "sha256": "7d368215afb79fb94e5d266f1879eb961d91347be7fbb71ed83efcbd6a1a7f7b",

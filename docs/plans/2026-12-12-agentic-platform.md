@@ -14,11 +14,13 @@ Only completed parts are struck out. An open acceptance test keeps its release g
 | 2.3 | ~~Generated workspaces, named source merges, scoped shop revisions, live conflict review, presentation undo, limited page allocation and local fallback~~ | Database concurrency evidence, versioned synthetic fixtures, shared error budget and independent schema and money rollout |
 | 2.4 | ~~Provider schema, Studio and CLI authoring, capability resolution, independent test evaluation, signed source mirror, sealed review and private install code, SDK examples~~ | Fresh provider trials, PostgreSQL installation and rollback evidence, external authors, public discovery and adoption |
 | 2.5 | ~~Cohorts, native cart quotes, seeded demand, delayed settlement, replay, policy disqualification and paired outcomes~~ | Server clock, hidden challenges, independent model comparisons and live outcomes |
-| 3.0 | ~~TRANSCEND plan and manifest inspection~~ | Executable foreign adapters, trace parity and performance measurements |
+| 3.0 | ~~TRANSCEND adapter, native manifest checks, executable settings and record cases, seven original declaration files~~ | Selection constraints, original runtimes, full trace parity, external packages and performance measurements |
 
 The current registry exposes 232 operations. 33 declare typed result projections. These cover the producer on 45 of 91 prerequisite edges. 120 semantic ports span 50 operations. Schema coverage does not establish a safe field transfer. Use `python3 scripts/testing/operation_coverage.py` for current numbers.
 
 **Evidence.** Six authored business variants produce ten buyer journeys. The offline worker dispatches thirty calls through an in memory cart adapter with native quantity and price calculation. It reconstructs the cursor from receipts after every call, checking the dispatch count, product, quantity, currency, scale and gross total. The Studio test exercises explicit approval and a failing comparison. The separate database suite in `scripts/app_generation.py` requires PostgreSQL and HTTP listeners. Only that suite can demonstrate private provisioning and worker integration together. The existing license is unchanged.
+
+**Reproducible market runs.** The [interactive demo](../business-demo.html) covers six versions of three businesses, twelve paired seeds each, 90 days per strategy and 27,532 simulated orders. Native cart prices feed a synthetic model. See [market assumptions and limitations](../world.md). There is no live performance claim.
 
 **Acceptance demo.** From a clean checkout, an independent developer starts a synthetic shop, connects an agent of their choice and asks for a new business capability. The agent finds missing operations, builds a versioned package, creates both buyer and merchant experiences, tests it against a fork and submits a review. A second shop installs that package with a different model and different permissions. Neither shop needs a core patch. Revoke a grant halfway through the demo and the affected work must stop.
 
@@ -110,7 +112,7 @@ Generate a merchant workspace and a buyer view from typed capabilities using exi
 
 ### 2.5 · Veyndo World and controlled learning · weeks 12–22 · C
 
-Use the real Rust server and synthetic tenants as the environment. Inject a controllable clock at domain boundaries in test builds. ~~Generate demand, competitors, failed payments, returns and delayed deliveries from seeds. Provide reset, observation, action, step, reward and trace export through a thin research client.~~ [World](../world.md) starts from native catalogue inventory and quotes. Randomized starting stock and full server execution remain open. Run ordinary agents against the same admitted operations. No production service depends on the research client.
+Use the real Rust server and synthetic tenants as the environment. Inject a controllable clock at domain boundaries in test builds. ~~Generate opening inventory shocks, demand, competitors, failed payments, returns and delayed deliveries from seeds. Provide reset, observation, action, step, reward and trace export through a thin research client.~~ [World](../world.md) starts from native catalogue inventory and quotes. Full server execution remains open. Run ordinary agents against the same admitted operations. No production service depends on the research client.
 
 1. Separate recorded regression tests, fresh model runs, synthetic market experiments and live causal evidence in every report. Keep benchmark labels and hidden fixtures inaccessible to agent tools.
 2. Score completed goals, net contribution after returns and fulfillment, policy breaches, human interventions, latency and inference cost. Compare against a fixed policy and a human-reviewed plan with equal budgets. ~~A policy violation disqualifies a run regardless of reward.~~
@@ -120,6 +122,8 @@ Use the real Rust server and synthetic tenants as the environment. Inject a cont
 **Gate.** Repeated seeded runs reproduce state and ledger totals under recorded actions. A stopped simulation cannot send real mail, initiate real payment or move live inventory. A successful simulation alone never changes a live shop. Publish uncertainty and inconclusive results.
 
 ### 3.0 · Portable commerce capabilities · weeks 16–28 · A and B
+
+~~Read Shopware graphs and project WooCommerce and Magento settings through the pinned TRANSCEND compiler. Run normalized observations on native Veyndo declarations.~~ [Results](../portability.md) include all nine synthetic cases and nine of ten cases on upstream declarations. WooCommerce weight units lose their finite selection. This is an open difference. None of the three source platforms passes the full release gate.
 
 Coordinate with [TRANSCEND](https://github.com/sthamann/shopware-transcend) through a versioned interchange specification. TRANSCEND owns parsing and compatibility hosts. Veyndo owns the target compiler, admission and runtime. Start with Shopware, then WooCommerce and Magento. Keep the Veyndo runtime useful without installing another commerce system.
 

@@ -11,7 +11,7 @@ python3 scripts/world.py sdks/cli/examples/business/studio_oak.json --export oak
 python3 scripts/world.py sdks/cli/examples/business/studio_oak.json --replay oak-traces/11-match.json
 ```
 
-The [public market design](../evaluations/world/market.json) fixes the hypothesis, outcome, action bounds, seed list, horizon, settlement window and event probabilities. Pin the design, source and binary before running your own study. Each pair gets the same customers, budgets, competitors and payment, delay and return draws. The two policies share one replenishment rule. One keeps the list price. The other chooses yesterday's competitor tier. A price decision only selects from native quotes. Simulated purchases use one minimum lot each.
+The [public market design](../evaluations/world/market.json) fixes the hypothesis, outcome, action bounds, seed list, horizon, settlement window and event probabilities. Pin the design, source and binary before running your own study. Each pair gets the same customers, budgets, competitors and payment, delay and return draws. The two policies share one replenishment rule. One keeps the list price. The other chooses yesterday's competitor tier. Set `stockShockBps` from zero to 10000 to remove up to that fraction of opening lots by seed in both arms. The reference comparison uses zero. A price decision only selects from native quotes. Simulated purchases use one minimum lot each.
 
 | Business | Orders in both arms | Returns | Mean paired change in EUR | 95% resampling interval in EUR |
 | --- | ---: | ---: | ---: | ---: |

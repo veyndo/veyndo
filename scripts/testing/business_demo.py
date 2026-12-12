@@ -1,9 +1,14 @@
 """Rebuild the self-contained walkthrough from native business packages and three independently compiled revisions."""
 import json
 import subprocess
+import sys
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from testing.market_world import DESIGN, catalogue, design  # noqa: E402
+from world import compare  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / 'docs/business-demo.html'
@@ -19,7 +24,10 @@ def compile_case(source):
     assert trial['report']['passed'] and trial['restarts'] == trial['dispatched'] == 3 * len(source['offers'])
     report = json.loads(result)
     assert report['installed'] is False
-    return {'source': source, 'report': report, 'trial': trial}
+    spec = design(json.loads(DESIGN.read_text()))
+    market = compare(catalogue(source, spec), spec)
+    assert len(market['episodes']) == len(spec['seeds']) and not market['liveEvidence']
+    return {'source': source, 'report': report, 'trial': trial, 'market': market}
 
 
 def demo():

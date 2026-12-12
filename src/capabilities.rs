@@ -38,6 +38,7 @@ pub(crate) use extension::offline as preview_extensions;
 mod facts;
 mod launch;
 mod planner;
+mod portability;
 mod ports;
 pub(crate) mod programs;
 pub(crate) use programs::{native_digest, offline as compile_offline};

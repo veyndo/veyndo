@@ -110,6 +110,11 @@
       "id": "commerce-business@1",
       "path": "prompts/commerce-business.v1.txt",
       "sha256": "29eeb1334fe8211af91596814ae169cfe5673bdb0004b26ba84cf6cb0be2f923"
+    },
+    {
+      "id": "commerce-extensions@1",
+      "path": "prompts/commerce-extensions.v1.txt",
+      "sha256": "441971d7c1cb6e286e53462e656e2bf9e22e903ad01f0e2c51d48167ed35c1df"
     }
   ]
 }

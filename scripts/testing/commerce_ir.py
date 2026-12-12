@@ -198,6 +198,39 @@ def extensions(directory):
     print("PASS 2 signed modules, replayed locks, denied revoked key and 4 tampered bundles")
 
 
+
+def comparisons(directory):
+    """Check original TRANSCEND output using the native host without needing upstream at test time."""
+    for name in ('shopware', 'woocommerce', 'magento'):
+        fixture = ROOT / 'evaluations/portability' / name
+        origin, plan, manifest, cases = [fixture / (key+'.json') for key in ('origin', 'plan', 'manifest', 'cases')]
+        report = call(SERVER, '--commerce', 'compare', origin, plan, manifest, cases)
+        assert report['casesMatch'] and report['nativeManifestValidated']
+        assert not report['sourceRuntimeExecuted'] and not report['installationAllowed']
+        assert report['equivalence'] == 'unverified' and report['unresolved']
+        assert report == call(SERVER, '--commerce', 'compare', origin, plan, manifest, cases)
+        control = directory / 'comparison.json'
+        suite = json.loads(cases.read_text())
+        suite['cases'][0]['expected'] = {'accepted': False}
+        control.write_text(json.dumps(suite))
+        mismatch = call(SERVER, '--commerce', 'compare', origin, plan, manifest, control)
+        assert not mismatch['casesMatch'] and mismatch['lock'] != report['lock']
+        suite = json.loads(cases.read_text())
+        suite['permissions'].append('service.call')
+        control.write_text(json.dumps(suite))
+        blocked = call(SERVER, '--commerce', 'compare', origin, plan, manifest, control)
+        assert any(row['reason'] == 'permissionDifference' for row in blocked['unresolved'])
+        suite['sourceTree'] = '0' * 64
+        control.write_text(json.dumps(suite))
+        call(SERVER, '--commerce', 'compare', origin, plan, manifest, control, expected=2)
+        translation = json.loads(plan.read_text())
+        translation['steps'].append(translation['steps'][0])
+        translation['summary']['auto'] += 1
+        control.write_text(json.dumps(translation))
+        call(SERVER, '--commerce', 'compare', origin, control, manifest, cases, expected=2)
+    print("PASS 3 TRANSCEND projections, semantic differences, changed permissions, source and duplicate nodes")
+
+
 if __name__ == "__main__":
     with TemporaryDirectory() as folder:
         root = Path(folder)
@@ -206,5 +239,6 @@ if __name__ == "__main__":
             package(root / capability, capability)
         program(root)
         extensions(root)
+        comparisons(root)
     subprocess.run([sys.executable, ROOT / "scripts/testing/world_test.py"], cwd=ROOT, check=True)
     print("PASS 7 native packages including 3 businesses, independent digests, lock tampering, 6-step DAG, 2 synthetic replays and negative controls")

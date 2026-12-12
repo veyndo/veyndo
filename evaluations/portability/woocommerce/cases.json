@@ -1,0 +1,10 @@
+{
+  "format":"veyndo.comparison/1",
+  "sourceTree":"28f4e8c2b844659e82aaee919a6ecd36919f775cb98005fa613a8fd85c1ee7c8",
+  "permissions":[],
+  "cases":[
+    {"id":"pickup","node":"config.card:card","target":"settings.pickup","input":{"pickup":true},"expected":{"accepted":true,"visible":{"pickup":true}}},
+    {"id":"disable","node":"config.card:card","target":"settings.pickup","before":{"pickup":true},"input":{"pickup":false},"expected":{"accepted":true,"visible":{"pickup":false}}},
+    {"id":"bad_pickup","node":"config.card:card","target":"settings.pickup","input":{"pickup":1},"expected":{"accepted":false}}
+  ]
+}

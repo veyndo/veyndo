@@ -1,0 +1,161 @@
+{
+  "actions": [
+    {
+      "description": "List Inquiries",
+      "entity": "inquiries",
+      "handler": "list",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "filter": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "name": "list_inquiries",
+      "public": false,
+      "readOnly": true
+    },
+    {
+      "description": "Save Inquiries",
+      "entity": "inquiries",
+      "flowAllowed": true,
+      "handler": "save",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "fields"
+        ],
+        "type": "object"
+      },
+      "name": "save_inquiries",
+      "public": false
+    }
+  ],
+  "category": "operations",
+  "coreApi": "1",
+  "entities": [
+    {
+      "fields": [
+        {
+          "kind": "string",
+          "label": {
+            "de": "Reference",
+            "en": "Reference"
+          },
+          "name": "reference",
+          "required": true
+        },
+        {
+          "kind": "string",
+          "label": {
+            "de": "Message",
+            "en": "Message"
+          },
+          "name": "message"
+        }
+      ],
+      "label": {
+        "de": "Inquiries",
+        "en": "Inquiries"
+      },
+      "name": "inquiries",
+      "publicRead": false
+    }
+  ],
+  "id": "order_desk",
+  "name": {
+    "de": "Order desk",
+    "en": "Order desk"
+  },
+  "permissions": [
+    "data.read",
+    "data.write",
+    "admin.slot"
+  ],
+  "presentation": {
+    "description": {
+      "de": "Manage service requests for orders.",
+      "en": "Manage service requests for orders."
+    }
+  },
+  "runtime": "declarative",
+  "settings": [
+    {
+      "key": "deadline",
+      "kind": "integer",
+      "label": {
+        "de": "Escalation after hours",
+        "en": "Escalation after hours"
+      }
+    }
+  ],
+  "slots": [],
+  "surfaces": [
+    {
+      "actions": [
+        "list_inquiries",
+        "save_inquiries"
+      ],
+      "id": "inquiries",
+      "label": {
+        "de": "Inquiries",
+        "en": "Inquiries"
+      },
+      "location": "admin.navigation",
+      "uiPath": "native/inquiries"
+    }
+  ],
+  "version": "1.0.0",
+  "views": [
+    {
+      "blocks": [
+        {
+          "entity": "inquiries",
+          "id": "records",
+          "kind": "table",
+          "readAction": "list_inquiries",
+          "title": {
+            "de": "Inquiries",
+            "en": "Inquiries"
+          }
+        },
+        {
+          "entity": "inquiries",
+          "id": "editor",
+          "kind": "form",
+          "readAction": "list_inquiries",
+          "title": {
+            "de": "Inquiries",
+            "en": "Inquiries"
+          },
+          "writeAction": "save_inquiries"
+        }
+      ],
+      "id": "inquiries",
+      "layout": "stack"
+    }
+  ]
+}

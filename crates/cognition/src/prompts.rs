@@ -43,6 +43,14 @@ const TEMPLATES: &[(&str, &str)] = &[
         include_str!("../prompts/app-generation.v3.txt"),
     ),
     (
+        "commerce-business@1",
+        include_str!("../prompts/commerce-business.v1.txt"),
+    ),
+    (
+        "commerce-extensions@1",
+        include_str!("../prompts/commerce-extensions.v1.txt"),
+    ),
+    (
         "app-generation@4",
         include_str!("../prompts/app-generation.v4.txt"),
     ),

@@ -151,7 +151,7 @@ veyndo sandbox revert "$SANDBOX" --revision "$NEW_REVISION" --release "$RELEASE"
 
 Use `commerce design --extensions` to draft several workspaces from a brief.
 Use `commerce extend SANDBOX SOURCE` for the reviewed dependency graph.
-The author can create a private `--handoff FILE`. A second merchant reviews it
+Compare two sources on the same sandbox with `--against OTHER_SOURCE`. The diff includes provider bindings, order, checks, permissions and changed modules by port. The author can create a private `--handoff FILE`. A second merchant reviews it
 and supplies `--approve DIGEST` using the approval digest of that review.
 See [examples, signatures and installation](commerce-ir.md#build-connected-extensions).
 

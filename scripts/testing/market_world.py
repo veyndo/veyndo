@@ -94,7 +94,14 @@ class Market:
             raise ValueError('Seed outside design')
         self.seed, self.day, self.stopped, self.reason = seed, 0, False, None
         self.actions, self.ledger, self.queue = [], [], {}
-        self.stock = {s: v['units'] for s, v in self.book['offers'].items()}
+        # A shock removes whole lots from opening availability. It does not edit the catalogue.
+        self.stock = {}
+        for sku, item in self.book['offers'].items():
+            lots = item['units'] // item['unitCount']
+            bound = lots * self.config['stockShockBps'] // 10000
+            loss = self._draw(bound + 1, 'openingStock', sku)
+            self.stock[sku] = item['units'] - loss * item['unitCount']
+        self.opening = self.stock.copy()
         self.pending = dict.fromkeys(self.stock, 0)
         self.last = {}
         self.metrics = dict.fromkeys(('orders', 'paymentFailures', 'stockouts', 'late', 'returned',
@@ -222,7 +229,8 @@ class Market:
 
     def trace(self):
         return copy.deepcopy({'format': 'veyndo.market.trace/1', 'evidence': 'syntheticMarket',
-            'seed': self.seed, 'design': self.config, 'catalogue': digest(self.book), 'actions': self.actions,
+            'seed': self.seed, 'openingUnits': self.opening, 'design': self.config,
+            'catalogue': digest(self.book), 'actions': self.actions,
             'ledger': self.ledger, 'result': self.observe(), 'eligible': self.reason == 'settled'})
 
 

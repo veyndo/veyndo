@@ -156,10 +156,12 @@ This lists every checked-in source module in these roots, including files with n
 | [src/capabilities/extension/admission.rs](../src/capabilities/extension/admission.rs) | An authenticated proposer hands a sealed review to a different merchant. |
 | [src/capabilities/extension/artifact.rs](../src/capabilities/extension/artifact.rs) | Reproducible registry bundles. The existing app distribution signature and |
 | [src/capabilities/extension/planner_tests.rs](../src/capabilities/extension/planner_tests.rs) | The native planner compiles unrelated histories and checks independent records. |
+| [src/capabilities/extension/wiring.rs](../src/capabilities/extension/wiring.rs) | Validate every selected provider against current trust and admission before |
 | [src/capabilities/extension.rs](../src/capabilities/extension.rs) | Resolve a merchant's capability request against admitted operations and active |
 | [src/capabilities/facts.rs](../src/capabilities/facts.rs) | The typed facts of every native operation, keyed by its catalogue name; the registry refuses an operation without them. |
 | [src/capabilities/launch.rs](../src/capabilities/launch.rs) | A reviewed business is created in one private environment transaction with the native install and product owners. |
 | [src/capabilities/planner.rs](../src/capabilities/planner.rs) | Planner-facing reads of the operations graph: list admitted operations with typed facts and check a plan before execution. |
+| [src/capabilities/portability.rs](../src/capabilities/portability.rs) | Offline differential checks on TRANSCEND packages. Execute native domain |
 | [src/capabilities/ports.rs](../src/capabilities/ports.rs) | Semantic resource types for native fields. Both the domain and the wire type must agree. |
 | [src/capabilities/programs.rs](../src/capabilities/programs.rs) | Native compiler and sandbox adapter. Every dispatch re-enters the owning capability with the request principal. |
 | [src/capabilities/registry.rs](../src/capabilities/registry.rs) | One immutable native operation record for dispatch, schemas, typed planner facts, MCP discovery and bounded agent reads. |
@@ -3571,6 +3573,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/platform_setup.py](../scripts/platform_setup.py) | Isolated production-mode bootstrap test. Creates/drops only a uniquely named synthetic database. |
 | [scripts/playground.py](../scripts/playground.py) | Create an isolated local shop through personal-owner APIs; reruns preserve merchant edits and never call providers. |
 | [scripts/port.py](../scripts/port.py) | Named, reviewable port gates; never marks an untested unit as complete. |
+| [scripts/portability.py](../scripts/portability.py) | Read external packages through a trusted TRANSCEND checkout. Execute only the native offline checker. |
 | [scripts/pos.py](../scripts/pos.py) | Real isolated PostgreSQL/HTTP POS sales reuse catalog, checkout, receipts, events and permissions; no PSP or mail calls. |
 | [scripts/prepare_host.py](../scripts/prepare_host.py) | Prepare private first-host configuration; no server purchase, SSH, deployment or secret logging. |
 | [scripts/prepare_vercel.py](../scripts/prepare_vercel.py) | Render same-origin Vercel API proxy configuration; no credentials, deployments or account changes. |
@@ -3709,6 +3712,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/payment_snapshot.py](../scripts/testing/payment_snapshot.py) | Force a committed provider receipt between POS cart admission and its status read. |
 | [scripts/testing/plugin_ownership.py](../scripts/testing/plugin_ownership.py) | Keep app implementation in its package; preserve shared runtimes and exact safety boundaries. |
 | [scripts/testing/pooler.py](../scripts/testing/pooler.py) | Owned real PgBouncer fixture: one backend, transaction pooling, never a forced privileged user. |
+| [scripts/testing/portability_probes.py](../scripts/testing/portability_probes.py) | Reproduce declaration probes from exact upstream blobs. No PHP execution or downloaded packages. |
 | [scripts/testing/production_smoke.py](../scripts/testing/production_smoke.py) | Read-only production smoke checks: API health and build commit, Store API, Studio and Veyndo Start. |
 | [scripts/testing/prompt_governance.py](../scripts/testing/prompt_governance.py) | Bind prompt versions and admission fixtures without claiming semantic model accuracy. |
 | [scripts/testing/provider_fleet.py](../scripts/testing/provider_fleet.py) | Configure one encrypted synthetic provider for all test workers, then restore the isolated control-plane row. |

@@ -151,7 +151,9 @@ fn prepare(value: Value, shape: &Value, locale: &str, stage: &str) -> Result<Val
         .collect::<Result<Vec<_>>>()?;
     let source = json!({"format":4,"goal":p.goal,"operations":p.operations,"modules":modules,"unresolved":p.unresolved,"checks":[]});
     let preview = capabilities::preview_extensions(&source, &json!({}))?;
-    Ok(json!({"environment":stage,"extensionSource":source,"preview":preview}))
+    Ok(
+        json!({"environment":stage,"extensionSource":source,"preview":preview,"promptEvidence":veyndo_cognition::prompts::evidence(SYSTEM)}),
+    )
 }
 
 pub(super) async fn draft(

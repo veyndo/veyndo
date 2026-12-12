@@ -21,6 +21,9 @@ pub enum Command {
     Extend {
         sandbox: String,
         source: PathBuf,
+        /// Compare the compiled artifacts, checks and selected providers with another source
+        #[arg(long,conflicts_with_all=["approve","handoff"])]
+        against: Option<PathBuf>,
         #[arg(long, conflicts_with = "approve")]
         handoff: Option<PathBuf>,
         #[arg(long)]
@@ -120,7 +123,18 @@ pub async fn run(run: &Run, command: Command) -> Outcome {
             source,
             handoff,
             approve,
-        } => extension::extend(run, &sandbox, read(&source)?, handoff.as_deref(), approve).await?,
+            against,
+        } => {
+            extension::extend(
+                run,
+                &sandbox,
+                read(&source)?,
+                handoff.as_deref(),
+                approve,
+                against.as_deref(),
+            )
+            .await?
+        }
         Command::Design {
             sandbox,
             brief,

@@ -2,10 +2,8 @@
 use super::{Value, json, offline};
 
 pub(super) fn source() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../sdks/cli/examples/commerce/extension.json"
-    ))
-    .unwrap()
+    let input = std::fs::read_to_string("sdks/cli/examples/commerce/extension.json").unwrap();
+    serde_json::from_str(&input).unwrap()
 }
 #[test]
 fn shared_dependency_order_and_admission() {
@@ -88,4 +86,27 @@ fn the_managed_page_satisfies_the_declared_interface() {
         veyndo_core::model_contract::validate_value(&port["outputSchema"], &json!({"elements":42}))
             .is_err()
     );
+}
+
+#[test]
+fn existing_newer_compatible_port_cannot_replace_the_tested_one() {
+    use super::*;
+    let s = source();
+    let mut newer = request(&s).unwrap().modules[1].clone();
+    newer.id = "another_quality".into();
+    newer.version = "1.1.0".into();
+    let provider = Artifact::build(&newer).unwrap();
+    let active = Catalogue::from([(newer.id.clone(), provider.contract)]);
+    let registered = BTreeMap::from([(newer.id, json!(provider.manifest))]);
+    let ctx = Context {
+        active: &active,
+        registered: &registered,
+        keys: &json!({}),
+        target: json!({"locale":"en-GB"}),
+        actor: None,
+        tools: BTreeMap::new(),
+    };
+    let result = compile(&s, &request(&s).unwrap(), &ctx).unwrap().report;
+    assert_eq!(result["ready"], false);
+    assert_eq!(result["gaps"][0]["kind"], "untestedBinding");
 }

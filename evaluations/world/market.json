@@ -7,6 +7,7 @@
   "days": 90,
   "seeds": [11, 23, 31, 47, 53, 61, 71, 83, 97, 103, 113, 127],
   "tiersBps": [9500, 10000, 10500],
+  "stockShockBps": 0,
   "paymentFailureBps": 700,
   "returnBps": 1000,
   "lateBps": 1300,

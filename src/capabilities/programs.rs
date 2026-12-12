@@ -304,11 +304,19 @@ pub(crate) fn offline(args: &[String]) -> Result<Value> {
         }
         serde_json::from_slice(&bytes).map_err(|_| bad("Expected JSON"))
     };
-    let usage = "Expected --commerce resolve REQUEST [PUBLISHER_KEYS], sign MODULE METADATA, package SOURCE, compile PROGRAM, trial SOURCE SETTINGS or replay PROGRAM RESULTS";
+    let usage = "Expected --commerce compare ORIGIN PLAN MANIFEST CASES, resolve REQUEST [PUBLISHER_KEYS], sign MODULE METADATA, package SOURCE, compile PROGRAM, trial SOURCE SETTINGS or replay PROGRAM RESULTS";
     let [mode, file, rest @ ..] = args else {
         return Err(bad(usage));
     };
     let document = read(file)?;
+    if mode == "compare" && rest.len() == 3 {
+        return super::portability::compare(
+            document,
+            read(&rest[0])?,
+            read(&rest[1])?,
+            read(&rest[2])?,
+        );
+    }
     if mode == "sign" && rest.len() == 1 {
         return super::extension::artifact::sign(document, read(&rest[0])?);
     }

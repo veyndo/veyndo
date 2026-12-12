@@ -221,6 +221,17 @@ try:
  source=json.loads((ROOT/'sdks/cli/examples/business/camera_exchange.json').read_text())
  source['locale']=call('/api/developer')['mainLocale']
  state.update(compose=False,brief=source,invalid=False,manifest=json.loads((ROOT/'extensions/apps/assistant-examples/admin.json').read_text()))
+ state['brief']={'goal':'Manage private returns','operations':[],'unresolved':[],'modules':[{
+     'id':'service_returns','port':'service.returns','title':'Returns','entity':'cases','intent':'Track returns',
+     'statusLabel':'Status','fields':[{'id':'number','label':'Ticket','kind':'integer','sample':'17','immutable':True}],
+     'states':[{'id':'received','label':'Received'},{'id':'processed','label':'Processed'}],
+     'paths':[{'states':['received','processed']}],'consumes':[]}]}
+ for provider in ('ollama','openai'):
+  generated=call('/api/developer/generate',{'mode':'extension','prompt':'Track returns privately','environment':stage,'inference':{'provider':provider,'model':'synthetic-model'}})
+  assert generated['extensionSource']['checks']==[] and not generated['preview']['ready']
+  assert generated['extensionSource']['modules'][0]['agentRead'] is False
+  assert generated['promptEvidence']['templates'][0]['id']=='commerce-extensions@1'
+ state['brief']=source
  draft=call('/api/developer/generate',{'mode':'business','prompt':'Sell inspected camera bodies with private intake records','environment':stage,'inference':{'provider':'ollama','model':'synthetic-model'}})
  assert draft['businessSource']==source and draft['state']=='draft'
  retained=next(x for x in call('/api/developer')['builds'] if x['id']==draft['id'])['designEvidence']

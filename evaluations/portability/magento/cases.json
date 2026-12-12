@@ -1,0 +1,9 @@
+{
+  "format":"veyndo.comparison/1",
+  "sourceTree":"48b6db9dc648d4056771770db55549d3a8e3039aea648de29c3178c091c87d29",
+  "permissions":[],
+  "cases":[
+    {"id":"instructions","node":"config.card:card","target":"settings.instructions","input":{"instructions":"Ring twice"},"expected":{"accepted":true,"visible":{"instructions":"Ring twice"}}},
+    {"id":"bad_instructions","node":"config.card:card","target":"settings.instructions","input":{"instructions":false},"expected":{"accepted":false}}
+  ]
+}

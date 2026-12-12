@@ -1,0 +1,5 @@
+{
+  "registration.php": "<?php\nuse Magento\\Framework\\Component\\ComponentRegistrar;\nComponentRegistrar::register(ComponentRegistrar::MODULE, 'Merchant_Delivery', __DIR__);",
+  "etc/module.xml": "<config><module name=\"Merchant_Delivery\" setup_version=\"1.0.0\"/></config>",
+  "etc/adminhtml/system.xml": "<config><system><section id=\"merchant\"><label>Merchant</label><group id=\"delivery\"><label>Delivery</label><field id=\"instructions\" type=\"text\"><label>Delivery instructions</label></field></group></section></system></config>"
+}

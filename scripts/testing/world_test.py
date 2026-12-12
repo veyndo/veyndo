@@ -74,6 +74,21 @@ class Worlds(unittest.TestCase):
             self.assertGreater(model.metrics['paymentFailures'] + model.metrics['returned'], 0)
             self.assertLessEqual(model.metrics['contributionMinor'], 0)
 
+    def test_stock_shocks_are_reproducible_and_paired(self):
+        spec = {**self.spec, 'stockShockBps': 7500}
+        book = self.books[-1]
+        model = Market(book, spec, spec['seeds'][0])
+        starts = set()
+        for seed in spec['seeds']:
+            model.reset(seed)
+            starts.add(tuple(model.stock.values()))
+            self.assertEqual(model.stock, Market(book, spec, seed).stock)
+            for sku, units in model.stock.items():
+                item = book['offers'][sku]
+                self.assertEqual((item['units']-units) % item['unitCount'], 0)
+                self.assertGreaterEqual(4*units, item['units'])
+        self.assertGreater(len(starts), 1)
+
     def test_comparison_and_insufficient_evidence(self):
         spec = {**self.spec, 'days': 30, 'seeds': self.spec['seeds'][:2]}
         report = compare(self.books[0], spec)

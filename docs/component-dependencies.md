@@ -30,11 +30,11 @@ run SQL without being in a `store` folder; "Runtime SQL" counts queries the comp
 | pos | 2101 | 0 | 0 | 0 | 0 | 0 | catalog (4), checkout (11), core (33), customers (2), identity (5), intelligence (1), marketing (5), orders (2), payments (6), pricing (6), shop (25) | 0 |
 | apps | 21661 | 0 | 0 | 0 | 2 | 28 | b2b (3), catalog (7), checkout (8), core (358), identity (52), inference (4), intelligence (3), inventory (2), marketing (10), orders (17), pricing (6), shipping (2), shop (28) | 2 |
 | automation | 1461 | 8 | 97 | 0 | 0 | 0 | core (2) | 0 |
-| inference | 2944 | 0 | 0 | 0 | 0 | 0 | core (36) | 0 |
+| inference | 2952 | 0 | 0 | 0 | 0 | 0 | core (36) | 0 |
 | intelligence | 17706 | 0 | 0 | 0 | 16 | 29 | catalog (18), checkout (15), core (283), customers (1), identity (30), inference (11), inventory (1), marketing (20), pricing (27), shipping (3), shop (57) | 18 |
 | studio | 13589 | 0 | 0 | 0 | 3 | 8 | apps (41), b2b (3), catalog (76), checkout (3), core (214), customers (15), identity (46), inference (4), intelligence (63), marketing (24), orders (36), pos (2), pricing (20), shop (50) | 8 |
-| protocols | 20868 | 0 | 0 | 0 | 0 | 0 | apps (9), catalog (26), checkout (3), core (485), customers (11), host (312), identity (1), inference (2), intelligence (6), orders (12), pricing (17), shop (25) | 0 |
-| host | 29004 | 0 | 0 | 0 | 2 | 1 | apps (49), b2b (3), catalog (63), checkout (10), core (884), customers (3), identity (8), inference (7), intelligence (18), inventory (4), marketing (14), orders (5), payments (16), pricing (22), shipping (15), shop (70), studio (7) | 0 |
+| protocols | 21181 | 0 | 0 | 0 | 0 | 0 | apps (9), catalog (26), checkout (3), core (493), customers (11), host (312), identity (1), inference (2), intelligence (6), orders (12), pricing (17), shop (25) | 0 |
+| host | 29006 | 0 | 0 | 0 | 2 | 1 | apps (49), b2b (3), catalog (63), checkout (10), core (884), customers (3), identity (8), inference (7), intelligence (18), inventory (4), marketing (14), orders (5), payments (16), pricing (22), shipping (15), shop (70), studio (7) | 0 |
 | connectors | 0 | 0 | 0 | 0 | 0 | 11 | none | 0 |
 
 ## Cycles
@@ -52,7 +52,7 @@ those pairs close when the server files that still hold their logic move into th
 | apps | core | `veyndo_core::` | 333 |
 | intelligence | core | `veyndo_core::` | 266 |
 | studio | core | `veyndo_core::` | 207 |
-| protocols | core | `Result` | 176 |
+| protocols | core | `Result` | 184 |
 | host | core | `PortFuture` | 166 |
 | catalog | core | `veyndo_core::` | 154 |
 | payments | core | `veyndo_core::` | 145 |
