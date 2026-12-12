@@ -3401,12 +3401,20 @@ class MerchantOperationsLaunchInput:
 
 
 @dataclass
+class MerchantOperationsRunInputPreflight:
+    """Part of the `MerchantOperationsRunInputPreflight` tool contract."""
+    business: Any = field(metadata={"json": "business"})
+    require_all: bool = field(metadata={"json": "requireAll"})
+
+
+@dataclass
 class MerchantOperationsRunInput:
     """Input of the `merchant.operations.run` tool contract."""
     TOOL: ClassVar[str] = "merchant.operations.run"
     request_id: str = field(metadata={"json": "requestId"})
     approve: Optional[bool] = field(default=None, metadata={"json": "approve"})
     digest: Optional[str] = field(default=None, metadata={"json": "digest"})
+    preflight: Optional[MerchantOperationsRunInputPreflight] = field(default=None, metadata={"json": "preflight"})
     program: Optional[Any] = field(default=None, metadata={"json": "program"})
     source: Optional[Any] = field(default=None, metadata={"json": "source"})
 

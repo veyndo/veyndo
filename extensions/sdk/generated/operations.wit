@@ -1768,9 +1768,14 @@ interface inputs {
     %permissions: list<string>,
     %source: string,
   }
+  record merchant-operations-run-input-preflight {
+    %business: string,
+    %require-all: bool,
+  }
   record merchant-operations-run-input {
     %approve: option<bool>,
     %digest: option<string>,
+    %preflight: option<merchant-operations-run-input-preflight>,
     %program: option<string>,
     %request-id: string,
     %source: option<string>,

@@ -22,7 +22,7 @@ const offers = [
     grossMinor: 129900,
   },
 ];
-function setup() {
+function setup(withPreflight = false) {
   const request = vi.fn(async (_path: string, body: any) => {
     const { name, arguments: args } = body.params;
     const job = {
@@ -51,6 +51,38 @@ function setup() {
               digest: "bound",
               queued: false,
               storageReady: true,
+              preflight:
+                args.preflight &&
+                (m.tasks[0].tryRemaining
+                  ? {
+                      paths: 2,
+                      passed: 2,
+                      failed: 0,
+                      requireAll: true,
+                      admissible: true,
+                      allPassed: true,
+                    }
+                  : {
+                      paths: 2,
+                      passed: 1,
+                      failed: 1,
+                      requireAll: true,
+                      admissible: false,
+                      allPassed: false,
+                      counterexample: {
+                        choices: { preferred: { choice: "option_1" } },
+                        unmet: [["preferred"]],
+                        tasks: [
+                          {
+                            agent: "buyer",
+                            task: "preferred",
+                            state: "checked",
+                            passed: false,
+                            attempts: [{ option: "option_1", passed: false }],
+                          },
+                        ],
+                      },
+                    }),
               calls: m.agents[0].maxCalls,
               scope: "stage",
               mission: {
@@ -65,6 +97,7 @@ function setup() {
   render(
     <LocaleScope locale="de-DE">
       <MissionBuilder
+        businessDraft={withPreflight ? '{"format":3,"id":"store"}' : undefined}
         request={request}
         scope="stage"
         offers={offers}
@@ -212,3 +245,32 @@ it.each(["valid", "price", "model", "criteria", "omission", "duplicate"])(
     ).toEqual(145000);
   },
 );
+
+it("blocks a failing reachable choice until the newly reserved fallback passes all paths", async () => {
+  const request = setup(true);
+  fireEvent.click(screen.getByLabelText(/genau ein Angebot/));
+  fireEvent.click(screen.getByText("Auftrag für eine Stunde vorbereiten"));
+  fireEvent.click(screen.getByText("Auftrag prüfen"));
+  expect(await screen.findByText(/Erfolgreiche Abläufe 1 \/ 2/)).toBeVisible();
+  expect(screen.getByText(/Freigabe gesperrt/)).toBeVisible();
+  expect(screen.getByText("Auftrag freigeben und starten")).toBeDisabled();
+  expect(request.mock.calls[0][1].params.arguments.preflight).toEqual({
+    business: { format: 3, id: "store" },
+    requireAll: true,
+  });
+  fireEvent.click(screen.getByLabelText(/übrigen erlaubten Angebote/));
+  expect(screen.queryByText("Auftrag freigeben und starten")).toBeNull();
+  fireEvent.click(screen.getByText("Auftrag für eine Stunde vorbereiten"));
+  fireEvent.click(screen.getByText("Auftrag prüfen"));
+  expect(await screen.findByText(/Erfolgreiche Abläufe 2 \/ 2/)).toBeVisible();
+  const checked = request.mock.calls[1][1].params.arguments;
+  expect(checked.program.agents[1].maxCalls).toBe(6);
+  expect(checked.program.tasks[0].tryRemaining).toBe(true);
+  fireEvent.click(screen.getByText("Auftrag freigeben und starten"));
+  expect(await screen.findByText("Auftrag stoppen")).toBeVisible();
+  expect(request.mock.calls[2][1].params.arguments).toMatchObject({
+    ...checked,
+    approve: true,
+    digest: "bound",
+  });
+});

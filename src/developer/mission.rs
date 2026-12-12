@@ -17,6 +17,8 @@ const SYSTEM: &str = include_str!("../../crates/cognition/prompts/mission-plan.v
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Mandate {
+    #[serde(default)]
+    try_remaining: bool,
     max_calls: u64,
     max_decisions: u64,
     expires_at: i64,
@@ -117,7 +119,7 @@ impl Mandate {
                 json!({"id":o.id,"label":o.label,"calls":cost})
             })
             .collect::<Vec<_>>();
-        json!({"objective":prompt,"outcomes":self.outcomes,"options":labels,"maxCalls":self.max_calls,"maxDecisions":self.max_decisions})
+        json!({"objective":prompt,"outcomes":self.outcomes,"options":labels,"maxCalls":self.max_calls,"maxDecisions":self.max_decisions,"tryRemaining":self.try_remaining})
     }
     fn assemble(
         &self,
@@ -157,7 +159,7 @@ impl Mandate {
                 }
                 root.include(option);
                 let cost = scope.include(option);
-                calls = if step.decide {
+                calls = if step.decide && !self.try_remaining {
                     cost.max(calls)
                 } else {
                     calls + cost
@@ -178,7 +180,7 @@ impl Mandate {
             success[group.ok_or(bad("Empty task"))?].push(step.id.clone());
             agents.push(json!({"id":step.id,"parent":"owner","operations":scope.operations,"resources":scope.resources,
                 "maxCalls":calls,"maxDecisions":u64::from(step.decide),"inference":step.decide.then_some(choice)}));
-            tasks.push(json!({"id":step.id,"agent":step.id,"instruction":step.instruction,"when":conditions,"options":selected}));
+            tasks.push(json!({"id":step.id,"agent":step.id,"instruction":step.instruction,"when":conditions,"options":selected,"tryRemaining":self.try_remaining && step.decide}));
         }
         if !menu.is_empty() {
             return Err(bad("The generated team omitted a merchant option"));
@@ -298,6 +300,13 @@ mod tests {
             changed["tasks"][0]["options"] = options;
             assert!(submit(&menu, &changed).is_err());
         }
+        menu["tryRemaining"] = json!(true);
+        let ranked = submit(&menu, &proposal).unwrap();
+        assert_eq!(ranked["missionSource"]["tasks"][0]["tryRemaining"], true);
+        assert_eq!(ranked["missionSource"]["agents"][1]["maxCalls"], 6);
+        menu["maxCalls"] = json!(8);
+        assert!(submit(&menu, &proposal).is_err());
+        menu["maxCalls"] = json!(9);
         proposal["tasks"][0]["decide"] = json!(false);
         assert!(submit(&menu, &proposal).is_ok());
         menu["maxCalls"] = json!(8);

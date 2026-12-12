@@ -73,6 +73,42 @@ export const buildingWords = {
     "Vérifiez la définition, les droits et la date d’expiration.",
     "Revisa la definición, los permisos y la fecha de caducidad.",
   ],
+  missionRetry: [
+    "If the chosen offer fails, check the remaining approved offers in order",
+    "Wenn die Wahl scheitert, die übrigen erlaubten Angebote der Reihe nach prüfen",
+    "Si le choix échoue, vérifier les autres offres autorisées dans l’ordre",
+    "Si falla la elección, comprobar las demás ofertas permitidas en orden",
+  ],
+  missionStrict: [
+    "Require every reachable choice to pass on this business before approval",
+    "Freigabe nur, wenn im Geschäftsmodell alle erreichbaren Entscheidungen zum Ziel führen",
+    "Exiger que chaque choix accessible réussisse sur ce modèle avant approbation",
+    "Exigir que todas las decisiones alcanzables cumplan el objetivo en este negocio antes de aprobar",
+  ],
+  missionPaths: [
+    "Successful paths",
+    "Erfolgreiche Abläufe",
+    "Parcours réussis",
+    "Recorridos correctos",
+  ],
+  missionSimulated: [
+    "Simulated with the business document and native cart prices. These counts are not probabilities. Live conditions may change.",
+    "Simulation mit dem Geschäftsentwurf und der Warenkorbberechnung. Die Anzahlen sind keine Wahrscheinlichkeiten. Im Shop können sich Bedingungen ändern.",
+    "Simulation sur le modèle avec le calcul natif du panier. Ces nombres ne sont pas des probabilités. Les conditions réelles peuvent changer.",
+    "Simulación con el documento y los precios nativos del carrito. Los recuentos no son probabilidades. Las condiciones reales pueden cambiar.",
+  ],
+  missionCounterexample: [
+    "Approval blocked. This sequence misses the goal.",
+    "Freigabe gesperrt. Dieser Ablauf verfehlt das Ziel.",
+    "Approbation bloquée. Ce parcours manque l’objectif.",
+    "Aprobación bloqueada. Esta secuencia no cumple el objetivo.",
+  ],
+  missionEvidence: [
+    "Show failing decisions",
+    "Fehlgeschlagene Entscheidungen anzeigen",
+    "Afficher les choix en échec",
+    "Ver las decisiones fallidas",
+  ],
   missionTitle: [
     "Delegate a goal",
     "Ziel an Agenten übergeben",

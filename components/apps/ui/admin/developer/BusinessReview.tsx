@@ -265,6 +265,7 @@ export default function BusinessReview({
             <>
               <strong>{t("businessDone")}</strong>
               <MissionBuilder
+                businessDraft={draft}
                 parentRequest={parentRequest}
                 scope={environment}
                 request={request}

@@ -2820,9 +2820,16 @@ export interface MerchantOperationsLaunchInput {
 }
 
 /** Input of `merchant.operations.run`. */
+export interface MerchantOperationsRunInputPreflight {
+  "business": JsonValue;
+  "requireAll": boolean;
+}
+
+/** Input of `merchant.operations.run`. */
 export interface MerchantOperationsRunInput {
   "approve"?: boolean;
   "digest"?: string;
+  "preflight"?: MerchantOperationsRunInputPreflight;
   "program"?: JsonValue;
   "requestId": string;
   "source"?: JsonValue;

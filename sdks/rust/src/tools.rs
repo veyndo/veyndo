@@ -6459,6 +6459,15 @@ impl Tool for MerchantOperationsLaunchInput {
     type Output = Value;
 }
 
+/// Part of the `merchant.operations.run` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsRunInputPreflight {
+    #[serde(rename = "business")]
+    pub business: Value,
+    #[serde(rename = "requireAll")]
+    pub require_all: bool,
+}
+
 /// Input of `merchant.operations.run`: Review or queue a private program, buyer trials or a delegated mission with bounded optional model choices and exact approval
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantOperationsRunInput {
@@ -6466,6 +6475,8 @@ pub struct MerchantOperationsRunInput {
     pub approve: Option<bool>,
     #[serde(rename = "digest", default, skip_serializing_if = "Option::is_none")]
     pub digest: Option<String>,
+    #[serde(rename = "preflight", default, skip_serializing_if = "Option::is_none")]
+    pub preflight: Option<MerchantOperationsRunInputPreflight>,
     #[serde(rename = "program", default, skip_serializing_if = "Option::is_none")]
     pub program: Option<Value>,
     #[serde(rename = "requestId")]

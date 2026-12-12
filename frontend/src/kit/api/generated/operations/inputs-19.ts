@@ -11,6 +11,7 @@ export interface Inputs19 {
   "merchant.operations.run": {
     approve?: true;
     digest?: string;
+    preflight?: { business: JsonValue; requireAll: boolean };
     program?: JsonValue;
     requestId: string;
     source?: JsonValue;

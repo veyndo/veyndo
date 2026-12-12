@@ -37,11 +37,13 @@ pub(crate) struct Model {
     pub model: String,
 }
 #[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct Task {
     pub id: String,
     pub agent: String,
     pub instruction: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub try_remaining: bool,
     #[serde(default)]
     pub when: BTreeMap<String, bool>,
     pub options: Vec<Alternative>,
@@ -236,13 +238,20 @@ impl Mission {
                 plans.push(plan);
             }
             let decision = task.decision(agent);
+            if task.try_remaining && !decision {
+                return Err(bad("Ranked fallback needs a reviewed decision"));
+            }
             budgets
                 .get_mut(agent.id.as_str())
                 .ok_or(bad("Missing reservation"))?
                 .take(
                     agent,
                     true,
-                    if decision { longest } else { total },
+                    if decision && !task.try_remaining {
+                        longest
+                    } else {
+                        total
+                    },
                     u64::from(decision),
                 )?;
         }

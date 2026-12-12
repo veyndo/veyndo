@@ -1362,6 +1362,7 @@ Review or queue a private program, buyer trials or a delegated mission with boun
 | --- | --- | --- |
 | `approve` | `true` | no |
 | `digest` | string (min length 64, max length 64) | no |
+| `preflight` | object | no |
 | `program` | object | no |
 | `requestId` | string (min length 1, max length 64) | yes |
 | `source` | object | no |

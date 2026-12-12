@@ -90,10 +90,13 @@ pub(super) async fn drive(
         decisions += usize::from(selected.is_some());
         let mut attempts = Vec::new();
         let mut passed = false;
-        for (option, plan) in task.options.iter().zip(options) {
-            if selected.as_ref().is_some_and(|id| *id != option.id) {
-                continue;
-            }
+        let order = task.options.iter().zip(options);
+        // Only a verified negative result advances to the next alternative.
+        // Provider errors, stale inputs and ambiguous dispatches still abort.
+        let preferred = |id: &str| selected.as_deref().is_none_or(|choice| choice == id);
+        let first = order.clone().filter(|(o, _)| preferred(&o.id));
+        let rest = order.filter(|(o, _)| task.try_remaining && !preferred(&o.id));
+        for (option, plan) in first.chain(rest) {
             let actual = perform(journal, id, job, plan, &mut completed).await?;
             let (met, evidence) = option.action.evaluate(&actual)?;
             attempts.push(json!({"option":option.id,"passed":met,"evidence":evidence}));

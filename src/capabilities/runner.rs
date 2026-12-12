@@ -31,13 +31,21 @@ pub(super) fn schema() -> Value {
     json!({"type":"object","properties":{
         "requestId":{"type":"string","minLength":1,"maxLength":64},
         "source":{"type":"object"},"program":{"type":"object"},
+        "preflight":{"type":"object","properties":{"business":{"type":"object"},"requireAll":{"type":"boolean"}},"required":["business","requireAll"],"additionalProperties":false},
         "digest":{"type":"string","minLength":64,"maxLength":64},
         "approve":{"type":"boolean","enum":[true]}
     },"required":["requestId"],"additionalProperties":false})
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct Preflight {
+    business: Value,
+    require_all: bool,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Request {
+    preflight: Option<Preflight>,
     source: Option<Value>,
     program: Option<Value>,
     request_id: String,
@@ -57,6 +65,8 @@ pub(crate) struct Batch {
     pub journeys: Vec<Journey>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mission: Option<mission::Mission>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    preflight_digest: Option<String>,
 }
 /// Compile all paths before a generated proposal is displayed. Actual grants
 /// are always re-evaluated in the sandbox before approval and during execution.
@@ -195,7 +205,8 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
         }
         _ => return Err(bad("Select exactly one program or business source")),
     };
-    let batch = Batch {
+    let mut batch = Batch {
+        preflight_digest: None,
         scope,
         actor: h.principal.user.clone().ok_or(bad("Missing actor"))?,
         channel: channel(h).into(),
@@ -208,6 +219,29 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
     };
     batch.check(a, h).await?;
     let plans = batch.plans(Some(h))?;
+    let preflight = if let Some(test) = request.preflight {
+        let spec = batch
+            .mission
+            .as_ref()
+            .ok_or(bad("Preflight needs a mission"))?;
+        if test.business.to_string().len() > 131072
+            || test.business.get("currency") != Some(&json!(shop.currencies.base_currency))
+            || test.business.get("locale") != Some(&json!(shop.main_locale))
+        {
+            return Err(bad("Use a matching business document up to 128 KiB"));
+        }
+        let report = crate::agent_runs::commerce::rehearsal::preflight(
+            test.business,
+            shop,
+            json!(spec),
+            test.require_all,
+        )
+        .await?;
+        batch.preflight_digest = Some(digest(&report));
+        Some(report)
+    } else {
+        None
+    };
     let review = batch.review(&plans);
     let count = batch.capacity(&plans);
     let instruction = if batch.mission.is_some() {
@@ -224,13 +258,21 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
         return Ok(
             json!({"scope":batch.scope,"channel":batch.channel,"requestId":batch.request_id,
             "calls":count,"digest":review,"queued":false,"storageReady":settings::encryption_ready(),
-            "mission":batch.mission.as_ref().map(mission::Mission::summary),
+            "mission":batch.mission.as_ref().map(mission::Mission::summary),"preflight":preflight,
             "plans":plans.iter().enumerate().map(|(i,p)|json!({"report":p.report,"expected":batch.journeys.get(i).and_then(|j|j.expected.as_ref())})).collect::<Vec<_>>()}),
         );
     }
     if request.approve != Some(true) || request.digest.as_deref() != Some(&review) {
         return Err(conflict(
             "Review the current sandbox, request and operation contracts again",
+        ));
+    }
+    if preflight
+        .as_ref()
+        .is_some_and(|r| r.get("admissible") != Some(&Value::Bool(true)))
+    {
+        return Err(conflict(
+            "A reachable choice misses the required goal. Revise and review the mission",
         ));
     }
     if !settings::encryption_ready() {
@@ -258,6 +300,7 @@ mod tests {
             settings_revision: 1,
             request_id: "review".into(),
             mission: None,
+            preflight_digest: None,
             source_lock: Some(source_lock),
             journeys,
         }
@@ -356,6 +399,10 @@ mod tests {
         let doc = sample();
         let (job, plans) = delegated(doc.clone()).unwrap();
         assert_eq!(job.capacity(&plans), 9);
+        let mut pinned = serde_json::to_value(&job).unwrap();
+        pinned["preflightDigest"] = json!("analysis");
+        let pinned: Batch = serde_json::from_value(pinned).unwrap();
+        assert_ne!(pinned.review(&plans), job.review(&plans));
         assert_eq!(plans.len(), 5);
         let commitment = job.review(&plans);
         for (path, value) in [

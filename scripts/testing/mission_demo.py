@@ -2,7 +2,7 @@
 """Regenerate the standalone mission lab from native worker traces."""
 import argparse
 import json
-from commerce_missions import ROOT, execute, read
+from commerce_missions import ROOT, execute, preflight, read
 
 
 def traces():
@@ -12,12 +12,9 @@ def traces():
         ('rental', 'camera_exchange', [700, 800, 950]),
     ):
         for budget in budgets:
-            for first in (['mix', 'espresso'] if key == 'sourcing' else [None]):
-                mission = read(key)
-                choices = None
-                if first:
-                    # Include a second answer only if the worker actually asks for one.
-                    choices = {'initial': {'choice': first}}
+            for ranked in ([False, True] if key == 'sourcing' else [False]):
+                mission = read('resilient' if ranked else key)
+                if key == 'sourcing':
                     changed = mission['tasks'][:1]
                 else:
                     mission['objective'] = mission['objective'].replace(
@@ -26,15 +23,31 @@ def traces():
                 for task in changed:
                     for option in task['options']:
                         option['action']['limitMinor'] = budget * 100
-                if first:
-                    # Probe the primary path alone with the same native calculator.
-                    primary = dict(mission, tasks=changed, success=[['initial']])
-                    if not execute(primary, business, choices)['report']['passed']:
-                        choices['alternative'] = read('choices')['alternative']
-                result = execute(mission, business, choices)
-                report = result['report']
-                assert not any((result['database'], result['model'], report['published'], report['purchased']))
-                yield dict(key=key, budget=budget, first=first, **result)
+                audit = preflight(mission, business)
+                cases = []
+                if key == 'sourcing':
+                    for first in ('mix', 'espresso'):
+                        choices = {'initial': {'choice': first}}
+                        primary = dict(mission, tasks=changed, success=[['initial']])
+                        if execute(primary, business, choices)['report']['passed']:
+                            cases.append((first, None, choices))
+                        else:
+                            for second in ('decaf', 'small_mix'):
+                                cases.append((first, second, dict(choices, alternative={'choice': second})))
+                else:
+                    cases.append((None, None, None))
+                assert len(cases) == audit['paths']
+                passed = 0
+                for first, second, choices in cases:
+                    result = execute(mission, business, choices)
+                    report = result['report']
+                    assert report['digest'] == audit['missionDigest']
+                    assert not any((result['database'], result['model'], report['published'], report['purchased']))
+                    passed += report['passed']
+                    yield dict(key=key, budget=budget, first=first, second=second, ranked=ranked,
+                               coverage={k: audit[k] for k in ('paths', 'passed', 'admissible', 'evidenceDigest')},
+                               **result)
+                assert passed == audit['passed']
 
 
 def main():
@@ -47,7 +60,7 @@ def main():
     head, rest = text.split(start)
     _, end = rest.split('</script>', 1)
     runs = list(traces())
-    assert len({r['report']['digest'] for r in runs}) == 9
+    assert len({r['report']['digest'] for r in runs}) == 12
     data = json.dumps(runs, separators=(',', ':')).replace('<', r'\u003c')
     rendered = f'{head}{start}{data}</script>{end}'
     if args.check and rendered != text:

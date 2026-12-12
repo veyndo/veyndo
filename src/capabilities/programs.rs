@@ -304,7 +304,7 @@ pub(crate) fn offline(args: &[String]) -> Result<Value> {
         }
         serde_json::from_slice(&bytes).map_err(|_| bad("Expected JSON"))
     };
-    let usage = "Expected --commerce compare ORIGIN PLAN MANIFEST CASES, resolve REQUEST [PUBLISHER_KEYS], sign MODULE METADATA, package SOURCE, compile PROGRAM, trial SOURCE SETTINGS, mission MISSION BUSINESS SETTINGS [DECISIONS] or replay PROGRAM RESULTS";
+    let usage = "Expected --commerce compare ORIGIN PLAN MANIFEST CASES, resolve REQUEST [PUBLISHER_KEYS], sign MODULE METADATA, package SOURCE, compile PROGRAM, trial SOURCE SETTINGS, preflight MISSION BUSINESS SETTINGS, mission MISSION BUSINESS SETTINGS [DECISIONS] or replay PROGRAM RESULTS";
     let [mode, file, rest @ ..] = args else {
         return Err(bad(usage));
     };
@@ -327,6 +327,19 @@ pub(crate) fn offline(args: &[String]) -> Result<Value> {
             .transpose()?
             .unwrap_or_else(|| json!({}));
         return super::extension::offline(&document, &keys);
+    }
+    if mode == "preflight" && rest.len() == 2 {
+        let settings =
+            serde_json::from_value(read(&rest[1])?).map_err(|_| bad("Invalid shop settings"))?;
+        return tokio::runtime::Builder::new_current_thread()
+            .build()
+            .map_err(|_| bad("Cannot run preflight"))?
+            .block_on(crate::agent_runs::commerce::rehearsal::explore(
+                read(&rest[0])?,
+                settings,
+                document,
+                true,
+            ));
     }
     if mode == "mission" && (2..=3).contains(&rest.len()) {
         let choices = rest

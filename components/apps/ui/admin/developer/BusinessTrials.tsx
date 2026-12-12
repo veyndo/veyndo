@@ -13,6 +13,19 @@ type Preview = {
   scope: string;
   queued: boolean;
   storageReady: boolean;
+  preflight?: {
+    requireAll: boolean;
+    paths: number;
+    passed: number;
+    failed: number;
+    admissible: boolean;
+    allPassed: boolean;
+    counterexample?: {
+      choices: Record<string, { choice: string }>;
+      unmet: string[][];
+      tasks: NonNullable<Report["tasks"]>;
+    };
+  };
   mission?: {
     objective: string;
     expiresAt: number;
@@ -62,12 +75,14 @@ export default function BusinessTrials({
   draft,
   scope,
   mission = false,
+  businessDraft,
   onStarted,
 }: {
   request: RequestFn;
   draft: string;
   scope: string;
   mission?: boolean;
+  businessDraft?: string;
   onStarted?: (locked: boolean) => void;
 }) {
   const t = useBuildingText();
@@ -120,7 +135,19 @@ export default function BusinessTrials({
     setError(false);
     try {
       const source = JSON.parse(draft);
-      const body = mission ? { program: source } : { source };
+      const body = mission
+        ? {
+            program: source,
+            ...(businessDraft
+              ? {
+                  preflight: {
+                    business: JSON.parse(businessDraft),
+                    requireAll: true,
+                  },
+                }
+              : {}),
+          }
+        : { source };
       if (!preview) {
         const p = (await api.call("merchant.operations.run", {
           ...body,
@@ -140,6 +167,24 @@ export default function BusinessTrials({
             : p.calls !== source.offers.length * 3)
         )
           throw Error();
+        if (businessDraft) {
+          const check = p.preflight;
+          if (
+            !check ||
+            check.requireAll !== true ||
+            !Number.isInteger(check.paths) ||
+            !Number.isInteger(check.passed) ||
+            check.paths < 1 ||
+            check.paths > 128 ||
+            check.passed < 0 ||
+            check.passed > check.paths ||
+            check.failed !== check.paths - check.passed ||
+            check.admissible !== (check.failed === 0) ||
+            check.allPassed !== check.admissible ||
+            (check.failed > 0 && !check.counterexample)
+          )
+            throw Error();
+        }
         setPreview(p);
       } else {
         onStarted?.(true);
@@ -221,6 +266,35 @@ export default function BusinessTrials({
           <code>{preview.scope}</code>
         </p>
       )}
+      {preview?.preflight && (
+        <article>
+          <strong>
+            {t("missionPaths")} {preview.preflight.passed} /{" "}
+            {preview.preflight.paths}
+          </strong>
+          <p>{t("missionSimulated")}</p>
+          {preview.preflight.counterexample && (
+            <>
+              <p role="alert">{t("missionCounterexample")}</p>
+              {preview.preflight.counterexample.tasks
+                .filter((task) => task.state === "checked")
+                .map((task) => (
+                  <p key={task.task}>
+                    {task.agent} · {task.task} ·{" "}
+                    {task.attempts?.map((a) => a.option).join(", ")} ·{" "}
+                    {task.passed ? t("trialPass") : t("trialFail")}
+                  </p>
+                ))}
+              <details>
+                <summary>{t("missionEvidence")}</summary>
+                <pre>
+                  {JSON.stringify(preview.preflight.counterexample, null, 2)}
+                </pre>
+              </details>
+            </>
+          )}
+        </article>
+      )}
       {preview && !preview.storageReady && (
         <p role="alert">{t("trialStorage")}</p>
       )}
@@ -238,7 +312,11 @@ export default function BusinessTrials({
       {error && <p role="alert">{t("trialError")}</p>}
       {(!run || error) && (
         <Button
-          disabled={busy || preview?.storageReady === false}
+          disabled={
+            busy ||
+            preview?.storageReady === false ||
+            preview?.preflight?.admissible === false
+          }
           type="button"
           onClick={act}
         >

@@ -148,6 +148,30 @@ pub(super) async fn status(run: &Run, scope: &str, id: &str, scenario: bool) -> 
     Ok(json!({"sandbox":scope,"id":id,"scenario":scenario,"runs":states}))
 }
 
+fn check_preflight(report: &Value, expected: &str, approving: bool) -> Outcome<()> {
+    let paths = report["paths"].as_u64().unwrap_or_default();
+    let passed = report["passed"]
+        .as_u64()
+        .ok_or_else(|| Failure::invalid("Missing preflight results"))?;
+    if report["businessDigest"] != expected
+        || report["requireAll"] != true
+        || !(1..=128).contains(&paths)
+        || passed > paths
+        || report["failed"] != paths - passed
+        || report["admissible"] != (paths == passed)
+        || report["allPassed"] != (paths == passed)
+    {
+        return Err(Failure::invalid("Inconsistent preflight results"));
+    }
+    if approving && passed != paths {
+        return Err(Failure::new(
+            Exit::Conflict,
+            "A reachable choice misses the goal",
+        ));
+    }
+    Ok(())
+}
+
 /// Preview first. An approval is valid for one server, shop, actor, sandbox, request and document.
 pub(super) async fn queue(
     run: &Run,
@@ -155,6 +179,7 @@ pub(super) async fn queue(
     file: Value,
     request_id: &str,
     approve: Option<String>,
+    preflight: Option<Value>,
 ) -> Outcome<Value> {
     let shop = run.context.require_shop()?;
     sandbox::known(run, scope).await?;
@@ -164,6 +189,14 @@ pub(super) async fn queue(
     } else {
         json!({"requestId":request_id,"program":file})
     };
+    let mut business_digest = None;
+    if let Some(business) = preflight {
+        if args["program"]["format"] != 5 {
+            return Err(Failure::invalid("Preflight requires a mission"));
+        }
+        business_digest = Some(hash(&business));
+        args["preflight"] = json!({"business":business,"requireAll":true});
+    }
     let report = client
         .mcp()
         .call_raw("merchant.operations.run", args.clone())
@@ -174,6 +207,9 @@ pub(super) async fn queue(
         || report["digest"].as_str().is_none_or(|d| d.len() != 64)
     {
         return Err(Failure::invalid("Mismatched run preview"));
+    }
+    if let Some(expected) = business_digest {
+        check_preflight(&report["preflight"], &expected, approve.is_some())?;
     }
     let review = hash(
         &json!({"server":run.context.server,"shop":shop,"sandbox":scope,"requestId":request_id,"digest":report["digest"]}),
@@ -206,6 +242,20 @@ pub(super) async fn queue(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn preflight_needs_a_complete_matching_report_before_approval() {
+        let mut v = json!({"requireAll":true,"businessDigest":"business","paths":3,"passed":2,"failed":1,"admissible":false,"allPassed":false});
+        assert!(check_preflight(&v, "business", false).is_ok());
+        assert!(check_preflight(&v, "business", true).is_err());
+        v["passed"] = json!(3);
+        v["failed"] = json!(0);
+        v["admissible"] = json!(true);
+        v["allPassed"] = json!(true);
+        assert!(check_preflight(&v, "business", true).is_ok());
+        assert!(check_preflight(&v, "different", true).is_err());
+        v["paths"] = json!(0);
+        assert!(check_preflight(&v, "business", true).is_err());
+    }
     #[test]
     fn task_budget_scope_and_model_are_bound() {
         let doc: Value =

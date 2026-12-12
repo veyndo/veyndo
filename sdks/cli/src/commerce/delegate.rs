@@ -57,6 +57,15 @@ fn verify(response: &Value, request: &Value) -> Outcome<Value> {
     }
     let mut tasks = BTreeMap::new();
     for task in array(&source["tasks"])? {
+        let model_task = array(&source["agents"])?
+            .iter()
+            .any(|a| a["id"] == task["agent"] && !a["inference"].is_null())
+            && array(&task["options"])?.len() > 1;
+        if task["tryRemaining"].as_bool().unwrap_or(false)
+            != (menu["tryRemaining"] == true && model_task)
+        {
+            return Err(Failure::invalid("Changed fallback policy"));
+        }
         let mut ids = BTreeSet::new();
         for entry in array(&task["options"])? {
             let key = id(&entry["id"])?;

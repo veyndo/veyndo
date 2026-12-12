@@ -47,6 +47,7 @@ struct Local {
     stop: Option<usize>,
     choices: BTreeMap<String, Value>,
     decisions: usize,
+    awaiting: Option<String>,
 }
 impl Journal for Local {
     async fn guard(&self, _: &Batch) -> Result<()> {
@@ -84,9 +85,10 @@ impl Journal for Local {
             .and_then(Value::as_str)
             .ok_or(bad("Missing decision ID"))?;
         self.decisions += 1;
-        self.choices
-            .remove(id)
-            .ok_or(bad("Supply an offline decision fixture for this delegate"))
+        self.choices.remove(id).ok_or_else(|| {
+            self.awaiting = Some(id.to_owned());
+            bad("Supply an offline decision fixture for this delegate")
+        })
     }
     async fn dispatch(&mut self, _: &str, name: &str, args: &Value, _: bool) -> Result<Value> {
         if !matches!(name, "cart.create" | "cart.replace" | "cart.quote") {
@@ -147,6 +149,39 @@ pub(crate) async fn rehearse(
     mission: Option<Value>,
     choices: Value,
 ) -> Result<Value> {
+    let settings = serde_json::from_value(settings).map_err(|_| bad("Invalid shop settings"))?;
+    let (job, plans, mut local) = prepare(source, settings, mission, choices)?;
+    for stop in 1..=job.calls + 9 {
+        local.stop = Some(stop);
+        match drive(&mut local, "offline", &job, &plans).await {
+            Err(e) if e.1 == "Simulated interruption" && local.calls + local.decisions == stop => {}
+            Err(e) => return Err(e),
+            Ok(report) => {
+                if !local.choices.is_empty()
+                    || local.calls + local.decisions != stop - 1
+                    || report.get("completed").and_then(Value::as_u64) != Some(local.calls as u64)
+                {
+                    return Err(conflict(
+                        "Unused decision or duplicate dispatch after recovery",
+                    ));
+                }
+                return Ok(
+                    json!({"report":report,"dispatched":local.calls,"restarts":stop-1,
+                    "decisionFixtures":local.decisions,"storage":"memory","pricing":"nativeCartQuote",
+                    "database":false,"deadlineChecked":false,"model":false}),
+                );
+            }
+        }
+    }
+    Err(conflict("Exceeded rehearsal bound"))
+}
+
+fn prepare(
+    source: Value,
+    settings: Settings,
+    mission: Option<Value>,
+    choices: Value,
+) -> Result<(Approved, Vec<super::Plan>, Local)> {
     let package = crate::capabilities::programs::package(&source)?;
     let release: Release = serde_json::from_value(
         package
@@ -178,38 +213,152 @@ pub(crate) async fn rehearse(
         calls: batch.capacity(&plans),
         batch,
     };
-    let mut local = Local {
+    let local = Local {
         products: products(&release)?,
         currency: release.currency,
-        settings: serde_json::from_value(settings).map_err(|_| bad("Invalid shop settings"))?,
+        settings,
         cart: None,
         saved: BTreeMap::new(),
         calls: 0,
         stop: None,
         choices: serde_json::from_value(choices).map_err(|_| bad("Invalid decision fixtures"))?,
         decisions: 0,
+        awaiting: None,
     };
-    for stop in 1..=job.calls + 9 {
-        local.stop = Some(stop);
-        match drive(&mut local, "offline", &job, &plans).await {
-            Err(e) if e.1 == "Simulated interruption" && local.calls + local.decisions == stop => {}
-            Err(e) => return Err(e),
-            Ok(report) => {
-                if !local.choices.is_empty()
-                    || local.calls + local.decisions != stop - 1
-                    || report.get("completed").and_then(Value::as_u64) != Some(local.calls as u64)
-                {
-                    return Err(conflict(
-                        "Unused decision or duplicate dispatch after recovery",
-                    ));
-                }
-                return Ok(
-                    json!({"report":report,"dispatched":local.calls,"restarts":stop-1,
-                    "decisionFixtures":local.decisions,"storage":"memory","pricing":"nativeCartQuote",
-                    "database":false,"deadlineChecked":false,"model":false}),
-                );
+    Ok((job, plans, local))
+}
+
+/// A missing choice is a branch point in the actual worker. Restart with each
+/// permitted answer, including only choices reached on this particular path.
+/// Never claim universal success for a partial search or a provider error.
+pub(crate) async fn explore(
+    source: Value,
+    settings: Settings,
+    mission: Value,
+    require_all: bool,
+) -> Result<Value> {
+    let source_digest = digest(&source);
+    let (job, plans, mut local) = prepare(source, settings, Some(mission), json!({}))?;
+    let spec = job.batch.mission.as_ref().ok_or(bad("Mission required"))?;
+    if spec
+        .tasks
+        .iter()
+        .flat_map(|t| &t.options)
+        .any(|o| !matches!(o.action, super::mission::Action::Basket { .. }))
+    {
+        return Err(bad("Preflight requires a basket-only mission"));
+    }
+    let mut pending = vec![BTreeMap::<String, Value>::new()];
+    let (mut paths, mut passed, mut work, mut peak) = (0usize, 0usize, 0usize, 0usize);
+    let mut success = None;
+    let mut failure = None;
+    let mut reached = BTreeMap::<_, usize>::new();
+    for task in &spec.tasks {
+        reached.insert(task.id.clone(), 0);
+    }
+    let mut evidence = Vec::new();
+    while let Some(choices) = pending.pop() {
+        local.choices.clone_from(&choices);
+        local.awaiting = None;
+        local.cart = None;
+        local.saved.clear();
+        local.calls = 0;
+        local.decisions = 0;
+        let result = drive(&mut local, "offline", &job, &plans).await;
+        work += local.calls;
+        if work > 2048 {
+            return Err(bad(
+                "Preflight exceeds 2048 simulated calls. Split the mission",
+            ));
+        }
+        if let Some(id) = local.awaiting.take() {
+            if result.is_ok() || choices.contains_key(&id) {
+                return Err(conflict("Inconsistent branch"));
+            }
+            let task = spec
+                .tasks
+                .iter()
+                .find(|t| t.id == id)
+                .ok_or(bad("Unknown decision"))?;
+            if paths + pending.len() + task.options.len() > 128 {
+                return Err(bad(
+                    "Preflight exceeds 128 reachable paths. Split the mission",
+                ));
+            }
+            for option in task.options.iter().rev() {
+                let mut next = choices.clone();
+                next.insert(id.clone(), json!({"choice":option.id}));
+                pending.push(next);
+            }
+            continue;
+        }
+        let report = result?;
+        if !local.choices.is_empty() || local.decisions != choices.len() {
+            return Err(conflict("Inconsistent decision replay"));
+        }
+        paths += 1;
+        peak = peak.max(local.calls);
+        for row in report
+            .get("tasks")
+            .and_then(Value::as_array)
+            .ok_or(bad("No task evidence"))?
+        {
+            if row.get("state").and_then(Value::as_str) == Some("checked") {
+                let key = row
+                    .get("task")
+                    .and_then(Value::as_str)
+                    .ok_or(bad("Missing task"))?;
+                *reached.get_mut(key).ok_or(bad("Unexpected task"))? += 1;
             }
         }
+        let met = report
+            .get("passed")
+            .and_then(Value::as_bool)
+            .ok_or(bad("Missing outcome"))?;
+        let decision =
+            json!({"choices":choices,"unmet":report.get("unmet"),"tasks":report.get("tasks")});
+        evidence.push(digest(&decision));
+        if met {
+            passed += 1;
+            success.get_or_insert(decision);
+        } else {
+            failure.get_or_insert(decision);
+        }
     }
-    Err(conflict("Exceeded rehearsal bound"))
+    if paths == 0 {
+        return Err(conflict("No reachable outcomes"));
+    }
+    Ok(
+        json!({"version":1,"businessDigest":source_digest,"missionDigest":job.digest,
+        "evidenceDigest":digest(&json!(evidence)),"paths":paths,"passed":passed,"failed":paths-passed,
+        "maxCallsObserved":peak,"reached":reached,"requireAll":require_all,
+        "admissible":!require_all || passed==paths,"allPassed":passed==paths,
+        "witness":success,"counterexample":failure,"pricing":"nativeCartQuote","model":false,
+        "purchased":false,"published":false}),
+    )
+}
+
+/// Keep the finite search off async worker threads. Admission is bounded even
+/// when many reviewers submit large catalogues at once.
+pub(crate) async fn preflight(
+    source: Value,
+    settings: std::sync::Arc<Settings>,
+    mission: Value,
+    require_all: bool,
+) -> Result<Value> {
+    static SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+    let slot = SLOTS
+        .try_acquire()
+        .map_err(|_| conflict("Preflight capacity in use"))?;
+    tokio::task::spawn_blocking(move || {
+        let _slot = slot;
+        tokio::runtime::Handle::current().block_on(explore(
+            source,
+            (*settings).clone(),
+            mission,
+            require_all,
+        ))
+    })
+    .await
+    .map_err(|_| conflict("Unable to complete mission preflight"))?
 }

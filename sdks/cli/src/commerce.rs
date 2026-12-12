@@ -100,6 +100,9 @@ pub enum Command {
         sandbox: String,
         file: PathBuf,
         request_id: String,
+        /// Allow approval only when every reachable choice meets the goal on this business source
+        #[arg(long)]
+        preflight: Option<PathBuf>,
         #[arg(long)]
         approve: Option<String>,
     },
@@ -240,8 +243,19 @@ pub async fn run(run: &Run, command: Command) -> Outcome {
             sandbox,
             file,
             request_id,
+            preflight,
             approve,
-        } => runs::queue(run, &sandbox, read(&file)?, &request_id, approve).await?,
+        } => {
+            runs::queue(
+                run,
+                &sandbox,
+                read(&file)?,
+                &request_id,
+                approve,
+                preflight.as_deref().map(read).transpose()?,
+            )
+            .await?
+        }
         Command::Plan { file, approve } => flow::execute(run, read(&file)?, approve).await?,
     };
     output::json(&report);

@@ -17578,6 +17578,22 @@
                                 "minLength": 64,
                                 "type": "string"
                               },
+                              "preflight": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "business": {
+                                    "type": "object"
+                                  },
+                                  "requireAll": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "business",
+                                  "requireAll"
+                                ],
+                                "type": "object"
+                              },
                               "program": {
                                 "type": "object"
                               },

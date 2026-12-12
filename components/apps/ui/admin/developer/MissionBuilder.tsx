@@ -19,6 +19,7 @@ type Offer = {
   grossMinor: number;
 };
 type Props = {
+  businessDraft?: string;
   parentRequest?: RequestFn;
   scope: string;
   request: RequestFn;
@@ -55,6 +56,7 @@ function amount(minor: number, scale: number) {
 }
 
 export default function MissionBuilder({
+  businessDraft,
   scope,
   parentRequest,
   request,
@@ -70,6 +72,8 @@ export default function MissionBuilder({
   const [designing, setDesigning] = useState(false);
   const [failed, setFailed] = useState(false);
   const locked = submitted || designing;
+  const [strict, setStrict] = useState(true);
+  const [retry, setRetry] = useState(false);
   const [inference, setInference] = useState(false);
   const [selected, setSelected] = useState(() =>
     offers.slice(0, 8).map((o) => o.id),
@@ -123,6 +127,7 @@ export default function MissionBuilder({
       setDesigning(true);
       setDraft("");
       const mandate = {
+        tryRemaining: !!ai && retry,
         maxCalls: choices.length * 3,
         maxDecisions: ai ? 1 : 0,
         expiresAt: Math.floor(Date.now() / 1000) + 3600,
@@ -170,6 +175,14 @@ export default function MissionBuilder({
             !t.options.length
           )
             throw Error();
+          const decides =
+            t.options.length > 1 &&
+            proposal.agents.some(
+              (a: { id: string; inference?: unknown }) =>
+                a.id === t.agent && a.inference != null,
+            );
+          if ((t.tryRemaining ?? false) !== (decides && mandate.tryRemaining))
+            throw Error();
           tasks.add(t.id);
           for (const o of t.options) {
             if (!sameValue(remaining.get(o.id), o) || !remaining.delete(o.id))
@@ -202,7 +215,7 @@ export default function MissionBuilder({
         parent: root.id,
         resources: primary.map((o) => o.action.items[0].id),
         operations,
-        maxCalls: 3,
+        maxCalls: ai && retry ? primary.length * 3 : 3,
         maxDecisions: ai ? 1 : 0,
         inference: ai,
       },
@@ -212,6 +225,7 @@ export default function MissionBuilder({
         id: "preferred",
         agent: "buyer",
         instruction: goal,
+        tryRemaining: !!ai && retry,
         options: primary,
         when: {},
       },
@@ -230,6 +244,7 @@ export default function MissionBuilder({
         agent: "alternative",
         instruction: goal,
         options: fallback,
+        tryRemaining: false,
         when: { preferred: false },
       });
     }
@@ -321,6 +336,20 @@ export default function MissionBuilder({
               {t("missionChoose")} {route.provider} / {route.model}
             </label>
           )}
+          {route && options.length > 1 && inference && (
+            <label>
+              <input
+                type="checkbox"
+                checked={retry}
+                disabled={locked}
+                onChange={(e) => {
+                  setRetry(e.target.checked);
+                  change();
+                }}
+              />
+              {t("missionRetry")}
+            </label>
+          )}
           <Button
             type="button"
             disabled={!valid || locked}
@@ -353,9 +382,21 @@ export default function MissionBuilder({
           onChange={(e) => setDraft(e.target.value)}
         />
       </Field>
+      {draft.trim() && businessDraft && (
+        <label>
+          <input
+            type="checkbox"
+            checked={strict}
+            disabled={locked}
+            onChange={(e) => setStrict(e.target.checked)}
+          />
+          {t("missionStrict")}
+        </label>
+      )}
       {draft.trim() && (
         <BusinessTrials
-          key={draft}
+          key={JSON.stringify([draft, strict, businessDraft])}
+          businessDraft={strict ? businessDraft : undefined}
           draft={draft}
           request={request}
           scope={scope}

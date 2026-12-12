@@ -36,7 +36,71 @@ def execute(mission, business, selected=None, denied=False):
     return json.loads(result.stdout)
 
 
+def preflight(mission, business, denied=False):
+    with TemporaryDirectory() as temp:
+        path = Path(temp) / 'request.json'
+        path.write_text(json.dumps(mission))
+        result = subprocess.run([ROOT / 'target/debug/veyndo', '--commerce', 'preflight', path,
+                                 EXAMPLES / 'business' / f'{business}.json', ROOT / 'fixtures/demo-settings.json'],
+                                cwd=ROOT, timeout=30, capture_output=True)
+    if denied:
+        if result.returncode != 2 or result.stdout:
+            raise AssertionError('Preflight emitted a result without full coverage')
+        return result.stderr.decode()
+    if result.returncode:
+        raise RuntimeError(result.stderr[:200])
+    return json.loads(result.stdout)
+
+
 class CommerceMissions(unittest.TestCase):
+    def test_counterexample_is_replayable_and_declared_fallback_repairs_it(self):
+        mission = read('sourcing')
+        before = preflight(mission, 'trade_roast')
+        self.assertEqual(before, preflight(mission, 'trade_roast'))
+        self.assertEqual((before['passed'], before['failed'], before['paths']), (2, 1, 3))
+        self.assertEqual(before['reached'], {'alternative': 2, 'initial': 3, 'reorder': 3})
+        self.assertFalse(before['admissible'] or before['allPassed'])
+        for key in ('counterexample', 'witness'):
+            case = before[key]
+            result = execute(mission, 'trade_roast', case['choices'])['report']
+            self.assertEqual(result['tasks'], case['tasks'])
+            self.assertEqual(result['passed'], key == 'witness')
+        answers = before['counterexample']['choices']
+        self.assertEqual(answers['alternative']['choice'], 'small_mix')
+        mission['tasks'][1]['tryRemaining'] = True
+        preflight(mission, 'trade_roast', denied=True)
+        for role in mission['agents'][:3]:
+            role['maxCalls'] += 3
+        self.assertEqual(mission, read('resilient'))
+        after = preflight(mission, 'trade_roast')
+        self.assertTrue(after['admissible'] and after['allPassed'])
+        self.assertEqual((after['passed'], after['paths'], after['maxCallsObserved']), (3, 3, 12))
+        self.assertIsNone(after['counterexample'])
+        self.assertNotEqual(before['evidenceDigest'], after['evidenceDigest'])
+        self.assertEqual(before['businessDigest'], after['businessDigest'])
+        recovered = execute(mission, 'trade_roast', answers)
+        self.assertEqual(recovered['restarts'], 14)
+        self.assertTrue(recovered['report']['passed'])
+        tries = recovered['report']['tasks'][1]['attempts']
+        self.assertEqual([a['option'] for a in tries], ['small_mix', 'decaf'])
+        self.assertEqual([a['evidence']['totalMinor'] for a in tries], ['25080', '12540'])
+        self.assertEqual(recovered['decisionFixtures'], 2)
+
+    def test_one_deterministic_path_and_excessive_choice_space(self):
+        for name, business, passed in [('rental', 'camera_exchange', 0), ('furnishing', 'studio_oak', 1)]:
+            check = preflight(read(name), business)
+            self.assertEqual((check['paths'], check['passed']), (1, passed))
+            self.assertEqual(check['admissible'], bool(passed))
+        # Eight independent binary decisions exceed the total path bound.
+        mission = read('sourcing')
+        root = mission['agents'][0]
+        root.update(maxCalls=24, maxDecisions=8, inference=mission['agents'][1]['inference'])
+        mission['agents'] = [root]
+        mission['tasks'] = [dict(mission['tasks'][0], id=f'q{i}', agent=root['id']) for i in range(8)]
+        mission['success'] = [['q0']]
+        err = preflight(mission, 'trade_roast', denied=True)
+        self.assertIn('Preflight exceeds', err)
+
     def test_delegate_replay_and_caps(self):
         mission = read('sourcing')
         decisions = read('choices')

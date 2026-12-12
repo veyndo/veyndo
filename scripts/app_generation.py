@@ -299,6 +299,14 @@ try:
  operation('run',mission,scope=headers,deny=True)
  offer=operation('run',mission)
  assert offer['mission']['maxDecisions']==1 and offer['calls']==3 and not offer['queued']
+ audit=dict(mission,preflight={'business':source,'requireAll':True})
+ before=len(seen)
+ checked=operation('run',audit)
+ assert checked['digest']!=offer['digest'] and checked['preflight']['paths']==2
+ assert not checked['preflight']['admissible'] and checked['preflight']['counterexample']
+ operation('run',dict(audit,approve=True,digest=checked['digest']),deny=True)
+ operation('run',dict(mission,approve=True,digest=checked['digest']),deny=True)
+ assert len(seen)==before
  accepted=dict(mission,approve=True,digest=offer['digest'])
  operation('run',dict(accepted,program=dict(goal,objective='Other purpose')),deny=True)
  start=len(seen)
