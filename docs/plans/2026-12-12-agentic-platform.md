@@ -2,23 +2,23 @@
 
 Implementation proposal · 12 December 2026 · baseline `64c4f8ad`
 
-## Implementation checkpoint · 12 December 2026
+## Delivery record and remaining work
 
-See [CommerceIR and reproducible checks](../commerce-ir.md). The K1 and K2 baseline below records the first patch. The current native registry has 231 operations, 33 declared result projections and 45 of 91 prerequisite edges with declared producer outputs. There are 120 semantic ports across 50 operations. An output projection alone does not permit a transfer.
+Only completed parts are struck out. An open acceptance test keeps its release gate open. See [the implementation guide](../commerce-ir.md) and [the six compiled examples with native cart runs](../business-demo.html). The initial commits on this branch correspond to the [first GitHub snapshot](https://github.com/veyndo/veyndo/commit/91fcc949fd5c733e4bcde976af2e9f73e3fa31c1).
 
-The [business compiler](../commerce-ir.md#from-a-brief-to-a-private-business) now connects a merchant brief to product data, buyer guides, Studio processes and scoped agent tools. [Compare six compiled packages](../business-demo.html). These synthetic cases exercise the compiler. The independent acceptance demo below is still open, including subscriptions, fresh provider trials, cross shop adoption and revocation during execution.
-
-| Release | Implemented in this branch | Outstanding acceptance work |
+| Release | Delivered and checked locally | Still open |
 | --- | --- | --- |
-| 2.0 | Registry, semantic bindings, graph compilation, SDK generation, Studio preview | Remaining producers, live tenant and failure tests |
-| 2.1 | Business and capability sources, products, private views, buyer guides, workflows, native pricing and locks | Broader rule language, buyer journeys and upgrade safety |
-| 2.2 | Reviewed worker digest and revalidation, constrained sandbox execution | Durable execution of general graphs, interruption and recovery trials |
-| 2.3 | Source diff and three way package merge | Shop history, preview environments, rollout and revert |
-| 2.4 | Provider authoring in Studio and CLI, reviewed private creation path | End to end agent authoring, signed discovery and independent adoption |
-| 2.5 | Synthetic cohort submission and status through the existing worker | Reproducible world state, comparative trials and controlled learning |
-| 3.0 | TRANSCEND plan and manifest inspection | Foreign runtime adapters, behavioral parity and performance measurements |
+| 2.0 | ~~Registry export, semantic ports, graph compiler, Studio preview, generated SDKs~~ | Remaining outputs, provider uncertainty, verified resource handoffs across all cohorts |
+| 2.1 | ~~Three source formats, native views and actions, catalogue generation, buyer guides, workflow matrices, price probes, package locks~~ | General expressions and rules, signed packages, upgrades with existing records |
+| 2.2 | ~~Approved work digest, sandbox cursor, durable program admission, encrypted receipt path, recovery tests with an in memory journal~~ | Real PostgreSQL restart and revocation tests, reconciliation for ambiguous effects, delegation, scheduling and broader write support |
+| 2.3 | ~~Source diff, three way package merge and generated workspaces~~ | Shop level history, concurrent changes by stable object ID, controlled rollout and revert |
+| 2.4 | ~~Provider schema, Studio and CLI authoring, review, private creation code and buyer trial commands~~ | Fresh provider trials, independent installation and rollback evidence, signed discovery, adoption |
+| 2.5 | ~~Cohort submission, native pricing comparisons and deterministic buyer replay on fixtures~~ | Seeded markets, experimental controls, independent model comparisons and longitudinal outcomes |
+| 3.0 | ~~TRANSCEND plan and manifest inspection~~ | Executable foreign adapters, trace parity and performance measurements |
 
-The existing license is unchanged. The release gates below remain in force.
+The current registry exposes 232 operations. 33 declare typed result projections. These cover the producer on 45 of 91 prerequisite edges. 120 semantic ports span 50 operations. Schema coverage does not establish a safe field transfer. Use `python3 scripts/testing/operation_coverage.py` for current numbers.
+
+**Evidence.** Six authored business variants produce ten buyer journeys. The offline worker dispatches thirty calls through an in memory cart adapter with native quantity and price calculation. It reconstructs the cursor from receipts after every call, checking the dispatch count, product, quantity, currency, scale and gross total. The Studio test exercises explicit approval and a failing comparison. The separate database suite in `scripts/app_generation.py` requires PostgreSQL and HTTP listeners. Only that suite can demonstrate private provisioning and worker integration together. The existing license is unchanged.
 
 **Acceptance demo.** From a clean checkout, an independent developer starts a synthetic shop, connects an agent of their choice and asks for a new business capability. The agent finds missing operations, builds a versioned package, creates both buyer and merchant experiences, tests it against a fork and submits a review. A second shop installs that package with a different model and different permissions. Neither shop needs a core patch. Revoke a grant halfway through the demo and the affected work must stop.
 
@@ -36,28 +36,26 @@ The schedule below assumes three parallel workstreams of two engineers each, wit
 
 **Decision boundary.** The domain components retain price, inventory, order, tax, payment and approval authority. Models suggest a typed change. Every eventual write runs through the original handler with fresh rights, tenant, revision and budget checks. No extra ledger or queue. Keep current `v1`, Store API, MCP and protocol clients working. Introduce new representations behind explicit versions and compare old and new results before switching callers.
 
-## First ten working days
+## First ten working days · acceptance checklist
 
-| Days | Owner | Change | Exit condition |
+| ID | Owner | Completed | Outstanding evidence or implementation |
 | --- | --- | --- | --- |
-| 1–2 | A | K1. Add native cart result schemas in `src/capabilities/schema.rs`. Publish them through the registry, planner, generated clients and WIT. | Four new outputs, typed SDK call chain, rejection of malformed money and revisions, independent check for large app data. |
-| 1–2 | C | K2. Record result coverage against the compiled export and run the SDK chain offline. Add a live fixture to `sdk_smoke`. | Five broken contracts fail. Run the server suite on a disposable database before merging. Distinguish generated schema coverage from runtime evidence. |
-| 1–3 | B | D1. Observe three external developers starting the existing local tour. Instrument time to first MCP call, first extension and first review. | List each manual intervention, OS and failure. No paid model or external account required for replay. |
-| 3–4 | A | K3. Trace `merchant.order`, `merchant.run.create` and `knowledge.source.detail` to their actual handlers. Add result fixtures for each admitted identity, redacted response and recoverable error. | Each required field is present on every successful variant. Keep private fields out of public schemas. |
-| 3–5 | C | K4. Build a disposable two-shop checkout test, force a stale cart, wrong shop, lost response and revoked grant. | Assert durable database state, event count and absence of duplicate effects after recovery. |
-| 4–6 | B | D2. Extend the existing CLI with a doctor command and a local bootstrap that prints a scoped connection for an external client. | Exercise macOS and Linux, fail clearly on missing dependencies, never print bearer tokens in logs. |
-| 5–7 | A | K5. Add a versioned binding to the planner. Identify an earlier step, a declared result pointer, destination pointer and semantic type. Resolve and validate in memory. | Reject forward references, missing results, optional fields without guards, mixed tenants, money as a revision and a credential in an unapproved slot. |
-| 7–9 | A + B | K6. Generate the same binding preview in Studio and the CLI. Keep approval separate from checking. | Preview lists affected objects, risk, missing inputs, authority and compensation. Existing planner clients retain behavior. |
-| 8–10 | C | K7. Run at least three fresh model trials per scenario, plus recorded replays. Include wrong-shop intent with the same product ID in both shops. | Report per-model variance, denial quality, latency, cost and infrastructure failures. Any wrong-shop proposal blocks automatic application. |
-| 10 | All | Review K1–K7 with one independent contributor. | Publish measured evidence and decide the next batch from the remaining dependency producers. |
+| K1 | A | ~~Four native cart outputs, typed SDK handoff, registry, planner, OpenAPI and WIT~~ | Retain counterexamples as regression coverage |
+| K2 | C | ~~Coverage export, nine contract mutations, offline SDK chain, live fixture in sdk_smoke~~ | Run the registered SDK suite against a disposable database |
+| D1 | B | | Observe three independent developers, time first call, extension and review, log every intervention |
+| K3 | A | ~~Result schemas for merchant.order, merchant.run.create and knowledge.source.detail~~ | Complete identity, redaction and recoverable error fixtures for all admitted variants |
+| K4 | C | ~~Wrong cart, stale revision, denied scope, changed owner and receipt replay controls in isolation~~ | Prove two shop boundaries, lost response recovery, revocation and durable event counts together |
+| D2 | B | ~~CLI doctor, existing server sandbox bootstrap, scoped review and status commands~~ | Single local setup, first run measurements on macOS and Linux |
+| K5 | A | ~~Versioned bindings, source and destination pointers, semantic and resource checks, guarded replay~~ | Add guarded optional bindings and extend the cohorts |
+| K6 | A + B | ~~Studio and CLI compilation previews with separate approval, buyer trial review and result views~~ | Complete parity on missing inputs, compensation and live authority changes |
+| K7 | C | ~~Recorded deterministic replay path~~ | Three fresh model trials per scenario, identical IDs in different shops, variance, refusal quality, latency, cost and failures |
+| Review | All | | Independent review of K1 through K7 and recorded decision for the next cohort |
 
-### K1 and K2 baseline
+The baseline at `64c4f8ad` had 227 operations, one declared result and 89 prerequisite edges from 54 producers. The first patch raised result coverage to five and covered eight edges. The counts at the top supersede that checkpoint. Prioritize remaining producers by production use and risk. Discriminate multiple success shapes or document exclusions. Empty schemas do not count.
 
-Run `python3 scripts/testing/operation_coverage.py` from the root. The baseline has 227 operations, one declared result and 89 prerequisite edges from 54 distinct producers. The first patch raises result coverage to 5 and covers the source of 8 edges. A source schema does not establish a safe field mapping. Three cart dependencies have explicit handoff checks. The SDK example actually passes the newest cart token and revision. There is no general plan executor in this patch.
+## Release train and acceptance criteria
 
-Order subsequent work by required upstream results, risk and production use. Cover the remaining 52 prerequisite producers first, then every supported write and the remaining reads. Publish exact numerator and denominator at every release. An open object with no typed properties does not count. A handler with multiple success shapes needs a discriminated contract or an explicit reason for its exclusion.
-
-## Release train
+These sections retain the full design and release gates. Use the delivery record above for current status.
 
 ### 2.0 · Semantic kernel · weeks 1–6 · A and C
 

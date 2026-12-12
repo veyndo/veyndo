@@ -17,6 +17,7 @@ use veyndo_intelligence::store::agent_runs as store;
 struct RunRequest {
     workspace_context: Value,
     scenario: Value,
+    commerce_run: Value,
     execution: Value,
     #[serde(deserialize_with = "lenient")]
     instruction: Option<String>,
@@ -66,6 +67,10 @@ pub(crate) async fn once(a: &App) -> Result<bool> {
                 veyndo::inference::budget::scoped(
                     model_authority,
                     CURRENT.scope(run, async {
+                        if !fields.commerce_run.is_null() {
+                            return Box::pin(super::commerce::execute(a, &h, fields.commerce_run))
+                                .await;
+                        }
                         if fields.scenario.is_object() {
                             return Box::pin(scenarios::execute(a, &t, &id, &h, &request)).await;
                         }

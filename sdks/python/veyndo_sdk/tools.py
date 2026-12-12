@@ -3401,6 +3401,17 @@ class MerchantOperationsLaunchInput:
 
 
 @dataclass
+class MerchantOperationsRunInput:
+    """Input of the `merchant.operations.run` tool contract."""
+    TOOL: ClassVar[str] = "merchant.operations.run"
+    request_id: str = field(metadata={"json": "requestId"})
+    approve: Optional[bool] = field(default=None, metadata={"json": "approve"})
+    digest: Optional[str] = field(default=None, metadata={"json": "digest"})
+    program: Optional[Any] = field(default=None, metadata={"json": "program"})
+    source: Optional[Any] = field(default=None, metadata={"json": "source"})
+
+
+@dataclass
 class MerchantOperationsSimulateInputProgramStepsItemBindingsItem:
     """Part of the `MerchantOperationsSimulateInputProgramStepsItemBindingsItem` tool contract."""
     from_: int = field(metadata={"json": "from"})
@@ -3729,6 +3740,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.operations.compile": {"component": "protocols", "read_only": True, "input": MerchantOperationsCompileInput, "description": "Compile a scoped operation graph with typed result bindings, permissions, effects and approval boundaries"},
     "merchant.operations.package": {"component": "protocols", "read_only": True, "input": MerchantOperationsPackageInput, "description": "Compile and validate a declarative business capability with native views, workflow examples and tool contracts, without installation"},
     "merchant.operations.launch": {"component": "protocols", "read_only": False, "input": MerchantOperationsLaunchInput, "description": "Create a reviewed business package, products and buyer guides in a private sandbox transaction"},
+    "merchant.operations.run": {"component": "protocols", "read_only": False, "input": MerchantOperationsRunInput, "description": "Review or queue a private commerce program or all business buyer trials with an exact request ID and approval"},
     "merchant.operations.simulate": {"component": "protocols", "read_only": False, "input": MerchantOperationsSimulateInput, "description": "Run a reviewed bounded program in a private sandbox using the exact compiled digest"},
     "merchant.operations.check": {"component": "protocols", "read_only": True, "input": MerchantOperationsCheckInput, "description": "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing"},
     "merchant.custom.types": {"component": "host", "read_only": False, "input": MerchantCustomTypesInput, "description": "Read custom types and app object extensions with their limits"},

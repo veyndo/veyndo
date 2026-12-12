@@ -8,6 +8,13 @@ export interface Inputs19 {
     permissions: Array<string>;
     source: JsonValue;
   };
+  "merchant.operations.run": {
+    approve?: true;
+    digest?: string;
+    program?: JsonValue;
+    requestId: string;
+    source?: JsonValue;
+  };
   "merchant.operations.simulate": {
     approve: true;
     digest: string;

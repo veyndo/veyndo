@@ -2819,6 +2819,15 @@ export interface MerchantOperationsLaunchInput {
   "source": JsonValue;
 }
 
+/** Input of `merchant.operations.run`. */
+export interface MerchantOperationsRunInput {
+  "approve"?: boolean;
+  "digest"?: string;
+  "program"?: JsonValue;
+  "requestId": string;
+  "source"?: JsonValue;
+}
+
 /** Input of `merchant.operations.simulate`. */
 export interface MerchantOperationsSimulateInputProgramStepsItemBindingsItem {
   "from": number;
@@ -3129,6 +3138,7 @@ export interface ToolInputs {
   "merchant.operations.compile": MerchantOperationsCompileInput;
   "merchant.operations.package": MerchantOperationsPackageInput;
   "merchant.operations.launch": MerchantOperationsLaunchInput;
+  "merchant.operations.run": MerchantOperationsRunInput;
   "merchant.operations.simulate": MerchantOperationsSimulateInput;
   "merchant.operations.check": MerchantOperationsCheckInput;
   "merchant.custom.types": MerchantCustomTypesInput;
@@ -3403,6 +3413,7 @@ export const toolCatalog = {
   "merchant.operations.compile": { component: "protocols", readOnly: true, description: "Compile a scoped operation graph with typed result bindings, permissions, effects and approval boundaries" },
   "merchant.operations.package": { component: "protocols", readOnly: true, description: "Compile and validate a declarative business capability with native views, workflow examples and tool contracts, without installation" },
   "merchant.operations.launch": { component: "protocols", readOnly: false, description: "Create a reviewed business package, products and buyer guides in a private sandbox transaction" },
+  "merchant.operations.run": { component: "protocols", readOnly: false, description: "Review or queue a private commerce program or all business buyer trials with an exact request ID and approval" },
   "merchant.operations.simulate": { component: "protocols", readOnly: false, description: "Run a reviewed bounded program in a private sandbox using the exact compiled digest" },
   "merchant.operations.check": { component: "protocols", readOnly: true, description: "Check a planned sequence of operation calls before execution: admission, arguments, prerequisites and required approvals; runs nothing" },
   "merchant.custom.types": { component: "host", readOnly: false, description: "Read custom types and app object extensions with their limits" },

@@ -6459,6 +6459,26 @@ impl Tool for MerchantOperationsLaunchInput {
     type Output = Value;
 }
 
+/// Input of `merchant.operations.run`: Review or queue a private commerce program or all business buyer trials with an exact request ID and approval
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOperationsRunInput {
+    #[serde(rename = "approve", default, skip_serializing_if = "Option::is_none")]
+    pub approve: Option<bool>,
+    #[serde(rename = "digest", default, skip_serializing_if = "Option::is_none")]
+    pub digest: Option<String>,
+    #[serde(rename = "program", default, skip_serializing_if = "Option::is_none")]
+    pub program: Option<Value>,
+    #[serde(rename = "requestId")]
+    pub request_id: String,
+    #[serde(rename = "source", default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<Value>,
+}
+
+impl Tool for MerchantOperationsRunInput {
+    const NAME: &'static str = "merchant.operations.run";
+    type Output = Value;
+}
+
 /// Part of the `merchant.operations.simulate` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantOperationsSimulateInputProgramStepsItemBindingsItem {
@@ -6853,6 +6873,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.operations.compile", "protocols", true),
     ("merchant.operations.package", "protocols", true),
     ("merchant.operations.launch", "protocols", false),
+    ("merchant.operations.run", "protocols", false),
     ("merchant.operations.simulate", "protocols", false),
     ("merchant.operations.check", "protocols", true),
     ("merchant.custom.types", "host", false),

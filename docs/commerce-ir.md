@@ -72,6 +72,32 @@ Use the [CLI](cli.md) with a selected parent shop and credentials. `commerce boo
 
 `commerce submit FILE` previews a task or scenario. Use a unique request ID, a specific model and at most six runs. Inspect [world.json](../sdks/cli/examples/commerce/world.json) and substitute the target identifiers. Approval uses the returned digest and requires a ready synthetic sandbox with simulated payments. Model usage can incur costs. Use `commerce status SANDBOX ID` with `--scenario` for a cohort. `commerce inspect PLAN MANIFEST` checks TRANSCEND export metadata and exits with code 10 on unresolved entries. It cannot certify native behavior.
 
+## Run buyer trials and reviewed programs
+
+A format 3 source also describes its own buyer trials. The compiler constructs an empty cart, a replacement at minimum quantity and a fresh quote for every offer. Each replacement binds both the token and revision of its own cart. A trial requires exactly one matching line, quantity, currency, scale and gross total. An unexpected discount can produce a mismatch worth reviewing. Final shipping, provider charges, stock reservation, payment and checkout are outside the trial.
+
+Run this example locally. The adapter holds carts and receipts in memory. It uses the checkout component's quantity and quote logic with the selected settings. After every accepted call it discards the execution cursor and rebuilds it from receipts. It fails on repeated dispatch. This tests program recovery independently of PostgreSQL, network transport, active promotions and credential storage.
+
+```sh
+target/debug/veyndo --commerce trial sdks/cli/examples/business/trade_roast.json fixtures/demo-settings.json
+```
+
+For a connected trial install the business in the private environment first. In Studio choose **Review buyer trials**, check the target and call count, then **Start approved trials**. A run creates temporary shopping activity in that sandbox. Studio follows the task by ID. The CLI can test an existing installation or run an eligible version 1 program in the same worker.
+
+```sh
+cli=sdks/cli/target/debug/veyndo
+source_file=sdks/cli/examples/business/trade_roast.json
+"$cli" commerce run "$SANDBOX" "$source_file" coffee_01
+"$cli" commerce run "$SANDBOX" "$source_file" coffee_01 --approve "$REVIEW_DIGEST"
+"$cli" commerce status "$SANDBOX" "$TASK_ID"
+```
+
+Use one stable request ID per intended run. If a submission response is lost, repeat the identical approved request. A changed document, shop, actor, channel, settings revision, call budget or contract invalidates the approval. Choose a new ID only for a new run. CLI review also pins the host and parent. A request requires a personal session, assistant access, environment management and current operation permissions. Configure `PLATFORM_SECRET_KEY` for encrypted checkpoints. Keep the key stable while work is pending.
+
+The MCP operation `merchant.operations.run` accepts a request ID and exactly one of `program` or `source`. A preview never queues work. Submission adds the returned digest and explicit approval. The existing task owner reserves a quota attempt and records the request fingerprint. It allows up to 16 steps in a supplied program or up to 20 three call buyer journeys subject to the 32 KB task envelope. Eligible actions are scoped low risk reads with declared outputs and constrained cart operations. The path excludes provider calls, order placement, stock writes, app commands and arbitrary merchant writes. A trial verifies observable cart behavior for the supplied products. It does not certify the installation or identity of an entire app.
+
+For each step the worker rechecks authority and target, authenticates any saved projection against the task, plan, step and resolved input, or dispatches the native handler. Cart mutations mark an in flight effect before dispatch. Interrupted writes without a confirmed receipt stop as `uncertain`. Inspect the sandbox and reconcile before starting new work. Automatic resume and manual replay of an uncertain commerce task are blocked. Cancellation stops further work and cannot undo already admitted cart changes. Status exposes counts and final comparisons. Cart tokens and offer signatures stay out of public progress. A completed run can report `passed=false`. A custom program with no price assertions checks typed completion only.
+
 ## Upgrade and verification
 
 Deploy the host before enabling new clients. No database migration is required. Existing queued work without a digest retains its prior checks. Drain pending reviewed tasks before downgrading the worker. To disable simulation, withhold `environments.manage` from the relevant principal or deny the simulation tool at the host. Keep app installation behind its existing review.

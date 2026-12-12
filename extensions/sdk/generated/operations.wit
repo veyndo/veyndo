@@ -1768,6 +1768,13 @@ interface inputs {
     %permissions: list<string>,
     %source: string,
   }
+  record merchant-operations-run-input {
+    %approve: option<bool>,
+    %digest: option<string>,
+    %program: option<string>,
+    %request-id: string,
+    %source: option<string>,
+  }
   record merchant-operations-simulate-input-program-steps-item-bindings-item {
     %from: s64,
     %source: string,
@@ -2025,6 +2032,7 @@ interface inputs {
   merchant-operations-compile: func(input: merchant-operations-compile-input) -> result<string, string>;
   merchant-operations-package: func(input: merchant-operations-package-input) -> result<string, string>;
   merchant-operations-launch: func(input: merchant-operations-launch-input) -> result<string, string>;
+  merchant-operations-run: func(input: merchant-operations-run-input) -> result<string, string>;
   merchant-operations-simulate: func(input: merchant-operations-simulate-input) -> result<string, string>;
   merchant-operations-check: func(input: merchant-operations-check-input) -> result<string, string>;
 }

@@ -101,6 +101,12 @@ def package(directory, name):
         workspace(directory, document, compiled)
     if document.get("format") == 3:
         business(directory, document, compiled)
+        trial = call(SERVER, "--commerce", "trial", source, ROOT / "fixtures/demo-settings.json")
+        assert trial["report"]["passed"] and trial["storage"] == "memory"
+        assert trial["restarts"] == trial["dispatched"] == 3 * len(document["offers"])
+        assert len(trial["report"]["checks"]) == len(document["offers"])
+        assert "token" not in json.dumps(trial) and not trial["database"]
+        assert trial == call(SERVER, "--commerce", "trial", source, ROOT / "fixtures/demo-settings.json")
     lock = compiled["lock"]
     for key, value in (("source", document), ("manifest", compiled["manifest"]), ("contract", compiled["contract"])):
         assert digest(value) == lock[key], key

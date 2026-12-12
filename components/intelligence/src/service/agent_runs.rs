@@ -159,6 +159,9 @@ pub async fn enqueue(
     if input.scenario.is_object() {
         fingerprint_input.push(input.scenario);
     }
+    if input.commerce_run.is_object() {
+        fingerprint_input.push(json!({"commerceRun":input.commerce_run}));
+    }
     let fingerprint_input = json!(fingerprint_input);
     let fingerprint = hash(&fingerprint_input.to_string());
     if let Some(key) = request_key
@@ -229,7 +232,7 @@ pub async fn enqueue(
     tx.commit().await?;
     store::notify_ready(&a.db).await?;
     Ok(
-        json!({"taskId":id,"agentId":h.principal.agent_key,"state":"queued","revision":1,"approvalRequired":true,"conversationId":conversation}),
+        json!({"taskId":id,"agentId":h.principal.agent_key,"state":"queued","revision":1,"approvalRequired":!input.commerce_run.is_object(),"conversationId":conversation}),
     )
 }
 
@@ -262,6 +265,7 @@ struct RunRequest {
     requested_conversation: Value,
     workspace_context: Value,
     scenario: Value,
+    commerce_run: Value,
     #[serde(deserialize_with = "lenient")]
     new_conversation: Option<bool>,
     #[serde(deserialize_with = "lenient")]
@@ -377,6 +381,11 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
         }
         "cancelled"
     } else {
+        if state == "uncertain" && request.commerce_run.is_object() {
+            return Err(conflict(
+                "Reconcile the ambiguous commerce effect before starting a new reviewed run",
+            ));
+        }
         if !["failed", "uncertain"].contains(&state.as_str()) {
             return Err(conflict("Only a stopped run can be explicitly resumed"));
         }

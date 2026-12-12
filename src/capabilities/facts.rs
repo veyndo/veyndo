@@ -2118,6 +2118,19 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .requires(&[super::programs::PACKAGE]),
     ),
     (
+        super::runner::RUN,
+        F::write(
+            Audience::Merchant,
+            super::runner::RIGHTS,
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Run, E::Operation, E::Cart])
+        .money()
+        .effects(&[S::BackgroundJob])
+        .when(&[C::PersonalSession, C::Sandbox]),
+    ),
+    (
         super::programs::SIMULATE,
         F::write(
             Audience::Merchant,

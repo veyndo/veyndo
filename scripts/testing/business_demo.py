@@ -14,9 +14,12 @@ def compile_case(source):
         path = Path(temp) / 'source.json'
         path.write_text(json.dumps(source))
         result = subprocess.check_output([ROOT / 'target/debug/veyndo', '--commerce', 'package', path])
+        trial = json.loads(subprocess.check_output([ROOT / 'target/debug/veyndo', '--commerce', 'trial',
+                                                     path, ROOT / 'fixtures/demo-settings.json']))
+    assert trial['report']['passed'] and trial['restarts'] == trial['dispatched'] == 3 * len(source['offers'])
     report = json.loads(result)
     assert report['installed'] is False
-    return {'source': source, 'report': report}
+    return {'source': source, 'report': report, 'trial': trial}
 
 
 def demo():

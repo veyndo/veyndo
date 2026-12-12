@@ -26,6 +26,8 @@ This lists every checked-in source module in these roots, including files with n
 | [src/agent_host.rs](../src/agent_host.rs) | The server side of the agent port: native capabilities, installed app tools, consent-bound preferences, studio order facts, the native work vocabulary, proposal admission and the shop twin simulation. |
 | [src/agent_runs/authority.rs](../src/agent_runs/authority.rs) | Saved runs retain an upper authority bound; the identity component rechecks credential, membership and private stage admission. |
 | [src/agent_runs/checkpoint.rs](../src/agent_runs/checkpoint.rs) | The run journal lives in the intelligence component; the server reuses its commit fence. |
+| [src/agent_runs/commerce/rehearsal.rs](../src/agent_runs/commerce/rehearsal.rs) | Exercise the real cursor, receipt replay and cart pricing with in-memory carts. No database or provider. |
+| [src/agent_runs/commerce.rs](../src/agent_runs/commerce.rs) | Durable CommerceIR execution. Rebuild a cursor from authenticated receipts under the existing task lease. |
 | [src/agent_runs/contract.rs](../src/agent_runs/contract.rs) | HTTP/MCP share revision-bound run controls and safe progress; scenarios, agent controls and run operations are dispatched by name. |
 | [src/agent_runs/controls.rs](../src/agent_runs/controls.rs) | Live-only agent stop and existing-key admission live in the intelligence component; the server registers the routes. |
 | [src/agent_runs/navigation.rs](../src/agent_runs/navigation.rs) | Navigation targets live in the intelligence component. |
@@ -157,6 +159,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/capabilities/ports.rs](../src/capabilities/ports.rs) | Semantic resource types for native fields. Both the domain and the wire type must agree. |
 | [src/capabilities/programs.rs](../src/capabilities/programs.rs) | Native compiler and sandbox adapter. Every dispatch re-enters the owning capability with the request principal. |
 | [src/capabilities/registry.rs](../src/capabilities/registry.rs) | One immutable native operation record for dispatch, schemas, typed planner facts, MCP discovery and bounded agent reads. |
+| [src/capabilities/runner.rs](../src/capabilities/runner.rs) | One reviewed, scope-bound queue entry for a native program or all buyer trials in a business. |
 | [src/capabilities/schema.rs](../src/capabilities/schema.rs) | Native operation input contracts; transports consume this owner instead of maintaining their own schemas. |
 | [src/capabilities/surfaces.rs](../src/capabilities/surfaces.rs) | Protocol surfaces of the operations graph: the native operations each UCP capability exposes; discovery and the buyer negotiation allowlist are generated from it. |
 | [src/capabilities.rs](../src/capabilities.rs) | Shared HTTP/MCP capability dispatch and tool authorization. |
@@ -493,6 +496,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/commerce-ir/src/capability.rs](../crates/commerce-ir/src/capability.rs) | Lower a localized product or order capability to the native manifest and tool contract. |
 | [crates/commerce-ir/src/lib.rs](../crates/commerce-ir/src/lib.rs) | Shared compiler boundary. A compiled document carries no permission or transport authority. |
 | [crates/commerce-ir/src/program.rs](../crates/commerce-ir/src/program.rs) | Compile a bounded dependency DAG against the caller's registry. Resolve only declared paths from this invocation. |
+| [crates/commerce-ir/src/trials.rs](../crates/commerce-ir/src/trials.rs) | Derive executable buyer journeys from the same priced offers that a merchant reviewed. |
 | [crates/commerce-ir/src/workspace.rs](../crates/commerce-ir/src/workspace.rs) | Lower related private business entities to native workspaces, routes, managed actions and planner facts. |
 | [crates/flow-graph/src/catalog.rs](../crates/flow-graph/src/catalog.rs) | Stable built-in Flow identifiers shared by discovery and native admission. |
 | [crates/flow-graph/src/execution.rs](../crates/flow-graph/src/execution.rs) | Typed instructions from a validated graph. The host evaluates facts and performs effects. |
@@ -823,6 +827,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/apps/ui/admin/developer/AppViewTabs.tsx](../components/apps/ui/admin/developer/AppViewTabs.tsx) | Native view navigation and creation are separate from workspace orchestration. |
 | [components/apps/ui/admin/developer/AppWorkflowEditor.tsx](../components/apps/ui/admin/developer/AppWorkflowEditor.tsx) | Visual status edges use the exact app manifest contract enforced by native record storage. |
 | [components/apps/ui/admin/developer/BusinessReview.tsx](../components/apps/ui/admin/developer/BusinessReview.tsx) | Review the actual target shop's compiled business before creating any products or public guides. |
+| [components/apps/ui/admin/developer/BusinessTrials.tsx](../components/apps/ui/admin/developer/BusinessTrials.tsx) | Review and follow a durable buyer test without exposing private carts or reissuing a write. |
 | [components/apps/ui/admin/developer/CoreExtensionBinding.tsx](../components/apps/ui/admin/developer/CoreExtensionBinding.tsx) | One understandable native-object selection; relationships, uniqueness and scopes compile together. |
 | [components/apps/ui/admin/developer/DeveloperRoute.tsx](../components/apps/ui/admin/developer/DeveloperRoute.tsx) | Developer route: the developer workspace on the live shop, with sandbox-scoped requests and test scenarios. |
 | [components/apps/ui/admin/developer/DeveloperView.tsx](../components/apps/ui/admin/developer/DeveloperView.tsx) | Visual App Studio orchestrates modular editors over the same executable schema used by coding agents. |

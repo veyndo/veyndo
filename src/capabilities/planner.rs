@@ -43,6 +43,10 @@ pub(super) const CAPABILITIES: &[(&str, &str)] = &[
         "Create a reviewed business package, products and buyer guides in a private sandbox transaction",
     ),
     (
+        super::runner::RUN,
+        "Review or queue a private commerce program or all business buyer trials with an exact request ID and approval",
+    ),
+    (
         programs::SIMULATE,
         "Run a reviewed bounded program in a private sandbox using the exact compiled digest",
     ),

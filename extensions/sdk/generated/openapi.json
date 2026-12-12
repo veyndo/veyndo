@@ -17562,6 +17562,74 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "merchant.operations.run"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "enum": [
+                                  true
+                                ],
+                                "type": "boolean"
+                              },
+                              "digest": {
+                                "maxLength": 64,
+                                "minLength": 64,
+                                "type": "string"
+                              },
+                              "program": {
+                                "type": "object"
+                              },
+                              "requestId": {
+                                "maxLength": 64,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "requestId"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "merchant.operations.simulate"
                           },
                           "arguments": {

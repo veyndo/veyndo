@@ -141,10 +141,66 @@ pub(super) async fn status(run: &Run, scope: &str, id: &str, scenario: bool) -> 
         .iter()
         .map(|r| {
             json!({"taskId":r["taskId"],"revision":r["revision"],"state":r["state"],
+        "commerce":r["commerce"],"trialReport":if r["commerce"].is_object(){r["preview"].clone()}else{Value::Null},
         "approvalRequired":r["approvalRequired"],"configurationReview":r["configurationReview"]})
         })
         .collect::<Vec<_>>();
     Ok(json!({"sandbox":scope,"id":id,"scenario":scenario,"runs":states}))
+}
+
+/// Preview first. An approval is valid for one server, shop, actor, sandbox, request and document.
+pub(super) async fn queue(
+    run: &Run,
+    scope: &str,
+    file: Value,
+    request_id: &str,
+    approve: Option<String>,
+) -> Outcome<Value> {
+    let shop = run.context.require_shop()?;
+    sandbox::known(run, scope).await?;
+    let client = run.context.client_for(scope)?;
+    let mut args = if file["format"] == 3 {
+        json!({"requestId":request_id,"source":file})
+    } else {
+        json!({"requestId":request_id,"program":file})
+    };
+    let report = client
+        .mcp()
+        .call_raw("merchant.operations.run", args.clone())
+        .await?;
+    if report["scope"] != scope
+        || report["requestId"] != request_id
+        || report["queued"] != false
+        || report["digest"].as_str().is_none_or(|d| d.len() != 64)
+    {
+        return Err(Failure::invalid("Mismatched run preview"));
+    }
+    let review = hash(
+        &json!({"server":run.context.server,"shop":shop,"sandbox":scope,"requestId":request_id,"digest":report["digest"]}),
+    );
+    let Some(token) = approve else {
+        return Ok(
+            json!({"server":run.context.server,"shop":shop,"reviewDigest":review,"preview":report}),
+        );
+    };
+    if token != review || report["storageReady"] != true {
+        return Err(Failure::new(
+            Exit::Conflict,
+            "Run changed or private storage unavailable",
+        ));
+    }
+    args["digest"] = report["digest"].clone();
+    args["approve"] = json!(true);
+    let response = client
+        .mcp()
+        .call_raw("merchant.operations.run", args)
+        .await?;
+    if !response["taskId"].is_string() {
+        return Err(Failure::invalid(
+            "Check run status using the original request ID",
+        ));
+    }
+    Ok(response)
 }
 
 #[cfg(test)]

@@ -1,4 +1,5 @@
 /** Review diagnostics count actual package/page declarations and route work into the existing editors and preview. */
+import BusinessTrials from "../../../components/apps/ui/admin/developer/BusinessTrials";
 import BusinessReview from "../../../components/apps/ui/admin/developer/BusinessReview";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
@@ -477,4 +478,71 @@ it("binds a private launch to the reviewed draft and blocks unresolved gaps", as
       approve: true,
     },
   });
+});
+
+it("reviews private buyer trials, submits once and reads a scoped result", async () => {
+  const request = vi.fn(async (_path: string, body: any) => {
+    const { name, arguments: args } = body.params;
+    const reply =
+      name === "merchant.run.status"
+        ? {
+            taskId: "run_1",
+            state: "ready",
+            commerce: { digest: "review", completed: 3, total: 3 },
+            preview: {
+              scope: "stage",
+              digest: "review",
+              passed: false,
+              checks: [
+                {
+                  passed: false,
+                  expected: {
+                    product: "bean",
+                    grossMinor: "22200",
+                    currency: "EUR",
+                  },
+                  actual: { grossMinor: "22100", currency: "EUR" },
+                },
+              ],
+            },
+          }
+        : args.approve
+          ? { taskId: "run_1", state: "queued" }
+          : {
+              requestId: args.requestId,
+              digest: "review",
+              calls: 3,
+              scope: "stage",
+              queued: false,
+              storageReady: true,
+            };
+    return { result: { structuredContent: reply } };
+  });
+  render(
+    <LocaleScope locale="de-DE">
+      <BusinessTrials
+        request={request}
+        draft={JSON.stringify({ offers: [{ id: "bean" }] })}
+        scope="stage"
+      />
+    </LocaleScope>,
+  );
+  expect(request).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Testläufe prüfen" }));
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Testläufe freigeben und starten",
+    }),
+  );
+  expect(
+    await screen.findByText(/22200 EUR → 22100 EUR/, {}, { timeout: 4000 }),
+  ).toBeVisible();
+  expect(request).toHaveBeenCalledTimes(3);
+  expect(request.mock.calls[0][1].params.arguments.approve).toBeUndefined();
+  expect(request.mock.calls[1][1].params.arguments).toMatchObject({
+    approve: true,
+    requestId: request.mock.calls[0][1].params.arguments.requestId,
+    digest: "review",
+  });
+  expect(request.mock.calls[2][1].params.name).toBe("merchant.run.status");
 });

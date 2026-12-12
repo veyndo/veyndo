@@ -40,6 +40,7 @@ mod ports;
 pub(crate) mod programs;
 pub(crate) use programs::{native_digest, offline as compile_offline};
 mod registry;
+pub(crate) mod runner;
 mod schema;
 mod surfaces;
 pub(crate) use registry::{OPERATIONS, tool_schema};

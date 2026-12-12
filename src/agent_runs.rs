@@ -1,6 +1,7 @@
 //! Durable continuation extends native tasks; the intelligence component owns admission, controls and run storage, the server executes runs over its tools.
 mod authority;
 pub(crate) mod checkpoint;
+pub(crate) mod commerce;
 mod contract;
 pub(crate) mod controls;
 pub(crate) mod navigation;

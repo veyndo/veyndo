@@ -308,6 +308,7 @@ pub async fn latest_in_conversation(
 struct ProjectedRequest {
     #[serde(deserialize_with = "lenient")]
     execution: Option<Vec<Value>>,
+    commerce_run: Value,
     channel: Value,
     agent_id: Value,
 }
@@ -355,7 +356,18 @@ pub fn project(row: &TaskRun) -> Value {
         .ok()?;
         Some(result)
     });
-    json!({"taskId":row.id,"agentId":shown.agent_id,"channel":shown.channel,"state":state,"revision":row.run_revision,"completedModelSteps":steps,"scenario":scenario,"execution":execution,"error":row.run_error,"conversationId":row.conversation_id,"approvalRequired":!row.applied,"preview":if state=="ready" {row.proposal.clone()}else{Value::Null},"updatedAt":row.updated_text})
+    let commerce = shown.commerce_run.is_object().then(||json!({
+        "digest":shown.commerce_run.get("digest"),"total":shown.commerce_run.get("calls"),
+        "completed":cp.as_object().map_or(0,|o|o.keys().filter(|k|k.starts_with("commerce-")).count())
+    }));
+    let mut projection = json!({"taskId":row.id,"agentId":shown.agent_id,"channel":shown.channel,"state":state,"revision":row.run_revision,"completedModelSteps":steps,"scenario":scenario,"execution":execution,"error":row.run_error,"conversationId":row.conversation_id,"approvalRequired":!row.applied,"preview":if state=="ready" {row.proposal.clone()}else{Value::Null},"updatedAt":row.updated_text});
+    if let Some(progress) = commerce
+        && let Some(fields) = projection.as_object_mut()
+    {
+        fields.insert("commerce".into(), progress);
+        fields.insert("approvalRequired".into(), json!(false));
+    }
+    projection
 }
 
 /// The published evidence of an agent run.
@@ -598,4 +610,35 @@ pub async fn step_pending(a: &State, r: Lease<'_>, step: &str) -> Result<bool> {
 pub async fn complete_scenario(a: &State, r: Lease<'_>, report: &Value) -> Result<bool> {
     Ok(sqlx::query!("UPDATE tasks SET proposal=$4,applied=true,run_state='ready',run_pending=NULL,run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE tenant=$1 AND id=$2 AND run_state='running' AND run_lease=$3 AND run_until>now()",
         r.tenant, r.id, r.lease, report).execute(&a.db).await?.rows_affected() == 1)
+}
+
+#[cfg(test)]
+mod commerce_visibility {
+    use super::*;
+    #[test]
+    fn private_payload_and_checkpoints_stay_out_of_status() {
+        let run = TaskRun {
+            id: "test".into(),
+            proposal: Value::Null,
+            applied: false,
+            run_state: "running".into(),
+            run_request: json!({"commerceRun":{"batch":{"arguments":"private"},"calls":3,"digest":"review"}}),
+            run_actor: "user".into(),
+            run_fingerprint: None,
+            run_scopes: json!([]),
+            run_personal: true,
+            run_checkpoint: json!({"commerce-0":"sealed","other":"unrelated"}),
+            run_revision: 2,
+            run_error: None,
+            conversation_id: None,
+            updated_text: "now".into(),
+        };
+        let report = project(&run);
+        assert_eq!(
+            report["commerce"],
+            json!({"completed":1,"total":3,"digest":"review"})
+        );
+        assert_eq!(report["approvalRequired"], false);
+        assert!(!report.to_string().contains("sealed") && !report.to_string().contains("private"));
+    }
 }

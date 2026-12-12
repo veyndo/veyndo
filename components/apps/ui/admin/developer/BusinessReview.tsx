@@ -1,4 +1,5 @@
 /** Review the actual target shop's compiled business before creating any products or public guides. */
+import BusinessTrials from "./BusinessTrials";
 import { useState } from "react";
 import { Button, Field, TextArea } from "../../../../../frontend/src/kit/ui";
 import {
@@ -254,7 +255,14 @@ export default function BusinessReview({
             <pre>{JSON.stringify(report, null, 2)}</pre>
           </details>
           {done ? (
-            <strong>{t("businessDone")}</strong>
+            <>
+              <strong>{t("businessDone")}</strong>
+              <BusinessTrials
+                draft={draft}
+                scope={environment}
+                request={request}
+              />
+            </>
           ) : (
             <Button
               type="button"

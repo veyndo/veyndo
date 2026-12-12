@@ -3562,8 +3562,8 @@
     },
     "components/intelligence/src/service/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "18d5216ac46ca15f16112dac753e3d3fd5229b138a56e875cb5962e8359e8681",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "89b6ee977ffeba55314053ca7c01ca9359602b24613d8c34f28a4f51b7bc314d",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "components/intelligence/src/service/autonomy.rs": {
       "status": "reviewed-binding",
@@ -3782,8 +3782,8 @@
     },
     "components/intelligence/src/store/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "e189bdcb8002a6bbf9f7543e0095be6cc74761c06120f598770c203337de63d4",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "df89f8184c1450411b311fc54f7b7a41b885baceadeb9fe15eb9e99cee633ccc",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "components/intelligence/src/store/app_relations.rs": {
       "status": "unproved",
@@ -6432,13 +6432,18 @@
     },
     "crates/commerce-ir/src/lib.rs": {
       "status": "unproved",
-      "sha256": "2b18d4814ee6f5c8628871ff6e191c359625f67d453347f43a7ef4b4543d5044",
-      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
+      "sha256": "b0fce3a2a082ac849a1ac26fd0795c728a078be10dc6fd86a62a5c59cfb3633e",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "crates/commerce-ir/src/program.rs": {
       "status": "unproved",
-      "sha256": "3a9b864a645126f864beeaf81a9dc055253c4f9c4625929e899da56476472ab0",
-      "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
+      "sha256": "3b92d8b0109b96b4b9b5f2d1c429076b8e7a74cc08206aaa614568c00ff20e16",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+    },
+    "crates/commerce-ir/src/trials.rs": {
+      "status": "unproved",
+      "sha256": "f93d51f300e7ed23859f244af9e7746e316c0c1ea4290573f2437898d3b72fad",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "crates/commerce-ir/src/workspace.rs": {
       "status": "unproved",
@@ -8505,6 +8510,16 @@
       "sha256": "c49c615e7237e24131e19eea8b0cd940254b1c17ea9fba17e1c5fc876bbdf2b8",
       "review": "F7: marketing configuration, channel admission and flow templates move into components"
     },
+    "src/agent_runs/commerce/rehearsal.rs": {
+      "status": "unproved",
+      "sha256": "61382ce6c8c607aad0525c02ef819d63a7765d9ec56474f4b6f98b3d40f14b40",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+    },
+    "src/agent_runs/commerce.rs": {
+      "status": "unproved",
+      "sha256": "8aafe712f97dd643e1419b0a69a77df67d3b08de660f1e2a517f7cc7964ce632",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
+    },
     "src/agent_runs/contract.rs": {
       "status": "unproved",
       "sha256": "ad259c480a0215145f3ed4ee74e2c9c1360fb0d4bdee3304aedbe55aa7406266",
@@ -8537,13 +8552,13 @@
     },
     "src/agent_runs/worker.rs": {
       "status": "unproved",
-      "sha256": "04068a7a4975a9e1dcf002a91a3aa3a6cb59fd94992ebd0a18b4a8e49f6513b0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "d25634f62ff3c6df4bcacea7aac733f157d5e6bc71661feac5d31a9635ab0b8a",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "8588483722ccd77a3af4d80c720af51cd23224a14923e29dedb17053332241a2",
-      "review": "F13: glob imports replaced by named imports in the server and the inference crate"
+      "sha256": "b9eb70e9cab9ed7e49b3a39eb94a40b1fed5d6a0513458845c85c18989d53b1d",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/api_v1/compose.rs": {
       "status": "unproved",
@@ -9112,8 +9127,8 @@
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "a49c626a7250262f1f8bcec93e6d8ab7687b57cac4ff9354207f5a352877edd1",
-      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
+      "sha256": "58355a6b0d4a830ff754ee079205e7ded0cc3c7dd7a1e823cc3d189de316b690",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -9132,8 +9147,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "64a9296ad1365b7336fb97179e8f8dcbb57e968fe63405f42deb44d976076896",
-      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
+      "sha256": "409a0ac2eae9092e5a6420e4f365d98a203e7978064f14b8f1c89b0e7710b81f",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/capabilities/launch.rs": {
       "status": "unproved",
@@ -9142,8 +9157,8 @@
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
-      "sha256": "7b314e26a360b7eb01ec7e51b6d7853dbcf29768fa2ec48ed02adb1b10644bb8",
-      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
+      "sha256": "3b6ee593dd5a378271b0704ed890c7018cbd822006d6bc85ee5ef4a709f9012d",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/capabilities/ports.rs": {
       "status": "unproved",
@@ -9152,13 +9167,18 @@
     },
     "src/capabilities/programs.rs": {
       "status": "unproved",
-      "sha256": "12f777bbfa6b1f413f26243fde742b3e75221a9e35a837dcb9a74b224bcf497f",
-      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
+      "sha256": "2abe3370864f85c069ae8716d12c35ab0f6a4eeb487c54943d83fb1bb62e2a22",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
       "sha256": "3eb7ccbedd96c7b506ead9194ddd8c099eee98066e438f11947d9cc8873a84ce",
       "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
+    },
+    "src/capabilities/runner.rs": {
+      "status": "unproved",
+      "sha256": "132ccc767c6cd0fc09f7d0dd965399fcf2d38d9e2125b2fe492758b11ef024c8",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -9172,8 +9192,8 @@
     },
     "src/capabilities.rs": {
       "status": "unproved",
-      "sha256": "95d03dbca55746931b992ee1b2efb87ad4e95f08a65892bef4ef1030371cb8a8",
-      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
+      "sha256": "3d98f17190c4406ab72f59cdba2f2327370b155b3844795b7c663a95d4251c43",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
@@ -9547,8 +9567,8 @@
     },
     "src/developer/business.rs": {
       "status": "unproved",
-      "sha256": "3dac63487a2767a0a94c4e184e3e03f3de662535ca53f9125ce132d42d6e269c",
-      "review": "Reviewed persistence of original business draft in existing build evidence and checked native Studio language and package admission. Database and model transport remain unverified."
+      "sha256": "f3b283c45464fd8e436d135e8463fb8f9a8b368f307c261ffacd6792c824c39e",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/developer/generation.rs": {
       "status": "unproved",

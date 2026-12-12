@@ -1359,6 +1359,37 @@
         ],
         "type": "object"
       },
+      "MerchantOperationsRunInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "program": {
+            "type": "object"
+          },
+          "requestId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "source": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "requestId"
+        ],
+        "type": "object"
+      },
       "MerchantOperationsSimulateInput": {
         "additionalProperties": false,
         "properties": {
@@ -1643,6 +1674,49 @@
         "requires": [
           "merchant.operations.package"
         ],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      }
+    },
+    {
+      "name": "merchant.operations.run",
+      "description": "Review or queue a private commerce program or all business buyer trials with an exact request ID and approval",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantOperationsRunInput"
+      },
+      "cost": "batch",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession",
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "run",
+            "operation",
+            "cart"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "backgroundJob"
+        ],
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read",
+          "environments.manage"
+        ],
+        "requires": [],
         "reversibility": {
           "kind": "irreversible"
         },

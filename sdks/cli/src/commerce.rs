@@ -65,6 +65,14 @@ pub enum Command {
         #[arg(long)]
         scenario: bool,
     },
+    /// Review or queue a durable sandbox program or the buyer trials of a business
+    Run {
+        sandbox: String,
+        file: PathBuf,
+        request_id: String,
+        #[arg(long)]
+        approve: Option<String>,
+    },
     /// Preview a sandbox plan. Supply its exact digest to execute once
     Plan {
         file: PathBuf,
@@ -151,6 +159,12 @@ pub async fn run(run: &Run, command: Command) -> Outcome {
             id,
             scenario,
         } => runs::status(run, &sandbox, &id, scenario).await?,
+        Command::Run {
+            sandbox,
+            file,
+            request_id,
+            approve,
+        } => runs::queue(run, &sandbox, read(&file)?, &request_id, approve).await?,
         Command::Plan { file, approve } => flow::execute(run, read(&file)?, approve).await?,
     };
     output::json(&report);

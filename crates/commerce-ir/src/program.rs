@@ -293,6 +293,36 @@ impl Plan {
                                     || step.bindings.iter().any(|b| b.target == "/cartToken"))))
                 })
     }
+    /// Durable programs can only retain typed projections. Exclude opaque payloads
+    /// and operations that might loop back into the worker or use a caller session.
+    pub fn durable_eligible(&self) -> bool {
+        self.sandbox_eligible()
+            && self
+                .contracts
+                .iter()
+                .zip(&self.program.steps)
+                .all(|(op, step)| {
+                    op.output_schema.is_some()
+                        && match op.name.as_str() {
+                            "cart.create" | "cart.replace" | "cart.quote" | "cart.offer" => true,
+                            "offer.verify" => {
+                                step.arguments == json!({}) && step.bindings.len() == 2
+                            }
+                            _ => {
+                                op.read_only
+                                    && !op.name.starts_with("merchant.run.")
+                                    && step
+                                        .arguments
+                                        .as_object()
+                                        .is_some_and(|args| args.keys().all(|k| k == "id"))
+                            }
+                        }
+                })
+    }
+
+    pub fn writes(&self, index: usize) -> bool {
+        self.contracts.get(index).is_none_or(|op| op.facts.writes)
+    }
     pub fn cursor(&self) -> Cursor<'_> {
         Cursor {
             plan: self,
@@ -330,6 +360,37 @@ impl<'a> Cursor<'a> {
         self.pending = true;
         Ok(Some((&step.name, args)))
     }
+    /// The journal stores a sealed projection. Replayed steps re-enter accept
+    /// with the same validators, including cart identity and offer verification.
+    pub fn checkpoint(&self, value: &Value) -> Result<Value, String> {
+        if !self.pending {
+            return Err("No pending call".into());
+        }
+        let contract = &self.plan.contracts[self.results.len()];
+        let schema = contract
+            .output_schema
+            .as_ref()
+            .ok_or("Missing checkpoint schema")?;
+        let mut projected = project(schema, value);
+        if matches!(
+            contract.name.as_str(),
+            "cart.create" | "cart.replace" | "cart.quote"
+        ) && let Some(items) = value.get("lineItems").and_then(Value::as_array)
+        {
+            let lines = Value::Array(
+                items
+                    .iter()
+                    .map(|line| json!({"id":line.get("id"),"quantity":line.get("quantity")}))
+                    .collect(),
+            );
+            projected
+                .as_object_mut()
+                .ok_or("Expected a cart")?
+                .insert("lineItems".into(), lines);
+        }
+        Ok(projected)
+    }
+
     pub fn accept(&mut self, value: Value) -> Result<(), String> {
         if !self.pending {
             return Err("No pending call".into());

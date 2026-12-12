@@ -75,11 +75,11 @@ mod tests {
     #[test]
     fn proposed_business_uses_actual_shop_language_currency_and_admission() {
         for raw in [
-            include_str!("../../sdks/cli/examples/business/camera_exchange.json"),
-            include_str!("../../sdks/cli/examples/business/studio_oak.json"),
-            include_str!("../../sdks/cli/examples/business/trade_roast.json"),
+            std::fs::read_to_string("sdks/cli/examples/business/camera_exchange.json").unwrap(),
+            std::fs::read_to_string("sdks/cli/examples/business/studio_oak.json").unwrap(),
+            std::fs::read_to_string("sdks/cli/examples/business/trade_roast.json").unwrap(),
         ] {
-            let mut s: Value = serde_json::from_str(raw).unwrap();
+            let mut s: Value = serde_json::from_str(&raw).unwrap();
             let shape = schema("en-GB", "EUR");
             let built = prepare(&s, &shape, &json!([])).unwrap();
             assert_eq!(built["installed"], false);

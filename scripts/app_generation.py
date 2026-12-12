@@ -33,7 +33,7 @@ class Model(BaseHTTPRequestHandler):
   self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(json.dumps(out).encode())
 model=ThreadingHTTPServer(('127.0.0.1',0),Model);threading.Thread(target=model.serve_forever,daemon=True).start()
 with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
-base=f'http://127.0.0.1:{port}';env={**os.environ,'BIND_ADDR':f'127.0.0.1:{port}','OLLAMA_URL':f'http://127.0.0.1:{model.server_port}','OPENAI_BASE_URL':f'http://127.0.0.1:{model.server_port}/v1','OPENAI_API_KEY':'synthetic-app-generation-only','PROCESS_ROLE':'all'}
+base=f'http://127.0.0.1:{port}';env={**os.environ,'PLATFORM_SECRET_KEY':os.urandom(32).hex(),'BIND_ADDR':f'127.0.0.1:{port}','OLLAMA_URL':f'http://127.0.0.1:{model.server_port}','OPENAI_BASE_URL':f'http://127.0.0.1:{model.server_port}/v1','OPENAI_API_KEY':'synthetic-app-generation-only','PROCESS_ROLE':'all'}
 # Earlier suites leave durable work intentionally. It must not reach this model fixture.
 database='app_generation_'+uuid.uuid4().hex;source=urlsplit(env['DATABASE_URL'])
 assert not env.get('DATABASE_RUNTIME_URL') and not env.get('DATABASE_TENANT_URL'),'Use the owned provider fixture, not existing restricted runtime databases'
@@ -250,6 +250,23 @@ try:
  private_cart=call('/store-api/checkout/cart',{'session':'business-'+u},scope=sh)
  basket=call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'body_f3','quantity':1}]},scope={**sh,'sw-context-token':private_cart['token']})
  assert any(row['id']=='body_f3' and row['quantity']==1 for row in basket['lineItems'])
+ trial={'source':source,'requestId':'business_'+u}
+ review_trial=operation('run',trial)
+ assert not review_trial['queued'] and review_trial['calls']==3 and review_trial['storageReady']
+ accepted=dict(trial,approve=True,digest=review_trial['digest'])
+ operation('run',dict(accepted,requestId='wrong_'+u),deny=True)
+ task=operation('run',accepted)
+ assert task['taskId']==operation('run',accepted)['taskId']
+ def status():
+  return call('/mcp',{'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'merchant.run.status','arguments':{'id':task['taskId']}}},scope=sh)['result']['structuredContent']
+ for _ in range(300):
+  progress=status()
+  if progress['state'] not in ['queued','running']:break
+  time.sleep(.05)
+ assert progress['state']=='ready' and progress['commerce']['completed']==3,progress
+ assert progress['preview']['passed'] and progress['preview']['checks'][0]['actual']['lineMatches'],progress
+ assert 'token' not in json.dumps(progress) and 'commerce-0' not in json.dumps(progress)
+ assert task['taskId']==operation('run',accepted)['taskId']
  operation('launch',approval,deny=True)
  call(product,expected=404)
  print('PASS business brief, persisted source, collision rollback, approval binding, native product and guide, live isolation')

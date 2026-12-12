@@ -15,6 +15,9 @@ pub(super) const PACKAGE: &str = "merchant.operations.package";
 pub(super) const SIMULATE: &str = "merchant.operations.simulate";
 
 pub(super) fn schema(name: &str) -> Option<Value> {
+    if name == super::runner::RUN {
+        return Some(super::runner::schema());
+    }
     if name == super::launch::LAUNCH {
         return Some(super::launch::schema());
     }
@@ -193,6 +196,9 @@ async fn plan(a: &App, h: &RequestContext, scope: &str, document: Value) -> Resu
 }
 
 pub(super) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
+    if name == super::runner::RUN {
+        return super::runner::invoke(a, h, v).await;
+    }
     let input: Input =
         serde_json::from_value(v.clone()).map_err(|_| bad("Invalid compiler request"))?;
     let scope = merchant(a, h)?;
@@ -287,11 +293,20 @@ pub(crate) fn offline(args: &[String]) -> Result<Value> {
         }
         serde_json::from_slice(&bytes).map_err(|_| bad("Expected JSON"))
     };
-    let usage = "Expected --commerce package SOURCE, compile PROGRAM or replay PROGRAM RESULTS";
+    let usage = "Expected --commerce package SOURCE, compile PROGRAM, trial SOURCE SETTINGS or replay PROGRAM RESULTS";
     let [mode, file, rest @ ..] = args else {
         return Err(bad(usage));
     };
     let document = read(file)?;
+    if mode == "trial" && rest.len() == 1 {
+        return tokio::runtime::Builder::new_current_thread()
+            .build()
+            .map_err(|_| bad("Cannot run trials"))?
+            .block_on(crate::agent_runs::commerce::rehearsal::run(
+                document,
+                read(&rest[0])?,
+            ));
+    }
     if mode == "package" && rest.is_empty() {
         return package(&document);
     }

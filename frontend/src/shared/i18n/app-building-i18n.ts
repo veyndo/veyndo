@@ -1,6 +1,63 @@
 /** Shared translated app recipes and reviewed AI changes; no alternate app schema. */
 import { useLocale } from "./i18n";
 export const buildingWords = {
+  trialTitle: [
+    "Buyer trials",
+    "Käuferabläufe testen",
+    "Tests acheteur",
+    "Pruebas de compra",
+  ],
+  trialHelp: [
+    "Create one private cart per product and check quantity and price. No orders or payments.",
+    "Pro Produkt einen privaten Warenkorb anlegen und Menge und Preis prüfen. Keine Bestellungen oder Zahlungen.",
+    "Un panier privé par produit pour vérifier quantité et prix. Aucune commande ni paiement.",
+    "Un carrito privado por producto para comprobar cantidad y precio. Sin pedidos ni pagos.",
+  ],
+  trialSteps: ["Calls", "Aufrufe", "Appels", "Llamadas"],
+  trialPreview: [
+    "Review buyer trials",
+    "Testläufe prüfen",
+    "Vérifier les tests",
+    "Revisar pruebas",
+  ],
+  trialStart: [
+    "Start approved trials",
+    "Testläufe freigeben und starten",
+    "Approuver et lancer",
+    "Aprobar e iniciar",
+  ],
+  trialRefresh: [
+    "Refresh status",
+    "Status aktualisieren",
+    "Actualiser",
+    "Actualizar estado",
+  ],
+  trialPass: ["Passed", "Bestanden", "Réussi", "Correcto"],
+  trialFail: ["Mismatch", "Abweichung", "Écart", "Diferencia"],
+  trialAmounts: [
+    "Expected and observed amounts in minor units",
+    "Soll und Ist in kleinsten Währungseinheiten",
+    "Montants prévus et réels en unités mineures",
+    "Importes previstos y reales en unidades menores",
+  ],
+  trialStorage: [
+    "Configure encrypted storage first.",
+    "Zuerst verschlüsselten Speicher konfigurieren.",
+    "Configurez le stockage chiffré.",
+    "Configura el almacenamiento cifrado.",
+  ],
+  trialStopped: [
+    "Stopped. Inspect the task before retrying.",
+    "Gestoppt. Vor erneutem Start den Auftrag prüfen.",
+    "Arrêt. Vérifiez la tâche avant de relancer.",
+    "Detenido. Revisa la tarea antes de repetir.",
+  ],
+  trialError: [
+    "Could not verify the run. Check the task status.",
+    "Testlauf konnte nicht bestätigt werden. Auftragsstatus prüfen.",
+    "Test non confirmé. Vérifiez la tâche.",
+    "Prueba sin confirmar. Revisa la tarea.",
+  ],
   businessDismiss: [
     "Close proposal",
     "Entwurf schließen",
