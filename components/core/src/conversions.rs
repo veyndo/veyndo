@@ -3,6 +3,9 @@ use crate::{Error, StatusCode, conflict};
 
 impl From<sqlx::Error> for Error {
     fn from(e: sqlx::Error) -> Self {
+        if e.as_database_error().and_then(|d| d.code()).as_deref() == Some("40001") {
+            return Error::serialization_conflict();
+        }
         if matches!(e, sqlx::Error::PoolTimedOut) {
             return Error(
                 StatusCode::SERVICE_UNAVAILABLE,

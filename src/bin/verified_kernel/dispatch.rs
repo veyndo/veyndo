@@ -32,6 +32,7 @@ pub(super) fn eval(j: &Value) -> Result<Value, String> {
         | Some("shop_request_admissible")
         | Some("workspace_length_admissible") => access::eval(&request),
         Some("agent_preview_admissible")
+        | Some("decision_admissible")
         | Some("delegation_admissible")
         | Some("planning_request_admissible") => agents::eval(&request),
         Some("app_callback_admissible")

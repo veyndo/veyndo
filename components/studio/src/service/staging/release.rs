@@ -31,11 +31,17 @@ use veyndo_orders::store::company_release as company;
 use veyndo_shop::service::settings_writes::{publish_scope, validate_settings_release};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Selection {
-    key: String,
-    digest: String,
-    #[serde(default, rename = "revertId")]
-    revert: Option<String>,
+struct Reviewed {
+    approve: bool,
+    comparison: super::comparison::Choice,
+}
+#[derive(Clone, serde::Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Selection {
+    pub(super) key: String,
+    pub(super) digest: String,
+    #[serde(default, rename = "revertId", skip_serializing_if = "Option::is_none")]
+    pub(super) revert: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -77,7 +83,7 @@ struct RuleUnit {
     active: Option<bool>,
 }
 /// Takes every lock of a release in the order native writers take them.
-async fn lock_units<H: ReleaseHost>(
+pub(super) async fn lock_units<H: ReleaseHost>(
     host: &H,
     tx: &mut Tx<'_>,
     t: &str,
@@ -361,11 +367,48 @@ pub async fn release<H: ReleaseHost>(
     id: String,
     v: Value,
 ) -> Result<Value> {
+    // These comparison units only write through the transaction and its outbox.
+    // Retry the entire admission on a fresh snapshot, never a partial write or
+    // an uncertain commit. Manual releases may include other kinds of effects.
+    if v.get("comparison").is_some() {
+        for _ in 0..2 {
+            match release_once(host, h.clone(), id.clone(), v.clone()).await {
+                Err(e) if e.serialization_aborted() => continue,
+                outcome => return outcome,
+            }
+        }
+    }
+    release_once(host, h, id, v).await
+}
+
+async fn release_once<H: ReleaseHost>(
+    host: &H,
+    h: RequestContext,
+    id: String,
+    v: Value,
+) -> Result<Value> {
     let a = host.core();
     permit(&h, "environments.manage")?;
     let t = live(a, &h).await?;
     owned(a, &t, &id).await?;
-    let req: Release = serde_json::from_value(v).map_err(|_| bad("Invalid release"))?;
+    let (req, decision) = if v.get("comparison").is_some() {
+        let request: Reviewed =
+            serde_json::from_value(v).map_err(|_| bad("Invalid decision approval"))?;
+        let decision = super::comparison::Decision::select(&h, &t, &id, request.comparison)?;
+        (
+            Release {
+                approve: request.approve,
+                revision: None,
+                selections: decision.selections(),
+            },
+            Some(decision),
+        )
+    } else {
+        (
+            serde_json::from_value::<Release>(v).map_err(|_| bad("Invalid release"))?,
+            None,
+        )
+    };
     if !req.approve || req.selections.is_empty() || req.selections.len() > 50 {
         return Err(bad("Select 1..50 reviewed changes and approve"));
     }
@@ -380,12 +423,30 @@ pub async fn release<H: ReleaseHost>(
         return Err(bad("Duplicate selection"));
     }
     access::permit(&h, &keys)?;
-    let mut tx = a.db.begin().await?;
+    let mut tx = if decision.is_some() {
+        a.db.begin_locked_snapshot().await?
+    } else {
+        a.db.begin().await?
+    };
     context(&mut tx, &h, "staging.release").await?;
     lock_units(host, &mut tx, &t, &id, &keys).await?;
     let mut base: Baseline = view(&db::baseline(&mut tx, &id, &t).await?);
     let mut current = snapshot(&mut tx, &id).await?;
     let actual = snapshot(&mut tx, &t).await?;
+    if let Some(d) = &decision {
+        d.guard(
+            &mut tx,
+            &h,
+            super::versions::Fork {
+                live_id: &t,
+                stage_id: &id,
+                base: &base,
+                actual: &actual,
+            },
+            &current,
+        )
+        .await?;
+    }
     let staged = admit_selections(
         &req,
         &keys,
@@ -447,8 +508,15 @@ pub async fn release<H: ReleaseHost>(
     )
     .await?;
     validate_company_release(&mut tx, &t).await?;
+    let mut response = json!({"id":release,"published":selected});
+    if let Some(d) = decision {
+        merge(
+            &mut response,
+            json!({"comparison":d.verify(&mut tx,&t).await?}),
+        )?;
+    }
     tx.commit().await?;
-    Ok(json!({"id":release,"published":selected}))
+    Ok(response)
 }
 
 #[cfg(test)]

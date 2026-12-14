@@ -57,6 +57,8 @@ def permission_text(op):
     permission = op.get('x-veyndo-permission')
     if permission in (None, 'public'):
         return 'public, no credential'
+    if op.get('security') == [{'personalSession': []}]:
+        return f'`{permission}`, personal session only'
     return f'`{permission}`, personal session or integration key'
 
 
@@ -193,10 +195,13 @@ def request_panel(lines):
 
 def route_section(component, method, path, op, browser):
     read = browser.get((method, path))
-    body = read.get('body') if read else ({} if 'requestBody' in op else None)
+    media = op.get('requestBody', {}).get('content', {}).get('application/json', {})
+    body = read.get('body') if read else (media.get('example', {}) if 'requestBody' in op else None)
     lines = [f'### `{method.upper()} {path}` {{: #{op["operationId"]} }}', '',
              f'Permission: {permission_text(op)}. Source: `{op["x-veyndo-source"]}`. '
              f'SDK method: `{op["operationId"]}`.', '']
+    if op.get('description'):
+        lines += [op['description'], '']
     if read:
         lines += try_panel(method, path, body)
     elif method == 'get' and not needs_auth(op):

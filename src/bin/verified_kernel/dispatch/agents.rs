@@ -18,6 +18,13 @@ pub(super) fn eval(request: &Request) -> Result<Value, String> {
             b("same_owner")?,
             b("current")?
         ))),
+        Some("decision_admissible") => Ok(json!(decision_admissible(
+            b("context")?,
+            b("versions")?,
+            b("identical")?,
+            b("complete")?,
+            b("satisfied")?
+        ))),
         Some("delegation_admissible") => Ok(json!(delegation_admissible(
             b("contained")?,
             n("ceiling")?,

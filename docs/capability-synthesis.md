@@ -1,5 +1,7 @@
 # Deriving work from contracts
 
+The [strategic plan](plans/2026-12-12-agentic-platform.md) lists the milestones, acceptance criteria and next work packages.
+
 A caller specifies outcomes and constraints. A capability owner declares obligations and guaranteed results. The [composer](../crates/commerce-ir/src/synthesis.rs) connects them without knowing any operation names, merchants, product models, prompts or transport details. Callers can supply new rules to the same algorithm. The existing owners decide what counts as a compatible result and which programs they will accept.
 
 ## One calculation, two consumers
@@ -96,6 +98,40 @@ A format 4 source may include `targets`, an array of up to eight objects contain
 Use the existing package review and launch operations. A proposal with `ready` still requires a different reviewer and the precise permission set. The installer reads persisted manifests and active contracts inside the installation transaction and compiles the original request again. Failure rolls back the transaction. A successful response includes the resolved providers. Submitting the initial goal again should produce `satisfied` with an empty installation order. This means the scoped interface is available. The program cursor must separately check actual results. Omitting `targets` retains the previous all-modules workflow.
 
 Run `python3 scripts/verify_integration.py --only capability_runtime` with a disposable test database to exercise both paths, including worker interruption at database commit boundaries.
+
+## From a frozen comparison to an observed release
+
+A decision binds an explicit model to a private environment and its live parent. It compares subsets of pending native changes or eligible reversals. The [evaluation kernel](../components/studio/src/domain/decision.rs) has no database, clock, random input, language model or action executor. The [adapter](../components/studio/src/service/staging/comparison.rs) reads the existing configuration owners on the primary in one scoped PostgreSQL transaction at repeatable read isolation. It rolls back before evaluating any alternative.
+
+A caller with a personal session can submit the following shape to `POST /api/environments/{id}/compare`. Replace the two identifiers with pending units from the environment diff. Here both units have pending activation changes. The second requires the first. The control and both branches use the same observations and goals.
+
+```json
+{
+  "model": {
+    "inputs": {
+      "first": { "unit": "product:a", "field": "/active" },
+      "second": { "unit": "product:b", "field": "/active" }
+    },
+    "rules": {
+      "ready": { "op": "and", "left": "first", "right": "second" }
+    },
+    "expect": { "ready": true },
+    "variants": { "one": ["product:a"], "both": ["product:b"] },
+    "requires": { "product:b": ["product:a"] }
+  }
+}
+```
+
+* An input denotes a permitted scalar in the native release projection. Use the actual language ID for `/translations/{language_id}/name`. The adapter rejects unlisted paths. Document text, credentials, operational stock and customer data have no input path.
+* Declare constants in `assumptions`. Named rules can use `equal`, `less`, `atLeast`, `and`, `or`, `add`, `subtract` and `multiply`. Arithmetic accepts exact integers in the safe JSON range. Unknown operands, missing values and overflow propagate as unknown. Every changed unit must contribute an input to a goal. This is a structural check. Review the full native diff for each unit, including fields outside the observation set.
+* The request admits up to 16 alternatives, 50 units in total, 64 observations, 64 assumptions, 64 rules and 32 goals. Identifiers are unique across inputs, constants and rules. Cycles fail admission. Every alternative overlays only its dependency closure on the same live control. There is one pending version per unit per environment.
+* Compare `control` with each branch's `delta`, `result.checks` and `result.unknown`. Only `passed: true` permits proceeding. The change digests identify the corresponding native reviews. External consequences have no model here and remain `externalOutcome: null`.
+* Retain the encrypted `ticket` with the decision. Send only `{"ticket":"…"}` to the same comparison endpoint for historical replay. Randomized encryption changes ticket bytes across captures. Compare the snapshot, model and variant digests. The ticket requires the original actor, effective rights, tenant, environment and platform key. It contains no continuing authorization. Key rotation or loss of access can prevent replay.
+* Send `{"approve":true,"comparison":{"ticket":"…","variant":"both","digest":"…"}}` to `POST /api/environments/{id}/release` using the selected branch digest. The server derives the units from the sealed model. Mixing manual selections with a comparison is refused. The existing manual review path remains available separately.
+
+The publisher checks current write permissions, captures the decision inputs again under native locks and replays the chosen branch. A change to a source, an observed live version, a selected pending change or the shared configuration and provider context requires a new comparison. The shared context is conservative and may invalidate multiple alternatives. Native validators and the final readback must succeed in the same transaction. The release response includes the observed evaluation. Only a confirmed PostgreSQL serialization abort (SQLSTATE `40001`) permits the comparison publisher to repeat the whole transaction, up to three attempts in total. Each attempt rechecks the decision. An ordinary conflict, a transport error or an ambiguous commit never triggers that retry. For a reversible presentation change, supply `undo` as a map from unit to the last release ID in a new comparison, with explicit restoration goals and a new approval.
+
+The Lean claims `decision_exact` and `decision_unknown_denied` cover only the Boolean admission predicate. Projection, permission resolution, serialization, model fidelity, SQL isolation and native side effects remain tested code. Run `python3 scripts/verify_integration.py --only staging tenant_isolation` with a disposable PostgreSQL fixture. No experiment here measures downstream business impact.
 
 ## Boundaries and verification
 

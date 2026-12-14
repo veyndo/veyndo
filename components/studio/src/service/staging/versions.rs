@@ -121,7 +121,7 @@ fn reconcile(key: &str, values: [&Value; 4]) -> Option<(Value, Delta)> {
 #[serde(rename_all = "camelCase")]
 pub(super) struct Review {
     key: String,
-    digest: String,
+    pub(super) digest: String,
     conflict: bool,
     strategy: &'static str,
     after: Value,

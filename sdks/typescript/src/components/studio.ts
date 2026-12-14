@@ -80,6 +80,10 @@ export class StudioApi {
   postEnvironments(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/environments", {}, options);
   }
+  /** `POST /api/environments/{id}/compare` · permission `environments.read` */
+  postEnvironmentsByIdCompare(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/environments/{id}/compare", params, options);
+  }
   /** `POST /api/environments/{id}/release` · permission `environments.manage` */
   postEnvironmentsByIdRelease(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/environments/{id}/release", params, options);

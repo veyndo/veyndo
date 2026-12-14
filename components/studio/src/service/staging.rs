@@ -11,6 +11,8 @@ use veyndo_core::{RequestContext, Result, State, bad, hash};
 use veyndo_identity::merchant;
 use veyndo_orders::store::company::lock as lock_company;
 mod clone;
+mod comparison;
+pub use comparison::compare;
 mod final_config;
 mod products;
 mod release;

@@ -30,6 +30,11 @@ pub(crate) fn router() -> Router<App> {
             get(veyndo_studio::service::staging::diff),
         )
         .secure_route(
+            "/api/environments/{id}/compare",
+            &[("POST", "environments.read")],
+            post(compare),
+        )
+        .secure_route(
             "/api/environments/{id}/release",
             &[("POST", "environments.manage")],
             post(release),
@@ -57,6 +62,16 @@ pub(crate) async fn create_preview(
     actor: &str,
 ) -> Result<Value> {
     veyndo_studio::service::staging::create_preview(&Releases(a), h.clone(), name, actor).await
+}
+async fn compare(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(id): Path<String>,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    Ok(Json(
+        veyndo_studio::service::staging::compare(&Releases(&a), h, id, v).await?,
+    ))
 }
 async fn release(
     State(a): State<App>,

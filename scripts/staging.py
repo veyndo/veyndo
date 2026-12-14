@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 """Real PG proof: private sandbox, immutable app versions, selective release and conflicts. No paid inference."""
+from concurrent.futures import ThreadPoolExecutor
+from testing.database import psql
+from urllib.parse import urlsplit
+import re, subprocess
 from testing.app_approval import consent
 import json, os, urllib.request, urllib.error, uuid
 base=os.getenv('BASE_URL','http://127.0.0.1:8787');checks=[]
@@ -19,6 +23,173 @@ def account():
     u=uuid.uuid4().hex[:12]
     return call('/api/auth/register',{'email':u+'@example.test','name':'Staging test','password':'Synthetic-test-2026!','workspaceId':'stg-'+u,'workspaceName':'Isolated release test'})
 a=account();other=account()
+def publish_with_abort(path,body,who):
+    """Inject one confirmed abort after native writes, only on the disposable suite database."""
+    db=os.getenv('TEST_DATABASE','')
+    url=urlsplit(os.environ.get('DATABASE_URL',''))
+    if not re.fullmatch(r'commerce_quality_[0-9a-f]{32}',db) or url.path!='/'+db:
+        return call(path,body,who)
+    def sql(statement):
+        cmd=psql(os.environ['TEST_DB_CONTAINER'],url.username or 'commerce',db,'-Atq','-v','ON_ERROR_STOP=1')
+        return subprocess.check_output(cmd,input=statement,text=True).strip()
+    sql("""
+        BEGIN;
+        CREATE SEQUENCE decision_test_attempts;
+        CREATE FUNCTION decision_test_abort() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+            IF nextval('decision_test_attempts')=1 THEN
+                RAISE EXCEPTION 'fixture transaction abort' USING ERRCODE='40001';
+            END IF;
+            RETURN NEW;
+        END $$;
+        CREATE TRIGGER decision_test_abort BEFORE INSERT ON shop_releases
+            FOR EACH ROW EXECUTE FUNCTION decision_test_abort();
+        COMMIT;
+    """)
+    try:
+        before=int(sql('SELECT count(*) FROM shop_releases'))
+        result=call(path,body,who)
+        assert sql('SELECT last_value FROM decision_test_attempts')=='2'
+        assert int(sql('SELECT count(*) FROM shop_releases'))==before+1
+        passed('A forced serialization abort after native writes repeats admission and commits one release')
+        return result
+    finally:
+        sql('DROP TRIGGER decision_test_abort ON shop_releases; DROP FUNCTION decision_test_abort(); DROP SEQUENCE decision_test_attempts;')
+
+def compare_decisions(package):
+    who=account()
+    call('/api/apps',{'manifest':package},who)
+    doc=call('/api/knowledge/documents',{'title':'Source','content':'Restricted evidence for this decision'},who)
+    products=call('/store-api/product',{},session=who)['elements']
+    ids=['mug',next(row['id'] for row in products if row['id']!='mug')]
+    keys=['product:'+i for i in ids]
+    # The seed may display a fallback title without a translation row.
+    # Persist both actual observations before capture so restoration has an explicit target.
+    for i in ids:
+        path='/api/merchant/products/'+i
+        original=call(path,session=who)
+        original['translations']['en']['name']='Original '+i
+        call(path,original,who,method='PUT')
+    branch=call('/api/environments',{'name':'Decisions'},who)['id']
+    prefix='/api/environments/'+branch
+    compare=prefix+'/compare'
+    release=prefix+'/release'
+    def names():
+        return [call('/api/merchant/products/'+i,session=who)['translations']['en']['name'] for i in ids]
+    before=names()
+    after=['Alternative A','Alternative B']
+    for i,name in zip(ids,after):
+        path='/api/merchant/products/'+i
+        draft=call(path,session=who,tenant=branch)
+        draft['translations']['en']['name']=name
+        call(path,draft,who,branch,method='PUT')
+    changes=call(prefix+'/diff',session=who)['changes']
+    translations=next(x['after']['translations'] for x in changes if x['key']==keys[0])
+    language=next(t['language_id'] for t in translations if t['name']==after[0])
+    field='/translations/'+language+'/name'
+    model={
+        'inputs':{'first':{'unit':keys[0],'field':field},
+                  'second':{'unit':keys[1],'field':field},
+                  'source':{'unit':'document:'+doc['id'],'field':'/archived'}},
+        'assumptions':{'wantA':after[0],'wantB':after[1]},
+        'rules':{'okA':{'op':'equal','left':'first','right':'wantA'},
+                 'okB':{'op':'equal','left':'second','right':'wantB'},
+                 'both':{'op':'and','left':'okA','right':'okB'}},
+        'expect':{'both':True,'source':False},
+        'variants':{'single':[keys[0]],'joint':[keys[1]]},
+        'requires':{keys[1]:[keys[0]]}}
+    def choose(result,variant='joint'):
+        return {'approve':True,'comparison':{'ticket':result['ticket'],'variant':variant,
+                'digest':result['variants'][variant]['digest']}}
+    def repeat(old):
+        frozen=call(compare,{'ticket':old['ticket']},who)
+        assert frozen['replayed'] and frozen==dict(old,replayed=True)
+    old=call(compare,{'model':model},who)
+    assert 'Restricted evidence' not in json.dumps(old) and not old['published'] and not old['externalEffects']
+    assert old['control']['passed'] is False,old['control']
+    assert old['variants']['single']['result']['passed'] is False
+    assert old['variants']['joint']['result']['passed'] is True,old['variants']
+    assert old['variants']['joint']['units']==sorted(keys)
+    assert old['variants']['joint']['delta']['first']=={'before':before[0],'after':after[0]}
+    assert 'second' not in old['variants']['single']['delta']
+    assert old['externalOutcome'] is None
+    model['variants']=dict(reversed(list(model['variants'].items())))
+    repeated=call(compare,{'model':model},who)
+    assert old['snapshot']==repeated['snapshot'] and old['variants']==repeated['variants']
+    repeat(old)
+    call(compare,{'ticket':old['ticket']},other,expected=404)
+    call(compare,{'ticket':'corrupt'+old['ticket']},who,expected=409)
+    call(compare,{'model':dict(model,requires={keys[0]:keys,keys[1]:keys})},who,expected=400)
+    call(compare,{'model':dict(model,inputs=dict(model['inputs'],source={'unit':'document:'+doc['id'],'field':'/content'}))},who,expected=400)
+    call(release,dict(choose(old),approve=False),who,expected=400)
+    call(release,dict(choose(old),selections=[]),who,expected=400)
+    call(release,choose(old,'single'),who,expected=409)
+    altered=choose(old)
+    altered['comparison']['digest']='unreviewed'
+    call(release,altered,who,expected=409)
+    unknown=call(compare,{'model':dict(model,rules=dict(model['rules'],both={'op':'multiply','left':'first','right':'second'}))},who)
+    assert unknown['variants']['joint']['result']['passed'] is None
+    call(release,choose(unknown),who,expected=409)
+    assert names()==before
+    passed('One immutable comparison, isolated alternatives, explicit unknowns, no live changes or foreign replay')
+    invitation=call('/api/workspace/invitations',{'email':uuid.uuid4().hex+'@example.test','role':'admin'},who)
+    peer=call('/api/auth/accept',{'invitationToken':invitation['token'],'name':'Reviewer','password':'Synthetic-test-2026!'})
+    call(compare,{'ticket':old['ticket']},peer,expected=409)
+    own=call(compare,{'model':model},peer)
+    call('/api/workspace/members/'+peer['user']['id'],{'role':'viewer','active':True},who,method='PUT')
+    call(release,choose(own),peer,expected=403)
+    assert names()==before
+    passed('Decision tickets bind the actor and do not preserve revoked write permissions')
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        replay=pool.submit(repeat,old)
+        call('/api/knowledge/documents/'+doc['id']+'/lifecycle',{'revision':1,'archived':True,'approve':True},who)
+        replay.result()
+    repeat(old)
+    call(release,choose(old),who,expected=409)
+    assert names()==before
+    passed('Historical calculation still replays after source withdrawal while current execution is refused')
+    del model['inputs']['source'],model['expect']['source']
+    pinned=call(compare,{'model':model},who)
+    pack=next(p for p in call('/api/apps',session=who)['packages'] if p['id']==package['id'])
+    call('/api/apps/'+pack['id'],{'active':False,'revision':pack['revision']},who,method='PUT')
+    repeat(pinned)
+    call(release,choose(pinned),who,expected=409)
+    assert names()==before
+    passed('Removing a provider invalidates adoption without changing the historical comparison')
+    fresh=call(compare,{'model':model},who)
+    assert fresh['snapshot']!=pinned['snapshot']
+    done=call(release,choose(fresh),who)
+    assert done['published']==sorted(keys) and names()==after
+    assert done['comparison']['observed']==fresh['variants']['joint']['result']
+    call(release,choose(fresh),who,expected=409)
+    repeat(fresh)
+    model.update(variants={'restore':[keys[1]]},undo=dict.fromkeys(keys,done['id']),
+                 assumptions={'wantA':before[0],'wantB':before[1]})
+    reverse=call(compare,{'model':model},who)
+    assert reverse['variants']['restore']['result']['passed'] is True
+    restored=call(release,choose(reverse,'restore'),who)
+    assert restored['comparison']['observed']==reverse['variants']['restore']['result'] and names()==before
+    passed('Dependent native changes commit together, match predicted observations and reverse through fresh approval')
+    # A second proposal may leave a perfectly valid but unselected draft pending.
+    separate=['First only','Keep private']
+    for i,name in zip(ids,separate):
+        path='/api/merchant/products/'+i
+        draft=call(path,session=who,tenant=branch)
+        draft['translations']['en']['name']=name
+        call(path,draft,who,branch,method='PUT')
+    model.update(variants={'single':[keys[0]],'joint':[keys[1]]},undo={},
+                 assumptions={'wantA':separate[0],'wantB':before[1]})
+    options=call(compare,{'model':model},who)
+    assert options['variants']['single']['result']['passed'] is True
+    assert options['variants']['joint']['result']['passed'] is False
+    done=publish_with_abort(release,choose(options,'single'),who)
+    assert done['published']==keys[:1] and names()==[separate[0],before[1]]
+    pending=call(prefix+'/diff',session=who)['changes']
+    assert [row['key'] for row in pending if row['key'] in keys]==keys[1:]
+    passed('Only the approved branch becomes live, leaving the other proposed unit pending')
+
+
+
 e=call('/api/environments',{'name':'Feature branch'},a);stage=e['id']
 assert call('/api/environments',session=a)['environments'][0]['id']==stage
 call('/store-api/product',{},tenant=stage,expected=401)
@@ -29,6 +200,7 @@ assert not call('/api/environments/'+stage+'/diff',session=a)['changes']
 passed('Sandbox is private, inherits current membership, starts without artificial integration changes')
 name={'en':'Care guide','de':'Pflegehinweise','fr':'Entretien','es':'Cuidados'}
 m={'id':'care_guide','version':'1.0.0','coreApi':'1','runtime':'declarative','name':name,'permissions':['data.read','data.write','storefront.slot','admin.slot'],'entities':[{'name':'guides','label':name,'publicRead':True,'fields':[{'name':'title','label':name,'kind':'string','required':True,'indexed':False}]}],'slots':[{'location':'product.detail','component':'entity-list','label':name}]}
+compare_decisions(m)
 b=call('/api/developer/import',{'environment':stage,'prompt':'Product care app','summary':name,'manifest':m},a)
 assert b['state']=='draft' and b['digest']
 assert not any(p['id']=='care_guide' for p in call('/api/apps',session=a)['packages'])

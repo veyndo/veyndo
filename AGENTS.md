@@ -4,13 +4,8 @@ Prefer the codebase-memory MCP graph for structural code discovery. Give every
 source file a responsibility comment; the structure check is mandatory. Files have
 no length limit. Component rules: [src/AGENTS.md](src/AGENTS.md#components).
 
-## Programmable platform work
-
-For semantic kernel, CommerceIR, agent planning and self extension work, start with the
-[current milestones and acceptance tasks](docs/plans/2026-12-12-agentic-platform.md).
-Follow the active architecture sequence at the top. Earlier release schedules and
-sample journeys are historical context. Record the general capability, its verification
-and remaining limits before expanding a reference application.
+Platform work starts with the [active milestones](docs/plans/2026-12-12-agentic-platform.md).
+Follow their order. Record capability, proof and limits before examples.
 
 ## Understand the existing architecture before extending it
 

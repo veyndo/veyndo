@@ -2,6 +2,15 @@
 import Commerce.Generated
 namespace CommerceKernel
 
+theorem decision_exact (ctx versions identical complete satisfied : Bool) :
+    decision_admissible ctx versions identical complete satisfied = true ↔
+    ctx = true ∧ versions = true ∧ identical = true ∧ complete = true ∧ satisfied = true := by
+  simp [decision_admissible, and_assoc]
+
+theorem decision_unknown_denied (ctx versions identical satisfied : Bool) :
+    decision_admissible ctx versions identical false satisfied = false := by
+  simp [decision_admissible]
+
 theorem planning_request_exact (readOnly planningPost : Bool) :
     planning_request_admissible readOnly planningPost = true ↔
     readOnly = true ∨ planningPost = true := by

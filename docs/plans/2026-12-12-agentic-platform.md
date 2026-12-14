@@ -6,9 +6,9 @@ Ein Unternehmen soll seine Arbeitsweise verändern können, ohne für jede Ände
 
 **Der strategische Vorteil entsteht über mehrere Durchläufe.** Jede geprüfte Fähigkeit soll auch für ein späteres, anders formuliertes Ziel verwendbar sein. Jede beobachtete Abweichung soll das nächste Vorhaben besser begründen. Der Maßstab dafür ist eine neue, zuvor unbekannte Anforderung, die ohne Änderung am Plattformkern erfüllt wird.
 
-**Wo wir stehen.** M0 bis M3 sind für die unten genannten Grenzen abgenommen. Ein Plan kann Wissen, installierte Erweiterungen und eingebaute Funktionen verbinden. Veyndo erkennt, welche Teile des Plans von einer geänderten Information abhängen. Vor dem Schreiben prüft der Worker auch nach einem Neustart, ob die Grundlagen noch gelten. Das ist der erste ausführbare Ausschnitt des Unternehmensmodells. Ein vollständiges Modell, die Simulation ganzer Zukunftsverläufe und das Lernen aus realen Ergebnissen stehen noch aus.
+**Wo wir stehen.** M0 bis M4 sind für die unten beschriebenen Grenzen abgenommen. Veyndo kann ein Ziel planen, fehlende Fähigkeiten als private Erweiterung ergänzen und Wissen mit ausführbaren Schritten verbinden. Jetzt kann es auch mehrere Änderungen am selben Stand vergleichen. Es zeigt vorab, welche Zielwerte sich ändern würden. Nach Freigabe prüft es am tatsächlichen System, ob diese Werte erreicht wurden.
 
-**Nächstes Paket 4A.** Veyndo braucht einen reproduzierbaren Ausgangszustand. Welche Objekte, Regeln, Quellen, Rechte und Fähigkeiten waren zum Entscheidungszeitpunkt gültig? Zwei Alternativen müssen auf genau demselben Stand beginnen können. Gespeicherte Rechte dokumentieren die Annahmen des Versuchs. Für eine reale Aktion sind stets die aktuellen Rechte maßgeblich.
+**Nächstes Paket 5A.** Wir müssen zwei Fragen getrennt beantworten. Hat Veyndo die beabsichtigte Änderung korrekt umgesetzt? Und hat diese Änderung tatsächlich etwas verbessert? Für die zweite Frage halten wir vor der Freigabe fest, welche Wirkung wir erwarten, woran wir sie erkennen und wann wir den Versuch abbrechen. Erst dann lassen sich spätere Ergebnisse als Beleg für eine Verbesserung verwenden.
 
 ## Ein Kreislauf mit sechs Fähigkeiten
 
@@ -56,7 +56,7 @@ Die folgende Reihenfolge steuert die Entwicklung. Die älteren Versionsziele wei
 | M1 · Nachweisbare Ergebnisse | 1A Typisierte Zielbedingungen und Beobachtungen. 1B Prüfung an echten und wiederhergestellten Belegen. 1C Unterbrechung und unklare Wirkung. | Ein technisch erfolgreicher Aufruf kann ein Ziel verfehlen. Fehlende Belege bleiben offen. Nach Neustart entstehen weder zusätzlicher Schreibvorgang noch erfundener Erfolg. | Für deklarierte Beobachtungen und die beiden geprüften Unterbrechungen erfüllt. |
 | M2 · Erweiterung aus einer Lücke | 2A Fehlende Schnittstelle und Version ermitteln. 2B Passende Fähigkeiten aus Beispielen erzeugen und mit getrennten Gegenproben prüfen. 2C Unabhängig freigeben, installieren und denselben Auftrag erneut auflösen. | Ein unbekanntes Ziel wechselt von offen über geprüft zu erfüllt. Falsche Version, manipulierte Prüfung, fehlende Freigabe oder fehlende Rechte verhindern den Abschluss. | Für private deklarative Erweiterungen mit vorgegebenen Verläufen erfüllt. |
 | M3 · Ausführbares Unternehmensmodell | 3A Wissensquellen mit überprüfbaren Aussagen und Herkunft verknüpfen. 3B Mehrere Instanzen, Revisionen und Zustandsübergänge ausdrücken. 3C Native und installierte Fähigkeiten in einem Plan kombinieren. | Eine neue Anforderung ist ohne Kernänderung ausführbar. Ein Entzug während des Laufs sperrt alle abhängigen Schritte. Unabhängige Zweige bleiben planbar. | 3A bis 3C im beschriebenen Umfang erfüllt. Geprüft mit Dokumenten und privaten Erweiterungen. |
-| M4 · Vergleichbare Zukunft | 4A Modell und Ausgangszustand einfrieren. 4B Alternativen unter identischen Annahmen ausführen. 4C Konflikte, selektive Übernahme und Rückkehr prüfen. | Zwei Wiederholungen liefern dieselbe nachvollziehbare Differenz ohne Außenwirkung. Änderungen im Original erzwingen eine neue Prüfung. | Offen |
+| M4 · Vergleichbare Zukunft | 4A Modell und Ausgangszustand einfrieren. 4B Alternativen unter identischen Annahmen ausführen. 4C Konflikte, selektive Übernahme und Rückkehr prüfen. | Zwei Wiederholungen liefern dieselbe nachvollziehbare Differenz ohne Außenwirkung. Änderungen im Original erzwingen eine neue Prüfung. | 4A bis 4C für die geprüfte Konfiguration erfüllt. Reale Folgewirkungen bleiben offen. |
 | M5 · Lernen aus Wirkung | 5A Erwartung vorab festhalten. 5B Tatsächliche Wirkung samt Unsicherheit messen. 5C Verbesserung auf unabhängigen Daten prüfen. | Ein schlechter Vorschlag wird verworfen. Ein bestätigter Vorschlag gelangt mit Belegen zur Freigabe. | Offen |
 | M6 · Unabhängige Gesamtabnahme | 6A Neue Anforderung durch Dritte. 6B Zweiter Mandant und anderes Modell. 6C Rechteentzug, Wiederanlauf und Rücknahme. | Der vollständige Kreislauf funktioniert ohne neue Sonderlogik im Kern. Ein unabhängiger Prüfer kann ihn wiederholen. | Offen |
 
@@ -100,32 +100,32 @@ Die Nummern verweisen auf die Meilensteine oben. Der nächste Schritt ist jeweil
 
 **Grenze.** Die Herkunft einer Aussage ist prüfbar, ihre inhaltliche Richtigkeit bleibt offen. Verknüpft werden derzeit vorab benannte und bestätigte Dokumentverweise oder Produktkennungen aus einer begrenzten Liste. Der vollständige Test nutzte Dokumentverweise. Bei einem Konflikt stoppt der laufende Auftrag. Unabhängige Zweige lassen sich neu planen und freigeben. Automatische Fortsetzung, freie Übertragung beliebiger Daten und das unbeschränkte Erzeugen neuer Programme bleiben offen.
 
-### M4 bis M6 · Weitere Arbeitspakete
+### M4 · Vergleichbare Zukunft
+
+Die Vergleichseinheit ist eine Entscheidung mit ihren Voraussetzungen. Veyndo hält fest, was bei einer Entscheidung bekannt war, welche Annahmen der Nutzer gemacht hat und welche Werte sich ändern sollten. Der historische Vergleich und die heutige Erlaubnis zur Ausführung haben unterschiedliche Gültigkeit.
+
+- [x] **4A · Ausgangszustand erfassen.** Der [Adapter](../../components/studio/src/service/staging/comparison.rs) liest Original und Arbeitskopie in einer konsistenten Datenbanktransaktion. Er bindet die beobachteten Werte, Versionen, Regeln, installierten Verträge, den Akteur und seine Rechte an den Vergleich. Ein verschlüsselter Beleg erlaubt das spätere Nachrechnen im selben Berechtigungskontext.
+- [x] **4B · Alternativen vergleichen.** Der [Rechenkern](../../components/studio/src/domain/decision.rs) bewertet den unveränderten Stand und bis zu 16 Varianten mit denselben Zielbedingungen. Er zeigt für jede Variante, welche Werte sich ändern und welche Ziele offen bleiben. Der Kern hat keinen Zugriff auf Uhr, Zufall, externe Dienste oder Schreiboperationen.
+- [x] **4C · Geprüfte Änderung übernehmen.** Die [Freigabe](../../components/studio/src/service/staging/release.rs) ermittelt die gewählten Einheiten samt Voraussetzungen aus dem Beleg. Sie prüft Rechte, Zustand und Zielergebnis erneut. Die zuständigen Dienste führen die Änderung aus. Abweichungen beim erneuten Lesen verhindern den Abschluss der gesamten Transaktion. Nur wenn PostgreSQL den Abbruch wegen einer parallelen Änderung bestätigt, darf Veyndo den gesamten Vorgang samt Prüfung erneut beginnen. Eine Rücknahme braucht einen neuen Vergleich und eine eigene Freigabe.
+
+**Nachweis.** Die [Integration](../../scripts/staging.py) prüft zwei Änderungen und eine Wissensquelle in einem isolierten Mandanten. Die erste Variante verfehlt das gemeinsame Ziel. Die zweite bezieht die notwendige Änderung mit ein. Nach Archivierung der Quelle bleibt der alte Vergleich reproduzierbar, die Übernahme scheitert. Separate Gegenproben entziehen Schreibrechte und deaktivieren einen Anbieter. Ein neu geprüfter gemeinsamer Stand und seine Rücknahme stimmen jeweils mit den vorausberechneten Beobachtungen überein. Im zweiten Versuch bleibt der abgewählte Entwurf privat. Ein erzwungener Datenbankabbruch nach dem Schreiben führt zu zwei Versuchen und genau einer gespeicherten Veröffentlichung. Die [Lean Aussagen](../../proof/Commerce/Claims/Agents.lean) decken die logische Freigabebedingung ab. Die Datenbank und die fachliche Richtigkeit des Modells bleiben außerhalb dieses Beweises.
+
+**Grenze.** Der [Vertrag](../capability-synthesis.md#from-a-frozen-comparison-to-an-observed-release) vergleicht Kombinationen vorgemerkter Konfigurationsänderungen. Je Einheit gibt es pro Umgebung einen Entwurf. Der Anwender gibt Beobachtungen, Ziele und Abhängigkeiten vor. Die Freigabe gilt für die gesamte ausgewählte Einheit, die Zielprüfung nur für die benannten Werte. Die Rücknahme umfasst die letzte reversible Änderung an Produkttexten oder der Überschrift einer Experience. Reale Nachfrage, operative Bestände und beliebige externe Abläufe werden hier nicht simuliert. Ein erfülltes Konfigurationsziel belegt noch keine wirtschaftliche Wirkung.
+
+### M5 und M6 · Weitere Arbeitspakete
+
+**Architektur für M5.** Der vorhandene [Versuchsplan](../../components/intelligence/src/domain/experiment_model.rs) kennt bereits Kontrollgruppe, Laufzeit, Nachlauf und Mindestgröße. Die [Auswertung](../../components/intelligence/src/store/experiments.rs) berücksichtigt unter anderem zurückgezogene Beobachtungen und vorzeitigen Abbruch. Diese Logik ist heute an bestimmte Versuche gebunden. Was fehlt, ist die dauerhafte Verbindung einer beliebigen geprüften Entscheidung mit ihrer späteren Wirkung.
+
+Für 5A werden Modell, gewählte Variante, erwartete Wirkung und Messverfahren vor dem ersten Versuch gemeinsam versioniert. Die Freigabe verknüpft diesen Stand mit der tatsächlichen Veröffentlichung. Für 5B liefern die jeweiligen Datenquellen Beobachtungen mit Herkunft. Für 5C dürfen die zur Auswahl verwendeten Beobachtungen nicht noch einmal als unabhängige Bestätigung zählen. Auch negative und unklare Ergebnisse bleiben erhalten. Ein realer Versuch erfordert die ausdrückliche Freigabe des Verantwortlichen.
 
 | Paket | Eingang | Ergebnis und Gegenprobe |
 | --- | --- | --- |
-| 4A · als Nächstes | M3, Modell und Ausführung | Objektversionen, Quellen, installierte Verträge, Regeln, Rechte und Ausgangsdaten gemeinsam erfassen. Zwei unabhängige Lesevorgänge auf demselben Stand liefern denselben Prüfwert. Fremde Objekte und gemischte Versionen dürfen keinen gültigen Ausgangszustand ergeben. |
-| 4B | 4A, Simulation | Vom identischen Ausgangspunkt mehrere voneinander isolierte Varianten berechnen. Ergebnisse mit denselben Zielbedingungen wie beim realen Lauf bewerten. Eine andere Ausführungsreihenfolge darf die Ergebnisse nicht verändern. Keine Außenwirkung. |
-| 4C | 4B, Freigabe und Ausführung | Abhängige Änderungen zusammenfassen und selektiv zur Entscheidung vorlegen. Neue Rechte, widerrufene Verträge und Änderungen am Original prüfen. Eine Konfliktprobe muss die Übernahme stoppen. Rücknahme für reversible Wirkungen nachweisen. |
-| 5A | M4 | Erwartung, Messfenster, Grenzen und Abbruchkriterien vor dem Versuch unveränderlich verknüpfen. |
-| 5B | 5A | Beobachtungen mit Herkunft, Verzögerung und Unsicherheit auswerten. Fehlende Daten dürfen keine Verbesserung vortäuschen. |
-| 5C | 5B | Änderung gegen unabhängige Daten prüfen. Ein nachteiliger Vorschlag scheitert, ein tragfähiger wird zur Entscheidung vorgelegt. |
+| 5A · als Nächstes | M4, Vergleich und gewählte Variante | Erwartung, Messgröße, Datenquelle, Vergleichsgruppe, Zeitfenster und Abbruchkriterien vor dem Versuch an die Entscheidung binden. Nachträgliche Änderungen erzeugen einen neuen Versuch. |
+| 5B | 5A, tatsächliche Beobachtungen | Herkunft, Verzögerung und Unsicherheit pro Beobachtung erfassen. Fehlende, doppelte oder zu frühe Daten dürfen keine Verbesserung vortäuschen. |
+| 5C | 5B, unabhängige Prüfung | Einen Vorschlag gegen zurückgehaltene Daten prüfen. Eine Verschlechterung wird verworfen. Ein bestätigter Vorschlag gelangt mit Belegen zur menschlichen Entscheidung. |
 | 6A | M5 | Eine außenstehende Person wählt eine unbekannte Anforderung. Änderungen am Kern während der Abnahme brechen den Versuch ab. |
 | 6B | 6A | Das Artefakt in einem zweiten Mandanten mit anderem Modell und anderen Rechten reproduzieren. |
 | 6C | 6B | Entzug, Neustart und Rücknahme protokollieren. Erst nach unabhängiger Wiederholung die Gesamtabnahme erklären. |
-
-### Architekturentscheidung für M4 · Wovon wir eine Kopie brauchen
-
-Die Vergleichseinheit ist die Entscheidung mit ihren Voraussetzungen. Alles, was das Ergebnis verändert, muss Teil des Ausgangszustands oder eine ausdrücklich benannte Annahme sein. Wenn ein notwendiger Wert fehlt, bleibt der Vergleich offen.
-
-| Bestandteil | Vorhandene Grundlage | Auftrag für den Kern |
-| --- | --- | --- |
-| Unternehmenszustand | [Versionierte Konfiguration](../../components/studio/src/service/staging/snapshot.rs) | Für die erreichbaren Objekte und Verträge einen konsistenten Stand erfassen. Der heutige Stand für Veröffentlichungen lässt operative Daten und einige Versionen bewusst aus. Diese Lücken vor der Simulation sichtbar machen. |
-| Entscheidungsgrundlagen | [Abhängigkeiten](../../crates/commerce-ir/src/synthesis.rs) und [Beobachtungen](../../crates/commerce-ir/src/program/outcome.rs) | Ziel, Annahmen, Quellen, Objektversionen und zugelassene Handlungen an denselben Stand binden. Keine Schlüssel oder fortgeltenden Freigaben kopieren. |
-| Alternative Verläufe | [Vorhandene lokale Ausführung](../../src/agent_runs/commerce/rehearsal.rs) | Für jeden Zweig dieselben Ausgangsdaten, Uhrzeit und Zufallswerte verwenden. Fehlende Modelle für Außenwirkungen als unbekannt kennzeichnen. Ergebnisse nach den Kriterien des ursprünglichen Ziels vergleichen. |
-| Übernahme | [Freigabe und Konfliktprüfung](../../components/studio/src/service/staging/release.rs) | Eine gewählte Differenz mit ihren Voraussetzungen neu prüfen und dem jeweiligen Eigentümer zur Ausführung vorlegen. Weder frühere Rechte noch ein simuliertes Ergebnis berechtigen zur Ausführung. |
-
-**Entscheidende Gegenprobe.** Zwei Varianten laufen in umgekehrter Reihenfolge aus demselben Stand. Eine externe Quelle ändert sich während des zweiten Laufs. Beide Vergleiche müssen reproduzierbar bleiben. Die Übernahme in die Gegenwart muss den Konflikt am betroffenen Zweig erkennen. Der Versuch zählt nur, wenn während der Simulation keine reale Außenwirkung entstanden ist.
 
 ## Ausgangslage und frühere Arbeiten
 

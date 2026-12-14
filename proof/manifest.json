@@ -781,6 +781,15 @@
         "delegation_conserves",
         "delegation_widening_denied"
       ]
+    },
+    "decision_admissible": {
+      "bindings": [
+        "components/studio/src/service/staging/comparison.rs"
+      ],
+      "theorems": [
+        "decision_exact",
+        "decision_unknown_denied"
+      ]
     }
   },
   "sources": {
@@ -2641,8 +2650,8 @@
     },
     "components/core/src/conversions.rs": {
       "status": "unproved",
-      "sha256": "6a4ad272f91ee9ce23ecded4c69db741c0a0298838c2bbd6df5bb21cf8fa6678",
-      "review": "The commerce crate became components/pricing with its rules under domain/; no rule changed"
+      "sha256": "f654e9f2bce2f730fe416d20ca522ca6fb6e08fe14fe5cead814d613eaf5cc5a",
+      "review": "Reviewed SQLSTATE 40001 mapping to a private abort marker and bounded full readmission of transactional comparison releases only. Transport errors and domain conflicts never qualify. Tests cover ambiguous errors and injected aborts after native writes. No change to the extracted policies."
     },
     "components/core/src/custom_fields.rs": {
       "status": "unproved",
@@ -2666,8 +2675,8 @@
     },
     "components/core/src/failure.rs": {
       "status": "unproved",
-      "sha256": "4b6590050dc2065dab3faad43d54a61151dc2ddf55bb39829dd47a3164b5ce2c",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "fd6ea1f5a3fe76a4120bb0f97a53e34eda8227dcd1cf7ace445fc2e47e436871",
+      "review": "Reviewed SQLSTATE 40001 mapping to a private abort marker and bounded full readmission of transactional comparison releases only. Transport errors and domain conflicts never qualify. Tests cover ambiguous errors and injected aborts after native writes. No change to the extracted policies."
     },
     "components/core/src/host_names.rs": {
       "status": "unproved",
@@ -5824,6 +5833,11 @@
       "sha256": "f8624a2c3fa7e8852342fc50e26cfc91736ccaf00b890ec438c24ab11c429c00",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/studio/src/domain/decision.rs": {
+      "status": "unproved",
+      "sha256": "0d2855cb367978396cb3570242a64e85865ccaaa4ae3d70b195ebb9de5f49913",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
+    },
     "components/studio/src/domain/grid_criteria.rs": {
       "status": "unproved",
       "sha256": "840cfe994a8be870cdf808ac57d8acdb6011d0015429e9b44580f595b229c012",
@@ -5891,8 +5905,8 @@
     },
     "components/studio/src/domain.rs": {
       "status": "unproved",
-      "sha256": "d227d7a346d81f07c68e9783b1d81be96f21e438d8f55947a2d1a7108912ec1f",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "af578d49b29faaa453f0962da4da0f443fbf9c466d5310e5fb064c2522467be7",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "components/studio/src/http/bulk_exports.rs": {
       "status": "unproved",
@@ -6089,6 +6103,11 @@
       "sha256": "0c74affd2ec2926d0ca0bc76ee0337674b51cb0e68449a8ca62e18909ca9a04e",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "components/studio/src/service/staging/comparison.rs": {
+      "status": "reviewed-binding",
+      "sha256": "bcd9ec69d70185b7841fc49b34ad09df9ba2c9e6e8313939d5eef903815e8bb0",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
+    },
     "components/studio/src/service/staging/final_config.rs": {
       "status": "unproved",
       "sha256": "25143fc4be2c3ef7deae5b5ca2eb1e8eafae345e2980e808675535a2f5795884",
@@ -6101,8 +6120,8 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "1cfec95ffcbe1e88763bf6e05d71853f7f55c0d8d3bb7e369b5e97715348e2cc",
-      "review": "The shared shop review recomputes a candidate at publication. Current permission and writer guards remain authoritative. Limited page assignments use the existing experiment owner and do not qualify for causal evidence. Tested review conflicts, undo, allocation and page recovery. No database or browser proofs claimed."
+      "sha256": "4bdbd4189cab874da5303368ed71261536c72d3a835471b9a7f2a368b247a033",
+      "review": "Reviewed SQLSTATE 40001 mapping to a private abort marker and bounded full readmission of transactional comparison releases only. Transport errors and domain conflicts never qualify. Tests cover ambiguous errors and injected aborts after native writes. No change to the extracted policies."
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -6116,13 +6135,13 @@
     },
     "components/studio/src/service/staging/versions.rs": {
       "status": "unproved",
-      "sha256": "00a90e39a5b4f28609d666c12203dde8cc90a38302418bde30d1f5b9951a1770",
-      "review": "Staging diff and publication use the same content bound proposal. Existing scope and native writers still decide admission. Unit tests cover conflict, rollback and independent edits. PostgreSQL execution remains unverified."
+      "sha256": "5e3afd0f940f9f01f3241f80c1f72bda040dd8607f3aa2aef950872c197cd0ee",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
-      "sha256": "2f3d0e3ee07da2c401c65b708aa4e0c1e09732fdf04223e05cefa365662f435e",
-      "review": "The shared shop review recomputes a candidate at publication. Current permission and writer guards remain authoritative. Limited page assignments use the existing experiment owner and do not qualify for causal evidence. Tested review conflicts, undo, allocation and page recovery. No database or browser proofs claimed."
+      "sha256": "b247c237e73636917d81255927d34b26ef567e0d7f2ebce0c8f94b43cb49ce64",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "components/studio/src/service/translation_worker.rs": {
       "status": "unproved",
@@ -6546,8 +6565,8 @@
     },
     "crates/kernel/src/verified_kernel/agents.rs": {
       "status": "extracted-policy",
-      "sha256": "00a1a068e491a4d0766a1d8f9c400c8bc6d9ec9736c9df456b4ba3ce715a2d66",
-      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "7c0695e465b2b39995e08038bc8c33b3b6b8f8b49f58ef068555f6e62e16281a",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "crates/kernel/src/verified_kernel/apps.rs": {
       "status": "extracted-policy",
@@ -6576,8 +6595,8 @@
     },
     "crates/kernel/src/verified_kernel.rs": {
       "status": "extracted-policy",
-      "sha256": "a9ad36101a976d76d04daee3371519ab3684197cedff2d0f781beebe33e064e6",
-      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "8f7658088a3adb0112ae0b8282bf2cbeb4db8af7ce658c9cbe8fa4d9f2d1a6ab",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -6686,8 +6705,8 @@
     },
     "crates/runtime/src/scoped_pool.rs": {
       "status": "unproved",
-      "sha256": "cc80a8083f4ac3d50eb387101769ed18ac93a58d7325f4061beb531c4cf24037",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "ec70dbbe582715627069022e9ce0254bb7508f8bd63e1b01415f17a9b0555347",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "crates/runtime/src/store.rs": {
       "status": "unproved",
@@ -9141,8 +9160,8 @@
     },
     "src/bin/verified_kernel/dispatch/agents.rs": {
       "status": "conformance-driver",
-      "sha256": "d456adf541a52b0cde50307f546dfe5b98940ee8c7a9e683dd7e3a2d10967e39",
-      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "9be0454849ebd2ae57ee693c97b95aba67c33fe0176982177cbfff8d4f3adbd5",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "src/bin/verified_kernel/dispatch/apps.rs": {
       "status": "conformance-driver",
@@ -9171,8 +9190,8 @@
     },
     "src/bin/verified_kernel/dispatch.rs": {
       "status": "conformance-driver",
-      "sha256": "d06959ae71efda430295bcb336802b757144fb3b84e0d9d241e67ac8918950c8",
-      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "5a194fdf6768b11004fe17f13b0b5f67ade88870d79b209c8bf9e42ac62c8c51",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "src/bin/verified_kernel/main.rs": {
       "status": "conformance-driver",
@@ -10601,8 +10620,8 @@
     },
     "src/staging/mod.rs": {
       "status": "unproved",
-      "sha256": "6dce67aff2eaf1822c139785cfb314e92eb3ba79b3f2ce9a1e7bef2b1ad22270",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "974b2058f88a771beca861309d86740439d3afeb04d75da930dc758e7a328e66",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
@@ -10776,8 +10795,8 @@
       "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
     },
     "Cargo.lock": {
-      "sha256": "d4fc7f99357f9eed015a00e665e46c0e48fc79bbe7c372cb99f217b1166e94e2",
-      "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
+      "sha256": "81161247eed71f83beec4a78f55b0aaa35e56b64073a5582f43cd2412c4eb06b",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "Cargo.toml": {
       "sha256": "18d81fa46640b51e3efa5768a87a284cc99046d1530bdf82314f29d9e93d37b9",
@@ -11260,8 +11279,8 @@
       "review": "The merchant check is bound to the proved merchant_scope_admissible rule: a credential of one shop never acts for another. Status codes and messages are unchanged."
     },
     "proof/Commerce/Claims/Agents.lean": {
-      "sha256": "6cba9c308c983c3007004ee5e09769cf221d5a9e11f26ba803006ea07037ed08",
-      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "56175cc2efe66d901190926336ca8a448d53ff6524a8a7bbf06651f209094dbe",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "proof/Commerce/Claims/Apps.lean": {
       "sha256": "864196847ba9f772582dd81dfcaaf684659372a078fc09e19e1e2a560a62ed96",
@@ -11336,12 +11355,12 @@
       "review": "Proof layout controls follow the removed length limit; suite runner can continue after a failing suite; SQL check attributes errors on one ordered stream. No production rule changed in this step."
     },
     "scripts/formal/modules.py": {
-      "sha256": "67b5a534a14b69442803d2c3c1eee58c78f8c728a6252f7e8a2b18fc88ab9269",
-      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "fd7eb077d1cf707581a637f2b0742c80b06c5019a6d79c8e3c942cb6091d33f7",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "scripts/formal/mutations.py": {
-      "sha256": "695349b2445eec41ad479a63ec7c15cbcbc168d712d1fb48a6d0a3cbd8d49126",
-      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "ac94698aa46f7722fdcfe903655d5fd72f97276437388aaf7853d2625c6e726a",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "scripts/formal/registry.py": {
       "sha256": "3dd0c46e90f7ef256e3627f0e6f72a9b063edef0786e16d7b585f2b8c7f8cd9f",

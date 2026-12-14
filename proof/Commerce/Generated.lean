@@ -42,6 +42,9 @@ def planning_request_admissible (read_only : Bool) (planning_post : Bool) : Bool
 def agent_preview_admissible (active : Bool) (private_preview : Bool) (personal : Bool) (same_owner : Bool) (current : Bool) : Bool :=
   (active && ((!private_preview) || ((personal && same_owner) && current)))
 
+def decision_admissible (context : Bool) (versions : Bool) (identical : Bool) (complete : Bool) (satisfied : Bool) : Bool :=
+  ((((context && versions) && identical) && complete) && satisfied)
+
 def delegation_admissible (contained : Bool) (ceiling : Nat) (reserved : Nat) (requested : Nat) : Bool :=
   ((contained && (decide (reserved ≤ ceiling))) && (decide (requested ≤ (ceiling - reserved))))
 

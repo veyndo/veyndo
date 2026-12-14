@@ -5336,7 +5336,9 @@
         "type": "object"
       },
       "ports": {
-        "inputs": {},
+        "inputs": {
+          "/id": "source.id"
+        },
         "outputs": {
           "/id": "source.id",
           "/revision": "source.revision"

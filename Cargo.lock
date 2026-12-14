@@ -4768,6 +4768,7 @@ dependencies = [
  "veyndo-customers",
  "veyndo-identity",
  "veyndo-intelligence",
+ "veyndo-kernel",
  "veyndo-marketing",
  "veyndo-orders",
  "veyndo-pos",
