@@ -25,6 +25,7 @@ Use `target/debug/veyndo --commerce derive INTENT.json` offline. Submit the same
 | `calls` | Unordered set of operation names to include. Dependencies are inferred. Naming a call does not assert a runtime result. |
 | `resources` | Array of bundles. Each maps exact semantic types in one family to string or integer wire types. Only mandatory unambiguous outputs qualify. A bundle has a single origin. |
 | `expect` | Observations to check. Each item names one read through `operation`, one mandatory `field`, a typed `equals` value and optionally a list of prerequisite operation names in `after`. The planner adds these dependencies. |
+| `basis` | Optional list of at most eight scoped source references. Each reference binds one existing operation to a specific passage and purpose. |
 | `arguments` | Optional object from operation name to literal arguments, used if that operation appears. A credential must be bound. |
 | `allowWrites` | Names the planner can consider for mutations. Defaults to empty. Confers no approval. |
 | `select` | Optional digest of one proposed graph in the current result. The host rejects a stale choice. |
@@ -33,6 +34,14 @@ Use `target/debug/veyndo --commerce derive INTENT.json` offline. Submit the same
 Supply 1 to 16 targets across calls, resources and expectations. The document is bounded at 64 KiB. Read `choices` for generated version 1 programs, reports, graph edges, stamps and eligibility. The index in `selected` is zero based. A tie needs an explicit choice. With no solution, no selected alternative or truncated search, the connected preview has no approval digest. Diagnostics cover explored branches, including discarded alternatives. Their missing inputs are not necessarily required by a successful branch. A limit of 2,048 created states or 16 retained candidates stops native selection conservatively. The package adapter uses 512 states for at most eight candidates.
 
 Approval repeats synthesis and binds the intent, selected graph and compiled program through the existing batch source lock. The worker executes the frozen native program using the existing rights, scope, revision and receipt checks. It never silently substitutes a new route. A graph is evidence of a possible composition under the supplied contracts. Only runtime observations can establish actual success.
+
+## Bind a plan to a source
+
+For each item in `basis`, specify `scope`, `operation`, `purpose`, `documentId`, `revision`, `contentHash`, `locale`, `start`, `length` and `passageDigest`. The range uses zero based Unicode scalar offsets in the original document content. It must select 1 to 1,200 characters. Compute the passage digest as SHA256 of the UTF8 JSON string, including the surrounding quotes, using the canonical value digest. The content hash comes from the source owner. Do not copy document text into the purpose field.
+
+A reference cannot introduce a new call. It must bind exactly one step. The reference changes that node's stamp and propagates to consumers. The connected private runner checks source scope, identifier, active state, revision, locale, content hash and selected passage before review, again on approval, before each dispatch or replay and before reporting. Each check reads current data. A change blocks the remaining batch, including independent branches. The check and the later domain write are separate transactions. This provides no guarantee against a change within that interval.
+
+Offline compilation and synthetic replay can validate reference shape and commitments only. They cannot establish currency. A passage reference establishes provenance. Its truth and relevance to the purpose still require separate verification.
 
 ## From an observation to an outcome
 

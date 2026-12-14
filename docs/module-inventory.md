@@ -507,6 +507,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/commerce-ir/src/capability.rs](../crates/commerce-ir/src/capability.rs) | Lower a localized product or order capability to the native manifest and tool contract. |
 | [crates/commerce-ir/src/examples.rs](../crates/commerce-ir/src/examples.rs) | Infer private workspaces from positive record histories. Acceptance cases are |
 | [crates/commerce-ir/src/lib.rs](../crates/commerce-ir/src/lib.rs) | Shared compiler boundary. A compiled document carries no permission or transport authority. |
+| [crates/commerce-ir/src/program/basis.rs](../crates/commerce-ir/src/program/basis.rs) | Scope and version commitments for the exact source passages a program relies on. |
 | [crates/commerce-ir/src/program/derive.rs](../crates/commerce-ir/src/program/derive.rs) | Translate unordered obligations into native programs using the registry snapshot supplied by the host. |
 | [crates/commerce-ir/src/program/outcome.rs](../crates/commerce-ir/src/program/outcome.rs) | Evaluate reviewed postconditions against schema-checked receipts without exposing observed values. |
 | [crates/commerce-ir/src/program.rs](../crates/commerce-ir/src/program.rs) | Compile a bounded dependency DAG against the caller's registry. Resolve only declared paths from this invocation. |

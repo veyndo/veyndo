@@ -1,5 +1,6 @@
 """Prove contract synthesis, independent installation and receipt recovery on a disposable Rust server."""
 import copy
+import hashlib
 import json
 import os
 import socket
@@ -128,6 +129,49 @@ def finished(task):
     raise AssertionError('Worker did not finish')
 
 
+def source_guard(server):
+    """Archive the basis after approval while the queue has no worker."""
+    passage = "Prüfung π "+suffix
+    doc = call('/api/knowledge/documents', {'title':'Reference','content':'Ω '+passage+' end'},sandbox)
+    path = '/api/knowledge/documents/'+doc['id']
+    detail = call(path,actor=sandbox)
+    pin = dict(scope=stage, operation=name, purpose='read_authority',documentId=doc['id'],
+               revision=doc['revision'], locale=detail['locale'],contentHash=doc['contentHash'],
+               start=2,length=len(passage),
+               passageDigest=hashlib.sha256(json.dumps(passage,ensure_ascii=False).encode()).hexdigest())
+    intent = dict(basic,expect=[observe],basis=[pin])
+    args = dict(program=intent, requestId='basis_'+suffix)
+    preview = op(sandbox,'operations.run',args)
+    assert passage not in json.dumps(preview,ensure_ascii=False)
+    for change in [dict(scope=owner['x-tenant']),dict(passageDigest='0'*64),dict(revision=2),dict(start=3)]:
+        op(sandbox,'operations.run',dict(args,program=dict(intent,basis=[dict(pin,**change)])),True)
+    accepted = dict(args, approve=True, digest=preview['digest'])
+    op(sandbox,'operations.run',dict(accepted,program=dict(intent,basis=[dict(pin,purpose='changed')])),True)
+    done = finished(op(sandbox,'operations.run',accepted)['taskId'])
+    assert done['state']=='ready' and done['preview']['passed']
+    stop(server)
+    http = serve(dict(env,PROCESS_ROLE='http',BOOTSTRAP_MODE='serve'),base,log)
+    try:
+        # Even the first mutation must not start when an assumption for its downstream read expires.
+        before = sql(f"SELECT count(*) FROM carts WHERE tenant='{stage}'")
+        queued = enqueue(dict(intent,allowWrites=['cart.create'],expect=[dict(observe,after=['cart.create'])]),'waiting')
+        assert op(sandbox,'run.status',{'id':queued})['state']=='queued'
+        call(path+'/lifecycle',{'revision':1,'archived':True,'approve':True},sandbox)
+        op(sandbox,'operations.run',args,True)
+    finally:
+        stop(http)
+    worker = serve(dict(env,BOOTSTRAP_MODE='serve'),base,log)
+    try:
+        result = finished(queued)
+        assert result['state']=='failed' and result['commerce']['completed']==0, result
+        assert before==sql(f"SELECT count(*) FROM carts WHERE tenant='{stage}'")
+        print('PASS scoped text, purpose, revision, accepted source and withdrawal after review before dispatch',flush=True)
+        return worker
+    except BaseException:
+        stop(worker)
+        raise
+
+
 def interrupt(server, saved):
     # A test-only trigger blocks the database statement at a precise boundary.
     # Roll back that statement even if the client disconnect is detected late.
@@ -205,6 +249,7 @@ try:
             else:
                 assert first!=evidence['state']
         print('PASS successful execution distinct from observed, satisfied and unmet expectations',flush=True)
+        server = source_guard(server)
         extend(owner,sandbox)
         server = interrupt(server,True)
         server = interrupt(server,False)

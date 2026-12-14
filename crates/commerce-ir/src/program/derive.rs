@@ -30,6 +30,8 @@ struct Intent {
     #[serde(default)]
     expect: Vec<super::outcome::Expectation>,
     #[serde(default)]
+    basis: Vec<super::basis::Basis>,
+    #[serde(default)]
     resources: Vec<Bundle>,
     #[serde(default)]
     arguments: BTreeMap<String, serde_json::Map<String, Value>>,
@@ -56,6 +58,7 @@ impl Intent {
         {
             return Err("Invalid goal format, scope, budget or target count".into());
         }
+        super::basis::validate(&self.basis, scope)?;
         let mut goals: BTreeSet<_> = self.calls.iter().cloned().map(Need::Call).collect();
         let mut keys = BTreeSet::new();
         for e in &self.expect {
@@ -132,8 +135,18 @@ impl Intent {
             }
             needs.insert(Need::Resource(bundle));
         }
+        let sources = self
+            .basis
+            .iter()
+            .filter(|b| b.operation == c.name)
+            .collect::<Vec<_>>();
+        let revision = if sources.is_empty() {
+            digest(&json!([c, args]))
+        } else {
+            digest(&json!([c, args, sources]))
+        };
         Rule {
-            revision: digest(&json!([c, args])),
+            revision,
             needs,
             yields: BTreeSet::from([Need::Call(c.name.clone())]),
         }
@@ -233,7 +246,8 @@ impl Snapshot {
             scope: intent.scope.clone(),
             max_calls: intent.max_calls,
             steps,
-            expect: intent.expect.clone()
+            expect: intent.expect.clone(),
+            basis: intent.basis.clone()
         });
         let plan = compile(program.clone(), &intent.scope, |name| {
             self.contracts.get(name).map(|c| json!(c))

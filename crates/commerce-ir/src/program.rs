@@ -14,6 +14,8 @@ pub struct Program {
     pub steps: Vec<Step>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub expect: Vec<outcome::Expectation>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub basis: Vec<basis::Basis>,
 }
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -256,10 +258,24 @@ pub fn compile(
             "facts":op.facts,"cost":op.cost,"preconditions":op.preconditions}),
         );
     }
+    basis::validate(&program.basis, scope)?;
+    if program
+        .basis
+        .iter()
+        .any(|b| contracts.iter().filter(|c| c.name == b.operation).count() != 1)
+    {
+        return Err("Source must bind exactly one step".into());
+    }
     outcome::validate(&program, &contracts)?;
     let digest = digest(&json!({"compiler":1,"program":program,"contracts":contracts}));
     let mut report = json!({"version":1,"scope":scope,"digest":digest,"steps":nodes,"maxCalls":program.max_calls,
         "unresolved":missing,"permissions":permissions,"effects":effects,"approvalSteps":approvals,"executed":false});
+    if !program.basis.is_empty() {
+        report
+            .as_object_mut()
+            .unwrap()
+            .insert("basis".into(), json!(&program.basis));
+    }
     if !program.expect.is_empty() {
         report
             .as_object_mut()
@@ -487,5 +503,6 @@ impl Plan {
             .is_some_and(|c| outcome::observable(c, field, expected))
     }
 }
+pub mod basis;
 pub mod derive;
 pub mod outcome;

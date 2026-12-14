@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use veyndo_cognition::inference::settings;
 use veyndo_commerce_ir::{
     digest,
-    program::{Plan, compile},
+    program::{Plan, basis::Basis, compile},
     trials::{self, Journey},
 };
 use veyndo_core::{RequestContext, Result, bad, conflict, shop_scope::channel};
@@ -145,6 +145,31 @@ impl Batch {
             return Err(conflict(
                 "Run owner, authority or private shop settings changed",
             ));
+        }
+        for journey in &self.journeys {
+            if let Some(basis) = journey.program.get("basis") {
+                let refs: Vec<Basis> = serde_json::from_value(basis.clone())
+                    .map_err(|_| bad("Invalid source references"))?;
+                if refs.len() > 8 {
+                    return Err(bad("Too many sources"));
+                }
+                for reference in refs {
+                    if reference.scope != self.scope {
+                        return Err(conflict("Different source scope"));
+                    }
+                    let document = veyndo_intelligence::store::documents::detail(
+                        &a.core,
+                        &self.scope,
+                        &reference.document_id,
+                    )
+                    .await?;
+                    if !reference.matches(&self.scope, &document) {
+                        return Err(conflict(
+                            "Knowledge source changed or withdrawn. Review again",
+                        ));
+                    }
+                }
+            }
         }
         Ok(())
     }

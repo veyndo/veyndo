@@ -6469,10 +6469,15 @@
       "sha256": "b9fd87cd674441e4f6e141cebf955cbc7be6f4500fd6149dc9ab259b2e7bfb99",
       "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
     },
+    "crates/commerce-ir/src/program/basis.rs": {
+      "status": "unproved",
+      "sha256": "34fb6261454a3c7030ce8a808d76962df954fdb107b96ad6f8f39a43e24043a5",
+      "review": "Codex review of source references in program compilation, contract revisions and worker checks. Existing tenant and lease authorities still own execution. Exact passage validation reuses the knowledge owner. Scope, revision, archive, digest and replay controls cover the unproved adapter. No change to extracted policies."
+    },
     "crates/commerce-ir/src/program/derive.rs": {
       "status": "unproved",
-      "sha256": "87ab9d3fbbf6c999995bb06061631bc707beaaa827ab6de1422c18405829d20d",
-      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+      "sha256": "14a84d113a2ccff3424d6435ed1701e8bc845f3892bd90d742da9ab85a0843f2",
+      "review": "Codex review of source references in program compilation, contract revisions and worker checks. Existing tenant and lease authorities still own execution. Exact passage validation reuses the knowledge owner. Scope, revision, archive, digest and replay controls cover the unproved adapter. No change to extracted policies."
     },
     "crates/commerce-ir/src/program/outcome.rs": {
       "status": "unproved",
@@ -6481,8 +6486,8 @@
     },
     "crates/commerce-ir/src/program.rs": {
       "status": "unproved",
-      "sha256": "81e4286a3129520377a9e473a87b372ab438c59da17431a7e3e9947e521e4ecf",
-      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+      "sha256": "ee982d16e17e7b2da5c7c36cfe50f745fa6e40c9de35fb823d96db02ab2aba44",
+      "review": "Codex review of source references in program compilation, contract revisions and worker checks. Existing tenant and lease authorities still own execution. Exact passage validation reuses the knowledge owner. Scope, revision, archive, digest and replay controls cover the unproved adapter. No change to extracted policies."
     },
     "crates/commerce-ir/src/synthesis/tests.rs": {
       "status": "unproved",
@@ -9276,8 +9281,8 @@
     },
     "src/capabilities/runner.rs": {
       "status": "unproved",
-      "sha256": "dc4fdfec5d0cd02fc2835a73fe3b922dc243e8672e6589585aced6853d875b86",
-      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+      "sha256": "51f640ddd6ab2dc6c3a20f09296b01e05dd9919d8515bda5c2ba269fd3ec1c20",
+      "review": "Codex review of source references in program compilation, contract revisions and worker checks. Existing tenant and lease authorities still own execution. Exact passage validation reuses the knowledge owner. Scope, revision, archive, digest and replay controls cover the unproved adapter. No change to extracted policies."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
