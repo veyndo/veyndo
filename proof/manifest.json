@@ -6471,13 +6471,18 @@
     },
     "crates/commerce-ir/src/program/derive.rs": {
       "status": "unproved",
-      "sha256": "7dc8c50076d30679b50b0405b4a4c42b73281a82b517a04de03ebed85b9f0b26",
-      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+      "sha256": "87ab9d3fbbf6c999995bb06061631bc707beaaa827ab6de1422c18405829d20d",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+    },
+    "crates/commerce-ir/src/program/outcome.rs": {
+      "status": "unproved",
+      "sha256": "93a9f27cf3e8c0ebfdfb54f01fd9138bb35f60ef04e856e757d18f26ba1e0cd9",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
     },
     "crates/commerce-ir/src/program.rs": {
       "status": "unproved",
-      "sha256": "cc5dcd2e16d01a57db1fcfd206d75a02acf627fa84d06a046501ab6b4d607c6e",
-      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+      "sha256": "81e4286a3129520377a9e473a87b372ab438c59da17431a7e3e9947e521e4ecf",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
     },
     "crates/commerce-ir/src/synthesis/tests.rs": {
       "status": "unproved",
@@ -8571,13 +8576,13 @@
     },
     "src/agent_runs/commerce/team.rs": {
       "status": "unproved",
-      "sha256": "8afdba912918d299847f7206506301522345e09a7e5da0d8ad5450902704c3e9",
-      "review": "Reviewed exhaustive finite preflight with replay through the original worker, strict approval bound to the reviewed analysis, branch and work limits, ranked fallback after a verified negative, and total call reservation across all approved attempts. Explored combinations are limited to the supplied catalogue and cannot guarantee a production quote. Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "3e88bf82a92b1b2a2ff64bae57059608709852d066620857e18659a06ccb7897",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
     },
     "src/agent_runs/commerce.rs": {
       "status": "unproved",
-      "sha256": "7c45705087f7b3815ec300394a9f784fe87cdcfa2b4f20ae2ac40699e7878a0e",
-      "review": "Reviewed mission admission and execution adapters: check the configured provider for actual decision tasks before enqueue and before reserving a new model call. Existing authenticated decision replays bypass the configuration probe. No change to extracted policy, lease, or money logic. Covered by the private provider and restart fixture."
+      "sha256": "67b64db867f85968084fdfb174b34246a1cd8d436bc468ed039b26889ea75dcb",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
     },
     "src/agent_runs/contract.rs": {
       "status": "unproved",
@@ -9206,8 +9211,8 @@
     },
     "src/capabilities/extension/admission.rs": {
       "status": "reviewed-binding",
-      "sha256": "70e2d7e18453a949ab9ff6dd98481ae317f4c978982693eb44a289e314cdfeef",
-      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "ff2c711feb9c7d12b4766d469cc2900c2397343994746a8b23f3d75f9b13e254",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
     },
     "src/capabilities/extension/artifact.rs": {
       "status": "unproved",
@@ -9216,8 +9221,13 @@
     },
     "src/capabilities/extension/planner_tests.rs": {
       "status": "unproved",
-      "sha256": "9dc94dc46c16a5b7e53dfd3222e3354078725af948e188d9f45ce94e80319bcb",
-      "review": "Changed only fixture loading for planner tests after review of port wiring, prompt provenance and offline TRANSCEND comparison. Test data now follows the runtime fixture convention. All eight host extension tests and all eight Rust image context checks pass. No changes to extracted decisions or database claims."
+      "sha256": "bc8f4d44b04d3a74ba78da732db36c27f0b6a7805d184fcc55ddcd2bd02f5d4c",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+    },
+    "src/capabilities/extension/targets.rs": {
+      "status": "unproved",
+      "sha256": "dd59b08625af1ebf3b9c807ffd620db0924a03a25012d3dbf151481922f9d2a7",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
     },
     "src/capabilities/extension/wiring.rs": {
       "status": "unproved",
@@ -9226,8 +9236,8 @@
     },
     "src/capabilities/extension.rs": {
       "status": "unproved",
-      "sha256": "2e27c243c34fc5934e89ccd5e336b960b125dc6601d81dd4da76a781448e5ce4",
-      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+      "sha256": "908fea398a5fd5e1f5551a51d148e3cc16f9b1509096899c00a51a60baf307f4",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
@@ -9256,8 +9266,8 @@
     },
     "src/capabilities/programs.rs": {
       "status": "unproved",
-      "sha256": "c3b58763362d3c7c404035e16969ec530e2ec7b27578f605affbc057f55b71ea",
-      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+      "sha256": "4031bfc873b27dc63cad687550b937c0bc53530f53f7bfbca18c0cfcd3035dd9",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",

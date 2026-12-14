@@ -274,7 +274,9 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -
             .map_err(|_| veyndo_core::Error::output_contract())?;
         completed += 1;
     }
-    Ok(json!({"digest":input.digest,"completed":completed,"scope":scope,"executed":true}))
+    Ok(
+        json!({"digest":input.digest,"completed":completed,"scope":scope,"executed":true,"evidence":cursor.evidence()}),
+    )
 }
 
 /// Recompile native steps from an already bound work proposal using the current registry.
@@ -432,6 +434,10 @@ pub(crate) fn offline(args: &[String]) -> Result<Value> {
         .as_object_mut()
         .unwrap()
         .insert("syntheticResultsChecked".into(), json!(rows.len()));
+    report
+        .as_object_mut()
+        .unwrap()
+        .insert("evidence".into(), json!(cursor.evidence()));
     Ok(report)
 }
 

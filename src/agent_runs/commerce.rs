@@ -11,7 +11,13 @@ use mission::{Model, SYSTEM};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_cognition::inference::settings;
-use veyndo_commerce_ir::{digest, program::Plan};
+use veyndo_commerce_ir::{
+    digest,
+    program::{
+        Plan,
+        outcome::{Evidence, State},
+    },
+};
 use veyndo_core::{RequestContext, Result, bad, conflict};
 use veyndo_intelligence::{
     service::run_journal,
@@ -149,7 +155,7 @@ async fn perform(
     job: &Approved,
     plan: &Plan,
     completed: &mut usize,
-) -> Result<Value> {
+) -> Result<(Value, Evidence)> {
     let batch = &job.batch;
     let mut cursor = plan.cursor();
     let mut last = Value::Null;
@@ -185,7 +191,7 @@ async fn perform(
         step += 1;
     }
 
-    Ok(last)
+    Ok((last, cursor.evidence()))
 }
 
 async fn drive(
@@ -206,21 +212,29 @@ async fn drive(
     if let Some(mission) = &batch.mission {
         return team::drive(journal, id, job, plans, mission).await;
     }
+    let mut evidence = Vec::new();
     let mut outcomes = Vec::new();
     let mut completed = 0;
     for (journey, plan) in batch.journeys.iter().zip(plans) {
-        let last = perform(journal, id, job, plan, &mut completed).await?;
+        let (last, observed) = perform(journal, id, job, plan, &mut completed).await?;
+        evidence.push(observed);
         if let Some(expected) = &journey.expected {
             outcomes.push(expected.compare(&last).map_err(bad)?);
         }
     }
     journal.guard(batch).await?;
-    let passed = outcomes
-        .iter()
-        .all(|o| o.get("passed") == Some(&Value::Bool(true)));
+    let evaluated = !outcomes.is_empty() || evidence.iter().any(|e| !e.checks.is_empty());
+    let passed = evaluated.then(|| {
+        outcomes
+            .iter()
+            .all(|o| o.get("passed") == Some(&Value::Bool(true)))
+            && evidence
+                .iter()
+                .all(|e| matches!(e.state, State::Satisfied | State::Observed))
+    });
     Ok(
         json!({"taskId":id,"scope":batch.scope,"digest":job.digest,"completed":completed,
-        "journeys":plans.len(),"checks":outcomes,"passed":passed,"published":false}),
+        "journeys":plans.len(),"evidence":evidence,"checks":outcomes,"passed":passed,"published":false}),
     )
 }
 

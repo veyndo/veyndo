@@ -46,6 +46,10 @@ testable before it goes live, and every number exact. That is Veyndo.
 </tr>
 </table>
 
+## Platform architecture and milestones
+
+The [strategic plan](docs/plans/2026-12-12-agentic-platform.md) tracks the work from executable business knowledge to verified actions, generated capabilities and learning from observed outcomes. The [compiler guide](docs/capability-synthesis.md) explains what the current kernel can derive, how the worker checks results and which limits remain.
+
 ## Try the programmable platform
 
 [Delegate a goal](docs/commerce-missions.md) to a team with a fixed budget and verifiable outcomes. The [offline mission lab](docs/mission-demo.html) shows a café plan that fails for one of three reachable choices. Enable the remaining approved alternative and replay all three at the same price limits.

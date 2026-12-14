@@ -2,6 +2,7 @@
 //! app ports. Only missing modules are proposed. This layer has no write access.
 mod admission;
 pub(super) mod artifact;
+mod targets;
 mod wiring;
 use super::registry;
 pub(super) use admission::invoke;
@@ -22,6 +23,8 @@ use veyndo_core::{RequestContext, Result, bad};
 struct Request {
     format: u8,
     goal: String,
+    #[serde(default)]
+    targets: Vec<package_contract::ConsumedPort>,
     #[serde(default)]
     operations: Vec<String>,
     #[serde(default)]
@@ -48,11 +51,21 @@ fn request(document: &Value) -> Result<Request> {
         || req.goal.trim().is_empty()
         || req.goal.len() > 2000
         || req.unresolved.len() > 32
+        || req.targets.len() > 8
+        || req.targets.iter().any(|p| {
+            p.name.trim().is_empty()
+                || p.name.len() > 128
+                || p.version.trim().is_empty()
+                || p.version.len() > 128
+        })
         || req.modules.len() > 8
         || req.operations.len() > 32
         || req.mirror.len() > 12
         || req.checks.len() > 128
-        || req.modules.is_empty() && req.operations.is_empty() && req.unresolved.is_empty()
+        || req.targets.is_empty()
+            && req.modules.is_empty()
+            && req.operations.is_empty()
+            && req.unresolved.is_empty()
         || document.to_string().len() > 262144
     {
         return Err(bad(
@@ -139,6 +152,7 @@ struct Plan {
     order: Vec<String>,
     ready: bool,
     review: String,
+    satisfied: bool,
 }
 struct Context<'a> {
     keys: &'a Value,
@@ -184,7 +198,8 @@ fn candidates(
     }
     let mut results = vec![];
     let mut built = BTreeMap::new();
-    for m in &req.modules {
+    let needed = targets::required(req);
+    for m in req.modules.iter().filter(|m| needed.contains(&m.port)) {
         let installed = ctx.active.iter().find(|(_, c)| {
             c.provides
                 .iter()
@@ -268,14 +283,23 @@ fn compile(document: &Value, req: &Request, ctx: &Context<'_>) -> Result<Plan> {
         bindings,
         derivation,
     } = wiring::order(req, ctx, &artifacts, &mut gaps)?;
+    let targets::Resolution {
+        providers,
+        satisfied,
+    } = targets::resolve(req, ctx, &artifacts, &mut gaps)?;
     let permissions = artifacts
         .values()
         .flat_map(|a| a.manifest.permissions.iter())
         .collect::<BTreeSet<_>>();
     let ready = gaps.is_empty() && !order.is_empty();
-    let lock = json!({"compiler":"veyndo.examples/1","source":digest(&input),"acceptance":acceptance,
+    let mut lock = json!({"compiler":"veyndo.examples/1","source":digest(&input),"acceptance":acceptance,
         "installed":digest(&json!(ctx.active)),"operations":digest(&json!(operations)),"modules":digest(&json!(modules)),
         "bindings":bindings,"order":order,"derivation":derivation});
+    if !req.targets.is_empty() {
+        lock.as_object_mut()
+            .unwrap()
+            .insert("providers".into(), json!(providers));
+    }
     let review = digest(&json!([
         "extension.review.v1",
         ctx.target,
@@ -284,13 +308,14 @@ fn compile(document: &Value, req: &Request, ctx: &Context<'_>) -> Result<Plan> {
         gaps
     ]));
     let report = json!({"format":4,"goal":req.goal,"target":ctx.target,"operations":operations,"modules":modules,
-        "permissions":permissions,"gaps":gaps,"lock":lock,"reviewDigest":review,"ready":ready,"installed":false,"published":false});
+        "permissions":permissions,"gaps":gaps,"satisfied":satisfied,"lock":lock,"reviewDigest":review,"ready":ready,"installed":false,"published":false});
     Ok(Plan {
         report,
         artifacts,
         order,
         ready,
         review,
+        satisfied,
     })
 }
 

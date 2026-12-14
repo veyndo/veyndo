@@ -110,3 +110,45 @@ fn existing_newer_compatible_port_cannot_replace_the_tested_one() {
     assert_eq!(result["ready"], false);
     assert_eq!(result["gaps"][0]["kind"], "untestedBinding");
 }
+
+#[test]
+fn targets_limit_authority_and_recheck_the_installed_contracts() {
+    use super::*;
+    let mut s = source();
+    s["targets"] = json!([{"name":"supply.quality","version":"^1"}]);
+    let first = offline(&s, &json!({})).unwrap();
+    assert_eq!(first["ready"], true);
+    assert_eq!(first["satisfied"], false);
+    assert_eq!(first["lock"]["order"], json!(["collective_quality"]));
+    assert_eq!(first["modules"].as_array().unwrap().len(), 1);
+    s["targets"][0]["version"] = json!("^2");
+    let wrong = offline(&s, &json!({})).unwrap();
+    assert_eq!(wrong["ready"], false);
+    assert_eq!(wrong["gaps"][0]["kind"], "missingPort");
+    s["targets"] = json!([{"name":"logistics.dispatch","version":"^1"}]);
+    let req = request(&s).unwrap();
+    let mut active = Catalogue::new();
+    let mut registered = BTreeMap::new();
+    for m in &req.modules {
+        let a = Artifact::build(m).unwrap();
+        active.insert(m.id.clone(), a.contract);
+        registered.insert(m.id.clone(), json!(a.manifest));
+    }
+    let ctx = Context {
+        active: &active,
+        registered: &registered,
+        keys: &json!({}),
+        target: json!({"scope":"private"}),
+        actor: None,
+        tools: BTreeMap::new(),
+    };
+    let run = |doc: &Value| compile(doc, &request(doc).unwrap(), &ctx).unwrap();
+    let result = run(&s);
+    assert!(result.satisfied && !result.ready && result.order.is_empty());
+    assert_eq!(
+        result.report["lock"]["providers"].as_array().unwrap().len(),
+        2
+    );
+    s["checks"][1]["allowed"] = json!(true);
+    assert!(!run(&s).satisfied);
+}

@@ -12,6 +12,8 @@ pub struct Program {
     pub scope: String,
     pub max_calls: usize,
     pub steps: Vec<Step>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub expect: Vec<outcome::Expectation>,
 }
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -254,9 +256,16 @@ pub fn compile(
             "facts":op.facts,"cost":op.cost,"preconditions":op.preconditions}),
         );
     }
+    outcome::validate(&program, &contracts)?;
     let digest = digest(&json!({"compiler":1,"program":program,"contracts":contracts}));
-    let report = json!({"version":1,"scope":scope,"digest":digest,"steps":nodes,"maxCalls":program.max_calls,
+    let mut report = json!({"version":1,"scope":scope,"digest":digest,"steps":nodes,"maxCalls":program.max_calls,
         "unresolved":missing,"permissions":permissions,"effects":effects,"approvalSteps":approvals,"executed":false});
+    if !program.expect.is_empty() {
+        report
+            .as_object_mut()
+            .unwrap()
+            .insert("expect".into(), json!(&program.expect));
+    }
     Ok(Plan {
         eligible: missing.is_empty() && approvals.is_empty(),
         program,
@@ -328,6 +337,7 @@ impl Plan {
             plan: self,
             results: Vec::new(),
             pending: false,
+            observations: Vec::new(),
         }
     }
     pub fn contracts(&self) -> &[Contract] {
@@ -338,6 +348,7 @@ pub struct Cursor<'a> {
     plan: &'a Plan,
     results: Vec<Value>,
     pending: bool,
+    observations: Vec<outcome::Check>,
 }
 impl<'a> Cursor<'a> {
     pub fn next_call(&mut self, scope: &str) -> Result<Option<(&'a str, Value)>, String> {
@@ -420,6 +431,7 @@ impl<'a> Cursor<'a> {
             {
                 return Err("Offer verification failed".into());
             }
+            self.observe(index, &projected);
         }
         self.results.push(retained);
         self.pending = false;
@@ -470,39 +482,10 @@ impl Plan {
     /// A delegate may compare a required Boolean, integer or closed enum without
     /// exposing text, credentials, other return fields or opaque app payloads.
     pub fn observable(&self, field: &str, expected: &Value) -> bool {
-        let Some(last) = self
-            .contracts
+        self.contracts
             .last()
-            .filter(|c| c.read_only && !c.facts.writes)
-        else {
-            return false;
-        };
-        let Some(schema) = last.output_schema.as_ref() else {
-            return false;
-        };
-        if field.is_empty() || field.contains(['/', '~']) {
-            return false;
-        }
-        let path = format!("/{field}");
-        if last
-            .ports
-            .outputs
-            .get(&path)
-            .is_some_and(|s| s.ends_with(".credential"))
-        {
-            return false;
-        }
-        match wire(schema, &path, true) {
-            Some("integer") => expected
-                .as_i64()
-                .is_some_and(|v| v.unsigned_abs() <= 9_007_199_254_740_991),
-            Some("boolean") => expected.is_boolean(),
-            Some("string") => schema
-                .pointer(&format!("/properties/{field}/enum"))
-                .and_then(Value::as_array)
-                .is_some_and(|items| expected.is_string() && items.contains(expected)),
-            _ => false,
-        }
+            .is_some_and(|c| outcome::observable(c, field, expected))
     }
 }
 pub mod derive;
+pub mod outcome;

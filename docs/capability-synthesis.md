@@ -24,14 +24,38 @@ Use `target/debug/veyndo --commerce derive INTENT.json` offline. Submit the same
 | `scope`, `maxCalls` | Required scope and call count from 1 to 50. Connected runs also obey existing sandbox limits. |
 | `calls` | Unordered set of operation names to include. Dependencies are inferred. Naming a call does not assert a runtime result. |
 | `resources` | Array of bundles. Each maps exact semantic types in one family to string or integer wire types. Only mandatory unambiguous outputs qualify. A bundle has a single origin. |
+| `expect` | Observations to check. Each item names one read through `operation`, one mandatory `field`, a typed `equals` value and optionally a list of prerequisite operation names in `after`. The planner adds these dependencies. |
 | `arguments` | Optional object from operation name to literal arguments, used if that operation appears. A credential must be bound. |
 | `allowWrites` | Names the planner can consider for mutations. Defaults to empty. Confers no approval. |
 | `select` | Optional digest of one proposed graph in the current result. The host rejects a stale choice. |
 | `previous` | Optional earlier stamp map for structural comparison. Excluded from approval. |
 
-Supply 1 to 16 targets across calls and resources. The document is bounded at 64 KiB. Read `choices` for generated version 1 programs, reports, graph edges, stamps and eligibility. The index in `selected` is zero based. A tie needs an explicit choice. With no solution, no selected alternative or truncated search, the connected preview has no approval digest. Diagnostics cover explored branches, including discarded alternatives. Their missing inputs are not necessarily required by a successful branch. A limit of 2,048 created states or 16 retained candidates stops native selection conservatively. The package adapter uses 512 states for at most eight candidates.
+Supply 1 to 16 targets across calls, resources and expectations. The document is bounded at 64 KiB. Read `choices` for generated version 1 programs, reports, graph edges, stamps and eligibility. The index in `selected` is zero based. A tie needs an explicit choice. With no solution, no selected alternative or truncated search, the connected preview has no approval digest. Diagnostics cover explored branches, including discarded alternatives. Their missing inputs are not necessarily required by a successful branch. A limit of 2,048 created states or 16 retained candidates stops native selection conservatively. The package adapter uses 512 states for at most eight candidates.
 
 Approval repeats synthesis and binds the intent, selected graph and compiled program through the existing batch source lock. The worker executes the frozen native program using the existing rights, scope, revision and receipt checks. It never silently substitutes a new route. A graph is evidence of a possible composition under the supplied contracts. Only runtime observations can establish actual success.
+
+## From an observation to an outcome
+
+A goal can consist entirely of expectations. Its lowered program binds them to the reviewed digest. The compiler requires one unambiguous read per operation and one comparison per field. A comparison accepts a Boolean, a safe integer or a member of a closed enumeration. Optional fields, open text, credentials, personal data and write responses are excluded. Explicit `after` constraints must hold in the compiled order. The comparison describes the observation at that step, without claiming that the value will remain stable.
+
+Both fresh and replayed observations pass through the [same cursor](../crates/commerce-ir/src/program/outcome.rs). The worker reports the check index, step index and match verdict. It keeps observed values inside the sealed receipt. All comparisons are conjunctive. This is a result check, never authority to run a later step.
+
+| Evidence state | Interpretation |
+| --- | --- |
+| `unknown` | Missing, pending or untyped evidence. A failed result check on shape aborts the call. |
+| `observed` | Validated observations with no declared postcondition. |
+| `satisfied` | All declared comparisons held. |
+| `unmet` | The observations were valid but at least one comparison failed. |
+
+The ordinary worker now returns `passed: null` for completed programs with no postcondition or legacy journey check. Clients must test for an explicit true value before claiming success. Old programs without expectations retain their digest. An interrupted write without a receipt stays in the existing task state `uncertain` with no success report. A saved receipt is bound to the task, review, step and arguments. Only a matching receipt is replayed.
+
+## From a missing interface to an installed provider
+
+A format 4 source may include `targets`, an array of up to eight objects containing `name` and a compatible `version` range. Start with empty `modules` and `checks` to query an existing private catalogue. A missing interface is returned as `missingPort`. Add record histories and independent positive and negative checks to propose a provider. The compiler selects the requested histories and their declared dependencies. A versioned port is a private list action over a generated workspace. Arbitrary code generation and autonomous sourcing of histories are outside this capability.
+
+Use the existing package review and launch operations. A proposal with `ready` still requires a different reviewer and the precise permission set. The installer reads persisted manifests and active contracts inside the installation transaction and compiles the original request again. Failure rolls back the transaction. A successful response includes the resolved providers. Submitting the initial goal again should produce `satisfied` with an empty installation order. This means the scoped interface is available. The program cursor must separately check actual results. Omitting `targets` retains the previous all-modules workflow.
+
+Run `python3 scripts/verify_integration.py --only capability_runtime` with a disposable test database to exercise both paths, including worker interruption at database commit boundaries.
 
 ## Boundaries and verification
 

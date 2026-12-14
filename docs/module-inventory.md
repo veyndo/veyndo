@@ -158,6 +158,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/capabilities/extension/admission.rs](../src/capabilities/extension/admission.rs) | An authenticated proposer hands a sealed review to a different merchant. |
 | [src/capabilities/extension/artifact.rs](../src/capabilities/extension/artifact.rs) | Reproducible registry bundles. The existing app distribution signature and |
 | [src/capabilities/extension/planner_tests.rs](../src/capabilities/extension/planner_tests.rs) | The native planner compiles unrelated histories and checks independent records. |
+| [src/capabilities/extension/targets.rs](../src/capabilities/extension/targets.rs) | Derive the necessary module subset and verify versioned, readable ports in the current inventory. |
 | [src/capabilities/extension/wiring.rs](../src/capabilities/extension/wiring.rs) | Validate every selected provider against current trust and admission before |
 | [src/capabilities/extension.rs](../src/capabilities/extension.rs) | Resolve a merchant's capability request against admitted operations and active |
 | [src/capabilities/facts.rs](../src/capabilities/facts.rs) | The typed facts of every native operation, keyed by its catalogue name; the registry refuses an operation without them. |
@@ -507,6 +508,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/commerce-ir/src/examples.rs](../crates/commerce-ir/src/examples.rs) | Infer private workspaces from positive record histories. Acceptance cases are |
 | [crates/commerce-ir/src/lib.rs](../crates/commerce-ir/src/lib.rs) | Shared compiler boundary. A compiled document carries no permission or transport authority. |
 | [crates/commerce-ir/src/program/derive.rs](../crates/commerce-ir/src/program/derive.rs) | Translate unordered obligations into native programs using the registry snapshot supplied by the host. |
+| [crates/commerce-ir/src/program/outcome.rs](../crates/commerce-ir/src/program/outcome.rs) | Evaluate reviewed postconditions against schema-checked receipts without exposing observed values. |
 | [crates/commerce-ir/src/program.rs](../crates/commerce-ir/src/program.rs) | Compile a bounded dependency DAG against the caller's registry. Resolve only declared paths from this invocation. |
 | [crates/commerce-ir/src/synthesis/tests.rs](../crates/commerce-ir/src/synthesis/tests.rs) | Independent finite-state oracle and graph invariants for the domain-neutral composer. |
 | [crates/commerce-ir/src/synthesis.rs](../crates/commerce-ir/src/synthesis.rs) | Backward composition of finite, typed capabilities. A proof describes dependencies, never authority. |
@@ -3487,6 +3489,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/build_app_ui.py](../scripts/build_app_ui.py) | Export deterministic example HTML and its operator uiDigests entry; never fetch remote resources. |
 | [scripts/build_site.py](../scripts/build_site.py) | Build marketing pages and the complete Markdown documentation for GitHub Pages. |
 | [scripts/business_capability.py](../scripts/business_capability.py) | Run the app-owned furniture purchasing workflow through the registered HTTP suite. |
+| [scripts/capability_runtime.py](../scripts/capability_runtime.py) | Prove contract synthesis, independent installation and receipt recovery on a disposable Rust server. |
 | [scripts/capacity_limits.py](../scripts/capacity_limits.py) | Real Rust replicas test per-shop/per-client rate limits and headers, fairness between two shops under load, and graceful shutdown under load behind a readiness-aware balancer. |
 | [scripts/catalog_import.py](../scripts/catalog_import.py) | Staged catalogue import over real HTTP/PostgreSQL: chunked upload, worker validation with an error |
 | [scripts/catalog_management.py](../scripts/catalog_management.py) | Real HTTP/PostgreSQL catalog creation, categories, multilingual editor, visibility and staging regressions. Synthetic isolated shops only. |

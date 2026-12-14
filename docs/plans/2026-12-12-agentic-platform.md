@@ -1,19 +1,91 @@
-# Veyndo as a programmable commerce platform
+# Veyndo · Das Unternehmen als ausführbares Modell
 
-Implementation proposal · 12 December 2026 · baseline `64c4f8ad`
+**Strategischer Plan · 14. Dezember 2026 · Entwicklungsstand auf `feature/semantic-kernel-01`**
 
-## Architecture first · 14 December
+Ein Unternehmen soll seine Arbeitsweise verändern können, ohne für jede Änderung auf die nächste Version seiner Software zu warten. Der Unternehmer beschreibt das gewünschte Ergebnis, die Grenzen und die Entscheidungen, die bei Menschen bleiben. Veyndo soll aus dem aktuellen Modell einen Weg ableiten, fehlende Fähigkeiten entwickeln, die Wirkung in einer isolierten Kopie prüfen und nach Freigabe am tatsächlichen Ergebnis lernen.
 
-The platform should be able to derive a new course of action from a desired result, the current contracts and the caller's constraints. An agent should be able to add a capability by supplying a compatible implementation, establish exactly what changes, then submit that change for independent review. A hand authored journey is evidence only for its own path.
+**Der strategische Vorteil entsteht über mehrere Durchläufe.** Jede geprüfte Fähigkeit soll auch für ein späteres, anders formuliertes Ziel verwendbar sein. Jede beobachtete Abweichung soll das nächste Vorhaben besser begründen. Der Maßstab dafür ist eine neue, zuvor unbekannte Anforderung, die ohne Änderung am Plattformkern erfüllt wird.
 
-The [shared composition kernel](../capability-synthesis.md) now derives native programs and package installation graphs. It exposes gaps, alternatives, provenance and structural invalidation. An operation and an installed extension still have distinct execution contracts. The release gates below remain open.
+## Ein Kreislauf mit sechs Fähigkeiten
 
-Before expanding reference businesses, complete the common architecture in this order.
+| Fähigkeit | Was der Kern wissen oder leisten muss | Woran wir es erkennen |
+| --- | --- | --- |
+| Verstehen | Wissensgraph, Verträge, Ressourcen, Rechte und beobachteten Zustand im jeweiligen Mandanten verbinden | Jede verwendete Aussage hat Quelle, Gültigkeitsbereich und Version. Unbekanntes bleibt sichtbar. |
+| Planen | Vom gewünschten Ergebnis rückwärts über typisierte Abhängigkeiten planen | Die Auswahl erklärt Voraussetzungen, Alternativen, fehlende Fähigkeiten und Grenzen. |
+| Erschaffen | Eine Lücke als prüfbaren Auftrag ausdrücken, vorhandene Anbieter nutzen oder eine Erweiterung erzeugen | Ein unabhängiger Prüfer kann eine inkompatible Lösung ablehnen. Nach Installation wird das unveränderte Ziel erneut geprüft. |
+| Simulieren | Denselben Auftrag in versionierten Kopien unter gleichen Annahmen ausführen | Unterschiede lassen sich reproduzieren. Externe Wirkungen bleiben abgeschaltet. |
+| Ausführen | Einen freigegebenen Plan mit aktuellen Rechten ausführen, Beobachtungen sichern und Unterbrechungen überstehen | Ein Rechteentzug stoppt weitere Arbeit. Eine unklare Wirkung löst keine automatische Wiederholung aus. |
+| Lernen | Erwartung und tatsächliche Wirkung vergleichen und eine Änderung vorschlagen | Neue Daten bestätigen oder widerlegen die Verbesserung. Eine Veröffentlichung erfordert eine eigene Entscheidung. |
 
-1. Make runtime outcomes explicit. Distinguish an attempted call, a validated observation and a satisfied postcondition. Preserve uncertainty across restart.
-2. Connect missing typed obligations to independently versioned providers. Use schema compatibility, scope, permissions and verified installation to recompile the original goal. Revoke a grant and invalidate affected work.
-3. Support multiple resource instances and state transitions with explicit identities and revisions. Validate the same goal on a fork and evaluate observed outcomes before proposing changes.
-4. Require the independent acceptance journey below with no new core branches. Keep portability work deferred.
+## Gemeinsame Architektur
+
+Das Modell hat vier miteinander verknüpfte Teile. **Wissen** beschreibt Zusammenhänge und Annahmen. **Verträge** definieren mögliche Handlungen und deren Voraussetzungen. **Beobachtungen** halten fest, was eine geprüfte Quelle in einem bestimmten Zustand geliefert hat. **Ziele** beschreiben, welche Beobachtungen als Erfolg gelten. Eine Behauptung im Wissensgraphen allein darf weder eine Berechtigung erteilen noch ein Ergebnis bestätigen.
+
+Der [gemeinsame Compiler](../capability-synthesis.md) verbindet bereits native Programme und die Installationsreihenfolge von Erweiterungen über dieselbe Suche. Heute benutzen beide eigene Typen. Der Wissensgraph ist noch kein vollständiges ausführbares Unternehmensmodell. Die Eigentümer der Daten und Operationen behalten die fachliche Entscheidung. Der bestehende Auftragsdienst, seine Belege und der Paketinstaller bleiben die einzigen Ausführungswege.
+
+## Arbeitsreihenfolge und Abnahme
+
+Die folgende Reihenfolge steuert die Entwicklung. Die älteren Versionsziele weiter unten bleiben als Anforderungen erhalten. Frühere Zeitfenster und Beispiele bestimmen die Reihenfolge der Arbeiten nicht mehr. Bis M3 gilt der Fokus dem Kern. TRANSCEND bleibt zurückgestellt.
+
+| Meilenstein | Arbeitspakete in Reihenfolge | Abnahme vor dem nächsten Meilenstein | Stand |
+| --- | --- | --- | --- |
+| M0 · Komposition | 0A Vertragsgraph und Suche. 0B Übersetzung in Programme und Paketabhängigkeiten. 0C Unabhängiger Abgleich. | Alle 3.584 kleinen Graphanfragen stimmen bei Erreichbarkeit und minimaler Aufrufzahl mit der Vorwärtssuche überein. | Für den begrenzten Suchraum erfüllt, siehe [b7f77565](https://github.com/veyndo/veyndo/commit/b7f77565). |
+| M1 · Nachweisbare Ergebnisse | 1A Typisierte Zielbedingungen und Beobachtungen. 1B Prüfung an echten und wiederhergestellten Belegen. 1C Unterbrechung und unklare Wirkung. | Ein technisch erfolgreicher Aufruf kann ein Ziel verfehlen. Fehlende Belege bleiben offen. Nach Neustart entstehen weder zusätzlicher Schreibvorgang noch erfundener Erfolg. | Für deklarierte Beobachtungen und die beiden geprüften Unterbrechungen erfüllt. |
+| M2 · Erweiterung aus einer Lücke | 2A Fehlende Schnittstelle und Version ermitteln. 2B Passende Fähigkeiten aus Beispielen erzeugen und mit getrennten Gegenproben prüfen. 2C Unabhängig freigeben, installieren und denselben Auftrag erneut auflösen. | Ein unbekanntes Ziel wechselt von offen über geprüft zu erfüllt. Falsche Version, manipulierte Prüfung, fehlende Freigabe oder fehlende Rechte verhindern den Abschluss. | Für private deklarative Erweiterungen mit vorgegebenen Verläufen erfüllt. |
+| M3 · Ausführbares Unternehmensmodell | 3A Wissensquellen mit überprüfbaren Aussagen und Herkunft verknüpfen. 3B Mehrere Instanzen, Revisionen und Zustandsübergänge ausdrücken. 3C Native und installierte Fähigkeiten in einem Plan kombinieren. | Eine neue Anforderung ist ohne Kernänderung ausführbar. Ein Entzug während des Laufs sperrt alle abhängigen Schritte. Unabhängige Zweige bleiben planbar. | Offen |
+| M4 · Vergleichbare Zukunft | 4A Modell und Ausgangszustand einfrieren. 4B Alternativen unter identischen Annahmen ausführen. 4C Konflikte, selektive Übernahme und Rückkehr prüfen. | Zwei Wiederholungen liefern dieselbe nachvollziehbare Differenz ohne Außenwirkung. Änderungen im Original erzwingen eine neue Prüfung. | Offen |
+| M5 · Lernen aus Wirkung | 5A Erwartung vorab festhalten. 5B Tatsächliche Wirkung samt Unsicherheit messen. 5C Verbesserung auf unabhängigen Daten prüfen. | Ein schlechter Vorschlag wird verworfen. Ein bestätigter Vorschlag gelangt mit Belegen zur Freigabe. | Offen |
+| M6 · Unabhängige Gesamtabnahme | 6A Neue Anforderung durch Dritte. 6B Zweiter Mandant und anderes Modell. 6C Rechteentzug, Wiederanlauf und Rücknahme. | Der vollständige Kreislauf funktioniert ohne neue Sonderlogik im Kern. Ein unabhängiger Prüfer kann ihn wiederholen. | Offen |
+
+**Arbeitsregel für jedes Paket.** Zuerst die allgemeine Fähigkeit und ihre Grenzen festlegen. Dann in den bestehenden Kern einbauen, mit wechselnden Verträgen und Gegenproben prüfen und am realen Ausführungspfad nachweisen. Erst danach weitere konkrete Anwendungsfälle bearbeiten. Ein Meilenstein bleibt offen, solange eine Abnahme fehlt. Der Status nennt Code, Nachweis und Restlücke.
+
+## Arbeitsliste und Zuständigkeiten
+
+**Nächste Arbeit ab M3.** Die Abnahme von M1 und M2 ist für den beschriebenen Umfang in [capability_runtime.py](../../scripts/capability_runtime.py) reproduzierbar. Die Integration umfasst zwei separate Benutzer im selben Testmandanten, zwei abhängige Pakete, einen erzwungenen Verlust des letzten Vertrags, einen gesperrten Benutzer und zwei Prozessabbrüche. Das ist noch keine unabhängige Gesamtabnahme nach M6.
+
+Die Nummern verweisen auf die Meilensteine oben. Der nächste Schritt ist jeweils das erste offene Paket mit erfüllten Voraussetzungen.
+
+### M1 · Ziel und Ergebnis
+
+- [x] **1A · Compiler.** `expect` drückt prüfbare Bedingungen aus. `after` bindet eine Beobachtung an ihre Vorgänger. Unzulässige Felder und Zyklen ergeben keinen auswählbaren Plan. [Implementierung und Gegenproben](../../crates/commerce-ir/src/program/outcome.rs)
+- [x] **1B · Worker.** Freigegebene und wiederhergestellte Ergebnisse durchlaufen dieselbe Prüfung von Schema und Identität. Ein Auftrag ohne Prüfbedingung liefert keinen positiven Zielentscheid. [Ausführung](../../src/agent_runs/commerce.rs)
+- [x] **1C · Wiederanlauf.** Einen aktiven Worker unmittelbar vor dem Speichern des Belegs und nach dem Speichern vor dem Abschluss beenden. Im ersten Fall bleibt der Zustand unklar, im zweiten wird der Beleg wiederverwendet. In beiden Fällen genau eine Änderung. [Datenbanktest](../../scripts/capability_runtime.py)
+
+**Grenze.** Der Nachweis gilt für die geprüften Unterbrechungen und deklarierte Vergleiche mit Pflichtfeldern. Er begründet keine Garantie für beliebige externe Wirkungen. Ein unklarer Zustand muss aufgeklärt werden.
+
+### M2 · Erweiterung
+
+- [x] **2A · Auflösung.** Ein Ziel benennt die benötigte Schnittstelle und den Versionsbereich. Die Auswahl beschränkt sich auf benötigte Module und ihre Abhängigkeiten. [Auflösung](../../src/capabilities/extension/targets.rs)
+- [x] **2B · Erzeugung.** Aus bereitgestellten positiven Verläufen leitet der Compiler Datentypen, Pflichtfelder und Übergänge ab. Getrennte Prüfbeispiele testen erlaubte und verbotene Übergänge. [Compiler](../../crates/commerce-ir/src/examples.rs) und [Prüfung](../../src/capabilities/extension.rs)
+- [x] **2C · Installation.** Ein zweites Konto prüft die Änderung. Der Installer liest die gespeicherten Verträge in derselben Transaktion neu und prüft das Ziel erneut. Abnahme verlangt Rücknahme bei Verlust des letzten Vertrags, erneute Abfrage ohne neue Installation und Abweisung eines gesperrten Nutzers. [Installer](../../src/capabilities/extension/admission.rs)
+
+**Grenze.** Der Compiler erhält strukturierte Verläufe und getrennte Gegenproben von außen. Automatisches Beschaffen dieser Informationen und neuartige Implementierungen außerhalb des deklarativen Modells bleiben offen. Die Verfügbarkeit eines Anbieters sagt noch nichts über das Ergebnis eines Aufrufs aus.
+
+### M3 · Eine gemeinsame Sprache für Wissen und Handlung
+
+| Paket | Voraussetzung und Eigentümer | Konkreter Auftrag und Gegenprobe |
+| --- | --- | --- |
+| 3A | M1, [Wissen](../knowledge-workspace.md) und [Compiler](../../crates/commerce-ir/src/program.rs) | Eine Aussage mit Mandant, Quelle, Revision, Zweck und Herkunft an den Plan binden. Vor dem Gebrauch die Quelle erneut prüfen. Eine Änderung, ein Widerruf und eine gleichnamige fremde Quelle müssen die Aussage unbrauchbar machen. |
+| 3B | 3A, [Komposition](../../crates/commerce-ir/src/synthesis.rs) | Mehrere Aufrufe derselben Fähigkeit über unterschiedliche Ressourcen und Revisionen darstellen. Zwei Instanzen mit gleichem Typ müssen getrennt bleiben. Eine neue Revision darf nur abhängige Belege entwerten. |
+| 3C | M2 und 3B, [Registry](../../src/capabilities/registry.rs), App Gateway und Worker | Einen geprüften Ausgabevertrag eines installierten Anbieters an einen nativen Eingang binden. Die Verbindung muss Typ, Identität, Version und Rechte über einen Neustart erhalten. Den Anbieter während des Laufs sperren und den abhängigen Schritt vor der Wirkung stoppen. |
+
+### M4 bis M6 · Folgebatches
+
+| Paket | Eingang | Ergebnis und Gegenprobe |
+| --- | --- | --- |
+| 4A | M3 | Ausgangszustand einschließlich Quellen und Berechtigungen versionieren. Eine fremde Ressource verhindert die Freigabe. |
+| 4B | 4A | Dieselben Ziele unter alternativen Änderungen wiederholen. Keine externe Nachricht und keine reale Buchung dürfen ausgelöst werden. |
+| 4C | 4B | Differenzen selektiv übernehmen und rückgängig machen. Eine zwischenzeitliche Änderung im Original muss erkannt werden. |
+| 5A | M4 | Erwartung, Messfenster, Grenzen und Abbruchkriterien vor dem Versuch unveränderlich verknüpfen. |
+| 5B | 5A | Beobachtungen mit Herkunft, Verzögerung und Unsicherheit auswerten. Fehlende Daten dürfen keine Verbesserung vortäuschen. |
+| 5C | 5B | Änderung gegen unabhängige Daten prüfen. Ein nachteiliger Vorschlag scheitert, ein tragfähiger wird zur Entscheidung vorgelegt. |
+| 6A | M5 | Eine außenstehende Person wählt eine unbekannte Anforderung. Änderungen am Kern während der Abnahme brechen den Versuch ab. |
+| 6B | 6A | Das Artefakt in einem zweiten Mandanten mit anderem Modell und anderen Rechten reproduzieren. |
+| 6C | 6B | Entzug, Neustart und Rücknahme protokollieren. Erst nach unabhängiger Wiederholung die Gesamtabnahme erklären. |
+
+## Ausgangslage und frühere Arbeiten
+
+Die folgenden Unterlagen dokumentieren die bisherigen Bausteine und die ursprünglichen Produktziele. Sie sind kein Nachweis für den vollständigen Kreislauf.
 
 ## Delivery record and remaining work
 
@@ -45,7 +117,7 @@ The current registry exposes 232 operations. 33 declare typed result projections
 
 Use three unrelated reference businesses to prevent a solution tailored to one demo. Start with configurable furniture and dealer approval, then digital subscriptions and a wholesale catalogue with negotiated terms. A fourth, independently chosen business stays unseen until acceptance. Each must support an ordinary browser and an external agent. Start each with synthetic data and simulated payment. A real provider journey needs separate evidence.
 
-## How to ship
+## Original staffing assumptions and delivery process
 
 The schedule below assumes three parallel workstreams of two engineers each, with shared product, design, operations and legal support. Weeks are relative to kickoff. These are estimates for pilot gates, not release dates. Reestimate after the first two weeks using measured throughput. Keep the existing server and component ownership. Each pull request must ship a usable path, a regression test, an upgrade note and a way to disable the new behavior.
 
@@ -57,7 +129,7 @@ The schedule below assumes three parallel workstreams of two engineers each, wit
 
 **Decision boundary.** The domain components retain price, inventory, order, tax, payment and approval authority. Models suggest a typed change. Every eventual write runs through the original handler with fresh rights, tenant, revision and budget checks. No extra ledger or queue. Keep current `v1`, Store API, MCP and protocol clients working. Introduce new representations behind explicit versions and compare old and new results before switching callers.
 
-## First ten working days · acceptance checklist
+## Original first ten working days · acceptance checklist
 
 | ID | Owner | Completed | Outstanding evidence or implementation |
 | --- | --- | --- | --- |

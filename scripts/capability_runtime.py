@@ -1,0 +1,214 @@
+"""Prove contract synthesis, independent installation and receipt recovery on a disposable Rust server."""
+import copy
+import json
+import os
+import socket
+import subprocess
+import time
+import urllib.error
+import urllib.request
+import uuid
+from urllib.parse import urlsplit, urlunsplit
+
+from testing.database import psql
+from testing.runtime import ROOT, artifact_path, serve, stop
+
+suffix = uuid.uuid4().hex[:12]
+database = 'capabilities_' + suffix
+url = urlsplit(os.environ['DATABASE_URL'])
+assert not os.getenv('DATABASE_RUNTIME_URL') and not os.getenv('DATABASE_TENANT_URL')
+with socket.socket() as sock:
+    sock.bind(('127.0.0.1', 0))
+    address = f"127.0.0.1:{sock.getsockname()[1]}"
+base = 'http://' + address
+env = dict(os.environ, DATABASE_URL=urlunsplit(url._replace(path='/'+database)), BIND_ADDR=address,
+           PROCESS_ROLE='all', PLATFORM_SECRET_KEY=os.urandom(32).hex(), APP_SERVICES='{}')
+
+
+def sql(statement, db=database):
+    command = psql(os.environ.get('TEST_DB_CONTAINER', 'veyndo-postgres-1'),
+                   url.username or 'commerce', db, '-v', 'ON_ERROR_STOP=1', '-Atq')
+    return subprocess.check_output(command, input=statement, text=True, timeout=45).strip()
+
+
+def call(path, body=None, actor=None):
+    req = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode(),
+                                 headers={'Content-Type': 'application/json', **(actor or {})})
+    with urllib.request.urlopen(req, timeout=60) as response:
+        return json.load(response)
+
+
+def op(actor, name, args, deny=False):
+    reply = call('/mcp', {'jsonrpc':'2.0', 'id':1, 'method':'tools/call',
+                 'params':{'name':'merchant.'+name, 'arguments':args}}, actor)
+    assert bool(reply.get('error') or reply.get('result', {}).get('isError')) == deny, (name, reply.get('error'))
+    if not deny:
+        return reply['result']['structuredContent']
+
+
+def extend(owner, sandbox):
+    invite = call('/api/workspace/invitations', {'email':suffix+'review@example.test','role':'admin'}, owner)
+    user = call('/api/auth/accept', {'invitationToken':invite['token'],'name':'Reviewer','password':password})
+    colleague = {**sandbox, 'Authorization':'Bearer '+user['token']}
+    library = json.loads((ROOT/'sdks/cli/examples/commerce/extension.json').read_text())
+    for module in library['modules']:
+        module['locale'] = call('/api/developer', actor=owner)['mainLocale']
+    library['operations'] = []
+    target = [{'name':library['modules'][0]['port'], 'version':'^1'}]
+    goal = dict(library, targets=target, modules=[], checks=[])
+    def plan(source, actor=sandbox):
+        return op(actor, 'operations.package', {'source':source})
+    missing = plan(goal)
+    assert not missing['ready'] and not missing['satisfied'] and missing['gaps'][0]['kind']=='missingPort'
+    source = dict(library, targets=target)
+    incompatible = dict(source, targets=[dict(target[0],version='^2')])
+    assert not plan(incompatible)['ready']
+    negative = copy.deepcopy(source)
+    negative['checks'][1]['allowed'] = True
+    assert not plan(negative)['ready']
+    proposed = plan(source, colleague)
+    assert proposed['ready'] and not proposed['satisfied'] and len(proposed['lock']['order'])==2, proposed['gaps']
+    ticketed = dict(source,ticket=proposed['ticket'])
+    approved = {'source':ticketed,'permissions':proposed['permissions'],'approve':True,'digest':proposed['reviewDigest']}
+    assert not plan(ticketed, colleague)['independentReviewer']
+    op(sandbox,'operations.launch',dict(approved,source=source),True)
+    reviewed = plan(ticketed)
+    assert reviewed['independentReviewer'] and reviewed['reviewDigest']==approved['digest']
+    op(sandbox,'operations.launch',dict(approved,permissions=['unauthorized']),True)
+    assert not plan(goal)['satisfied']
+    # Lose the final contract inside a real transaction. Even the first install must roll back.
+    last = source['modules'][0]['id']
+    assert last.replace('_','').isalnum() and stage.replace('-','').replace('_','').isalnum()
+    sql(f"""CREATE FUNCTION lose_binding() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN IF NEW.id='{last}' THEN NEW.contract=NULL; END IF; RETURN NEW; END $$;
+        CREATE TRIGGER lose_binding BEFORE UPDATE OF contract ON app_packages
+        FOR EACH ROW EXECUTE FUNCTION lose_binding()""")
+    op(sandbox,'operations.launch',approved,True)
+    sql("DROP TRIGGER lose_binding ON app_packages; DROP FUNCTION lose_binding()")
+    installed = {p['id'] for p in call('/api/apps',actor=sandbox)['packages']}
+    assert installed.isdisjoint(proposed['lock']['order'])
+    result = op(sandbox,'operations.launch',approved)
+    assert result['satisfied'] and not result['published'] and len(result['installations'])==2
+    for request in [goal,source]:
+        verified = plan(request)
+        assert verified['satisfied'] and not verified['ready'] and not verified['lock']['order']
+        assert all(p['installed'] for p in verified['lock']['providers'])
+    assert not plan(incompatible)['satisfied']
+    assert not plan(negative)['satisfied']
+    for provider in result['providers']:
+        reply = call('/api/apps/'+provider['provider']+'/actions/'+provider['action'], {}, sandbox)
+        assert isinstance(reply['elements'],list)
+    assert not any(p['id'] in proposed['lock']['order'] for p in call('/api/apps',actor=owner)['packages'])
+    assert plan(goal,colleague)['satisfied']
+    revoke = urllib.request.Request(base+'/api/workspace/members/'+user['user']['id'],method='PUT',
+                  data=json.dumps({'role':'admin','active':False}).encode(),headers={'Content-Type':'application/json',**owner})
+    with urllib.request.urlopen(revoke,timeout=30) as reply:
+        assert reply.status==200
+    try:
+        op(colleague,'operations.package',{'source':goal},True)
+    except urllib.error.HTTPError as error:
+        assert error.code in (401,403)
+    assert plan(goal)['satisfied']
+    print('PASS missing port, version, held-out tests, review, rollback, original goal on active providers and revoked caller',flush=True)
+
+
+def enqueue(intent, key):
+    args = {'program':intent,'requestId':key+'_'+suffix}
+    review = op(sandbox,'operations.run',args)
+    assert not review['queued'] and review['derivation']['selected']==0, review.get('derivation',{}).get('diagnostics')
+    return op(sandbox,'operations.run',dict(args,approve=True,digest=review['digest']))['taskId']
+
+
+def finished(task):
+    for _ in range(400):
+        status = op(sandbox,'run.status',{'id':task})
+        if status['state'] not in ['queued','running']:
+            return status
+        time.sleep(.1)
+    raise AssertionError('Worker did not finish')
+
+
+def interrupt(server, saved):
+    # A test-only trigger blocks the database statement at a precise boundary.
+    # Roll back that statement even if the client disconnect is detected late.
+    key = ('saved_' if saved else 'pending_')+suffix
+    boundary = "NEW.run_state='ready'" if saved else "OLD.run_pending IS NOT NULL AND NEW.run_checkpoint ? 'commerce-0'"
+    sql(f"""CREATE FUNCTION hold_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN IF NEW.run_key='{key}' AND {boundary} THEN PERFORM pg_sleep(8);
+        RAISE EXCEPTION 'interrupted fixture'; END IF; RETURN NEW; END $$;
+        CREATE TRIGGER hold_receipt BEFORE UPDATE ON tasks FOR EACH ROW EXECUTE FUNCTION hold_receipt()""")
+    count = f"SELECT count(*) FROM carts WHERE tenant='{stage}'"
+    before = int(sql(count))
+    intent = dict(basic, calls=['cart.create'],allowWrites=['cart.create'],
+                  expect=[dict(observe,after=['cart.create'])])
+    task = enqueue(intent,'saved' if saved else 'pending')
+    for _ in range(100):
+        if sql("SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event='PgSleep' AND query LIKE '%UPDATE tasks%')")=='t':
+            break
+        time.sleep(.08)
+    else:
+        raise AssertionError('Expected worker at receipt boundary')
+    server.kill()
+    server.wait(timeout=15)
+    sql("DROP TRIGGER hold_receipt ON tasks; DROP FUNCTION hold_receipt()")
+    assert int(sql(count))==before+1
+    assert task.replace('-','').replace('_','').isalnum() and stage.replace('-','').replace('_','').isalnum()
+    where = f"tenant='{stage}' AND id='{task}'"
+    checkpoint = sql(f"SELECT md5(run_checkpoint::text) FROM tasks WHERE {where}")
+    assert sql(f"SELECT run_pending IS NULL FROM tasks WHERE {where}")==('t' if saved else 'f')
+    sql(f"UPDATE tasks SET run_until=now()-interval '1 second' WHERE {where}")
+    resumed = serve(dict(env,BOOTSTRAP_MODE='serve'),base,log)
+    try:
+        status = finished(task)
+        assert status['state']==('ready' if saved else 'uncertain'),status
+        assert int(sql(count))==before+1 and sql(f"SELECT md5(run_checkpoint::text) FROM tasks WHERE {where}")==checkpoint
+        if saved:
+            assert status['preview']['evidence'][0]['state']=='satisfied' and status['commerce']['completed']==2
+        else:
+            assert status['preview'] is None and not status['commerce']['completed']
+        print('PASS real worker restart with', 'authenticated receipt replay' if saved else 'ambiguous effect blocked',flush=True)
+        return resumed
+    except BaseException:
+        stop(resumed)
+        raise
+
+
+sql('CREATE DATABASE '+database,'postgres')
+server = None
+try:
+    with artifact_path('capability-runtime.log').open('w') as log:
+        server = serve(env,base,log)
+        password = 'Synthetic-capability-2026!'
+        account = call('/api/auth/register', {'workspaceId':'kernel-'+suffix,'workspaceName':'Kernel',
+                        'email':suffix+'@example.test','password':password,'name':'Owner'})
+        owner = {'x-tenant':account['workspace'],'Authorization':'Bearer '+account['token']}
+        stage = call('/api/environments',{'name':'Isolation'},owner)['id']
+        sandbox = {**owner,'x-tenant':stage}
+        basic = {'format':6,'scope':stage,'maxCalls':3}
+        name = 'knowledge.autonomy.status'
+        observed = finished(enqueue(dict(basic,calls=[name]),'observed'))['preview']
+        assert observed['passed'] is None and observed['evidence'][0]['state']=='observed'
+        observe = {'operation':name,'field':'enabled','equals':True}
+        for expected in [True,False]:
+            goal = dict(basic,expect=[dict(observe,equals=expected)])
+            status = finished(enqueue(goal,'goal'+str(expected)))
+            evidence = status['preview']['evidence'][0]
+            assert status['state']=='ready' and evidence['validated']==1
+            assert 'enabled' not in json.dumps(evidence)
+            if status['preview']['passed']:
+                observe = goal['expect'][0]
+                assert evidence['state']=='satisfied'
+            else:
+                assert evidence['state']=='unmet'
+            if expected:
+                first = evidence['state']
+            else:
+                assert first!=evidence['state']
+        print('PASS successful execution distinct from observed, satisfied and unmet expectations',flush=True)
+        extend(owner,sandbox)
+        server = interrupt(server,True)
+        server = interrupt(server,False)
+finally:
+    if server is not None and server.poll() is None:
+        stop(server)
+    sql('DROP DATABASE '+database+' WITH (FORCE)','postgres')

@@ -97,7 +97,7 @@ pub(super) async fn drive(
         let first = order.clone().filter(|(o, _)| preferred(&o.id));
         let rest = order.filter(|(o, _)| task.try_remaining && !preferred(&o.id));
         for (option, plan) in first.chain(rest) {
-            let actual = perform(journal, id, job, plan, &mut completed).await?;
+            let (actual, _) = perform(journal, id, job, plan, &mut completed).await?;
             let (met, evidence) = option.action.evaluate(&actual)?;
             attempts.push(json!({"option":option.id,"passed":met,"evidence":evidence}));
             if met {

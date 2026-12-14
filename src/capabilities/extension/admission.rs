@@ -149,8 +149,37 @@ pub(in crate::capabilities) async fn invoke(
             package_install::install_new_tx(&platform, &mut tx, t, m, &artifact.contract).await?;
         receipts.push(json!({"app":id,"installation":receipt}));
     }
+    let mut result =
+        json!({"scope":t,"digest":plan.review,"installations":receipts,"published":false});
+    if !req.targets.is_empty() {
+        // Read back persisted contracts in this transaction. Never trust the candidate graph as evidence of installation.
+        let current = package_contracts::active(&mut *tx, t)
+            .await?
+            .into_iter()
+            .collect();
+        let manifests = staging::packages(&mut tx, t)
+            .await?
+            .into_iter()
+            .map(|p| (p.id, p.manifest))
+            .collect();
+        let fresh = Context {
+            active: &current,
+            registered: &manifests,
+            ..ctx
+        };
+        let verified = compile(source, &req, &fresh)?;
+        if !verified.satisfied || !verified.order.is_empty() {
+            return Err(conflict(
+                "Installed providers do not satisfy the original target",
+            ));
+        }
+        merge(
+            &mut result,
+            json!({"satisfied":true,"providers":verified.report.pointer("/lock/providers")}),
+        )?;
+    }
     tx.commit().await?;
-    Ok(json!({"scope":t,"digest":plan.review,"installations":receipts,"published":false}))
+    Ok(result)
 }
 
 #[cfg(test)]

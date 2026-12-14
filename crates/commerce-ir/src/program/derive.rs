@@ -28,6 +28,8 @@ struct Intent {
     #[serde(default)]
     calls: BTreeSet<String>,
     #[serde(default)]
+    expect: Vec<super::outcome::Expectation>,
+    #[serde(default)]
     resources: Vec<Bundle>,
     #[serde(default)]
     arguments: BTreeMap<String, serde_json::Map<String, Value>>,
@@ -49,12 +51,19 @@ impl Intent {
             || scope.trim().is_empty()
             || scope.len() > 128
             || !(1..=50).contains(&self.max_calls)
-            || !(1..=16).contains(&(self.calls.len() + self.resources.len()))
+            || !(1..=16).contains(&(self.calls.len() + self.resources.len() + self.expect.len()))
             || self.calls.iter().any(|id| id.is_empty() || id.len() > 120)
         {
             return Err("Invalid goal format, scope, budget or target count".into());
         }
         let mut goals: BTreeSet<_> = self.calls.iter().cloned().map(Need::Call).collect();
+        let mut keys = BTreeSet::new();
+        for e in &self.expect {
+            if !e.bounded() || !keys.insert((&e.operation, &e.field)) {
+                return Err("Invalid or conflicting expectations".into());
+            }
+            goals.insert(Need::Call(e.operation.clone()));
+        }
         for bundle in &self.resources {
             if !(1..=16).contains(&bundle.len())
                 || bundle.iter().any(|(ty, kind)| {
@@ -78,6 +87,9 @@ impl Intent {
     fn rule(&self, c: &Contract) -> Rule<Need> {
         let args = self.args(&c.name);
         let mut needs: BTreeSet<_> = c.facts.requires.iter().cloned().map(Need::Call).collect();
+        for e in self.expect.iter().filter(|e| e.operation == c.name) {
+            needs.extend(e.after.iter().cloned().map(Need::Call));
+        }
         if (!c.read_only || c.facts.writes) && !self.allow_writes.contains(&c.name) {
             needs.insert(Need::AllowWrite(c.name.clone()));
         }
@@ -220,7 +232,8 @@ impl Snapshot {
             version: 1,
             scope: intent.scope.clone(),
             max_calls: intent.max_calls,
-            steps
+            steps,
+            expect: intent.expect.clone()
         });
         let plan = compile(program.clone(), &intent.scope, |name| {
             self.contracts.get(name).map(|c| json!(c))
