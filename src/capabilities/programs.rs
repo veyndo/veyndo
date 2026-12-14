@@ -291,6 +291,20 @@ pub(crate) fn native_digest(scope: &str, h: &RequestContext, document: Value) ->
         .ok_or(bad("Missing program digest"))
 }
 
+/// Connected requests may only derive eligible programs from the caller’s admitted operations.
+pub(super) fn derive(
+    document: Value,
+    scope: &str,
+    actor: Option<&RequestContext>,
+) -> Result<veyndo_commerce_ir::program::derive::Resolution> {
+    let entries = registry::OPERATIONS
+        .iter()
+        .filter(|o| actor.is_none_or(|h| o.admitted_now(h)))
+        .map(|o| json!(o.plan()));
+    veyndo_commerce_ir::program::derive::resolve(document, scope, entries, actor.is_some())
+        .map_err(bad)
+}
+
 /// Local compilation and replay use the native registry with no dispatch or identity.
 pub(crate) fn offline(args: &[String]) -> Result<Value> {
     use std::io::Read;
@@ -304,11 +318,19 @@ pub(crate) fn offline(args: &[String]) -> Result<Value> {
         }
         serde_json::from_slice(&bytes).map_err(|_| bad("Expected JSON"))
     };
-    let usage = "Expected --commerce compare ORIGIN PLAN MANIFEST CASES, resolve REQUEST [PUBLISHER_KEYS], sign MODULE METADATA, package SOURCE, compile PROGRAM, trial SOURCE SETTINGS, preflight MISSION BUSINESS SETTINGS, mission MISSION BUSINESS SETTINGS [DECISIONS] or replay PROGRAM RESULTS";
+    let usage = "Expected --commerce compare ORIGIN PLAN MANIFEST CASES, resolve REQUEST [PUBLISHER_KEYS], sign MODULE METADATA, package SOURCE, derive INTENT, compile PROGRAM, trial SOURCE SETTINGS, preflight MISSION BUSINESS SETTINGS, mission MISSION BUSINESS SETTINGS [DECISIONS] or replay PROGRAM RESULTS";
     let [mode, file, rest @ ..] = args else {
         return Err(bad(usage));
     };
     let document = read(file)?;
+    if mode == "derive" && rest.is_empty() {
+        let scope = document
+            .get("scope")
+            .and_then(Value::as_str)
+            .ok_or(bad("Missing intent scope"))?
+            .to_owned();
+        return derive(document, &scope, None).map(|result| json!(result));
+    }
     if mode == "compare" && rest.len() == 3 {
         return super::portability::compare(
             document,

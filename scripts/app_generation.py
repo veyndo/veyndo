@@ -240,6 +240,26 @@ try:
   reply=call('/mcp',{'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'merchant.operations.'+name,'arguments':args}},scope=scope)
   assert bool(reply.get('error') or reply.get('result',{}).get('isError'))==deny,reply
   if not deny:return reply['result']['structuredContent']
+ # The goal contains no steps. A missing provider yields diagnostics but no review token.
+ intent={'format':6,'scope':stage,'maxCalls':3,'calls':['knowledge.autonomy.status']}
+ synthesis={'requestId':'derive_'+u,'program':intent}
+ blocked=dict(synthesis,program=dict(intent,resources=[{'absent.id':'string'}]))
+ gap=operation('run',blocked)
+ assert not gap['queued'] and 'digest' not in gap and gap['derivation']['diagnostics']['missing']
+ preview=operation('run',synthesis)
+ assert preview['derivation']['selected']==0 and preview['calls']==1 and not preview['queued'],preview
+ approval=dict(synthesis,digest=preview['digest'],approve=True)
+ operation('run',dict(approval,program=blocked['program']),deny=True)
+ operation('run',dict(approval,program=dict(intent,scope='other')),deny=True)
+ operation('run',dict(approval,program=dict(intent,allowWrites=['cart.create'])),deny=True)
+ selected=operation('run',approval)
+ assert operation('run',approval)['taskId']==selected['taskId']
+ for _ in range(300):
+  recorded=call('/mcp',{'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'merchant.run.status','arguments':{'id':selected['taskId']}}},scope=sh)['result']['structuredContent']
+  if recorded['state'] not in ['queued','running']:break
+  time.sleep(.05)
+ assert recorded['state']=='ready' and recorded['commerce']['completed']==1,recorded
+ print('PASS intent synthesis, missing port, scope, changed constraints, reviewed execution and replay')
  def review(doc):
   preview=operation('package',{'source':doc})
   assert preview['target']['scope']==stage and preview['target']['compatible']

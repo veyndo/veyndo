@@ -158,6 +158,89 @@ def program(directory):
 
 
 
+def synthesis(directory):
+    """Ask the live registry for every operation without prescribing any steps or business data."""
+    registry = {row["name"]: row for row in call(SERVER, "--operation-contracts")["operations"]}
+    intent, program = directory / "intent.json", directory / "derived.json"
+    planned = chained = 0
+    for name in sorted(registry):
+        doc = {"format": 6, "scope": "test", "calls": [name], "maxCalls": 8}
+        intent.write_text(json.dumps(doc))
+        result = call(SERVER, "--commerce", "derive", intent)
+        assert not result["executed"] and not result["diagnostics"]["truncated"], name
+        if result["selected"] is None:
+            d = result["diagnostics"]
+            assert result["lock"] is None
+            assert len(result["choices"]) > 1 or d["missing"] or d["cycles"] or d["overBudget"] or d["rejected"], name
+            continue
+        planned += 1
+        choice = result["choices"][result["selected"]]
+        proof = choice["proof"]
+        assert proof["digest"] == digest([1, "test", choice["stamps"], proof["outputs"]])
+        assert proof["outputs"] == [{"need": {"call": name}, "from": name}]
+        program.write_text(json.dumps(choice["program"]))
+        compiled = call(SERVER, "--commerce", "compile", program)
+        assert not compiled["unresolved"] and compiled["digest"] == choice["report"]["digest"]
+        prior = set()
+        for step in choice["program"]["steps"]:
+            contract = registry[step["name"]]
+            assert contract["readOnly"] and not contract["facts"]["writes"]
+            assert set(contract["facts"]["requires"]) <= prior and step["name"] not in prior
+            prior.add(step["name"])
+        chained += len(prior) > 1
+    assert planned > 0
+    print(f"PASS {len(registry)} registry goals, {planned} compiled from empty arguments and read access only, {chained} composite")
+
+
+def inferred_dependencies(directory):
+    """Discover the typed output vocabulary from the export. Every write stays offline."""
+    registry = call(SERVER, "--operation-contracts")["operations"]
+    writes = sorted(o["name"] for o in registry if not o["readOnly"] or o["facts"]["writes"])
+    goals = []
+    for op in registry:
+        if op["facts"]["requires"] or op["ports"]["inputs"]:
+            goals.append({"calls": [op["name"]]})
+        groups = {}
+        for path, semantic in op["ports"]["outputs"].items():
+            node = op.get("outputSchema", {})
+            for segment in path[1:].split("/"):
+                if segment not in node.get("required", []):
+                    break
+                node = node["properties"][segment]
+            else:
+                if node.get("type") in ("integer", "string"):
+                    groups.setdefault(semantic.split(".")[0], {})[semantic] = node["type"]
+        for bundle in groups.values():
+            if {"resources": [bundle]} not in goals:
+                goals.append({"resources": [bundle]})
+    path = directory / "obligations.json"
+    def derive(doc):
+        path.write_text(json.dumps(doc))
+        return call(SERVER, "--commerce", "derive", path)
+    composite = resource = 0
+    for target in goals:
+        doc = dict(target, format=6, scope="test", maxCalls=8, allowWrites=writes)
+        report = derive(doc)
+        assert not report["executed"]
+        if report["selected"] is None:
+            continue
+        choice = report["choices"][report["selected"]]
+        steps = choice["program"]["steps"]
+        resource += "resources" in target
+        if not any(step["bindings"] for step in steps):
+            continue
+        composite += 1
+        assert derive(dict(doc, maxCalls=len(steps)-1))["selected"] is None
+        again = derive(dict(doc, previous=choice["stamps"]))
+        assert again["lock"] == report["lock"] and not again["choices"][again["selected"]]["changed"]
+        other = derive(dict(doc, previous=choice["stamps"], scope="other"))
+        assert set(other["choices"][other["selected"]]["changed"]) == set(choice["stamps"])
+        path.write_text(json.dumps(choice["program"]))
+        assert call(SERVER, "--commerce", "compile", path)["digest"] == choice["report"]["digest"]
+    assert composite and resource
+    print(f"PASS {len(goals)} dependency and resource queries with offline write planning, {composite} with typed dataflow, {resource} by result type")
+
+
 def extensions(directory):
     """Use a disposable public test key and independently rebuild a whole mirror."""
     import base64
@@ -166,6 +249,9 @@ def extensions(directory):
     draft = call(SERVER, "--commerce", "resolve", source)
     assert draft == call(SERVER, "--commerce", "resolve", source)
     assert draft["ready"] and not draft["installed"] and not draft["published"]
+    proof = draft["lock"]["derivation"]["proof"]
+    assert [node["id"] for node in proof["nodes"]] == draft["lock"]["order"]
+    assert proof["nodes"][1]["inputs"][0]["from"] == proof["nodes"][0]["id"]
     assert draft["lock"]["acceptance"] == digest(document["checks"])
     assert draft["lock"]["order"] == ["collective_quality", "collective_dispatch"]
     metadata, module, keys, request = (directory / (name + ".json") for name in ("metadata", "module", "keys", "request"))
@@ -238,6 +324,8 @@ if __name__ == "__main__":
                            "studio_oak", "trade_roast", "camera_exchange"):
             package(root / capability, capability)
         program(root)
+        synthesis(root)
+        inferred_dependencies(root)
         extensions(root)
         comparisons(root)
     subprocess.run([sys.executable, ROOT / "scripts/testing/commerce_missions.py"], cwd=ROOT, check=True)

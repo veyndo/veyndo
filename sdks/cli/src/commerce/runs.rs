@@ -201,6 +201,21 @@ pub(super) async fn queue(
         .mcp()
         .call_raw("merchant.operations.run", args.clone())
         .await?;
+    if args["program"]["format"] == 6
+        && report["scope"] == scope
+        && report["requestId"] == request_id
+        && report["queued"] == false
+        && report["derivation"].is_object()
+        && report["derivation"]["selected"].is_null()
+    {
+        if approve.is_some() {
+            return Err(Failure::new(
+                Exit::Conflict,
+                "Choose or revise the derivation first",
+            ));
+        }
+        return Ok(json!({"server":run.context.server,"shop":shop,"preview":report}));
+    }
     if report["scope"] != scope
         || report["requestId"] != request_id
         || report["queued"] != false

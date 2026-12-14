@@ -2,6 +2,8 @@
 
 The [platform plan](plans/2026-12-12-agentic-platform.md) separates three decisions. What can this shop do? How do the results of one operation become inputs to another? Who can actually run the resulting work? The operation catalogue answers the first question. The [Rust compiler](../crates/commerce-ir/src/lib.rs) answers the second. The existing domain handlers and approval workflow retain the third.
 
+For unordered goals, provider selection, dependency graphs and invalidation see [deriving work from contracts](capability-synthesis.md).
+
 For a connected journey with independent trial and publication approvals, follow [the commerce pilot](commerce-pilot.md). It also covers feedback and a second release scoped to prices.
 
 ## Try it without a shop

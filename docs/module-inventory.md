@@ -506,7 +506,10 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/commerce-ir/src/capability.rs](../crates/commerce-ir/src/capability.rs) | Lower a localized product or order capability to the native manifest and tool contract. |
 | [crates/commerce-ir/src/examples.rs](../crates/commerce-ir/src/examples.rs) | Infer private workspaces from positive record histories. Acceptance cases are |
 | [crates/commerce-ir/src/lib.rs](../crates/commerce-ir/src/lib.rs) | Shared compiler boundary. A compiled document carries no permission or transport authority. |
+| [crates/commerce-ir/src/program/derive.rs](../crates/commerce-ir/src/program/derive.rs) | Translate unordered obligations into native programs using the registry snapshot supplied by the host. |
 | [crates/commerce-ir/src/program.rs](../crates/commerce-ir/src/program.rs) | Compile a bounded dependency DAG against the caller's registry. Resolve only declared paths from this invocation. |
+| [crates/commerce-ir/src/synthesis/tests.rs](../crates/commerce-ir/src/synthesis/tests.rs) | Independent finite-state oracle and graph invariants for the domain-neutral composer. |
+| [crates/commerce-ir/src/synthesis.rs](../crates/commerce-ir/src/synthesis.rs) | Backward composition of finite, typed capabilities. A proof describes dependencies, never authority. |
 | [crates/commerce-ir/src/trials.rs](../crates/commerce-ir/src/trials.rs) | Derive executable buyer journeys from the same priced offers that a merchant reviewed. |
 | [crates/commerce-ir/src/workspace.rs](../crates/commerce-ir/src/workspace.rs) | Lower related private business entities to native workspaces, routes, managed actions and planner facts. |
 | [crates/flow-graph/src/catalog.rs](../crates/flow-graph/src/catalog.rs) | Stable built-in Flow identifiers shared by discovery and native admission. |

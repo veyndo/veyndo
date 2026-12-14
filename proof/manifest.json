@@ -6466,13 +6466,28 @@
     },
     "crates/commerce-ir/src/lib.rs": {
       "status": "unproved",
-      "sha256": "c195667a307aabd0942c4971c831ca0e91a4a7ea669668c50fe3762cb3179937",
-      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+      "sha256": "b9fd87cd674441e4f6e141cebf955cbc7be6f4500fd6149dc9ab259b2e7bfb99",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+    },
+    "crates/commerce-ir/src/program/derive.rs": {
+      "status": "unproved",
+      "sha256": "7dc8c50076d30679b50b0405b4a4c42b73281a82b517a04de03ebed85b9f0b26",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
     },
     "crates/commerce-ir/src/program.rs": {
       "status": "unproved",
-      "sha256": "62a9d05f254de74ed27c25716195c0beb907fb4ed2f556924f7d0d5d90f39420",
-      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "cc5dcd2e16d01a57db1fcfd206d75a02acf627fa84d06a046501ab6b4d607c6e",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+    },
+    "crates/commerce-ir/src/synthesis/tests.rs": {
+      "status": "unproved",
+      "sha256": "118218aaf0360eb16861f4bcdade239178328e0a30b73594878e21723905836e",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+    },
+    "crates/commerce-ir/src/synthesis.rs": {
+      "status": "unproved",
+      "sha256": "5062159c5b9d415f7cd7783ae15446f6cc22adf7b71b938dc1e597c2932a69e4",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
     },
     "crates/commerce-ir/src/trials.rs": {
       "status": "unproved",
@@ -9206,13 +9221,13 @@
     },
     "src/capabilities/extension/wiring.rs": {
       "status": "unproved",
-      "sha256": "0e1e2215eaa4133a01cd2fe593dfd627c915845976bdd75c6e3356aab50fcc11",
-      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
+      "sha256": "e6019aee0edfdc4506def373c14869d5772f58fe9e99d524f36cc1531ccd6fc0",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
     },
     "src/capabilities/extension.rs": {
       "status": "unproved",
-      "sha256": "c2099394f482ce5ddae433c452712443e7283582368c802d32e5ca9155565044",
-      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
+      "sha256": "2e27c243c34fc5934e89ccd5e336b960b125dc6601d81dd4da76a781448e5ce4",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
@@ -9241,8 +9256,8 @@
     },
     "src/capabilities/programs.rs": {
       "status": "unproved",
-      "sha256": "b846189bcca4f9e2fb34dc1293a2f9a3ffe6e337974e765524ceb59d28109275",
-      "review": "Reviewed exhaustive finite preflight with replay through the original worker, strict approval bound to the reviewed analysis, branch and work limits, ranked fallback after a verified negative, and total call reservation across all approved attempts. Explored combinations are limited to the supplied catalogue and cannot guarantee a production quote. Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "c3b58763362d3c7c404035e16969ec530e2ec7b27578f605affbc057f55b71ea",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
@@ -9251,8 +9266,8 @@
     },
     "src/capabilities/runner.rs": {
       "status": "unproved",
-      "sha256": "70c0f7e7af09efe709cc38c3ccf6c8b0b4bf1ce9c412d25a0bc86eb34f76579b",
-      "review": "Reviewed mission admission and execution adapters: check the configured provider for actual decision tasks before enqueue and before reserving a new model call. Existing authenticated decision replays bypass the configuration probe. No change to extracted policy, lease, or money logic. Covered by the private provider and restart fixture."
+      "sha256": "dc4fdfec5d0cd02fc2835a73fe3b922dc243e8672e6589585aced6853d875b86",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",

@@ -165,6 +165,25 @@ pub(crate) fn business(source: &Value, scope: &str) -> Result<(Vec<Journey>, Str
     ))
 }
 
+async fn check_routes(a: &App, batch: &Batch) -> Result<()> {
+    if let Some(mission) = &batch.mission {
+        let mut models = Vec::new();
+        for task in &mission.tasks {
+            let agent = mission.agent(&task.agent)?;
+            if task.decision(agent) {
+                models.push(
+                    agent
+                        .inference
+                        .as_ref()
+                        .ok_or(bad("Missing decision provider"))?,
+                );
+            }
+        }
+        crate::agent_runs::commerce::require_routes(a, &models).await?;
+    }
+    Ok(())
+}
+
 pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Value> {
     let request: Request =
         serde_json::from_value(v.clone()).map_err(|_| bad("Invalid run request"))?;
@@ -180,8 +199,33 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
         return Err(bad("A personal session and unique request ID are required"));
     }
     let (shop, revision) = crate::commerce::config(a, &scope).await?;
+    let mut derivation = None;
     let mut mission = None;
     let (journeys, source_lock) = match (request.program, request.source) {
+        (Some(program), None) if program.get("format") == Some(&json!(6)) => {
+            if !private_sandbox(&a.db, &scope).await? || request.preflight.is_some() {
+                return Err(bad(
+                    "An intent requires a private sandbox without a mission preflight",
+                ));
+            }
+            let resolution = programs::derive(program, &scope, Some(h))?;
+            let Some((program, lock)) = resolution.selection() else {
+                if request.approve.is_some() || request.digest.is_some() {
+                    return Err(conflict("No unique reviewed derivation"));
+                }
+                return Ok(
+                    json!({"scope":scope,"requestId":request.request_id,"queued":false,"derivation":resolution}),
+                );
+            };
+            derivation = Some(resolution);
+            (
+                vec![Journey {
+                    program,
+                    expected: None,
+                }],
+                Some(lock),
+            )
+        }
         (Some(program), None) if program.get("format") == Some(&json!(5)) => {
             mission =
                 Some(serde_json::from_value(program).map_err(|_| bad("Invalid mission document"))?);
@@ -257,7 +301,7 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
     if request.approve.is_none() && request.digest.is_none() {
         return Ok(
             json!({"scope":batch.scope,"channel":batch.channel,"requestId":batch.request_id,
-            "calls":count,"digest":review,"queued":false,"storageReady":settings::encryption_ready(),
+            "calls":count,"digest":review,"derivation":derivation,"queued":false,"storageReady":settings::encryption_ready(),
             "mission":batch.mission.as_ref().map(mission::Mission::summary),"preflight":preflight,
             "plans":plans.iter().enumerate().map(|(i,p)|json!({"report":p.report,"expected":batch.journeys.get(i).and_then(|j|j.expected.as_ref())})).collect::<Vec<_>>()}),
         );
@@ -280,21 +324,7 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
             "Configure platform secret storage for private checkpoints",
         ));
     }
-    if let Some(mission) = &batch.mission {
-        let mut models = Vec::new();
-        for task in &mission.tasks {
-            let agent = mission.agent(&task.agent)?;
-            if task.decision(agent) {
-                models.push(
-                    agent
-                        .inference
-                        .as_ref()
-                        .ok_or(bad("Missing decision provider"))?,
-                );
-            }
-        }
-        crate::agent_runs::commerce::require_routes(a, &models).await?;
-    }
+    check_routes(a, &batch).await?;
     crate::agent_runs::enqueue(a, h, job, None).await
 }
 

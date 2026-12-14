@@ -2,6 +2,19 @@
 
 Implementation proposal · 12 December 2026 · baseline `64c4f8ad`
 
+## Architecture first · 14 December
+
+The platform should be able to derive a new course of action from a desired result, the current contracts and the caller's constraints. An agent should be able to add a capability by supplying a compatible implementation, establish exactly what changes, then submit that change for independent review. A hand authored journey is evidence only for its own path.
+
+The [shared composition kernel](../capability-synthesis.md) now derives native programs and package installation graphs. It exposes gaps, alternatives, provenance and structural invalidation. An operation and an installed extension still have distinct execution contracts. The release gates below remain open.
+
+Before expanding reference businesses, complete the common architecture in this order.
+
+1. Make runtime outcomes explicit. Distinguish an attempted call, a validated observation and a satisfied postcondition. Preserve uncertainty across restart.
+2. Connect missing typed obligations to independently versioned providers. Use schema compatibility, scope, permissions and verified installation to recompile the original goal. Revoke a grant and invalidate affected work.
+3. Support multiple resource instances and state transitions with explicit identities and revisions. Validate the same goal on a fork and evaluate observed outcomes before proposing changes.
+4. Require the independent acceptance journey below with no new core branches. Keep portability work deferred.
+
 ## Delivery record and remaining work
 
 The [Atelier study](../venture.md) links one 500 item catalogue to three reviewed model drafts, application manifests, private installations, native quotes, paired economic experiments and a second round on fresh markets. [Try the offline demo](../venture-demo.html). The same app now accepts further groups of products under its locked manifest. The model families and settlement rules are specified by the operator. New capabilities, external author adoption and real merchant outcomes still require separate evidence.

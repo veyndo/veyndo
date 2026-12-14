@@ -263,7 +263,11 @@ fn compile(document: &Value, req: &Request, ctx: &Context<'_>) -> Result<Plan> {
         .collect::<Vec<_>>();
     let operations = inventory(req, ctx, &mut gaps);
     let (artifacts, modules) = candidates(req, ctx, &mut gaps)?;
-    let (order, bindings) = wiring::order(req, ctx, &artifacts, &mut gaps)?;
+    let wiring::Wiring {
+        order,
+        bindings,
+        derivation,
+    } = wiring::order(req, ctx, &artifacts, &mut gaps)?;
     let permissions = artifacts
         .values()
         .flat_map(|a| a.manifest.permissions.iter())
@@ -271,7 +275,7 @@ fn compile(document: &Value, req: &Request, ctx: &Context<'_>) -> Result<Plan> {
     let ready = gaps.is_empty() && !order.is_empty();
     let lock = json!({"compiler":"veyndo.examples/1","source":digest(&input),"acceptance":acceptance,
         "installed":digest(&json!(ctx.active)),"operations":digest(&json!(operations)),"modules":digest(&json!(modules)),
-        "bindings":bindings,"order":order});
+        "bindings":bindings,"order":order,"derivation":derivation});
     let review = digest(&json!([
         "extension.review.v1",
         ctx.target,
