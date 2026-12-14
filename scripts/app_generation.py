@@ -253,11 +253,26 @@ try:
  approval=review(source)
  operation('launch',approval,scope=headers,deny=True)
  operation('launch',dict(approval,digest='0'*64),deny=True)
+ extra=copy.deepcopy(source)
+ extra['appendOffers']=True
+ extra['offers']=[dict(source['offers'][0],id='lens_cap',sku='R-12')]
+ continuation=review(extra)
+ operation('launch',continuation,deny=True)
  installed=operation('launch',approval)
  assert installed['products']==['body_f3'] and installed['published'] is False
  assert call(product,scope=sh)['commerce']['stock']==source['offers'][0]['stock']
  guides=call('/api/apps/camera_exchange/actions/list_entries',{'limit':10},scope=sh)['elements']
  assert [row['id'] for row in guides]==['body_f3']
+ changed=copy.deepcopy(extra)
+ changed['processes'][0]['title']='Other process'
+ operation('launch',review(changed),deny=True)
+ operation('launch',dict(continuation,digest=approval['digest']),deny=True)
+ call('/api/merchant/products/lens_cap',expected=404,scope=sh)
+ assert operation('launch',continuation)['products']==['lens_cap']
+ operation('launch',continuation,deny=True)
+ assert call('/api/merchant/products/lens_cap',scope=sh)['id']=='lens_cap'
+ call('/api/merchant/products/lens_cap',expected=404)
+ print('PASS additional catalogue batch requires identical installed business, separate approval and new products')
  private_cart=call('/store-api/checkout/cart',{'session':'business-'+u},scope=sh)
  basket=call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'body_f3','quantity':1}]},scope={**sh,'sw-context-token':private_cart['token']})
  assert any(row['id']=='body_f3' and row['quantity']==1 for row in basket['lineItems'])
@@ -338,7 +353,7 @@ try:
  from testing.commerce_pilot import exercise
  stop(process)
  process=None
- exercise(base,env,log,stage,source,u+'@example.test','Synthetic-generation-2026!',call,headers)
+ exercise(base,env,log,stage,source,extra,u+'@example.test','Synthetic-generation-2026!',call,headers)
 finally:
  if process is not None:stop(process)
  if log is not None:log.close()

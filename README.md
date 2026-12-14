@@ -50,6 +50,8 @@ testable before it goes live, and every number exact. That is Veyndo.
 
 [Delegate a goal](docs/commerce-missions.md) to a team with a fixed budget and verifiable outcomes. The [offline mission lab](docs/mission-demo.html) shows a café plan that fails for one of three reachable choices. Enable the remaining approved alternative and replay all three at the same price limits.
 
+[Compare three businesses on 500 furniture products](docs/venture.md) using one catalogue, three private apps and two simulated 90 day experiments.
+
 [Run the complete shop pilot](docs/commerce-pilot.md) from a brief through a tested release and a measured price review. [Compile a business](docs/commerce-ir.md) from offers and workflows, [compare two strategies](docs/world.md) over the same simulated markets, or [exchange signed extensions](docs/extension-exchange.md) between independent catalogues. The [interactive demo](docs/business-demo.html) runs locally after download. It shows synthetic results from six business variants.
 
 ```sh

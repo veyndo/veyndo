@@ -3,7 +3,7 @@ use crate::{apps, auth, foundation::App};
 use serde_json::{Value, json};
 use veyndo_app_platform::{
     domain::{consent, package_contract},
-    store::{managed_data, package_install},
+    store::{managed_data, package_install, packages},
 };
 use veyndo_commerce_ir::digest;
 use veyndo_core::{
@@ -124,8 +124,23 @@ pub(super) async fn execute(
     let mut tx = a.db.begin().await?;
     environments::owned_stage(&mut *tx, &parent, t).await?;
     history_context::context(&mut tx, h, "business").await?;
-    let installed =
-        package_install::install_new_tx(&platform, &mut tx, t, &manifest, &contract).await?;
+    // Every batch has a separate source and approval digest. Never upgrade or
+    // replace an app during continuation. Hold the read lock through both writes.
+    let installed = if business.append_offers {
+        let current = packages::active_manifest_for_share(&mut tx, t, &manifest.id)
+            .await?
+            .ok_or(conflict(
+                "Install the initial business before adding offers",
+            ))?;
+        if current != json!(manifest) {
+            return Err(conflict(
+                "Installed business changed. Review the catalogue again",
+            ));
+        }
+        json!({"existing":true,"id":manifest.id})
+    } else {
+        package_install::install_new_tx(&platform, &mut tx, t, &manifest, &contract).await?
+    };
     let mut ids = Vec::new();
     for offer in business.offers {
         let mut product = offer.product;

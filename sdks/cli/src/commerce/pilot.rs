@@ -84,7 +84,18 @@ fn select(
         Ok(&row["after"])
     };
     let app = text(&manifest["id"])?;
-    if !prices_only {
+    if business["appendOffers"] == true {
+        // Publish the app once. Further groups contain only new products and guides.
+        let key = format!("app:{app}");
+        let lock = &diff["lock"]["units"][&key];
+        let expected = hash(&json!({"active":true,"manifest":manifest}));
+        if lock["stage"]["digest"] != expected
+            || lock["live"]["digest"] != expected
+            || changes.iter().any(|row| row["key"] == key)
+        {
+            return Err(changed());
+        }
+    } else if !prices_only {
         let installed = unit(format!("app:{app}"), true)?;
         if installed["manifest"] != *manifest || installed["active"] != true {
             return Err(changed());

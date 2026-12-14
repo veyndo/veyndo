@@ -6451,8 +6451,8 @@
     },
     "crates/commerce-ir/src/business.rs": {
       "status": "unproved",
-      "sha256": "e366dbedfd4d66ede03cd475b1fb9593502a2a06175af243ec8580dfc82dcb0d",
-      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
+      "sha256": "f861743a2eb132ccbd320ad81b71b289ed86496dcd9a2c7b3d0fede400849f34",
+      "review": "Reviewed opt-in catalogue continuation on format 3. Absent flags preserve previous package hashes. Each source and release is separately bound to existing personal approval. Hold the matching active package row through the existing private transaction and use creation only for products and guides. Regression cases cover missing app, changed app, reused approval, duplicate, private installation and parent isolation. No extracted rule changes."
     },
     "crates/commerce-ir/src/capability.rs": {
       "status": "unproved",
@@ -9221,8 +9221,8 @@
     },
     "src/capabilities/launch.rs": {
       "status": "unproved",
-      "sha256": "7d778e1af905240756bcdac6433b7f9af6ff78a89b64669e5ec7dfefab570079",
-      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
+      "sha256": "8379164eb8de910c85c9f423c0b06af3e736d9469b20bbf69cd24ba65217fd97",
+      "review": "Reviewed opt-in catalogue continuation on format 3. Absent flags preserve previous package hashes. Each source and release is separately bound to existing personal approval. Hold the matching active package row through the existing private transaction and use creation only for products and guides. Regression cases cover missing app, changed app, reused approval, duplicate, private installation and parent isolation. No extracted rule changes."
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",

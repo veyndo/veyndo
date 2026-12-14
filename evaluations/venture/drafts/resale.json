@@ -1,0 +1,115 @@
+{
+  "currency": "EUR",
+  "format": 3,
+  "gaps": [
+    "No public or private agent read permissions configured as per constraints.",
+    "No native order review or quote review workflows defined as per constraints.",
+    "No external fulfillment, billing, or messaging services integrated; all operational steps are manual and documented in the workflow.",
+    "No real money movement, automatic payments, payouts, shipment tracking, or external service integrations are supported."
+  ],
+  "id": "resale",
+  "intent": "Furniture used goods consignment shop named Atelier resale.",
+  "locale": "en-GB",
+  "name": "Atelier resale",
+  "offers": [
+    {
+      "deliveryDays": 4,
+      "description": "Oak chair. Guide: clean with damp cloth.",
+      "guide": "Clean with damp cloth.",
+      "id": "chair",
+      "increment": 1,
+      "minimum": 1,
+      "name": "Oak chair",
+      "priceMinor": 36000,
+      "sku": "CH01",
+      "stock": 8,
+      "taxBasisPoints": 1900
+    }
+  ],
+  "orderReview": "",
+  "processes": [
+    {
+      "agentRead": false,
+      "fields": [
+        {
+          "id": "item_code",
+          "immutable": true,
+          "kind": "string",
+          "label": "Item Code",
+          "reference": "",
+          "required": true
+        },
+        {
+          "id": "seller_id",
+          "immutable": false,
+          "kind": "string",
+          "label": "Seller ID",
+          "reference": "",
+          "required": false
+        },
+        {
+          "id": "condition_notes",
+          "immutable": false,
+          "kind": "string",
+          "label": "Condition Notes",
+          "reference": "",
+          "required": false
+        }
+      ],
+      "id": "consignment_workflow",
+      "states": [
+        {
+          "id": "initial",
+          "label": "Submission Received",
+          "next": [
+            "review"
+          ]
+        },
+        {
+          "id": "review",
+          "label": "Review Seller Submission and Condition",
+          "next": [
+            "approved",
+            "rejected"
+          ]
+        },
+        {
+          "id": "approved",
+          "label": "Listing Approved",
+          "next": [
+            "on_sale"
+          ]
+        },
+        {
+          "id": "rejected",
+          "label": "Submission Rejected",
+          "next": []
+        },
+        {
+          "id": "on_sale",
+          "label": "Item On Sale",
+          "next": [
+            "sold"
+          ]
+        },
+        {
+          "id": "sold",
+          "label": "Sale Completed",
+          "next": [
+            "handover"
+          ]
+        },
+        {
+          "id": "handover",
+          "label": "Handover and Seller Settlement",
+          "next": []
+        }
+      ],
+      "title": "Consignment Management Process"
+    }
+  ],
+  "publicAgentRead": false,
+  "quoteReview": "",
+  "shopperTitle": "Atelier resale Shopper",
+  "version": "1.0.0"
+}

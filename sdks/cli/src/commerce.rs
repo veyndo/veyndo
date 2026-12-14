@@ -8,6 +8,7 @@ mod package;
 mod pilot;
 mod portability;
 mod runs;
+mod venture;
 use crate::{
     Run,
     failure::{Failure, Outcome},
@@ -18,8 +19,45 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
+#[derive(clap::Args, Debug)]
+pub struct StageModel {
+    sandbox: String,
+    source: PathBuf,
+    app: String,
+    journal: PathBuf,
+    /// Resume after reconciling earlier batches. Zero based. Requires a new review
+    #[arg(long, default_value_t = 0)]
+    start: usize,
+    #[arg(long)]
+    approve: Option<String>,
+}
+impl StageModel {
+    async fn execute(self, run: &Run) -> Outcome<Value> {
+        venture::stage(
+            run,
+            read(&self.source)?,
+            &self.sandbox,
+            &self.app,
+            &self.journal,
+            self.start,
+            self.approve,
+        )
+        .await
+    }
+}
+
 #[derive(Subcommand, Debug)]
 pub enum Command {
+    /// Expand a catalogue and reviewed business models into linked format 3 sources
+    Venture { source: PathBuf, directory: PathBuf },
+    /// Review or stage a complete private model. Use a fresh journal path for every attempt
+    StageModel(StageModel),
+    /// Review a synthetic experiment note for the selected shop's private knowledge
+    Remember {
+        note: PathBuf,
+        #[arg(long)]
+        approve: Option<String>,
+    },
     /// Build a static source mirror or discover and pin signed extensions without a shop
     #[command(subcommand)]
     Mirror(mirror::Command),
@@ -161,6 +199,11 @@ pub(super) fn check_lock(root: &Path, manifest: &Value, contract: Option<&Value>
 }
 pub async fn run(run: &Run, command: Command) -> Outcome {
     let report = match command {
+        Command::Venture { source, directory } => venture::expand(read(&source)?, &directory)?,
+        Command::StageModel(args) => args.execute(run).await?,
+        Command::Remember { note, approve } => {
+            venture::remember(run, read(&note)?, approve).await?
+        }
         Command::Mirror(action) => mirror::run(action)?,
         Command::Extend {
             sandbox,

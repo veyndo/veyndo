@@ -1,0 +1,494 @@
+{
+  "date": "2026-12-14",
+  "type": "isolatedPostgres",
+  "synthetic": true,
+  "model": "qwen3.6:35b",
+  "approvedDraftsEdited": true,
+  "graph": "f828dd9d957f51f3589ddbab106ed497155c86a872abc47b21d9867138ef864c",
+  "currency": "EUR",
+  "published": false,
+  "paid": false,
+  "baskets": [
+    {
+      "app": "store",
+      "index": 0,
+      "lines": 20,
+      "grossMinor": 2109700
+    },
+    {
+      "app": "store",
+      "index": 1,
+      "lines": 20,
+      "grossMinor": 2126500
+    },
+    {
+      "app": "store",
+      "index": 2,
+      "lines": 20,
+      "grossMinor": 2114200
+    },
+    {
+      "app": "store",
+      "index": 3,
+      "lines": 20,
+      "grossMinor": 2131000
+    },
+    {
+      "app": "store",
+      "index": 4,
+      "lines": 20,
+      "grossMinor": 2118700
+    },
+    {
+      "app": "store",
+      "index": 5,
+      "lines": 20,
+      "grossMinor": 2106400
+    },
+    {
+      "app": "store",
+      "index": 6,
+      "lines": 20,
+      "grossMinor": 2123200
+    },
+    {
+      "app": "store",
+      "index": 7,
+      "lines": 20,
+      "grossMinor": 2140000
+    },
+    {
+      "app": "store",
+      "index": 8,
+      "lines": 20,
+      "grossMinor": 2127700
+    },
+    {
+      "app": "store",
+      "index": 9,
+      "lines": 20,
+      "grossMinor": 2115400
+    },
+    {
+      "app": "store",
+      "index": 10,
+      "lines": 20,
+      "grossMinor": 2103100
+    },
+    {
+      "app": "store",
+      "index": 11,
+      "lines": 20,
+      "grossMinor": 2119900
+    },
+    {
+      "app": "store",
+      "index": 12,
+      "lines": 20,
+      "grossMinor": 2136700
+    },
+    {
+      "app": "store",
+      "index": 13,
+      "lines": 20,
+      "grossMinor": 2124400
+    },
+    {
+      "app": "store",
+      "index": 14,
+      "lines": 20,
+      "grossMinor": 2112100
+    },
+    {
+      "app": "store",
+      "index": 15,
+      "lines": 20,
+      "grossMinor": 2128900
+    },
+    {
+      "app": "store",
+      "index": 16,
+      "lines": 20,
+      "grossMinor": 2116600
+    },
+    {
+      "app": "store",
+      "index": 17,
+      "lines": 20,
+      "grossMinor": 2133400
+    },
+    {
+      "app": "store",
+      "index": 18,
+      "lines": 20,
+      "grossMinor": 2121100
+    },
+    {
+      "app": "store",
+      "index": 19,
+      "lines": 20,
+      "grossMinor": 2108800
+    },
+    {
+      "app": "store",
+      "index": 20,
+      "lines": 20,
+      "grossMinor": 2125600
+    },
+    {
+      "app": "store",
+      "index": 21,
+      "lines": 20,
+      "grossMinor": 2113300
+    },
+    {
+      "app": "store",
+      "index": 22,
+      "lines": 20,
+      "grossMinor": 2130100
+    },
+    {
+      "app": "store",
+      "index": 23,
+      "lines": 20,
+      "grossMinor": 2146900
+    },
+    {
+      "app": "store",
+      "index": 24,
+      "lines": 20,
+      "grossMinor": 2105500
+    },
+    {
+      "app": "lease",
+      "index": 0,
+      "lines": 20,
+      "grossMinor": 189873
+    },
+    {
+      "app": "lease",
+      "index": 1,
+      "lines": 20,
+      "grossMinor": 191385
+    },
+    {
+      "app": "lease",
+      "index": 2,
+      "lines": 20,
+      "grossMinor": 190278
+    },
+    {
+      "app": "lease",
+      "index": 3,
+      "lines": 20,
+      "grossMinor": 191790
+    },
+    {
+      "app": "lease",
+      "index": 4,
+      "lines": 20,
+      "grossMinor": 190683
+    },
+    {
+      "app": "lease",
+      "index": 5,
+      "lines": 20,
+      "grossMinor": 189576
+    },
+    {
+      "app": "lease",
+      "index": 6,
+      "lines": 20,
+      "grossMinor": 191088
+    },
+    {
+      "app": "lease",
+      "index": 7,
+      "lines": 20,
+      "grossMinor": 192600
+    },
+    {
+      "app": "lease",
+      "index": 8,
+      "lines": 20,
+      "grossMinor": 191493
+    },
+    {
+      "app": "lease",
+      "index": 9,
+      "lines": 20,
+      "grossMinor": 190386
+    },
+    {
+      "app": "lease",
+      "index": 10,
+      "lines": 20,
+      "grossMinor": 189279
+    },
+    {
+      "app": "lease",
+      "index": 11,
+      "lines": 20,
+      "grossMinor": 190791
+    },
+    {
+      "app": "lease",
+      "index": 12,
+      "lines": 20,
+      "grossMinor": 192303
+    },
+    {
+      "app": "lease",
+      "index": 13,
+      "lines": 20,
+      "grossMinor": 191196
+    },
+    {
+      "app": "lease",
+      "index": 14,
+      "lines": 20,
+      "grossMinor": 190089
+    },
+    {
+      "app": "lease",
+      "index": 15,
+      "lines": 20,
+      "grossMinor": 191601
+    },
+    {
+      "app": "lease",
+      "index": 16,
+      "lines": 20,
+      "grossMinor": 190494
+    },
+    {
+      "app": "lease",
+      "index": 17,
+      "lines": 20,
+      "grossMinor": 192006
+    },
+    {
+      "app": "lease",
+      "index": 18,
+      "lines": 20,
+      "grossMinor": 190899
+    },
+    {
+      "app": "lease",
+      "index": 19,
+      "lines": 20,
+      "grossMinor": 189792
+    },
+    {
+      "app": "lease",
+      "index": 20,
+      "lines": 20,
+      "grossMinor": 191304
+    },
+    {
+      "app": "lease",
+      "index": 21,
+      "lines": 20,
+      "grossMinor": 190197
+    },
+    {
+      "app": "lease",
+      "index": 22,
+      "lines": 20,
+      "grossMinor": 191709
+    },
+    {
+      "app": "lease",
+      "index": 23,
+      "lines": 20,
+      "grossMinor": 193221
+    },
+    {
+      "app": "lease",
+      "index": 24,
+      "lines": 20,
+      "grossMinor": 189495
+    },
+    {
+      "app": "resale",
+      "index": 0,
+      "lines": 20,
+      "grossMinor": 1265820
+    },
+    {
+      "app": "resale",
+      "index": 1,
+      "lines": 20,
+      "grossMinor": 1275900
+    },
+    {
+      "app": "resale",
+      "index": 2,
+      "lines": 20,
+      "grossMinor": 1268520
+    },
+    {
+      "app": "resale",
+      "index": 3,
+      "lines": 20,
+      "grossMinor": 1278600
+    },
+    {
+      "app": "resale",
+      "index": 4,
+      "lines": 20,
+      "grossMinor": 1271220
+    },
+    {
+      "app": "resale",
+      "index": 5,
+      "lines": 20,
+      "grossMinor": 1263840
+    },
+    {
+      "app": "resale",
+      "index": 6,
+      "lines": 20,
+      "grossMinor": 1273920
+    },
+    {
+      "app": "resale",
+      "index": 7,
+      "lines": 20,
+      "grossMinor": 1284000
+    },
+    {
+      "app": "resale",
+      "index": 8,
+      "lines": 20,
+      "grossMinor": 1276620
+    },
+    {
+      "app": "resale",
+      "index": 9,
+      "lines": 20,
+      "grossMinor": 1269240
+    },
+    {
+      "app": "resale",
+      "index": 10,
+      "lines": 20,
+      "grossMinor": 1261860
+    },
+    {
+      "app": "resale",
+      "index": 11,
+      "lines": 20,
+      "grossMinor": 1271940
+    },
+    {
+      "app": "resale",
+      "index": 12,
+      "lines": 20,
+      "grossMinor": 1282020
+    },
+    {
+      "app": "resale",
+      "index": 13,
+      "lines": 20,
+      "grossMinor": 1274640
+    },
+    {
+      "app": "resale",
+      "index": 14,
+      "lines": 20,
+      "grossMinor": 1267260
+    },
+    {
+      "app": "resale",
+      "index": 15,
+      "lines": 20,
+      "grossMinor": 1277340
+    },
+    {
+      "app": "resale",
+      "index": 16,
+      "lines": 20,
+      "grossMinor": 1269960
+    },
+    {
+      "app": "resale",
+      "index": 17,
+      "lines": 20,
+      "grossMinor": 1280040
+    },
+    {
+      "app": "resale",
+      "index": 18,
+      "lines": 20,
+      "grossMinor": 1272660
+    },
+    {
+      "app": "resale",
+      "index": 19,
+      "lines": 20,
+      "grossMinor": 1265280
+    },
+    {
+      "app": "resale",
+      "index": 20,
+      "lines": 20,
+      "grossMinor": 1275360
+    },
+    {
+      "app": "resale",
+      "index": 21,
+      "lines": 20,
+      "grossMinor": 1267980
+    },
+    {
+      "app": "resale",
+      "index": 22,
+      "lines": 20,
+      "grossMinor": 1278060
+    },
+    {
+      "app": "resale",
+      "index": 23,
+      "lines": 20,
+      "grossMinor": 1288140
+    },
+    {
+      "app": "resale",
+      "index": 24,
+      "lines": 20,
+      "grossMinor": 1263300
+    }
+  ],
+  "confirmedTransitions": {
+    "store": [
+      "initial",
+      "accepted",
+      "dispatched",
+      "delivered",
+      "return_review",
+      "refund_approved"
+    ],
+    "lease": [
+      "initial",
+      "reservation",
+      "handover",
+      "active",
+      "renewal",
+      "active",
+      "return",
+      "inspection",
+      "damaged",
+      "completed"
+    ],
+    "resale": [
+      "initial",
+      "review",
+      "approved",
+      "on_sale",
+      "sold",
+      "handover",
+      "settled"
+    ]
+  }
+}

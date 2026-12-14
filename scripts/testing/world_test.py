@@ -59,6 +59,55 @@ class Worlds(unittest.TestCase):
         self.assertEqual(report['validation95Minor'], [0, 0])
         self.assertEqual(candidate, source)
 
+    def test_venture_accounting_and_counterfactual(self):
+        from testing.venture_catalogue import fixture
+        from testing.venture_world import scenario
+        spec=fixture()
+        for model in spec['models']:
+            key=model['source']['id']
+            prices=[p['terms'][key]['priceMinor'] for p in spec['catalogue']]
+            sample=scenario(spec,model,prices,11)
+            self.assertEqual(sample,scenario(spec,model,prices,11))
+            m=sample['metrics']
+            self.assertEqual(len(sample['daily']),90)
+            self.assertEqual(m['contribution'],sample['daily'][-1])
+            self.assertEqual(m['income']-sum(m.get(k,0) for k in ('goods','wear','damage','service','capital')),
+                             m['contribution'])
+            self.assertGreater(m['orders'],0)
+            if key=='resale':
+                self.assertGreater(m['seller'],m['income'])
+                self.assertNotIn('goods',m)
+            if key=='lease':
+                self.assertGreater(m['renewals'],0)
+                self.assertGreater(m['wear'],0)
+            stop=dict(spec,design=dict(spec['design'],defaultBps=10000))
+            self.assertEqual(scenario(stop,model,prices,11)['daily'],[0]*90)
+
+    def test_first_class_workflow_and_feedback_binding(self):
+        from testing.venture_catalogue import fixture
+        from testing.venture_world import advance,run
+        from tempfile import TemporaryDirectory
+        spec=fixture()
+        spec['catalogue']=spec['catalogue'][:3]
+        spec['design'].update(days=4,visits=10)
+        with TemporaryDirectory() as tmp:
+            result=run(spec,Path(tmp)/'first',interval)
+        self.assertEqual(len(result['branches']),3)
+        self.assertFalse(result['published'])
+        self.assertEqual(len({b['native']['10000']['manifest'] for b in result['branches']}),3)
+        fresh=advance(spec,result)
+        self.assertFalse(set(result['usedSeeds'])&set(fresh['design']['training']+fresh['design']['validation']))
+        with self.assertRaises(ValueError):
+            advance(dict(spec,goal='Different goal'),result)
+        edited=deepcopy(result)
+        branch=edited['branches'][0]
+        branch['native'][str(branch['tier'])]['quotes'][0]+=1
+        with self.assertRaises(ValueError):
+            advance(spec,edited)
+        result['published']=True
+        with self.assertRaises(ValueError):
+            advance(spec,result)
+
     def test_supply_payment_and_final_balances(self):
         for book in self.books:
             for horizon in (1, 30, 90, 365):

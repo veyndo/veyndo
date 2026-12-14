@@ -1,5 +1,7 @@
 # Veyndo World
 
+[Compare three businesses on 500 furniture products](venture.md) using one catalogue, three private apps and two simulated 90 day experiments.
+
 Use the [research client](../scripts/world.py) to compare pricing and replenishment decisions before touching a shop. Each business compiles at three price levels. Native Veyndo cart creation, replacement, quotation and receipt replay must agree on every minimum purchase. The client rejects failed quotes. It then uses those amounts in an isolated synthetic market. Only the local Veyndo binary and settings file are required. No tenant connection, external model, mail, payment or inventory API participates.
 
 ## Reproduce the comparison

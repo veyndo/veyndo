@@ -3748,6 +3748,10 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/test_partition_coverage.py](../scripts/testing/test_partition_coverage.py) | Reject incomplete, stale or modified partition profiles before combining coverage. |
 | [scripts/testing/tooling_tests.py](../scripts/testing/tooling_tests.py) | Verification helpers reject coverage gaps and emit literal CI environment values. |
 | [scripts/testing/typed_inputs.py](../scripts/testing/typed_inputs.py) | Typed inputs gate: component and server functions read their JSON parameters through typed views. |
+| [scripts/testing/venture_catalogue.py](../scripts/testing/venture_catalogue.py) | Generate a deterministic synthetic catalogue, or bind an operator's explicit SKU terms to the same design. |
+| [scripts/testing/venture_demo.py](../scripts/testing/venture_demo.py) | Pack checked reports and native workflow definitions into a network-free, operator-readable experiment. |
+| [scripts/testing/venture_shop.py](../scripts/testing/venture_shop.py) | Install three native applications into fresh forks of a new synthetic owner on a disposable test server. |
+| [scripts/testing/venture_world.py](../scripts/testing/venture_world.py) | Paired catalogue experiments with native quotes and three different ownership and settlement models. |
 | [scripts/testing/workspace_boundaries.py](../scripts/testing/workspace_boundaries.py) | Enforce reviewed Cargo owners and dependency capabilities, including aliases and unnamed helper crates. |
 | [scripts/testing/workspace_boundary_tests.py](../scripts/testing/workspace_boundary_tests.py) | Mutation controls against real Cargo metadata: aliases, hidden helpers, build scripts and source-owner escapes. |
 | [scripts/testing/workspace_composition.py](../scripts/testing/workspace_composition.py) | Current-role and foreign-shop admission through the real merchant planner and directory. |
@@ -3756,6 +3760,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/translations.py](../scripts/translations.py) | Durable translation jobs against a local provider fixture, real SQL, native MCP and a cold restart; no paid calls. |
 | [scripts/ui_documents.py](../scripts/ui_documents.py) | Server-emitted catalog UI documents end to end: MCP tool results, app view documents at install and delivery, Studio working views. |
 | [scripts/users.py](../scripts/users.py) | Real multi-user, workspace isolation and role/revocation regression tests. |
+| [scripts/venture.py](../scripts/venture.py) | Build native venture packages, independently compare them and export the experiment for review. |
 | [scripts/verify_integration.py](../scripts/verify_integration.py) | Single integration suite registry, isolated DB by default; never alters an existing shop. |
 | [scripts/visual_workspace.py](../scripts/visual_workspace.py) | Actual Rust/PostgreSQL workspace, page publication, form privacy and reviewed AI paths; synthetic model only. |
 | [scripts/webhook_delivery.py](../scripts/webhook_delivery.py) | Webhook subscriptions without an app, end to end on real processes: an order custom field set over the API travels outbox → apps lane → Rust connector → PostgreSQL delivery queue → a signed loopback receiver, with test delivery, retry, delivery log, replay and secret rotation. No external services. |
@@ -3779,6 +3784,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/cli/src/commerce/pilot.rs](../sdks/cli/src/commerce/pilot.rs) | Tie a native buyer trial to an immutable staging revision, then release only the reviewed units. |
 | [sdks/cli/src/commerce/portability.rs](../sdks/cli/src/commerce/portability.rs) | Inspect TRANSCEND translation plans against their native package. Every unresolved entry blocks promotion. |
 | [sdks/cli/src/commerce/runs.rs](../sdks/cli/src/commerce/runs.rs) | Submit reviewed goals and synthetic customer cohorts to the existing leased task worker. |
+| [sdks/cli/src/commerce/venture.rs](../sdks/cli/src/commerce/venture.rs) | Expand one reviewed catalogue into bounded native sources and link them to their parent goal. |
 | [sdks/cli/src/commerce.rs](../sdks/cli/src/commerce.rs) | Versioned commerce source, package integrity and sandbox-only operation plans. |
 | [sdks/cli/src/failure.rs](../sdks/cli/src/failure.rs) | Exit codes and user-facing failures: one stable code per failure class, so scripts can branch on them. |
 | [sdks/cli/src/main.rs](../sdks/cli/src/main.rs) | `veyndo` command-line entry: argument grammar, help text and dispatch; every call goes through the generated Rust SDK. |

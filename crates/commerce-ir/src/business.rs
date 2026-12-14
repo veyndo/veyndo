@@ -20,6 +20,8 @@ struct Business {
     intent: String,
     currency: String,
     offers: Vec<Offer>,
+    #[serde(default)]
+    append_offers: bool,
     processes: Vec<Process>,
     shopper_title: String,
     public_agent_read: bool,
@@ -75,6 +77,9 @@ pub struct Release {
     pub locale: String,
     pub currency: String,
     pub offers: Vec<Item>,
+    /// Continue a reviewed catalogue on an identical private installation.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub append_offers: bool,
     pub shop_wide_reviews: Vec<String>,
     pub private_agent_reads: Vec<String>,
     pub public_agent_read: bool,
@@ -377,6 +382,7 @@ pub fn compile(source: &Value, scale: u8) -> Result<BusinessPackage> {
     let checks = verify(&typed, &b)?;
     let release = Release {
         offers: offers(&b, scale)?,
+        append_offers: b.append_offers,
         locale: b.locale,
         currency: b.currency,
         shop_wide_reviews: typed.lifecycles.iter().map(|r| r.object.clone()).collect(),

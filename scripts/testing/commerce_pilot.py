@@ -9,7 +9,7 @@ import urllib.request
 from .runtime import ROOT, serve, stop
 
 
-def exercise(base, env, log, stage, source, email, password, call, headers):
+def exercise(base, env, log, stage, source, continuation, email, password, call, headers):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / 'source.json'
         path.write_text(json.dumps(source))
@@ -60,6 +60,22 @@ def exercise(base, env, log, stage, source, email, password, call, headers):
                 'app:'+source['id'], 'product:'+key, f'appdata:{source["id"]}:entries:{key}'}
             pilot(*decision, expected=7)
             assert call(product)['commerce']['stock'] == 0
+            call('/api/merchant/products/lens_cap', expected=404)
+            path.write_text(json.dumps(continuation))
+            token = pilot()['result']['reviewDigest']
+            append = pilot('--approve',token)['result']['taskId']
+            for _ in range(90):
+                outcome = cli('commerce','status',stage,append)['runs'][0]
+                if outcome['state'] not in ('running','queued'):
+                    break
+                time.sleep(.25)
+            assert outcome['trialReport']['passed']
+            token = pilot('--task',append)['reviewDigest']
+            receipt = pilot('--task',append,'--approve',token)['receipt']
+            assert set(receipt['published']) == {'product:lens_cap',f'appdata:{source["id"]}:entries:lens_cap'}
+            assert call('/api/merchant/products/lens_cap')['commerce']['stock']==0
+            path.write_text(json.dumps(source))
+            print('PASS second batch reuses the enrolled app and releases only new product and guide')
             assert cli('commerce', 'observe', path)['offers'][0]['suggestion'] == 'reviewAvailability'
             check_sale(base, call, product, key, headers)
             observed = cli('commerce', 'observe', path)
