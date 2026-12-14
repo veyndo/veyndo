@@ -110,14 +110,8 @@ fn generation_contract(
     Ok((business, editing, guided, schema, system))
 }
 
-/// Generates, repairs and saves one reviewable app build from the provider's structured output.
-pub(super) async fn generate(a: &App, t: &str, h: &RequestContext, v: &Value) -> Result<Value> {
-    let input: GenerationRequest = view(v);
-    let stage = input
-        .environment
-        .as_deref()
-        .ok_or(bad("Private environment required"))?;
-    staging::owned(a, t, stage).await?;
+/// Validate the shared request before occupying inference capacity.
+fn generation_inputs<'a>(input: &'a GenerationRequest, v: &Value) -> Result<(&'a str, Choice)> {
     let prompt = input
         .prompt
         .as_deref()
@@ -132,6 +126,18 @@ pub(super) async fn generate(a: &App, t: &str, h: &RequestContext, v: &Value) ->
     }
     let choice: Choice = serde_json::from_value(input.inference.clone())
         .map_err(|_| bad("Select an inference provider"))?;
+    Ok((prompt, choice))
+}
+
+/// Generates, repairs and saves one reviewable app build from the provider's structured output.
+pub(super) async fn generate(a: &App, t: &str, h: &RequestContext, v: &Value) -> Result<Value> {
+    let input: GenerationRequest = view(v);
+    let stage = input
+        .environment
+        .as_deref()
+        .ok_or(bad("Private environment required"))?;
+    staging::owned(a, t, stage).await?;
+    let (prompt, choice) = generation_inputs(&input, v)?;
     let _slot = a.models.slots.clone().try_acquire_owned().map_err(|_| {
         Error(
             StatusCode::TOO_MANY_REQUESTS,

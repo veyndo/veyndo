@@ -35,11 +35,11 @@ model=ThreadingHTTPServer(('127.0.0.1',0),Model);threading.Thread(target=model.s
 with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
 base=f'http://127.0.0.1:{port}';env={**os.environ,'PLATFORM_SECRET_KEY':os.urandom(32).hex(),'BIND_ADDR':f'127.0.0.1:{port}','OLLAMA_URL':f'http://127.0.0.1:{model.server_port}','OPENAI_BASE_URL':f'http://127.0.0.1:{model.server_port}/v1','OPENAI_API_KEY':'synthetic-app-generation-only','PROCESS_ROLE':'all'}
 # Earlier suites leave durable work intentionally. It must not reach this model fixture.
-database='app_generation_'+uuid.uuid4().hex;source=urlsplit(env['DATABASE_URL'])
+database='app_generation_'+uuid.uuid4().hex;database_url=urlsplit(env['DATABASE_URL'])
 assert not env.get('DATABASE_RUNTIME_URL') and not env.get('DATABASE_TENANT_URL'),'Use the owned provider fixture, not existing restricted runtime databases'
-env['DATABASE_URL']=urlunsplit(source._replace(path='/'+database))
+env['DATABASE_URL']=urlunsplit(database_url._replace(path='/'+database))
 def database_sql(statement):
- subprocess.run(psql(os.environ.get('TEST_DB_CONTAINER','veyndo-postgres-1'),source.username or 'commerce','postgres','-v','ON_ERROR_STOP=1'),input=statement,text=True,check=True,stdout=subprocess.DEVNULL)
+ subprocess.run(psql(os.environ.get('TEST_DB_CONTAINER','veyndo-postgres-1'),database_url.username or 'commerce','postgres','-v','ON_ERROR_STOP=1'),input=statement,text=True,check=True,stdout=subprocess.DEVNULL)
 database_sql('CREATE DATABASE '+database)
 process=None;log=None;headers={}
 def call(path,body=None,expected=200,scope=None):
@@ -309,6 +309,15 @@ try:
  assert len(seen)==before
  accepted=dict(mission,approve=True,digest=offer['digest'])
  operation('run',dict(accepted,program=dict(goal,objective='Other purpose')),deny=True)
+ # An unavailable route is reviewable but must never reserve a provider decision.
+ missing=copy.deepcopy(mission)
+ missing['requestId']='unconfigured_'+u
+ for role in missing['program']['agents']:
+  if role.get('inference'):role['inference']['provider']='anthropic'
+ blocked=operation('run',missing)
+ assert not blocked['queued']
+ operation('run',dict(missing,approve=True,digest=blocked['digest']),deny=True)
+ assert len(seen)==before
  start=len(seen)
  task=operation('run',accepted)
  assert task['taskId']==operation('run',accepted)['taskId']
@@ -325,6 +334,11 @@ try:
  operation('launch',approval,deny=True)
  call(product,expected=404)
  print('PASS business brief, persisted source, collision rollback, approval binding, native product and guide, live isolation')
+ # The restart fixture owns the two successor processes and their shutdown.
+ from testing.commerce_pilot import exercise
+ stop(process)
+ process=None
+ exercise(base,env,log,stage,source,u+'@example.test','Synthetic-generation-2026!',call,headers)
 finally:
  if process is not None:stop(process)
  if log is not None:log.close()

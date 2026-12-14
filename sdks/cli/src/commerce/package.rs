@@ -5,7 +5,10 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
 };
-async fn compile(run: &Run, source: &Value) -> Outcome<(Value, Value, Value, Option<Value>)> {
+pub(super) async fn compile(
+    run: &Run,
+    source: &Value,
+) -> Outcome<(Value, Value, Value, Option<Value>)> {
     let response = run
         .context
         .client()?

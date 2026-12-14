@@ -8,7 +8,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from testing.market_world import DESIGN, ROOT, Market, catalogue, design, replay  # noqa: E402
-from world import compare, policy  # noqa: E402
+from testing.policy_search import optimise, source_id  # noqa: E402
+from world import compare, policy, interval  # noqa: E402
 
 
 class Worlds(unittest.TestCase):
@@ -17,6 +18,46 @@ class Worlds(unittest.TestCase):
         cls.spec = design(json.loads(DESIGN.read_text()))
         cls.books = [catalogue(json.loads(path.read_text()), cls.spec)
                      for path in sorted((ROOT / 'sdks/cli/examples/business').glob('*.json'))]
+
+    def test_policy_holdout_feedback_and_cross_shop_refusal(self):
+        source = json.loads((ROOT/'sdks/cli/examples/business/camera_exchange.json').read_text())
+        spec = {**self.spec, 'days': 7}
+        book = catalogue(source, spec)
+        observation = {'shop':'example', 'currency':'EUR', 'source':source_id(source), 'written':False,
+            'from':'2026-01-01', 'toExclusive':'2026-01-15', 'shopTotals':[{'period':'current','orders':1,'simulated':1}],
+            'offers':[{'product':'body_f3', 'stock':1, 'minimum':1, 'reportedUnits':3}]}
+        with self.assertRaises(ValueError):
+            optimise(source, book, spec, interval, observation, 'example')
+        for change in ({'shop':'other'}, {'source':'altered'}, {'offers':[]}, {'currency':'USD'},
+                       {'offers':observation['offers']*2}, {'from':'2026-01-15'}):
+            with self.assertRaises(ValueError):
+                optimise(source, book, spec, interval, {**observation, **change}, 'example', True)
+        report, candidate = optimise(source, book, spec, interval, observation, 'example', True)
+        self.assertEqual(report['targetLots'], {'body_f3':3})
+        self.assertFalse(set(report['trainingSeeds']) & {r['seed'] for r in report['validation']})
+        self.assertEqual(len(report['validation']), 8)
+        self.assertEqual(report['candidate'], source_id(candidate))
+        self.assertEqual(candidate['offers'][0]['stock'], source['offers'][0]['stock'])
+        self.assertFalse(report['published'])
+        uncertain, unchanged = optimise(source, book, dict(spec, paymentFailureBps=10000), interval)
+        self.assertEqual(uncertain['validation95Minor'], [0,0])
+        self.assertEqual(unchanged, source)
+
+    def test_recorded_drafts_and_controlled_price_search(self):
+        folder = ROOT / 'evaluations/pilot'
+        lamp = json.loads((folder/'berglicht.json').read_text())
+        self.assertEqual(catalogue(lamp, self.spec)['offers']['desk_lamp']['grossMinor']['10000'], 3900)
+        source = json.loads((folder/'radlicht.json').read_text())
+        book = catalogue(source, self.spec)
+        self.assertEqual(book['offers']['city_bag']['grossMinor']['10000'], 5900)
+        outcome, proposed = optimise(source, book, self.spec, interval)
+        self.assertGreater(outcome['validation95Minor'][0], 0)
+        self.assertEqual(proposed['offers'][0]['priceMinor'], 5605)
+        feedback = json.loads((folder/'observed.json').read_text())
+        report, candidate = optimise(source, book, self.spec, interval, feedback, 'pilot-shop', True)
+        self.assertEqual(report['targetLots'], {'city_bag':1})
+        self.assertEqual(report['validation95Minor'], [0, 0])
+        self.assertEqual(candidate, source)
 
     def test_supply_payment_and_final_balances(self):
         for book in self.books:

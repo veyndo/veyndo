@@ -3662,6 +3662,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/collection_work.py](../scripts/testing/collection_work.py) | Exercise one reviewed collection task through native categories, pages and durable translation drafts. |
 | [scripts/testing/commerce_ir.py](../scripts/testing/commerce_ir.py) | Cross-check native program compilation, deterministic package locks and independent CLI verification. |
 | [scripts/testing/commerce_missions.py](../scripts/testing/commerce_missions.py) | Exercise the mission worker with deterministic decision fixtures and native product pricing. |
+| [scripts/testing/commerce_pilot.py](../scripts/testing/commerce_pilot.py) | Run a private trial across a process restart and check selective publication with a synthetic buyer. |
 | [scripts/testing/component_mirrors_check.py](../scripts/testing/component_mirrors_check.py) | Tooling suite: every component mirror builds and tests alone; negative controls for the mirror rules first. |
 | [scripts/testing/component_releases_test.py](../scripts/testing/component_releases_test.py) | Tooling suite: semantic version bumps follow contract changes (negative controls), and the publish only ever plans. |
 | [scripts/testing/component_sources_test.py](../scripts/testing/component_sources_test.py) | Mutation checks for the exact upstream component snapshot consumed by the Veyndo composition. |
@@ -3720,6 +3721,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/payment_multiple_captures.py](../scripts/testing/payment_multiple_captures.py) | Adversarial provider-neutral capture snapshots must leave native finance unchanged on rejection. |
 | [scripts/testing/payment_snapshot.py](../scripts/testing/payment_snapshot.py) | Force a committed provider receipt between POS cart admission and its status read. |
 | [scripts/testing/plugin_ownership.py](../scripts/testing/plugin_ownership.py) | Keep app implementation in its package; preserve shared runtimes and exact safety boundaries. |
+| [scripts/testing/policy_search.py](../scripts/testing/policy_search.py) | Choose a fixed price on training markets, then challenge it on separate paired markets. |
 | [scripts/testing/pooler.py](../scripts/testing/pooler.py) | Owned real PgBouncer fixture: one backend, transaction pooling, never a forced privileged user. |
 | [scripts/testing/portability_probes.py](../scripts/testing/portability_probes.py) | Reproduce declaration probes from exact upstream blobs. No PHP execution or downloaded packages. |
 | [scripts/testing/production_smoke.py](../scripts/testing/production_smoke.py) | Read-only production smoke checks: API health and build commit, Store API, Studio and Veyndo Start. |
@@ -3774,6 +3776,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/cli/src/commerce/flow.rs](../sdks/cli/src/commerce/flow.rs) | CLI adapter for the same program compiler and execution cursor used by native operation dispatch. |
 | [sdks/cli/src/commerce/mirror.rs](../sdks/cli/src/commerce/mirror.rs) | Portable source snapshots. Only operator supplied keys are authoritative. |
 | [sdks/cli/src/commerce/package.rs](../sdks/cli/src/commerce/package.rs) | Local files and three-way merge for packages compiled by the shared Rust kernel. |
+| [sdks/cli/src/commerce/pilot.rs](../sdks/cli/src/commerce/pilot.rs) | Tie a native buyer trial to an immutable staging revision, then release only the reviewed units. |
 | [sdks/cli/src/commerce/portability.rs](../sdks/cli/src/commerce/portability.rs) | Inspect TRANSCEND translation plans against their native package. Every unresolved entry blocks promotion. |
 | [sdks/cli/src/commerce/runs.rs](../sdks/cli/src/commerce/runs.rs) | Submit reviewed goals and synthetic customer cohorts to the existing leased task worker. |
 | [sdks/cli/src/commerce.rs](../sdks/cli/src/commerce.rs) | Versioned commerce source, package integrity and sandbox-only operation plans. |

@@ -4,16 +4,18 @@ Implementation proposal · 12 December 2026 · baseline `64c4f8ad`
 
 ## Delivery record and remaining work
 
+On 14 December the [commerce pilot](../commerce-pilot.md) connected a generated business, a private native trial, a selected release, a synthetic checkout, aggregate feedback and a reviewed second price trial. The local run includes two real model drafts and a limited provider comparison. The evidence covers a vertical slice of the release train.
+
 Only completed parts are struck out. An open acceptance test keeps its release gate open. See [the implementation guide](../commerce-ir.md) and [the six compiled examples with native cart runs](../business-demo.html). The initial commits on this branch correspond to the [first GitHub snapshot](https://github.com/veyndo/veyndo/commit/91fcc949fd5c733e4bcde976af2e9f73e3fa31c1).
 
 | Release | Delivered and checked locally | Still open |
 | --- | --- | --- |
 | 2.0 | ~~Registry export, semantic ports, graph compiler, Studio preview, generated SDKs~~ | Remaining outputs, provider uncertainty, verified resource handoffs across all cohorts |
 | 2.1 | ~~Four source formats, native views and actions, catalogue generation, buyer guides, workflow matrices, price probes, package locks~~ | General expressions and rules, signed upgrades with existing records |
-| 2.2 | ~~Approved work digest, sandbox cursor, durable program admission, encrypted receipt path, recovery tests with an in memory journal~~. ~~Goal compiler, delegated scopes and budgets, verified branching, exhaustive bounded basket preflight, ranked fallback, Studio and CLI review, cancellation and offline replay~~ | Real PostgreSQL restart and revocation tests, reconciliation for ambiguous effects, independent agent credentials, live provider comparison, scheduling and broader write support |
-| 2.3 | ~~Generated workspaces, named source merges, scoped shop revisions, live conflict review, presentation undo, limited page allocation and local fallback~~ | Database concurrency evidence, versioned synthetic fixtures, shared error budget and independent schema and money rollout |
+| 2.2 | ~~Approved work digest, sandbox cursor, durable program admission, encrypted receipt path, recovery tests with an in memory journal~~. ~~Goal compiler, delegated scopes and budgets, verified branching, exhaustive bounded basket preflight, ranked fallback, Studio and CLI review, cancellation and offline replay~~ ~~Queued PostgreSQL recovery across a server restart and one bounded basket comparison with four models~~ | Mid effect restart and revocation tests, reconciliation for ambiguous effects, independent agent credentials, broader provider comparison, scheduling and broader write support |
+| 2.3 | ~~Generated workspaces, named source merges, scoped shop revisions, live conflict review, presentation undo, limited page allocation and local fallback~~ ~~PostgreSQL stock concurrency, stale fork refusal, selective release and presentation rollback~~ | Versioned synthetic fixtures, shared error budget and independent schema and money rollout |
 | 2.4 | ~~Provider schema, Studio and CLI authoring, capability resolution, independent test evaluation, static catalogue discovery, pinned imports from separate mirrors, sealed review and private install code, SDK examples~~ | Fresh provider trials, PostgreSQL installation and rollback evidence, external authors, hosted discovery and adoption |
-| 2.5 | ~~Cohorts, native cart quotes, seeded demand, delayed settlement, replay, policy disqualification and paired outcomes~~ | Server clock, hidden challenges, independent model comparisons and live outcomes |
+| 2.5 | ~~Cohorts, native cart quotes, seeded demand, delayed settlement, replay, policy disqualification and paired outcomes~~ ~~Aggregate availability feedback, paired price selection with separate training and validation markets, private repricing and a second native trial~~ | Server clock, hidden challenges, independent model comparisons and live outcomes |
 | 3.0 | ~~TRANSCEND adapter, native manifest checks, executable settings and record cases, seven original declaration files~~ | Selection constraints, original runtimes, full trace parity, external packages and performance measurements |
 
 The current registry exposes 232 operations. 33 declare typed result projections. These cover the producer on 45 of 91 prerequisite edges. 120 semantic ports span 50 operations. Schema coverage does not establish a safe field transfer. Use `python3 scripts/testing/operation_coverage.py` for current numbers.
@@ -45,14 +47,14 @@ The schedule below assumes three parallel workstreams of two engineers each, wit
 | ID | Owner | Completed | Outstanding evidence or implementation |
 | --- | --- | --- | --- |
 | K1 | A | ~~Four native cart outputs, typed SDK handoff, registry, planner, OpenAPI and WIT~~ | Retain counterexamples as regression coverage |
-| K2 | C | ~~Coverage export, nine contract mutations, offline SDK chain, live fixture in sdk_smoke~~ | Run the registered SDK suite against a disposable database |
+| K2 | C | ~~Coverage export, nine contract mutations, offline SDK chain, live fixture in sdk_smoke~~ ~~Ran Python, TypeScript and Rust against a disposable PostgreSQL shop~~ | Retain in regression suite |
 | D1 | B | | Observe three independent developers, time first call, extension and review, log every intervention |
 | K3 | A | ~~Result schemas for merchant.order, merchant.run.create and knowledge.source.detail~~ | Complete identity, redaction and recoverable error fixtures for all admitted variants |
 | K4 | C | ~~Wrong cart, stale revision, denied scope, changed owner and receipt replay controls in isolation~~ | Prove two shop boundaries, lost response recovery, revocation and durable event counts together |
 | D2 | B | ~~CLI doctor, existing server sandbox bootstrap, scoped review and status commands~~ | Single local setup, first run measurements on macOS and Linux |
 | K5 | A | ~~Versioned bindings, source and destination pointers, semantic and resource checks, guarded replay~~ | Add guarded optional bindings and extend the cohorts |
 | K6 | A + B | ~~Studio and CLI compilation previews with separate approval, buyer trial review and result views~~ | Complete parity on missing inputs, compensation and live authority changes |
-| K7 | C | ~~Recorded deterministic replay path~~ | Three fresh model trials per scenario, identical IDs in different shops, variance, refusal quality, latency, cost and failures |
+| K7 | C | ~~Recorded deterministic replay path~~ ~~Three completed runs each from four models on one basket choice, six uncertain jobs retained~~ | Remaining scenarios, identical IDs in different shops, variance, refusal quality, latency, cost and failures |
 | Review | All | | Independent review of K1 through K7 and recorded decision for the next cohort |
 
 The baseline at `64c4f8ad` had 227 operations, one declared result and 89 prerequisite edges from 54 producers. The first patch raised result coverage to five and covered eight edges. The counts at the top supersede that checkpoint. Prioritize remaining producers by production use and risk. Discriminate multiple success shapes or document exclusions. Empty schemas do not count.
@@ -97,7 +99,7 @@ Extend `tasks`, existing run leases, worker checkpoints, outbox and agent grants
 
 * ~~Record scoped versions for configuration, installed app manifests and schemas, workflows, views and knowledge units. Bind reviewed selections to their shop, fork, two baselines, current values and proposed result.~~ The lock is calculated from the stored snapshots. Add a portable clone archive with policy engine versions, signed publisher locks and reproducible synthetic fixtures.
 * ~~Reconcile by stable resource ID. Show affected parts, both edits and conflicts in Studio and the CLI. Keep coupled commerce fields and ordered actions together.~~ The first split strategies cover catalogue copy, translations, layout headlines and automation names. Other native units remain atomic.
-* ~~Publish through the original writers and keep the last reversible presentation delta per unit.~~ Inventory clocks, customer data, payment and order history remain outside the branch. Run the added stock change and rollback scenario in `scripts/staging.py` against a disposable PostgreSQL shop.
+* ~~Publish through the original writers and keep the last reversible presentation delta per unit.~~ Inventory clocks, customer data, payment and order history remain outside the branch. ~~Ran the stock change and rollback scenario in `scripts/staging.py` against a disposable PostgreSQL shop.~~
 * ~~Prepare and explicitly start limited page variants, refresh assignment under consent, return to control on missing pages, failed product requests or render exceptions.~~ Local fallback protects the current visit. A shared error threshold and automatic shop wide stop still require measured operational telemetry. See [review and rollout](../commerce-ir.md#shop-versions-and-limited-rollout).
 
 Generate a merchant workspace and a buyer view from typed capabilities using existing A2UI and component slots. Support saved layouts and human edits, content language inheritance, accessibility, deep links, multiple devices and scope filtering. Disallow untrusted script execution in generated views. Repeat a journey after revoking access and changing the default locale.

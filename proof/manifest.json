@@ -8561,8 +8561,8 @@
     },
     "src/agent_runs/commerce.rs": {
       "status": "unproved",
-      "sha256": "4b528c26df032f9a21030e2607d9ee8bd1b8173ceaffe6b7204fd2afce1f27c8",
-      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "7c45705087f7b3815ec300394a9f784fe87cdcfa2b4f20ae2ac40699e7878a0e",
+      "review": "Reviewed mission admission and execution adapters: check the configured provider for actual decision tasks before enqueue and before reserving a new model call. Existing authenticated decision replays bypass the configuration probe. No change to extracted policy, lease, or money logic. Covered by the private provider and restart fixture."
     },
     "src/agent_runs/contract.rs": {
       "status": "unproved",
@@ -9251,8 +9251,8 @@
     },
     "src/capabilities/runner.rs": {
       "status": "unproved",
-      "sha256": "d8fd6af5dc1b969851602d90f046474419fa4f44473bd6840d55afadf444506d",
-      "review": "Reviewed exhaustive finite preflight with replay through the original worker, strict approval bound to the reviewed analysis, branch and work limits, ranked fallback after a verified negative, and total call reservation across all approved attempts. Explored combinations are limited to the supplied catalogue and cannot guarantee a production quote. Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "70c0f7e7af09efe709cc38c3ccf6c8b0b4bf1ce9c412d25a0bc86eb34f76579b",
+      "review": "Reviewed mission admission and execution adapters: check the configured provider for actual decision tasks before enqueue and before reserving a new model call. Existing authenticated decision replays bypass the configuration probe. No change to extracted policy, lease, or money logic. Covered by the private provider and restart fixture."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -9651,8 +9651,8 @@
     },
     "src/developer/generation.rs": {
       "status": "unproved",
-      "sha256": "06dac0e81ba78111254d9449910cf04a38563903c62d849e96fd6c64033dba47",
-      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+      "sha256": "209a694325cbda9a245e0c887409bcb6dbdda2b440c8b1d78e15bb7ac976a65e",
+      "review": "Reviewed extraction of prompt validation and provider selection into generation_inputs. Stage ownership, input bounds, slot acquisition order, model permissions and generation policy are unchanged. Covered by the private generation and commerce pilot tests."
     },
     "src/developer/mission.rs": {
       "status": "unproved",

@@ -38,6 +38,27 @@ trait Journal {
     -> Result<Value>;
     async fn save(&mut self, key: &str, binding: &str, receipt: &Value) -> Result<()>;
 }
+/// A configuration check only. No model request, reservation, or credential is returned.
+pub(crate) async fn require_routes(app: &App, models: &[&Model]) -> Result<()> {
+    if models.is_empty() {
+        return Ok(());
+    }
+    let routes = app.models.inference.readiness().await.map_err(bad)?;
+    for model in models {
+        if routes
+            .get(&model.provider)
+            .and_then(|route| route.get("ready"))
+            .and_then(Value::as_bool)
+            != Some(true)
+        {
+            return Err(conflict(
+                "Mission provider unavailable on this process. Check worker configuration before retrying",
+            ));
+        }
+    }
+    Ok(())
+}
+
 struct Worker<'a> {
     app: &'a App,
     actor: &'a RequestContext,
@@ -81,6 +102,9 @@ impl Journal for Worker<'_> {
                     "Decision already reserved without a receipt. A new review is required",
                 ));
             }
+            // A different replica may have admitted this run. Check before creating any
+            // pending model effect. Previously completed calls can still replay offline.
+            require_routes(self.app, &[model]).await?;
             run_journal::save(&host, key, &json!(true)).await?;
         }
         let output = run_journal::model(

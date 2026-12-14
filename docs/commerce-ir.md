@@ -2,6 +2,8 @@
 
 The [platform plan](plans/2026-12-12-agentic-platform.md) separates three decisions. What can this shop do? How do the results of one operation become inputs to another? Who can actually run the resulting work? The operation catalogue answers the first question. The [Rust compiler](../crates/commerce-ir/src/lib.rs) answers the second. The existing domain handlers and approval workflow retain the third.
 
+For a connected journey with independent trial and publication approvals, follow [the commerce pilot](commerce-pilot.md). It also covers feedback and a second release scoped to prices.
+
 ## Try it without a shop
 
 Build the server and client separately from the repository root. Both executables are named `veyndo`. These commands produce local reports without submitting work.

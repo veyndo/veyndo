@@ -5,6 +5,7 @@ mod extension;
 mod flow;
 mod mirror;
 mod package;
+mod pilot;
 mod portability;
 mod runs;
 use crate::{
@@ -63,6 +64,30 @@ pub enum Command {
         #[arg(long)]
         approve: Option<String>,
     },
+    /// Review one candidate price and stage it with a content revision, never copying inventory
+    Reprice {
+        sandbox: String,
+        source: PathBuf,
+        product: String,
+        #[arg(long)]
+        approve: Option<String>,
+    },
+    /// Test a staged business against its revision. With --task, review the exact release instead
+    Pilot {
+        sandbox: String,
+        source: PathBuf,
+        /// Select only price changes to existing products, with every other field unchanged
+        #[arg(long)]
+        prices_only: bool,
+        /// Completed buyer trial from a previous approved pilot invocation
+        #[arg(long)]
+        task: Option<String>,
+        /// Separate digest for each of the private trial and public release
+        #[arg(long)]
+        approve: Option<String>,
+    },
+    /// Compare a deployed offer with aggregate shop demand without exposing buyers or changing stock
+    Observe { source: PathBuf },
     /// Check the embedded operation graph and local client configuration
     Doctor,
     /// Create a private sandbox of the selected shop and print its connection scope
@@ -195,6 +220,20 @@ pub async fn run(run: &Run, command: Command) -> Outcome {
             source,
             approve,
         } => business::launch(run, read(&source)?, &sandbox, approve).await?,
+        Command::Reprice {
+            sandbox,
+            source,
+            product,
+            approve,
+        } => pilot::reprice(run, &sandbox, read(&source)?, &product, approve).await?,
+        Command::Pilot {
+            prices_only,
+            sandbox,
+            source,
+            task,
+            approve,
+        } => pilot::run(run, &sandbox, read(&source)?, task, approve, prices_only).await?,
+        Command::Observe { source } => pilot::observe(run, read(&source)?).await?,
         Command::Doctor => flow::doctor(run)?,
         Command::Bootstrap { name } => {
             let shop = run.context.require_shop()?;

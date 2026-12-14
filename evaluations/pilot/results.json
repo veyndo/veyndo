@@ -1,0 +1,135 @@
+{
+  "attempts": [
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "qwen3.6:35b",
+      "provider": "ollama",
+      "state": "ready"
+    },
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "qwen3.6:35b",
+      "provider": "ollama",
+      "state": "ready"
+    },
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "qwen3.6:35b",
+      "provider": "ollama",
+      "state": "ready"
+    },
+    {
+      "choice": null,
+      "grossMinor": null,
+      "model": "gpt-oss:20b",
+      "provider": "ollama",
+      "state": "uncertain"
+    },
+    {
+      "choice": null,
+      "grossMinor": null,
+      "model": "gpt-oss:20b",
+      "provider": "ollama",
+      "state": "uncertain"
+    },
+    {
+      "choice": null,
+      "grossMinor": null,
+      "model": "gpt-oss:20b",
+      "provider": "ollama",
+      "state": "uncertain"
+    },
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "qwen2.5-coder:32b",
+      "provider": "ollama",
+      "state": "ready"
+    },
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "qwen2.5-coder:32b",
+      "provider": "ollama",
+      "state": "ready"
+    },
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "qwen2.5-coder:32b",
+      "provider": "ollama",
+      "state": "ready"
+    },
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "shopware-v5-q4:latest",
+      "provider": "ollama",
+      "state": "ready"
+    },
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "shopware-v5-q4:latest",
+      "provider": "ollama",
+      "state": "ready"
+    },
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "shopware-v5-q4:latest",
+      "provider": "ollama",
+      "state": "ready"
+    },
+    {
+      "choice": null,
+      "grossMinor": null,
+      "model": "gpt-5.4-mini",
+      "provider": "openai",
+      "state": "uncertain"
+    },
+    {
+      "choice": null,
+      "grossMinor": null,
+      "model": "gpt-5.4-mini",
+      "provider": "openai",
+      "state": "uncertain"
+    },
+    {
+      "choice": null,
+      "grossMinor": null,
+      "model": "gpt-5.4-mini",
+      "provider": "openai",
+      "state": "uncertain"
+    },
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "gpt-5.4-mini",
+      "provider": "openai",
+      "state": "ready"
+    },
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "gpt-5.4-mini",
+      "provider": "openai",
+      "state": "ready"
+    },
+    {
+      "choice": "pair",
+      "grossMinor": "11800",
+      "model": "gpt-5.4-mini",
+      "provider": "openai",
+      "state": "ready"
+    }
+  ],
+  "business": "radlicht.json",
+  "currency": "EUR",
+  "date": "2026-12-14",
+  "mandate": "mandate.json",
+  "synthetic": true
+}

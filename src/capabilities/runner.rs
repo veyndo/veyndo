@@ -280,6 +280,21 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
             "Configure platform secret storage for private checkpoints",
         ));
     }
+    if let Some(mission) = &batch.mission {
+        let mut models = Vec::new();
+        for task in &mission.tasks {
+            let agent = mission.agent(&task.agent)?;
+            if task.decision(agent) {
+                models.push(
+                    agent
+                        .inference
+                        .as_ref()
+                        .ok_or(bad("Missing decision provider"))?,
+                );
+            }
+        }
+        crate::agent_runs::commerce::require_routes(a, &models).await?;
+    }
     crate::agent_runs::enqueue(a, h, job, None).await
 }
 

@@ -1,0 +1,67 @@
+{
+  "currency": "EUR",
+  "format": 3,
+  "gaps": [],
+  "id": "berglicht",
+  "intent": "Sell desk lights",
+  "locale": "en-GB",
+  "name": "Berglicht",
+  "offers": [
+    {
+      "deliveryDays": 2,
+      "description": "Adjustable desk lamp",
+      "guide": "Wipe with a dry cloth",
+      "id": "desk_lamp",
+      "increment": 1,
+      "minimum": 1,
+      "name": "Desk lamp",
+      "priceMinor": 3900,
+      "sku": "LA17",
+      "stock": 24,
+      "taxBasisPoints": 1900
+    }
+  ],
+  "orderReview": "",
+  "processes": [
+    {
+      "agentRead": false,
+      "fields": [
+        {
+          "id": "serial_number",
+          "immutable": true,
+          "kind": "string",
+          "label": "Serial number",
+          "reference": "",
+          "required": true
+        }
+      ],
+      "id": "inspection",
+      "states": [
+        {
+          "id": "received",
+          "label": "Received",
+          "next": [
+            "inspected"
+          ]
+        },
+        {
+          "id": "inspected",
+          "label": "Inspected",
+          "next": [
+            "closed"
+          ]
+        },
+        {
+          "id": "closed",
+          "label": "Closed",
+          "next": []
+        }
+      ],
+      "title": "Inspection"
+    }
+  ],
+  "publicAgentRead": false,
+  "quoteReview": "",
+  "shopperTitle": "Desk lights",
+  "version": "1.0.0"
+}

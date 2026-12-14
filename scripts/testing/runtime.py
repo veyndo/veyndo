@@ -84,7 +84,7 @@ def serve(env, url, log):
         stderr=log,
     )
     try:
-        for _ in range(100):
+        for _ in range(10 * int(env.get('TEST_STARTUP_SECONDS', '10'))):
             if process.poll() is not None:
                 raise RuntimeError("Synthetic verification server stopped during startup")
             try:
