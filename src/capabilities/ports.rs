@@ -54,6 +54,7 @@ pub fn of(name: &str) -> Ports {
             input.insert("/id", "product.id");
         }
         "knowledge.source.detail" => {
+            input.insert("/id", "source.id");
             output.extend([("/id", "source.id"), ("/revision", "source.revision")])
         }
         "knowledge.source.archive" | "knowledge.source.visibility" | "knowledge.source.edit" => {

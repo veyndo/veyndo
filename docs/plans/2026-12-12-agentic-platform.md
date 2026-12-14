@@ -6,9 +6,9 @@ Ein Unternehmen soll seine Arbeitsweise verändern können, ohne für jede Ände
 
 **Der strategische Vorteil entsteht über mehrere Durchläufe.** Jede geprüfte Fähigkeit soll auch für ein späteres, anders formuliertes Ziel verwendbar sein. Jede beobachtete Abweichung soll das nächste Vorhaben besser begründen. Der Maßstab dafür ist eine neue, zuvor unbekannte Anforderung, die ohne Änderung am Plattformkern erfüllt wird.
 
-**Wo wir stehen.** Veyndo kann im geprüften Umfang Aufrufe planen, die Wirkung an einer Zielbedingung messen und fehlende Fähigkeiten aus vorgegebenen Beispielen erzeugen. Schritte können sich jetzt auf konkrete Textstellen im Unternehmenswissen stützen. M0 bis M2 sind für die unten genannten Grenzen abgenommen. Wir arbeiten an M3. Die vollständige Simulation, das Lernen aus realen Ergebnissen und die unabhängige Gesamtabnahme stehen noch aus.
+**Wo wir stehen.** M0 bis M3 sind für die unten genannten Grenzen abgenommen. Ein Plan kann Wissen, installierte Erweiterungen und eingebaute Funktionen verbinden. Veyndo erkennt, welche Teile des Plans von einer geänderten Information abhängen. Vor dem Schreiben prüft der Worker auch nach einem Neustart, ob die Grundlagen noch gelten. Das ist der erste ausführbare Ausschnitt des Unternehmensmodells. Ein vollständiges Modell, die Simulation ganzer Zukunftsverläufe und das Lernen aus realen Ergebnissen stehen noch aus.
 
-**Nächstes Paket 3B.** Derselbe Plan muss mehrere Objekte gleichen Typs und ihre Änderungen auseinanderhalten. Ändert sich eines, soll Veyndo genau erkennen, welche Schlussfolgerungen noch gelten. Danach verbindet 3C installierte Erweiterungen und eingebaute Funktionen im selben Plan.
+**Nächstes Paket 4A.** Veyndo braucht einen reproduzierbaren Ausgangszustand. Welche Objekte, Regeln, Quellen, Rechte und Fähigkeiten waren zum Entscheidungszeitpunkt gültig? Zwei Alternativen müssen auf genau demselben Stand beginnen können. Gespeicherte Rechte dokumentieren die Annahmen des Versuchs. Für eine reale Aktion sind stets die aktuellen Rechte maßgeblich.
 
 ## Ein Kreislauf mit sechs Fähigkeiten
 
@@ -44,18 +44,18 @@ flowchart TD
 
 Das Modell hat vier miteinander verknüpfte Teile. **Wissen** beschreibt Zusammenhänge und Annahmen. **Verträge** definieren mögliche Handlungen und deren Voraussetzungen. **Beobachtungen** halten fest, was eine geprüfte Quelle in einem bestimmten Zustand geliefert hat. **Ziele** beschreiben, welche Beobachtungen als Erfolg gelten. Eine Behauptung im Wissensgraphen allein darf weder eine Berechtigung erteilen noch ein Ergebnis bestätigen.
 
-Der [gemeinsame Compiler](../capability-synthesis.md) verbindet bereits native Programme und die Installationsreihenfolge von Erweiterungen über dieselbe Suche. Heute benutzen beide eigene Typen. Der Wissensgraph ist noch kein vollständiges ausführbares Unternehmensmodell. Die Eigentümer der Daten und Operationen behalten die fachliche Entscheidung. Der bestehende Auftragsdienst, seine Belege und der Paketinstaller bleiben die einzigen Ausführungswege.
+Der [gemeinsame Compiler](../capability-synthesis.md) verbindet bereits native Programme und die Installationsreihenfolge von Erweiterungen über dieselbe Suche. Der Planer kann jetzt einen explizit geprüften Verweis aus einer Erweiterung als Eingabe für eine eingebaute Funktion verwenden. Der Wissensgraph ist noch kein vollständiges ausführbares Unternehmensmodell. Die Eigentümer der Daten und Operationen behalten die fachliche Entscheidung. Der bestehende Auftragsdienst, seine Belege und der Paketinstaller bleiben die einzigen Ausführungswege.
 
 ## Arbeitsreihenfolge und Abnahme
 
-Die folgende Reihenfolge steuert die Entwicklung. Die älteren Versionsziele weiter unten bleiben als Anforderungen erhalten. Frühere Zeitfenster und Beispiele bestimmen die Reihenfolge der Arbeiten nicht mehr. Bis M3 gilt der Fokus dem Kern. TRANSCEND bleibt zurückgestellt.
+Die folgende Reihenfolge steuert die Entwicklung. Die älteren Versionsziele weiter unten bleiben als Anforderungen erhalten. Frühere Zeitfenster und Beispiele bestimmen die Reihenfolge der Arbeiten nicht mehr. Auch bei M4 und M5 gilt der Fokus dem allgemeinen Kern. TRANSCEND bleibt zurückgestellt.
 
 | Meilenstein | Arbeitspakete in Reihenfolge | Abnahme vor dem nächsten Meilenstein | Stand |
 | --- | --- | --- | --- |
 | M0 · Komposition | 0A Vertragsgraph und Suche. 0B Übersetzung in Programme und Paketabhängigkeiten. 0C Unabhängiger Abgleich. | Alle 3.584 kleinen Graphanfragen stimmen bei Erreichbarkeit und minimaler Aufrufzahl mit der Vorwärtssuche überein. | Für den begrenzten Suchraum erfüllt, siehe [b7f77565](https://github.com/veyndo/veyndo/commit/b7f77565). |
 | M1 · Nachweisbare Ergebnisse | 1A Typisierte Zielbedingungen und Beobachtungen. 1B Prüfung an echten und wiederhergestellten Belegen. 1C Unterbrechung und unklare Wirkung. | Ein technisch erfolgreicher Aufruf kann ein Ziel verfehlen. Fehlende Belege bleiben offen. Nach Neustart entstehen weder zusätzlicher Schreibvorgang noch erfundener Erfolg. | Für deklarierte Beobachtungen und die beiden geprüften Unterbrechungen erfüllt. |
 | M2 · Erweiterung aus einer Lücke | 2A Fehlende Schnittstelle und Version ermitteln. 2B Passende Fähigkeiten aus Beispielen erzeugen und mit getrennten Gegenproben prüfen. 2C Unabhängig freigeben, installieren und denselben Auftrag erneut auflösen. | Ein unbekanntes Ziel wechselt von offen über geprüft zu erfüllt. Falsche Version, manipulierte Prüfung, fehlende Freigabe oder fehlende Rechte verhindern den Abschluss. | Für private deklarative Erweiterungen mit vorgegebenen Verläufen erfüllt. |
-| M3 · Ausführbares Unternehmensmodell | 3A Wissensquellen mit überprüfbaren Aussagen und Herkunft verknüpfen. 3B Mehrere Instanzen, Revisionen und Zustandsübergänge ausdrücken. 3C Native und installierte Fähigkeiten in einem Plan kombinieren. | Eine neue Anforderung ist ohne Kernänderung ausführbar. Ein Entzug während des Laufs sperrt alle abhängigen Schritte. Unabhängige Zweige bleiben planbar. | 3A für Textstellen erfüllt. 3B und 3C offen. |
+| M3 · Ausführbares Unternehmensmodell | 3A Wissensquellen mit überprüfbaren Aussagen und Herkunft verknüpfen. 3B Mehrere Instanzen, Revisionen und Zustandsübergänge ausdrücken. 3C Native und installierte Fähigkeiten in einem Plan kombinieren. | Eine neue Anforderung ist ohne Kernänderung ausführbar. Ein Entzug während des Laufs sperrt alle abhängigen Schritte. Unabhängige Zweige bleiben planbar. | 3A bis 3C im beschriebenen Umfang erfüllt. Geprüft mit Dokumenten und privaten Erweiterungen. |
 | M4 · Vergleichbare Zukunft | 4A Modell und Ausgangszustand einfrieren. 4B Alternativen unter identischen Annahmen ausführen. 4C Konflikte, selektive Übernahme und Rückkehr prüfen. | Zwei Wiederholungen liefern dieselbe nachvollziehbare Differenz ohne Außenwirkung. Änderungen im Original erzwingen eine neue Prüfung. | Offen |
 | M5 · Lernen aus Wirkung | 5A Erwartung vorab festhalten. 5B Tatsächliche Wirkung samt Unsicherheit messen. 5C Verbesserung auf unabhängigen Daten prüfen. | Ein schlechter Vorschlag wird verworfen. Ein bestätigter Vorschlag gelangt mit Belegen zur Freigabe. | Offen |
 | M6 · Unabhängige Gesamtabnahme | 6A Neue Anforderung durch Dritte. 6B Zweiter Mandant und anderes Modell. 6C Rechteentzug, Wiederanlauf und Rücknahme. | Der vollständige Kreislauf funktioniert ohne neue Sonderlogik im Kern. Ein unabhängiger Prüfer kann ihn wiederholen. | Offen |
@@ -89,26 +89,43 @@ Die Nummern verweisen auf die Meilensteine oben. Der nächste Schritt ist jeweil
 | Paket | Voraussetzung und Eigentümer | Konkreter Auftrag und Gegenprobe |
 | --- | --- | --- |
 | 3A · erfüllt für Textstellen | M1, [Wissen](../knowledge-workspace.md) und [Compiler](../../crates/commerce-ir/src/program.rs) | Eine Aussage mit Mandant, Quelle, Revision, Zweck und Herkunft an den Plan binden. Vor dem Gebrauch die Quelle erneut prüfen. Eine Änderung, ein Widerruf und eine gleichnamige fremde Quelle müssen die Aussage unbrauchbar machen. |
-| 3B · als Nächstes | 3A, [Komposition](../../crates/commerce-ir/src/synthesis.rs) | Mehrere Aufrufe derselben Fähigkeit über unterschiedliche Ressourcen und Revisionen darstellen. Zwei Instanzen mit gleichem Typ müssen getrennt bleiben. Eine neue Revision darf nur abhängige Belege entwerten. |
-| 3C | M2 und 3B, [Registry](../../src/capabilities/registry.rs), App Gateway und Worker | Einen geprüften Ausgabevertrag eines installierten Anbieters an einen nativen Eingang binden. Die Verbindung muss Typ, Identität, Version und Rechte über einen Neustart erhalten. Den Anbieter während des Laufs sperren und den abhängigen Schritt vor der Wirkung stoppen. |
+| 3B · erfüllt für benannte Aufrufe | 3A, [Komposition](../../crates/commerce-ir/src/synthesis.rs) | Mehrere Aufrufe derselben Fähigkeit über unterschiedliche Ressourcen und Revisionen darstellen. Zwei Instanzen mit gleichem Typ müssen getrennt bleiben. Eine neue Revision darf nur abhängige Belege entwerten. |
+| 3C · erfüllt für geprüfte Verweise | M2 und 3B, [Registry](../../src/capabilities/registry.rs), App Gateway und Worker | Einen geprüften Ausgabevertrag eines installierten Anbieters an einen nativen Eingang binden. Die Verbindung muss Typ, Identität, Version und Rechte über einen Neustart erhalten. Den Anbieter während des Laufs sperren und den abhängigen Schritt vor der Wirkung stoppen. |
 
 **Nachweis 3A.** Der [Compiler](../../crates/commerce-ir/src/program/basis.rs) bindet den Zweck und die genaue Fundstelle an einen Schritt. Der [Worker](../../src/capabilities/runner.rs) liest die Quelle im aktuellen Mandanten erneut. Im [Integrationstest](../../scripts/capability_runtime.py) wurde eine gültige Quelle nach der Freigabe zurückgezogen. Keiner der beiden geplanten Schritte lief an.
 
-**Grenze.** Die Prüfung bestätigt die Herkunft der Textstelle. Ob ihr Inhalt sachlich richtig ist, bleibt eine eigene Frage. Bei einer Abweichung hält heute der gesamte Auftrag an. Zwischen der letzten Prüfung und der Änderung kann sich die Quelle noch ändern, weil beide Vorgänge getrennt sind. Für 3B und 3C müssen unabhängige Zweige erkennbar bleiben und abhängige Änderungen gegen zwischenzeitlichen Entzug abgesichert werden.
+**Nachweis 3B.** Der [Planer](../../crates/commerce-ir/src/program/derive.rs) gibt jeder Verwendung einer Fähigkeit eine eigene Kennung. Im Test lief dieselbe Funktion für zwei verschiedene Objekte mit eigenen Versionen. Eine Änderung am ersten Objekt änderte die Prüfwerte genau für dessen Zweig. Im zweiten Zweig blieben sie gleich. Vertauschte Objekte, falsche Versionen, fehlende Produzenten und zyklische Abhängigkeiten scheiterten. Ein [unabhängiger Vergleich](../../scripts/testing/commerce_ir.py) prüfte alle 64 möglichen Vorwärtsgraphen auf vier fest angeordneten Aufrufen. Bei jeder der 256 einzelnen Versionsänderungen stimmte die Menge der betroffenen Aufrufe überein.
+
+**Nachweis 3C.** Ein privater Anbieter lieferte zwei Verweise. Der [Adapter](../../src/capabilities/extension/projection.rs) prüfte die Verweise und der [Worker](../../src/agent_runs/commerce.rs) verwendete sie in derselben Ausführung für zwei native Lesevorgänge. Mit gültigem Anbieter führte der Worker nach einem erzwungenen Neustart die Folgeänderung genau einmal aus. Mit entzogener Installation blieb sie aus. Eine unabhängige Aufgabe konnte separat erneut geplant werden. Eine konkurrierende Änderung an der gelesenen Quelle scheiterte während der Schreibfreigabe. Nach einem Abbruch und zwischenzeitlicher Archivierung der Quelle erkannte der Worker die veraltete Version und stoppte die Änderung.
+
+**Grenze.** Die Herkunft einer Aussage ist prüfbar, ihre inhaltliche Richtigkeit bleibt offen. Verknüpft werden derzeit vorab benannte und bestätigte Dokumentverweise oder Produktkennungen aus einer begrenzten Liste. Der vollständige Test nutzte Dokumentverweise. Bei einem Konflikt stoppt der laufende Auftrag. Unabhängige Zweige lassen sich neu planen und freigeben. Automatische Fortsetzung, freie Übertragung beliebiger Daten und das unbeschränkte Erzeugen neuer Programme bleiben offen.
 
 ### M4 bis M6 · Weitere Arbeitspakete
 
 | Paket | Eingang | Ergebnis und Gegenprobe |
 | --- | --- | --- |
-| 4A | M3 | Ausgangszustand einschließlich Quellen und Berechtigungen versionieren. Eine fremde Ressource verhindert die Freigabe. |
-| 4B | 4A | Dieselben Ziele unter alternativen Änderungen wiederholen. Keine externe Nachricht und keine reale Buchung dürfen ausgelöst werden. |
-| 4C | 4B | Differenzen selektiv übernehmen und rückgängig machen. Eine zwischenzeitliche Änderung im Original muss erkannt werden. |
+| 4A · als Nächstes | M3, Modell und Ausführung | Objektversionen, Quellen, installierte Verträge, Regeln, Rechte und Ausgangsdaten gemeinsam erfassen. Zwei unabhängige Lesevorgänge auf demselben Stand liefern denselben Prüfwert. Fremde Objekte und gemischte Versionen dürfen keinen gültigen Ausgangszustand ergeben. |
+| 4B | 4A, Simulation | Vom identischen Ausgangspunkt mehrere voneinander isolierte Varianten berechnen. Ergebnisse mit denselben Zielbedingungen wie beim realen Lauf bewerten. Eine andere Ausführungsreihenfolge darf die Ergebnisse nicht verändern. Keine Außenwirkung. |
+| 4C | 4B, Freigabe und Ausführung | Abhängige Änderungen zusammenfassen und selektiv zur Entscheidung vorlegen. Neue Rechte, widerrufene Verträge und Änderungen am Original prüfen. Eine Konfliktprobe muss die Übernahme stoppen. Rücknahme für reversible Wirkungen nachweisen. |
 | 5A | M4 | Erwartung, Messfenster, Grenzen und Abbruchkriterien vor dem Versuch unveränderlich verknüpfen. |
 | 5B | 5A | Beobachtungen mit Herkunft, Verzögerung und Unsicherheit auswerten. Fehlende Daten dürfen keine Verbesserung vortäuschen. |
 | 5C | 5B | Änderung gegen unabhängige Daten prüfen. Ein nachteiliger Vorschlag scheitert, ein tragfähiger wird zur Entscheidung vorgelegt. |
 | 6A | M5 | Eine außenstehende Person wählt eine unbekannte Anforderung. Änderungen am Kern während der Abnahme brechen den Versuch ab. |
 | 6B | 6A | Das Artefakt in einem zweiten Mandanten mit anderem Modell und anderen Rechten reproduzieren. |
 | 6C | 6B | Entzug, Neustart und Rücknahme protokollieren. Erst nach unabhängiger Wiederholung die Gesamtabnahme erklären. |
+
+### Architekturentscheidung für M4 · Wovon wir eine Kopie brauchen
+
+Die Vergleichseinheit ist die Entscheidung mit ihren Voraussetzungen. Alles, was das Ergebnis verändert, muss Teil des Ausgangszustands oder eine ausdrücklich benannte Annahme sein. Wenn ein notwendiger Wert fehlt, bleibt der Vergleich offen.
+
+| Bestandteil | Vorhandene Grundlage | Auftrag für den Kern |
+| --- | --- | --- |
+| Unternehmenszustand | [Versionierte Konfiguration](../../components/studio/src/service/staging/snapshot.rs) | Für die erreichbaren Objekte und Verträge einen konsistenten Stand erfassen. Der heutige Stand für Veröffentlichungen lässt operative Daten und einige Versionen bewusst aus. Diese Lücken vor der Simulation sichtbar machen. |
+| Entscheidungsgrundlagen | [Abhängigkeiten](../../crates/commerce-ir/src/synthesis.rs) und [Beobachtungen](../../crates/commerce-ir/src/program/outcome.rs) | Ziel, Annahmen, Quellen, Objektversionen und zugelassene Handlungen an denselben Stand binden. Keine Schlüssel oder fortgeltenden Freigaben kopieren. |
+| Alternative Verläufe | [Vorhandene lokale Ausführung](../../src/agent_runs/commerce/rehearsal.rs) | Für jeden Zweig dieselben Ausgangsdaten, Uhrzeit und Zufallswerte verwenden. Fehlende Modelle für Außenwirkungen als unbekannt kennzeichnen. Ergebnisse nach den Kriterien des ursprünglichen Ziels vergleichen. |
+| Übernahme | [Freigabe und Konfliktprüfung](../../components/studio/src/service/staging/release.rs) | Eine gewählte Differenz mit ihren Voraussetzungen neu prüfen und dem jeweiligen Eigentümer zur Ausführung vorlegen. Weder frühere Rechte noch ein simuliertes Ergebnis berechtigen zur Ausführung. |
+
+**Entscheidende Gegenprobe.** Zwei Varianten laufen in umgekehrter Reihenfolge aus demselben Stand. Eine externe Quelle ändert sich während des zweiten Laufs. Beide Vergleiche müssen reproduzierbar bleiben. Die Übernahme in die Gegenwart muss den Konflikt am betroffenen Zweig erkennen. Der Versuch zählt nur, wenn während der Simulation keine reale Außenwirkung entstanden ist.
 
 ## Ausgangslage und frühere Arbeiten
 

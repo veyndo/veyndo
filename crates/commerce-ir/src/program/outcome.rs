@@ -74,7 +74,7 @@ pub(super) fn validate(program: &Program, contracts: &[Contract]) -> Result<(), 
         let mut steps = contracts
             .iter()
             .enumerate()
-            .filter(|(_, c)| c.name == e.operation);
+            .filter(|(i, _)| program.steps[*i].key() == e.operation);
         let (index, reader) = steps.next().ok_or("Missing observation")?;
         if steps.next().is_some()
             || !observable(reader, &e.field, &e.equals)
@@ -83,9 +83,10 @@ pub(super) fn validate(program: &Program, contracts: &[Contract]) -> Result<(), 
             return Err("Expected one observable read of a required scalar".into());
         }
         for predecessor in &e.after {
-            if contracts
+            if program
+                .steps
                 .iter()
-                .rposition(|c| &c.name == predecessor)
+                .rposition(|s| s.key() == predecessor)
                 .is_none_or(|i| i >= index)
             {
                 return Err("Observation must follow all named prerequisites".into());
@@ -121,14 +122,14 @@ pub struct Check {
 impl Cursor<'_> {
     /// Called only after schema and resource checks. Replaying a receipt follows the same path.
     pub(super) fn observe(&mut self, step: usize, row: &Value) {
-        let name = &self.plan.contracts[step].name;
+        let name = self.plan.program.steps[step].key();
         for (i, e) in self
             .plan
             .program
             .expect
             .iter()
             .enumerate()
-            .filter(|(_, e)| &e.operation == name)
+            .filter(|(_, e)| e.operation == name)
         {
             self.observations.push(Check {
                 step,

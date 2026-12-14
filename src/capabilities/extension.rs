@@ -2,6 +2,7 @@
 //! app ports. Only missing modules are proposed. This layer has no write access.
 mod admission;
 pub(super) mod artifact;
+pub(crate) mod projection;
 mod targets;
 mod wiring;
 use super::registry;

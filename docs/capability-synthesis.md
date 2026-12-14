@@ -7,7 +7,7 @@ A caller specifies outcomes and constraints. A capability owner declares obligat
 * The [program adapter](../crates/commerce-ir/src/program/derive.rs) reads the existing operation catalogue. It requests a whole resource from a single producer when an argument must be bound. It compiles each candidate with the native compiler. Connected requests only consider visible operations and plans eligible for the durable private worker.
 * The [package adapter](../src/capabilities/extension/wiring.rs) resolves imports against installed and proposed providers through the existing version resolver. It asks the same composer for the installation graph, treating installed dependencies as fixed inputs. The installer checks admission in order, guards existing bindings and reviews the final provider selection. Its review lock now includes the derivation. Review older pending proposals again.
 
-The adapters use distinct vocabularies. A package that imports a versioned port cannot yet discharge an arbitrary native program input. Unifying those vocabularies requires a mapping backed by executable schemas and scoped runtime grants. Matching two labels is insufficient.
+The [installed reference adapter](../src/capabilities/extension/projection.rs) connects these vocabularies for approved identifier projections. The connected host resolves an installed port, validates its schema and exposes only the reviewed identifier as a typed output. Authority stays with the gateway and the native operation owner.
 
 ## Model
 
@@ -17,11 +17,13 @@ The digest of a node commits to its scope, rule identity, revision, input edges 
 
 ## Native interface
 
-Use `target/debug/veyndo --commerce derive INTENT.json` offline. Submit the same document under `program` in `merchant.operations.run` for private review. A request still needs a unique request ID. The CLI uses the existing run flow.
+Use `target/debug/veyndo --commerce derive INTENT.json` for native offline derivation. Submit a document under `program` in `merchant.operations.run` for private review. Only this connected path supports installed projections. A request still needs a unique request ID. The CLI uses the existing run flow.
 
 | Format 6 field | Meaning |
 | --- | --- |
 | `scope`, `maxCalls` | Required scope and call count from 1 to 50. Connected runs also obey existing sandbox limits. |
+| `instances` | Named invocations of an operation. Each key begins with `@` and names one invocation with optional `revision`, `inputs` and `after`. |
+| `providers` | Connected review only. Each key names one installed reference, resolved by the authenticated host before planning. |
 | `calls` | Unordered set of operation names to include. Dependencies are inferred. Naming a call does not assert a runtime result. |
 | `resources` | Array of bundles. Each maps exact semantic types in one family to string or integer wire types. Only mandatory unambiguous outputs qualify. A bundle has a single origin. |
 | `expect` | Observations to check. Each item names one read through `operation`, one mandatory `field`, a typed `equals` value and optionally a list of prerequisite operation names in `after`. The planner adds these dependencies. |
@@ -35,11 +37,40 @@ Supply 1 to 16 targets across calls, resources and expectations. The document is
 
 Approval repeats synthesis and binds the intent, selected graph and compiled program through the existing batch source lock. The worker executes the frozen native program using the existing rights, scope, revision and receipt checks. It never silently substitutes a new route. A graph is evidence of a possible composition under the supplied contracts. Only runtime observations can establish actual success.
 
+## Multiple objects and installed providers
+
+Name invocations separately from operations. Refer to the invocation by its full name in `calls`, `arguments`, `allowWrites`, `basis`, `after` and `expect`. An explicit origin maps a resource family to the provider of every matching field. The native compiler still checks schema, ordering, resource version and the single origin of a bundle. A revision constraint applies to the observed result and is checked on replay. Unused named invocations cannot implicitly provide inputs. An explicit `after` orders calls without asserting that any expectation has passed.
+
+The following fragment illustrates the connected input format. Each binding must correspond to an actual authorized record in the reviewed scope.
+
+```json
+{
+  "format": 6, "scope": "sandbox", "maxCalls": 2,
+  "providers": {
+    "installed.reference": {
+      "port": "registry.sources", "version": "^1", "record": "row1", "revision": 3,
+      "field": "document", "semantic": "source.id", "expectedId": "doc1"
+    }
+  },
+  "instances": {
+    "@read": {
+      "operation": "knowledge.source.detail", "revision": 8,
+      "inputs": {"source": "installed.reference"}
+    }
+  },
+  "expect": [{"operation": "@read", "field": "revision", "equals": 8}]
+}
+```
+
+The provider reference must be a required string on a private declarative list explicitly exposed for assistant reads. A reviewed mapping can assert `source.id` or `product.id` only. Both the current row and the gateway response must agree with the exact identifier supplied for review. The workflow never infers business meaning from a field name. The gateway must return the record on its bounded first page. Raw rows stay outside the program and sealed receipts retain only the identifier. A projection cannot mint credentials or confer write access.
+
+Up to eight providers are accepted. Approval binds the precise provider, action, version, record, field, target, manifests and dependency contracts. Current authority and the selected providers are checked on each step including replay. When a dependent write is admitted, the worker holds package and record locks and checks the versions of previously read documents and products. A lost dependency stops the batch. The caller can plan unaffected goals separately under current authority. Stamps establish structural equivalence only.
+
 ## Bind a plan to a source
 
 For each item in `basis`, specify `scope`, `operation`, `purpose`, `documentId`, `revision`, `contentHash`, `locale`, `start`, `length` and `passageDigest`. The range uses zero based Unicode scalar offsets in the original document content. It must select 1 to 1,200 characters. Compute the passage digest as SHA256 of the UTF8 JSON string, including the surrounding quotes, using the canonical value digest. The content hash comes from the source owner. Do not copy document text into the purpose field.
 
-A reference cannot introduce a new call. It must bind exactly one step. The reference changes that node's stamp and propagates to consumers. The connected private runner checks source scope, identifier, active state, revision, locale, content hash and selected passage before review, again on approval, before each dispatch or replay and before reporting. Each check reads current data. A change blocks the remaining batch, including independent branches. The check and the later domain write are separate transactions. This provides no guarantee against a change within that interval.
+A reference cannot introduce a new call. It must bind exactly one step. The reference changes that node's stamp and propagates to consumers. The connected private runner checks source scope, identifier, active state, revision, locale, content hash and selected passage before review, again on approval, before each dispatch or replay and before reporting. Each check reads current data. A change blocks the remaining batch, including independent branches. For a supported write the worker rechecks and locks the source row before recording the pending effect. Locks span the native dispatch using a separate database connection. This requires connection capacity and provides no distributed transaction guarantee for external systems.
 
 Offline compilation and synthetic replay can validate reference shape and commitments only. They cannot establish currency. A passage reference establishes provenance. Its truth and relevance to the purpose still require separate verification.
 
@@ -68,16 +99,16 @@ Run `python3 scripts/verify_integration.py --only capability_runtime` with a dis
 
 ## Boundaries and verification
 
-One rule identity denotes at most one invocation. The search uses monotone dependencies and one canonical topological order per graph. Repeated instances, arbitrary state predicates, negative facts, temporal planning and optimization over runtime prices or risk remain open. A native compiler rejection of that order can hide a feasible alternative order. Ambiguous writes still require the existing reconciliation process.
+One rule identity denotes at most one invocation. The search uses monotone dependencies and one canonical topological order per graph. Automatic discovery of the number of instances, arbitrary state predicates, negative facts, temporal planning and optimization over runtime prices or risk remain open. A native compiler rejection of that order can hide a feasible alternative order. Ambiguous writes still require the existing reconciliation process.
 
-Run `cargo test --locked -p veyndo-commerce-ir --lib` for all 512 three node dependency matrices with one output per node and seven nonempty target sets. The independent forward oracle compares reachability and minimum calls. Separate cases cover alternative producers, partial resource identities, cycles, bounds, stale selection and selective invalidation. The tests do not constitute a formal proof.
+Run `cargo test --locked -p veyndo-commerce-ir --lib` for all 512 three node dependency matrices with one output per node and seven nonempty target sets. The independent forward oracle compares reachability and minimum calls. Separate cases cover alternative producers, partial resource identities, cycles, bounds, stale selection and selective invalidation. For named invocations the CLI suite also builds all 64 forward edge subsets on four ordered nodes. Each of the 256 single revision changes must invalidate exactly the changed node and its reachable successors according to a separate traversal. The tests do not constitute a formal proof.
 
 After building both binaries, `python3 scripts/testing/commerce_ir.py` derives targets from the native export, independently recomputes graph commitments, recompiles generated programs and checks signed module order. The PostgreSQL suite `app_generation` covers the private review and worker path. The current Lean extraction covers existing policies only.
 
 ### Registry baseline on 14 December 2026
 
-Of 232 single operation requests with empty inputs and no write allowance, 28 produced a unique read plan. All 28 used one call. In a separate set of 101 dependency and result queries with writes permitted for offline planning only, five selected plans had typed data transfers and five requests by result type produced a unique plan. These sets can overlap. No caller rights or real outcomes follow from these counts.
+Of 232 single operation requests with empty inputs and no write allowance, 28 produced a unique read plan. All 28 used one call. In a separate set of 102 dependency and result queries with writes permitted for offline planning only, five selected plans had typed data transfers and five requests by result type produced a unique plan. These sets can overlap. No caller rights or real outcomes follow from these counts.
 
-A disposable PostgreSQL run submitted one read goal without steps, reviewed and executed the generated program and resubmitted the same request. The worker completed one call under the original task ID. A missing resource produced no approval token. Changing the scope or widening the write allowance invalidated the approval. Multi step execution of synthesized graphs under changed grants remains an open acceptance test.
+A disposable PostgreSQL run submitted one read goal without steps, reviewed and executed the generated program and resubmitted the same request. The worker completed one call under the original task ID. A missing resource produced no approval token. Changing the scope or widening the write allowance invalidated the approval. The extended integration suite covers two independently versioned references, withdrawal of an installed provider between steps, replay of an authenticated receipt, row contention and a source archived after interruption.
 
 To disable native synthesis, stop submitting format 6. Explicit programs remain supported. To revert package planning, restore the previous resolver and repeat outstanding reviews. No database migration or new worker is required.

@@ -192,6 +192,44 @@ def synthesis(directory):
     print(f"PASS {len(registry)} registry goals, {planned} compiled from empty arguments and read access only, {chained} composite")
 
 
+def invocation_changes(directory):
+    """Compare every forward graph on four ordered calls with a separate reachability calculation."""
+    path = directory / "instances.json"
+    names = ["@west", "@east", "@north", "@south"]  # Deliberately different from lexical order.
+    possible = [(parent, child) for index, child in enumerate(names) for parent in names[:index]]
+
+    def plan(program):
+        path.write_text(json.dumps(program))
+        result = call(SERVER, "--commerce", "derive", path)
+        assert result["selected"] == 0 and not result["executed"], result.get("diagnostics")
+        return result["choices"][0]
+
+    for mask in range(1 << len(possible)):
+        edges = [edge for bit, edge in enumerate(possible) if mask & (1 << bit)]
+        nodes = {key: {"operation": "knowledge.source.detail", "revision": 1,
+                       "after": [start for start, end in edges if end == key]} for key in names}
+        original = {"format": 6, "scope": "test", "maxCalls": 4, "calls": names,
+                    "instances": nodes, "arguments": {key: {"id": key[1:]} for key in names}}
+        base = plan(original)
+        assert set(base["stamps"]) == set(names)
+        steps = base["report"]["steps"]
+        for step in steps:
+            dependencies = {steps[i]["instance"] for i in step["dependencies"]}
+            assert dependencies == set(nodes[step["instance"]]["after"])
+        for pivot in names:
+            affected = {pivot}
+            for start, end in edges:
+                if start in affected:
+                    affected.add(end)
+            changed = deepcopy(original)
+            changed["previous"] = base["stamps"]
+            changed["instances"][pivot]["revision"] += 1
+            new = plan(changed)
+            assert set(new["changed"]) == affected, (mask, pivot, new["changed"], affected)
+            assert {k for k in names if base["stamps"][k] != new["stamps"][k]} == affected
+    print("PASS 64 ordered invocation graphs, 256 changes matched independent downstream reachability")
+
+
 def inferred_dependencies(directory):
     """Discover the typed output vocabulary from the export. Every write stays offline."""
     registry = call(SERVER, "--operation-contracts")["operations"]
@@ -325,6 +363,7 @@ if __name__ == "__main__":
             package(root / capability, capability)
         program(root)
         synthesis(root)
+        invocation_changes(root)
         inferred_dependencies(root)
         extensions(root)
         comparisons(root)

@@ -1,17 +1,21 @@
 //! One reviewed, scope-bound queue entry for a native program or all buyer trials in a business.
-use super::{programs, registry};
+use super::{
+    extension::projection::{self, Pins},
+    programs, registry,
+};
 use crate::agent_runs::commerce::mission;
 use crate::foundation::App;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+
 use veyndo_cognition::inference::settings;
 use veyndo_commerce_ir::{
     digest,
-    program::{Plan, basis::Basis, compile},
+    program::{Plan, ReadVersions, basis::Basis, compile},
     trials::{self, Journey},
 };
 use veyndo_core::{RequestContext, Result, bad, conflict, shop_scope::channel};
-use veyndo_intelligence::store::product_reads::private_sandbox;
+use veyndo_intelligence::store::{documents, product_reads::private_sandbox};
 
 pub(super) const RUN: &str = "merchant.operations.run";
 pub(super) const RIGHTS: &[&str] = &[
@@ -55,6 +59,8 @@ struct Request {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct Batch {
+    #[serde(default, skip_serializing_if = "Pins::is_empty")]
+    pub providers: Pins,
     pub scope: String,
     actor: String,
     channel: String,
@@ -80,15 +86,84 @@ pub(crate) fn check_mission(m: &mission::Mission, scope: &str) -> Result<usize> 
     .map(|plans| plans.len())
 }
 impl Batch {
+    pub async fn lock_inputs(
+        &self,
+        a: &App,
+        h: &RequestContext,
+        reads: &ReadVersions,
+    ) -> Result<Option<sqlx::Transaction<'static, sqlx::Postgres>>> {
+        let mut sources = Vec::<Basis>::new();
+        for journey in &self.journeys {
+            if let Some(raw) = journey.program.get("basis") {
+                sources.extend(
+                    serde_json::from_value::<Vec<Basis>>(raw.clone())
+                        .map_err(|_| bad("Invalid source references"))?,
+                );
+            }
+        }
+        if self.providers.is_empty() && sources.is_empty() && reads.is_empty() {
+            return Ok(None);
+        }
+        let mut tx = a.db.begin().await?;
+        veyndo_app_platform::store::locks::review_timeouts(&mut tx).await?;
+        projection::verify(&mut tx, h, &self.scope, &self.providers, true).await?;
+        sources.sort_by(|a, b| a.document_id.cmp(&b.document_id));
+        for source in sources {
+            let doc = documents::lock_detail(&mut tx, &self.scope, &source.document_id).await?;
+            if !source.matches(&self.scope, &doc) {
+                return Err(conflict("Source changed before write"));
+            }
+        }
+        for ((operation, id), revision) in reads {
+            let current = match operation.as_str() {
+                "knowledge.source.detail" => documents::lock_detail(&mut tx, &self.scope, id)
+                    .await?
+                    .get("revision")
+                    .and_then(Value::as_i64),
+                "merchant.product.content" => {
+                    veyndo_catalog::store::product_edit::lock_clocks(&mut tx, &self.scope, id)
+                        .await?
+                        .map(|row| row.revision)
+                }
+                _ => return Err(bad("Unknown object owner")),
+            };
+            if current != Some(*revision) {
+                return Err(conflict("Observed object changed before write"));
+            }
+        }
+        Ok(Some(tx))
+    }
     pub fn plans(&self, h: Option<&RequestContext>) -> Result<Vec<Plan>> {
         let build = |document| {
             compile(document, &self.scope, |name| {
+                if let Some(pin) = self.providers.get(name) {
+                    return Some(pin.contract(name));
+                }
                 let op = registry::find(name)?;
                 h.is_none_or(|actor| op.admitted_now(actor))
                     .then(|| json!(op.plan()))
             })
             .map_err(bad)
         };
+        if !self.providers.is_empty()
+            && (self.journeys.len() != 1
+                || self.source_lock.is_none()
+                || self.providers.keys().any(|name| {
+                    !self.journeys[0]
+                        .program
+                        .get("steps")
+                        .and_then(Value::as_array)
+                        .is_some_and(|steps| {
+                            steps
+                                .iter()
+                                .any(|step| step.get("name").and_then(Value::as_str) == Some(name))
+                        })
+                }))
+        {
+            return Err(bad(
+                "Every reviewed provider must participate in one derived program",
+            ));
+        }
         if let Some(mission) = &self.mission {
             if !self.journeys.is_empty() || self.source_lock.is_some() {
                 return Err(bad("A mission cannot contain an unrelated batch"));
@@ -145,6 +220,11 @@ impl Batch {
             return Err(conflict(
                 "Run owner, authority or private shop settings changed",
             ));
+        }
+        if !self.providers.is_empty() {
+            let mut tx = a.db.begin().await?;
+            projection::verify(&mut tx, h, &self.scope, &self.providers, false).await?;
+            tx.commit().await?;
         }
         for journey in &self.journeys {
             if let Some(basis) = journey.program.get("basis") {
@@ -226,6 +306,7 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
     let (shop, revision) = crate::commerce::config(a, &scope).await?;
     let mut derivation = None;
     let mut mission = None;
+    let mut providers = Pins::new();
     let (journeys, source_lock) = match (request.program, request.source) {
         (Some(program), None) if program.get("format") == Some(&json!(6)) => {
             if !private_sandbox(&a.db, &scope).await? || request.preflight.is_some() {
@@ -233,7 +314,9 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
                     "An intent requires a private sandbox without a mission preflight",
                 ));
             }
-            let resolution = programs::derive(program, &scope, Some(h))?;
+            let mut document = program;
+            providers = projection::extract(a, h, &scope, &mut document).await?;
+            let resolution = programs::derive_with(document, &scope, Some(h), &providers)?;
             let Some((program, lock)) = resolution.selection() else {
                 if request.approve.is_some() || request.digest.is_some() {
                     return Err(conflict("No unique reviewed derivation"));
@@ -275,6 +358,7 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
         _ => return Err(bad("Select exactly one program or business source")),
     };
     let mut batch = Batch {
+        providers,
         preflight_digest: None,
         scope,
         actor: h.principal.user.clone().ok_or(bad("Missing actor"))?,
@@ -326,7 +410,7 @@ pub(super) async fn invoke(a: &App, h: &RequestContext, v: &Value) -> Result<Val
     if request.approve.is_none() && request.digest.is_none() {
         return Ok(
             json!({"scope":batch.scope,"channel":batch.channel,"requestId":batch.request_id,
-            "calls":count,"digest":review,"derivation":derivation,"queued":false,"storageReady":settings::encryption_ready(),
+            "calls":count,"digest":review,"providers":batch.providers,"derivation":derivation,"queued":false,"storageReady":settings::encryption_ready(),
             "mission":batch.mission.as_ref().map(mission::Mission::summary),"preflight":preflight,
             "plans":plans.iter().enumerate().map(|(i,p)|json!({"report":p.report,"expected":batch.journeys.get(i).and_then(|j|j.expected.as_ref())})).collect::<Vec<_>>()}),
         );
@@ -363,6 +447,7 @@ mod tests {
         .unwrap();
         let (journeys, source_lock) = business(&doc, "private_demo").unwrap();
         Batch {
+            providers: Pins::new(),
             scope: "private_demo".into(),
             actor: "person".into(),
             channel: "default".into(),

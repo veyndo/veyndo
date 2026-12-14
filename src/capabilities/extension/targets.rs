@@ -27,8 +27,21 @@ pub(super) fn required(req: &Request) -> BTreeSet<String> {
     needed
 }
 
+#[derive(serde::Serialize)]
+pub(super) struct Provider {
+    consumer: String,
+    port: String,
+    range: String,
+    pub provider: String,
+    pub version: String,
+    pub action: String,
+    schema: String,
+    contract: String,
+    installed: bool,
+}
+
 pub(super) struct Resolution {
-    pub providers: Vec<Value>,
+    pub providers: Vec<Provider>,
     pub satisfied: bool,
 }
 
@@ -102,9 +115,17 @@ pub(super) fn resolve(
                 let _ = super::evaluate(m, &manifest, &req.checks, gaps)?;
             }
         }
-        providers.push(json!({"consumer":consumer,"port":p.name,"range":need.version,"provider":id,
-            "version":p.version,"action":p.action,"schema":digest(&json!([p.input_schema,p.output_schema])),
-            "contract":digest(&json!(contract)),"installed":installed}));
+        providers.push(Provider {
+            consumer,
+            port: p.name.clone(),
+            range: need.version,
+            provider: id.into(),
+            version: p.version.clone(),
+            action: p.action.clone(),
+            schema: digest(&json!([p.input_schema, p.output_schema])),
+            contract: digest(&json!(contract)),
+            installed,
+        });
         pending.extend(
             contract
                 .consumes

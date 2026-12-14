@@ -158,6 +158,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/capabilities/extension/admission.rs](../src/capabilities/extension/admission.rs) | An authenticated proposer hands a sealed review to a different merchant. |
 | [src/capabilities/extension/artifact.rs](../src/capabilities/extension/artifact.rs) | Reproducible registry bundles. The existing app distribution signature and |
 | [src/capabilities/extension/planner_tests.rs](../src/capabilities/extension/planner_tests.rs) | The native planner compiles unrelated histories and checks independent records. |
+| [src/capabilities/extension/projection.rs](../src/capabilities/extension/projection.rs) | Pin one reviewed identifier from a versioned managed read. Raw app rows never enter the program. |
 | [src/capabilities/extension/targets.rs](../src/capabilities/extension/targets.rs) | Derive the necessary module subset and verify versioned, readable ports in the current inventory. |
 | [src/capabilities/extension/wiring.rs](../src/capabilities/extension/wiring.rs) | Validate every selected provider against current trust and admission before |
 | [src/capabilities/extension.rs](../src/capabilities/extension.rs) | Resolve a merchant's capability request against admitted operations and active |

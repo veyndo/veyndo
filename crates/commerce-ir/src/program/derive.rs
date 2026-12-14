@@ -15,13 +15,27 @@ type Bundle = BTreeMap<String, String>;
 enum Need {
     Call(String),
     Resource(Bundle),
+    Bound { producer: String, fields: Bundle },
     Argument { operation: String, field: String },
     AllowWrite(String),
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Instance {
+    operation: String,
+    revision: Option<i64>,
+    #[serde(default)]
+    inputs: BTreeMap<String, String>,
+    #[serde(default)]
+    after: BTreeSet<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Intent {
+    #[serde(default)]
+    instances: BTreeMap<String, Instance>,
     format: u8,
     scope: String,
     max_calls: usize,
@@ -54,6 +68,10 @@ impl Intent {
             || scope.len() > 128
             || !(1..=50).contains(&self.max_calls)
             || !(1..=16).contains(&(self.calls.len() + self.resources.len() + self.expect.len()))
+            || self.instances.len() > 50
+            || self.instances.iter().any(|(id, inst)| {
+                !super::valid_instance(id) || inst.inputs.len() > 16 || inst.after.len() > 16
+            })
             || self.calls.iter().any(|id| id.is_empty() || id.len() > 120)
         {
             return Err("Invalid goal format, scope, budget or target count".into());
@@ -83,18 +101,23 @@ impl Intent {
         Ok(goals)
     }
 
+    fn operation<'a>(&'a self, id: &'a str) -> &'a str {
+        self.instances.get(id).map_or(id, |i| i.operation.as_str())
+    }
+
     fn args(&self, id: &str) -> Value {
         Value::Object(self.arguments.get(id).cloned().unwrap_or_default())
     }
 
-    fn rule(&self, c: &Contract) -> Rule<Need> {
-        let args = self.args(&c.name);
+    fn rule(&self, id: &str, c: &Contract) -> Result<Rule<Need>, String> {
+        let instance = self.instances.get(id);
+        let args = self.args(id);
         let mut needs: BTreeSet<_> = c.facts.requires.iter().cloned().map(Need::Call).collect();
-        for e in self.expect.iter().filter(|e| e.operation == c.name) {
+        for e in self.expect.iter().filter(|e| e.operation == id) {
             needs.extend(e.after.iter().cloned().map(Need::Call));
         }
-        if (!c.read_only || c.facts.writes) && !self.allow_writes.contains(&c.name) {
-            needs.insert(Need::AllowWrite(c.name.clone()));
+        if (!c.read_only || c.facts.writes) && !self.allow_writes.contains(id) {
+            needs.insert(Need::AllowWrite(id.to_owned()));
         }
         let mut families = BTreeSet::new();
         for key in c
@@ -112,9 +135,16 @@ impl Intent {
                 families.insert(domain(ty));
             } else {
                 needs.insert(Need::Argument {
-                    operation: c.name.clone(),
+                    operation: id.to_owned(),
                     field: key.into(),
                 });
+            }
+        }
+        if let Some(inst) = instance {
+            for (path, ty) in &c.ports.inputs {
+                if inst.inputs.contains_key(domain(ty)) && args.pointer(path).is_none() {
+                    families.insert(domain(ty));
+                }
             }
         }
         for ty in c
@@ -125,6 +155,12 @@ impl Intent {
         {
             families.insert(domain(ty));
         }
+        if let Some(inst) = instance {
+            if inst.inputs.keys().any(|k| !families.contains(k.as_str())) {
+                return Err("Origin for an absent or literal input".into());
+            }
+            needs.extend(inst.after.iter().cloned().map(Need::Call));
+        }
         for family in families {
             let mut bundle = Bundle::new();
             for (path, ty) in &c.ports.inputs {
@@ -133,23 +169,34 @@ impl Intent {
                     bundle.insert(ty.clone(), kind.into());
                 }
             }
-            needs.insert(Need::Resource(bundle));
+            let request = match instance.and_then(|inst| inst.inputs.get(family)) {
+                Some(producer) => Need::Bound {
+                    producer: producer.clone(),
+                    fields: bundle,
+                },
+                None => Need::Resource(bundle),
+            };
+            needs.insert(request);
         }
         let sources = self
             .basis
             .iter()
-            .filter(|b| b.operation == c.name)
+            .filter(|b| b.operation == id)
             .collect::<Vec<_>>();
         let revision = if sources.is_empty() {
             digest(&json!([c, args]))
         } else {
             digest(&json!([c, args, sources]))
         };
-        Rule {
+        let revision = match instance {
+            Some(inst) => digest(&json!([revision, inst.revision])),
+            None => revision,
+        };
+        Ok(Rule {
             revision,
             needs,
-            yields: BTreeSet::from([Need::Call(c.name.clone())]),
-        }
+            yields: BTreeSet::from([Need::Call(id.to_owned())]),
+        })
     }
 }
 
@@ -179,27 +226,42 @@ impl Snapshot {
         let mut requests = goals.clone();
         for doc in registry {
             let c: Contract = serde_json::from_value(doc).map_err(|_| "Invalid registry entry")?;
-            let rule = intent.rule(&c);
+            let rule = intent.rule(&c.name, &c)?;
             requests.extend(rule.needs.iter().cloned());
             rules.insert(c.name.clone(), rule);
             if contracts.insert(c.name.clone(), c).is_some() {
                 return Err("Ambiguous registry identity".into());
             }
         }
+        for (id, inst) in &intent.instances {
+            if inst.operation.starts_with('@') || contracts.contains_key(id) {
+                return Err("Invalid invocation target".into());
+            }
+            let c = contracts
+                .get(&inst.operation)
+                .ok_or("Unavailable invocation target")?;
+            let rule = intent.rule(id, c)?;
+            requests.extend(rule.needs.iter().cloned());
+            rules.insert(id.clone(), rule);
+        }
         if intent
             .arguments
             .keys()
             .chain(&intent.allow_writes)
-            .any(|k| !contracts.contains_key(k))
+            .any(|k| !rules.contains_key(k))
         {
             return Err("Arguments or write constraints reference an unavailable operation".into());
         }
         for (id, rule) in &mut rules {
             for need in &requests {
-                if let Need::Resource(bundle) = need
-                    && bundle
-                        .iter()
-                        .all(|(ty, kind)| source(&contracts[id], ty, kind).is_some())
+                let bundle = match need {
+                    Need::Resource(b) if !intent.instances.contains_key(id) => b,
+                    Need::Bound { producer, fields } if producer == id => fields,
+                    _ => continue,
+                };
+                if bundle
+                    .iter()
+                    .all(|(ty, kind)| source(&contracts[intent.operation(id)], ty, kind).is_some())
                 {
                     rule.yields.insert(need.clone());
                 }
@@ -217,17 +279,21 @@ impl Snapshot {
         let mut indices = BTreeMap::new();
         let mut steps = vec![];
         for node in &proof.nodes {
-            let c = &self.contracts[&node.id];
+            let c = &self.contracts[intent.operation(&node.id)];
             let mut bindings = vec![];
             for edge in &node.inputs {
-                if let Need::Resource(bundle) = &edge.need {
+                if let Need::Resource(bundle) | Need::Bound { fields: bundle, .. } = &edge.need {
                     for (path, ty) in &c.ports.inputs {
                         if let Some(kind) = bundle.get(ty) {
                             bindings.push(Binding {
                                 from: indices[&edge.from],
-                                source: source(&self.contracts[&edge.from], ty, kind)
-                                    .ok_or("Missing source")?
-                                    .clone(),
+                                source: source(
+                                    &self.contracts[intent.operation(&edge.from)],
+                                    ty,
+                                    kind,
+                                )
+                                .ok_or("Missing source")?
+                                .clone(),
                                 target: path.clone(),
                             });
                         }
@@ -236,7 +302,14 @@ impl Snapshot {
             }
             indices.insert(node.id.clone(), steps.len());
             steps.push(Step {
-                name: node.id.clone(),
+                name: c.name.clone(),
+                after: intent
+                    .instances
+                    .get(&node.id)
+                    .map(|i| i.after.clone())
+                    .unwrap_or_default(),
+                instance: intent.instances.get(&node.id).map(|_| node.id.clone()),
+                revision: intent.instances.get(&node.id).and_then(|i| i.revision),
                 arguments: intent.args(&node.id),
                 bindings,
             });
@@ -447,5 +520,67 @@ mod tests {
                 .is_null()
         );
         assert!(resolve(doc, "another", [end], false).is_err());
+    }
+    #[test]
+    fn named_branches_track_revision_and_successors_without_reusing_authority() {
+        let mut read = contract("read", true);
+        let schema = json!({"type":"object","properties":{"id":{"type":"string"},"revision":{"type":"integer"}},"required":["id","revision"],"additionalProperties":false});
+        let ports = json!({"/id":"thing.id","/revision":"thing.revision"});
+        read["outputSchema"] = schema.clone();
+        read["ports"]["outputs"] = ports.clone();
+        read["inputSchema"] = json!({"type":"object","properties":{"id":{"type":"string"}},"required":["id"],"additionalProperties":false});
+        let mut advance = read.clone();
+        advance["name"] = json!("advance");
+        advance["inputSchema"] = schema;
+        advance["ports"]["inputs"] = ports;
+        let mut doc = json!({"format":6,"scope":"s","maxCalls":4,
+            "instances":{
+                "@a":{"operation":"read","revision":1},"@b":{"operation":"read","revision":7},
+                "@aa":{"operation":"advance","inputs":{"thing":"@a"},"revision":2},
+                "@bb":{"operation":"advance","inputs":{"thing":"@b"},"revision":8}},
+            "arguments":{"@a":{"id":"a"},"@b":{"id":"b"}},
+            "expect":[{"operation":"@aa","field":"revision","equals":2},{"operation":"@bb","field":"revision","equals":8}]});
+        let run =
+            |d: &Value| resolve(d.clone(), "s", [read.clone(), advance.clone()], false).unwrap();
+        let initial = run(&doc);
+        assert_eq!(initial["selected"], 0);
+        let choice = &initial["choices"][0];
+        let plan = compile(choice["program"].clone(), "s", |name| {
+            Some(if name == "read" {
+                read.clone()
+            } else {
+                advance.clone()
+            })
+        })
+        .unwrap();
+        let mut cursor = plan.cursor();
+        for (id, rev) in [("a", 1), ("a", 2), ("b", 7), ("b", 8)] {
+            let (op, args) = cursor.next_call("s").unwrap().unwrap();
+            assert_eq!(args["id"], id);
+            if op == "advance" {
+                assert_eq!(args["revision"], rev - 1);
+            }
+            cursor.accept(json!({"id":id,"revision":rev})).unwrap();
+        }
+        assert_eq!(
+            cursor.evidence().state,
+            super::super::outcome::State::Satisfied
+        );
+        for bad in [
+            json!({"id":"b","revision":1}),
+            json!({"id":"a","revision":2}),
+        ] {
+            let mut cursor = plan.cursor();
+            cursor.next_call("s").unwrap();
+            assert!(cursor.accept(bad).is_err());
+        }
+        doc["previous"] = choice["stamps"].clone();
+        doc["instances"]["@a"]["revision"] = json!(2);
+        let changed = run(&doc);
+        assert_eq!(changed["choices"][0]["changed"], json!(["@a", "@aa"]));
+        doc["instances"]["@aa"]["inputs"]["thing"] = json!("@aa");
+        assert!(run(&doc)["selected"].is_null());
+        doc["instances"]["@aa"]["inputs"]["thing"] = json!("@missing");
+        assert!(run(&doc)["selected"].is_null());
     }
 }

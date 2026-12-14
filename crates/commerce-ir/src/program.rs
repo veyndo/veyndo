@@ -20,6 +20,12 @@ pub struct Program {
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Step {
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub after: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instance: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
     pub name: String,
     pub arguments: Value,
     #[serde(default)]
@@ -35,6 +41,8 @@ pub struct Binding {
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Contract {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    commitment: Option<String>,
     name: String,
     input_schema: Value,
     output_schema: Option<Value>,
@@ -83,11 +91,26 @@ struct Conditions {
     idempotency_key: bool,
     expected_revision: bool,
 }
+/// Observed versions keyed by operation and object within one authenticated run.
+pub type ReadVersions = BTreeMap<(String, String), i64>;
+
 pub struct Plan {
     eligible: bool,
     program: Program,
     contracts: Vec<Contract>,
     pub report: Value,
+}
+impl Step {
+    fn key(&self) -> &str {
+        self.instance.as_deref().unwrap_or(&self.name)
+    }
+}
+fn valid_instance(id: &str) -> bool {
+    (2..=64).contains(&id.len())
+        && id.starts_with('@')
+        && id[1..]
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'_')
 }
 fn wire<'a>(mut schema: &'a Value, path: &str, required: bool) -> Option<&'a str> {
     for key in path.strip_prefix('/')?.split('/') {
@@ -201,12 +224,34 @@ pub fn compile(
     let mut permissions = BTreeSet::new();
     let mut effects = BTreeSet::new();
     let mut approvals = Vec::new();
+    let mut keys = BTreeSet::new();
     for (i, step) in program.steps.iter().enumerate() {
         let op = lookup(&step.name).ok_or_else(|| format!("Step {i} is unavailable"))?;
         let op: Contract = serde_json::from_value(op)
             .map_err(|_| format!("Invalid operation contract at step {i}"))?;
         if op.name != step.name || !op.input_schema.is_object() || step.bindings.len() > 16 {
             return Err(format!("Invalid contract at step {i}"));
+        }
+        if step.name.starts_with('@')
+            || step
+                .instance
+                .as_ref()
+                .is_some_and(|id| !valid_instance(id) || !keys.insert(id))
+        {
+            return Err("Invalid or duplicate invocation identity".into());
+        }
+        if let Some(rev) = step.revision
+            && (rev < 0
+                || step.instance.is_none()
+                || op
+                    .output_schema
+                    .as_ref()
+                    .and_then(|schema| wire(schema, "/revision", true))
+                    != Some("integer"))
+        {
+            return Err(
+                "A pinned revision needs a named invocation with a required revision".into(),
+            );
         }
         let facts = &op.facts;
         let mut dependencies = BTreeSet::new();
@@ -233,6 +278,16 @@ pub fn compile(
                 }
             }
         }
+        if step.after.len() > 16 {
+            return Err("Too many explicit prerequisites".into());
+        }
+        for prerequisite in &step.after {
+            let index = program.steps[..i]
+                .iter()
+                .rposition(|prior| prior.key() == prerequisite)
+                .ok_or("Missing prerequisite or invalid order")?;
+            dependencies.insert(index);
+        }
         for name in &facts.requires {
             if let Some(index) = program.steps[..i].iter().rposition(|s| s.name == *name) {
                 dependencies.insert(index);
@@ -257,13 +312,20 @@ pub fn compile(
             json!({"index":i,"name":step.name,"dependencies":dependencies,"bindings":edges,"candidates":candidates,
             "facts":op.facts,"cost":op.cost,"preconditions":op.preconditions}),
         );
+        if let Some(id) = &step.instance {
+            nodes[i]["instance"] = json!(id);
+            nodes[i]["revision"] = json!(step.revision);
+        }
     }
     basis::validate(&program.basis, scope)?;
-    if program
-        .basis
-        .iter()
-        .any(|b| contracts.iter().filter(|c| c.name == b.operation).count() != 1)
-    {
+    if program.basis.iter().any(|b| {
+        program
+            .steps
+            .iter()
+            .filter(|s| s.key() == b.operation)
+            .count()
+            != 1
+    }) {
         return Err("Source must bind exactly one step".into());
     }
     outcome::validate(&program, &contracts)?;
@@ -440,6 +502,18 @@ impl<'a> Cursor<'a> {
             for key in out.outputs.keys() {
                 let first = key.split('/').nth(1).ok_or("Invalid output port")?;
                 retained[first] = projected[first].clone();
+            }
+            if step
+                .revision
+                .is_some_and(|r| projected.get("revision").and_then(Value::as_i64) != Some(r))
+            {
+                return Err("Observed revision differs from the reviewed revision".into());
+            }
+            if step.instance.is_some()
+                && let Some(id) = step.arguments.get("id")
+                && projected.get("id").is_some_and(|observed| observed != id)
+            {
+                return Err("Result changed the requested object".into());
             }
             verify_identity(step, &self.results, &projected)?;
             if step.name == "offer.verify"

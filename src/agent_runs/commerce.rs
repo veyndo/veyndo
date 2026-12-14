@@ -14,7 +14,7 @@ use veyndo_cognition::inference::settings;
 use veyndo_commerce_ir::{
     digest,
     program::{
-        Plan,
+        Plan, ReadVersions,
         outcome::{Evidence, State},
     },
 };
@@ -31,6 +31,9 @@ struct Approved {
 }
 
 trait Journal {
+    fn observe_read(&mut self, _name: &str, _row: &Value) -> Result<()> {
+        Ok(())
+    }
     async fn guard(&self, batch: &Batch) -> Result<()>;
     async fn load(&self, key: &str, binding: &str) -> Result<Option<Value>>;
     async fn decide(
@@ -66,11 +69,33 @@ pub(crate) async fn require_routes(app: &App, models: &[&Model]) -> Result<()> {
 }
 
 struct Worker<'a> {
+    reads: ReadVersions,
+    batch: &'a Batch,
     app: &'a App,
     actor: &'a RequestContext,
     lease: Lease<'a>,
 }
 impl Journal for Worker<'_> {
+    fn observe_read(&mut self, name: &str, row: &Value) -> Result<()> {
+        if matches!(name, "knowledge.source.detail" | "merchant.product.content") {
+            let id = row
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or(bad("Missing observed identity"))?;
+            let revision = row
+                .get("revision")
+                .and_then(Value::as_i64)
+                .ok_or(bad("Missing observed revision"))?;
+            if self
+                .reads
+                .insert((name.to_owned(), id.to_owned()), revision)
+                .is_some_and(|prior| prior != revision)
+            {
+                return Err(conflict("Conflicting read versions in one reviewed plan"));
+            }
+        }
+        Ok(())
+    }
     async fn guard(&self, batch: &Batch) -> Result<()> {
         run_journal::authorize(&Host(self.app)).await?;
         batch.check(self.app, self.actor).await
@@ -135,11 +160,27 @@ impl Journal for Worker<'_> {
         args: &Value,
         write: bool,
     ) -> Result<Value> {
+        if let Some(pin) = self.batch.providers.get(name) {
+            if write || args != &json!({}) {
+                return Err(bad("Only reviewed projections may run"));
+            }
+            return Box::pin(pin.invoke(self.app, self.actor)).await;
+        }
         let context = crate::agent_gateway::cart_argument(self.actor, name, args)?;
         let (actor, args) = context.as_ref().map_or((self.actor, args), |(h, v)| (h, v));
-        if write {
-            store::pending(self.app, self.lease, key).await?
-        }
+        // Keep the installed version and selected record stable from the last
+        // live check through the native write. The native owner keeps its own
+        // lease, transaction and uncertainty policy.
+        let _fence = if write {
+            let fence = self
+                .batch
+                .lock_inputs(self.app, self.actor, &self.reads)
+                .await?;
+            store::pending(self.app, self.lease, key).await?;
+            fence
+        } else {
+            None
+        };
         capabilities::invoke(self.app, actor, name, args).await
     }
     async fn save(&mut self, key: &str, binding: &str, receipt: &Value) -> Result<()> {
@@ -186,6 +227,9 @@ async fn perform(
             journal.save(&key, &binding, &row).await?;
             row
         };
+        if batch.mission.is_none() && !plan.writes(step) {
+            journal.observe_read(name, &receipt)?;
+        }
         last = receipt;
         *completed += 1;
         step += 1;
@@ -253,6 +297,8 @@ pub(super) async fn execute(a: &App, h: &RequestContext, request: Value) -> Resu
         lease: &run.lease,
     };
     let mut worker = Worker {
+        reads: ReadVersions::new(),
+        batch: &job.batch,
         app: a,
         actor: h,
         lease,

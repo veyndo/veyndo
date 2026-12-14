@@ -65,6 +65,15 @@ pub async fn detail(a: &State, t: &str, id: &str) -> Result<Value> {
     Ok(v)
 }
 
+/// Keep the committed version of a live source stable through a dependent
+/// operation. Take the same row lock as an edit and read on the same connection.
+pub async fn lock_detail(tx: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<Value> {
+    sqlx::query_scalar!("SELECT kind FROM knowledge_documents WHERE tenant=$1 AND id=$2 AND NOT archived FOR UPDATE", t,id)
+        .fetch_optional(&mut *tx).await?.ok_or(conflict("Source changed or archived"))?;
+    Ok(sqlx::query_scalar!(r#"SELECT to_jsonb(d)-'tenant' AS "source!" FROM knowledge_documents d WHERE tenant=$1 AND id=$2"#,t,id)
+        .fetch_one(tx).await?)
+}
+
 /// Replaces a source at the expected revision; an edit always returns it to private review.
 pub async fn edit(
     a: &State,

@@ -3841,8 +3841,8 @@
     },
     "components/intelligence/src/store/documents.rs": {
       "status": "unproved",
-      "sha256": "003ac5843d6226330e072254965b2e77c7c2812b85362f397fc4ca4988ce2597",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "0b505fdaaed16c334cfa8b38b508547e39d4d3adaa6284ec11202a7179081666",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "components/intelligence/src/store/embedding_generations.rs": {
       "status": "unproved",
@@ -6476,18 +6476,18 @@
     },
     "crates/commerce-ir/src/program/derive.rs": {
       "status": "unproved",
-      "sha256": "14a84d113a2ccff3424d6435ed1701e8bc845f3892bd90d742da9ab85a0843f2",
-      "review": "Codex review of source references in program compilation, contract revisions and worker checks. Existing tenant and lease authorities still own execution. Exact passage validation reuses the knowledge owner. Scope, revision, archive, digest and replay controls cover the unproved adapter. No change to extracted policies."
+      "sha256": "93a7beb62b679d33f2012c7269e7d147b320b394b8eb26b8fa45c45fdd314dc0",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "crates/commerce-ir/src/program/outcome.rs": {
       "status": "unproved",
-      "sha256": "93a9f27cf3e8c0ebfdfb54f01fd9138bb35f60ef04e856e757d18f26ba1e0cd9",
-      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+      "sha256": "a8efdf64a423c1d21ad7ec2b6c05818299cb59928cb6e074b7510f5aa568f8b2",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "crates/commerce-ir/src/program.rs": {
       "status": "unproved",
-      "sha256": "ee982d16e17e7b2da5c7c36cfe50f745fa6e40c9de35fb823d96db02ab2aba44",
-      "review": "Codex review of source references in program compilation, contract revisions and worker checks. Existing tenant and lease authorities still own execution. Exact passage validation reuses the knowledge owner. Scope, revision, archive, digest and replay controls cover the unproved adapter. No change to extracted policies."
+      "sha256": "f809cb292a79f769cc269e417ada662836484430ba54a7c8f9c56221098c47c2",
+      "review": "Reviewed unproved invocation keys, typed provider resolution, shared read versions, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "crates/commerce-ir/src/synthesis/tests.rs": {
       "status": "unproved",
@@ -8586,8 +8586,8 @@
     },
     "src/agent_runs/commerce.rs": {
       "status": "unproved",
-      "sha256": "67b64db867f85968084fdfb174b34246a1cd8d436bc468ed039b26889ea75dcb",
-      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+      "sha256": "3bebe63fc75e4dc64320adae558fa3e793cdae98d07e217c58dba46cfcb392c9",
+      "review": "Reviewed unproved invocation keys, typed provider resolution, shared read versions, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "src/agent_runs/contract.rs": {
       "status": "unproved",
@@ -9229,10 +9229,15 @@
       "sha256": "bc8f4d44b04d3a74ba78da732db36c27f0b6a7805d184fcc55ddcd2bd02f5d4c",
       "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
     },
+    "src/capabilities/extension/projection.rs": {
+      "status": "unproved",
+      "sha256": "8f2cedf5a93014da3b27e44b3c295d2b1d6eb7b01b60356b6a7027bb1ac87a90",
+      "review": "Reviewed unproved invocation keys, typed provider resolution, shared read versions, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
+    },
     "src/capabilities/extension/targets.rs": {
       "status": "unproved",
-      "sha256": "dd59b08625af1ebf3b9c807ffd620db0924a03a25012d3dbf151481922f9d2a7",
-      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+      "sha256": "c35e33dfac0e034ac67beba2403428f8bb37c10b4e9f45752f7b2d9386dd203a",
+      "review": "Reviewed unproved invocation keys, typed provider resolution, shared read versions, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "src/capabilities/extension/wiring.rs": {
       "status": "unproved",
@@ -9241,8 +9246,8 @@
     },
     "src/capabilities/extension.rs": {
       "status": "unproved",
-      "sha256": "908fea398a5fd5e1f5551a51d148e3cc16f9b1509096899c00a51a60baf307f4",
-      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+      "sha256": "68690811f224c259ad03f32616c69fdc811a06f7e30f2ee7acbca6922dbfc287",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
@@ -9266,13 +9271,13 @@
     },
     "src/capabilities/ports.rs": {
       "status": "unproved",
-      "sha256": "2cbc4dc8a244760f595ffe509c6d9e340a8087a4c467a620cd7c113064aef481",
-      "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
+      "sha256": "8db8296c3f7c147f6226155a5a73e99f37e2e34cb4b715e0c0d81dc89e6dfbcd",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "src/capabilities/programs.rs": {
       "status": "unproved",
-      "sha256": "4031bfc873b27dc63cad687550b937c0bc53530f53f7bfbca18c0cfcd3035dd9",
-      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+      "sha256": "fbe3da03fa52e2017cc0901dbb82e564ddd7dbcf9fbf573827dc6ca99e198f80",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
@@ -9281,8 +9286,8 @@
     },
     "src/capabilities/runner.rs": {
       "status": "unproved",
-      "sha256": "51f640ddd6ab2dc6c3a20f09296b01e05dd9919d8515bda5c2ba269fd3ec1c20",
-      "review": "Codex review of source references in program compilation, contract revisions and worker checks. Existing tenant and lease authorities still own execution. Exact passage validation reuses the knowledge owner. Scope, revision, archive, digest and replay controls cover the unproved adapter. No change to extracted policies."
+      "sha256": "2eaa0053256d7cd9b8c1d0b1fc3fbf09edbcac17d3a15af24a5d1afe081333c6",
+      "review": "Reviewed unproved invocation keys, typed provider resolution, shared read versions, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",

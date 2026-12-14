@@ -299,10 +299,25 @@ pub(super) fn derive(
     scope: &str,
     actor: Option<&RequestContext>,
 ) -> Result<veyndo_commerce_ir::program::derive::Resolution> {
+    derive_with(
+        document,
+        scope,
+        actor,
+        &super::extension::projection::Pins::new(),
+    )
+}
+
+pub(super) fn derive_with(
+    document: Value,
+    scope: &str,
+    actor: Option<&RequestContext>,
+    providers: &super::extension::projection::Pins,
+) -> Result<veyndo_commerce_ir::program::derive::Resolution> {
     let entries = registry::OPERATIONS
         .iter()
         .filter(|o| actor.is_none_or(|h| o.admitted_now(h)))
-        .map(|o| json!(o.plan()));
+        .map(|o| json!(o.plan()))
+        .chain(providers.iter().map(|(name, p)| p.contract(name)));
     veyndo_commerce_ir::program::derive::resolve(document, scope, entries, actor.is_some())
         .map_err(bad)
 }

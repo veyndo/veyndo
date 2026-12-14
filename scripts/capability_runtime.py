@@ -172,6 +172,140 @@ def source_guard(server):
         raise
 
 
+def linked_program(server):
+    """Two names, two records, one operation. Change one branch, then revoke after a receipt."""
+    docs = [call('/api/knowledge/documents', {'title':key,'content':'Evidence '+key},sandbox) for key in ['one','two']]
+    saved = '/api/apps/collective_quality/actions/save_batches'
+    def save(index, rev):
+        fields = {'lot':docs[index]['id'],'status':'inspected' if rev else 'received'}
+        result = call(saved, {'id':'reference'+str(index),'revision':rev,'fields':fields},sandbox)
+        assert result['revision']==rev+1
+    for i in range(2):
+        save(i,0)
+    links = ['installed.left','installed.right']
+    reads = ['@left','@right']
+    intent = dict(basic, maxCalls=4, providers={},instances={},expect=[])
+    for i in range(2):
+        intent['providers'][links[i]]=dict(port='supply.quality',version='^1',record='reference'+str(i),
+              revision=1,field='lot',semantic='source.id',expectedId=docs[i]['id'])
+        intent['instances'][reads[i]]=dict(operation='knowledge.source.detail',revision=docs[i]['revision'],inputs={'source':links[i]})
+        intent['expect'].append(dict(operation=reads[i],field='revision',equals=docs[i]['revision']))
+    def inspect(program,deny=False,actor=sandbox):
+        return op(actor,'operations.run',dict(program=program,requestId='inspect_'+suffix),deny)
+    for change in [dict(field='sample'),dict(expectedId=docs[1]['id']),dict(version='^2'),
+                   dict(semantic='cart.credential'),dict(revision=2),dict(port='logistics.dispatch')]:
+        bad = copy.deepcopy(intent)
+        bad['providers'][links[0]].update(change)
+        inspect(bad,True)
+    inspect(dict(intent,scope=owner['x-tenant']),True,owner)
+    sister=call('/api/environments',{'name':'Unrelated environment'},owner)['id']
+    inspect(dict(intent,scope=sister),True,{**owner,'x-tenant':sister})
+    review=inspect(intent)
+    assert review.get('calls')==4,review.get('derivation',{}).get('diagnostics')
+    assert review['providers'][links[0]]['version']=='1.0.0'
+    choice=review['derivation']['choices'][0]
+    assert len(choice['stamps'])==4 and set(choice['stamps'])==set(links+reads)
+    assert all(len(s['bindings'])==1 for s in choice['program']['steps'] if 'instance' in s)
+    outcome=finished(enqueue(intent,'linked'))
+    assert outcome['state']=='ready' and outcome['preview']['passed'] and outcome['commerce']['completed']==4,outcome
+    assert len(outcome['preview']['evidence'][0]['checks'])==2
+    save(0,1)
+    inspect(intent,True)
+    intent['providers'][links[0]]['revision']=2
+    intent['previous']=choice['stamps']
+    changed=inspect(intent)
+    assert changed['digest']!=review['digest']
+    assert set(changed['derivation']['choices'][0]['changed'])=={links[0],reads[0]}
+    op(sandbox,'operations.run',dict(program=intent,requestId='inspect_'+suffix,approve=True,digest=review['digest']),True)
+    print('PASS two managed references, two native reads, scoped identity and selective revision invalidation',flush=True)
+    # A real worker is killed after the provider receipt, before the next receipt commits.
+    one=dict(basic,providers={links[0]:intent['providers'][links[0]]},instances={reads[0]:intent['instances'][reads[0]],
+        '@write':dict(operation='cart.create',after=[reads[0]])},calls=['@write'],allowWrites=['@write'],expect=intent['expect'][:1])
+    count=f"SELECT count(*) FROM carts WHERE tenant='{stage}'"
+    independent=dict(basic,instances={'@unrelated':dict(operation='knowledge.source.detail',revision=docs[1]['revision'])},
+          arguments={'@unrelated':{'id':docs[1]['id']}},expect=[dict(operation='@unrelated',field='revision',equals=docs[1]['revision'])])
+    mixed=dict(one,maxCalls=4,instances={**one['instances'],**independent['instances']},
+               arguments=independent['arguments'],expect=one['expect']+independent['expect'])
+    original=inspect(mixed)['derivation']['choices'][0]['stamps']
+    assert len(original)==4
+    for revoke in [False,True]:
+        prefix='revoked' if revoke else 'replay'
+        before=int(sql(count))
+        sql(f"""CREATE FUNCTION hold_link() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN IF NEW.run_key='{prefix}_{suffix}' AND NEW.run_checkpoint ? 'commerce-1' AND NOT (OLD.run_checkpoint ? 'commerce-1')
+          THEN PERFORM pg_sleep(10); RAISE EXCEPTION 'fixture'; END IF; RETURN NEW; END $$;
+          CREATE TRIGGER hold_link BEFORE UPDATE ON tasks FOR EACH ROW EXECUTE FUNCTION hold_link()""")
+        task=enqueue(one,prefix)
+        for _ in range(150):
+            if sql("SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event='PgSleep' AND query LIKE '%UPDATE tasks%')")=='t':
+                break
+            time.sleep(.1)
+        else:
+            raise AssertionError('No native receipt attempt')
+        server.kill()
+        server.wait(timeout=15)
+        assert task.replace('-','').replace('_','').isalnum()
+        where=f"tenant='{stage}' AND id='{task}'"
+        sql("DROP TRIGGER hold_link ON tasks; DROP FUNCTION hold_link()")
+        proof=sql(f"SELECT md5((run_checkpoint->'commerce-0')::text) FROM tasks WHERE {where}")
+        assert proof and int(sql(count))==before
+        if revoke:
+            sql(f"UPDATE app_packages SET active=false WHERE tenant='{stage}' AND id='collective_quality'")
+        sql(f"UPDATE tasks SET run_until=now()-interval '1 second' WHERE {where}")
+        server=serve(dict(env,BOOTSTRAP_MODE='serve'),base,log)
+        try:
+            state=finished(task)
+            assert state['state']==('failed' if revoke else 'ready'),state
+            assert int(sql(count))==before+(0 if revoke else 1)
+            assert proof==sql(f"SELECT md5((run_checkpoint->'commerce-0')::text) FROM tasks WHERE {where}")
+            if revoke:
+                inspect(one,True)
+                survivor=inspect(independent)['derivation']['choices'][0]['stamps']
+                assert survivor=={'@unrelated':original['@unrelated']}
+                assert finished(enqueue(independent,'independent'))['preview']['passed']
+            print('PASS provider receipt after restart, revoked =',revoke,flush=True)
+        except BaseException:
+            stop(server)
+            raise
+    # Both reads and authenticated replay must retain version constraints until the write.
+    docid=docs[1]['id']
+    assert docid.replace('-','').replace('_','').isalnum()
+    final=copy.deepcopy(independent)
+    final['instances']['@effect']=dict(operation='cart.create',after=['@unrelated'])
+    final.update(calls=['@effect'],allowWrites=['@effect'])
+    sql(f"""CREATE FUNCTION hold_pending() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN IF NEW.run_key='stale_{suffix}' AND NEW.run_pending='commerce-1'
+      THEN PERFORM pg_sleep(10); RAISE EXCEPTION 'fixture'; END IF; RETURN NEW; END $$;
+      CREATE TRIGGER hold_pending BEFORE UPDATE ON tasks FOR EACH ROW EXECUTE FUNCTION hold_pending()""")
+    before=sql(count)
+    task=enqueue(final,'stale')
+    for _ in range(120):
+        if sql("SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event='PgSleep' AND query LIKE '%UPDATE tasks%')")=='t':
+            break
+        time.sleep(.1)
+    else:
+        raise AssertionError('No dependent mutation attempt')
+    source=f"tenant='{stage}' AND id='{docid}'"
+    # A competing owner cannot win the race at the admission boundary.
+    sql(f"""DO $$ BEGIN PERFORM 1 FROM knowledge_documents WHERE {source} FOR UPDATE NOWAIT;
+          RAISE EXCEPTION 'write not protected'; EXCEPTION WHEN lock_not_available THEN NULL; END $$""")
+    server.kill()
+    server.wait(timeout=15)
+    sql("DROP TRIGGER hold_pending ON tasks; DROP FUNCTION hold_pending()")
+    assert task.replace('-','').replace('_','').isalnum()
+    sql(f"""UPDATE knowledge_documents SET revision=revision+1,archived=true WHERE {source};
+         UPDATE tasks SET run_until=now()-interval '1 second' WHERE tenant='{stage}' AND id='{task}'""")
+    server=serve(dict(env,BOOTSTRAP_MODE='serve'),base,log)
+    try:
+        state=finished(task)
+        assert state['state']=='failed' and state['commerce']['completed']==1 and sql(count)==before,state
+        print('PASS native revision locked during dispatch and stale receipt blocked before the dependent write',flush=True)
+    except BaseException:
+        stop(server)
+        raise
+    return server
+
+
 def interrupt(server, saved):
     # A test-only trigger blocks the database statement at a precise boundary.
     # Roll back that statement even if the client disconnect is detected late.
@@ -251,6 +385,7 @@ try:
         print('PASS successful execution distinct from observed, satisfied and unmet expectations',flush=True)
         server = source_guard(server)
         extend(owner,sandbox)
+        server = linked_program(server)
         server = interrupt(server,True)
         server = interrupt(server,False)
 finally:
