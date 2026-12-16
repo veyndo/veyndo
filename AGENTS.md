@@ -1,5 +1,7 @@
 # Changes to Veyndo
 
+For the [commerce plan](docs/plans/agent-commerce/README.md), run `python3 scripts/commerce_plan.py next` on every resume. Finish A through K before special cases.
+
 Prefer the codebase-memory MCP graph for structural code discovery. Give every
 source file a responsibility comment; the structure check is mandatory. Files have
 no length limit. Component rules: [src/AGENTS.md](src/AGENTS.md#components).
