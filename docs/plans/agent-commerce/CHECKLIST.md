@@ -1,16 +1,28 @@
-# Umsetzung der modularen Plattform
+# Veyndo · Business Models as Software
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**3 von 92 Paketen** · 0 von 12 Phasen abgenommen · 0 von 36 Bedienwegen geprüft
+**3 von 100 Paketen** · 0 von 5 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
-## A · Modulare Architektur
+## P0.1 · Leerer Kernel
+
+Ein eigener Build ohne Fachkomponenten startet aus einem geprüften leeren Projekt. Dasselbe Projekt und derselbe Compiler funktionieren im bisherigen Prozess. Kein Shop, keine Geschäftstabellen, keine Zugangsdaten für externe Dienste, keine Fachrouten, Jobs oder Werkzeuge. Ein ungültiger Stand scheitert vor dem ersten Seiteneffekt. Der klassische Start läuft unverändert. Dokumentieren, welche technischen Funktionen tatsächlich vorhanden sind.
 
 - [x] A01 · Modulverträge aus der laufenden Anwendung ableiten · [Nachweis](../../../docs/evidence/modular-commerce-a01.md)
 - [x] A02 · Fähigkeiten versionieren · [Nachweis](../../../docs/evidence/modular-commerce-a02-a03.md)
 - [x] A03 · Ein Projekt deterministisch zusammensetzen · [Nachweis](../../../docs/evidence/modular-commerce-a02-a03.md)
+- [ ] N01 · Den Projektcompiler vom Shop lösen
+- [ ] N02 · Leeres Projekt starten
+- [ ] N03 · Den Einstieg für leere und bestehende Anwendungen vereinheitlichen
+- [ ] Gesamtabnahme P0.1
+
+## P0.2 · Vollständiger Shop als gewöhnliche Komposition
+
+Vom leeren Prozess über eine einzelne separat installierbare Fähigkeit bis zum heutigen Shop wird derselbe öffentliche Weg benutzt. Abhängigkeitsgraph, Build, Migrationen, Aufrufer, Rechte, Hintergrundarbeit, Werkzeuge und UI Beiträge stimmen mit der Auswahl überein. Alle bestehenden Kaufwege, Daten, Beträge, Berechtigungen und Wirkungen bleiben erhalten. Fremde Pakete bestehen dieselbe Prüfung. Auch bei Rückwechsel, Neustart und Ausfall gibt es keine privilegierte Abkürzung für das Vollprofil.
+
+- [ ] N04 · Die erste Fähigkeit unabhängig installieren
 - [ ] A04 · Modulgrenzen physisch durchsetzen
 - [ ] A05 · Optionale Abhängigkeiten über Ports auflösen
 - [ ] A06 · Datenhoheit und Wechsel der Version verankern
@@ -18,25 +30,37 @@ Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Of
 - [ ] A08 · Ausführung und Wirkungen vereinheitlichen
 - [ ] A09 · Module aktualisieren und stilllegen
 - [ ] A10 · Grenzen im laufenden System durchsetzen
-- [ ] Gesamtabnahme A
-
-## B · Grundbausteine des Geschäfts
-
 - [ ] B01 · Parteien, Rollen und Geltungsbereich trennen
 - [ ] B02 · Ein Angebot an ein fremdes Objekt hängen
-- [ ] B03 · Mengen und Zeiträume reservieren
 - [ ] B04 · Preisregeln kombinieren
 - [ ] B05 · Regeln und Freigaben zusammenführen
 - [ ] B06 · Den Kauf gemeinsam abschließen
 - [ ] B07 · Geldbewegungen und Belege führen
 - [ ] B08 · Verpflichtungen ausführen und abschließen
-- [ ] B09 · Alle Grundbausteine öffentlich nutzbar machen
-- [ ] Gesamtabnahme B
+- [ ] D01 · Profile definieren und aktivieren
+- [ ] D02 · Warenverkauf als Profil ausliefern
+- [ ] E01 · Eigene Daten und Aktionen freigeben
+- [ ] E02 · Eigene Entscheidungslogik anschließen
+- [ ] E03 · Anbieter und Drittsysteme verbinden
+- [ ] E04 · Abläufe über Ereignisse fortsetzen
+- [ ] K01 · Kapazität modular bereitstellen
+- [ ] K02 · Lesewege und Hintergrundarbeit skalieren
+- [ ] K03 · Betrieb und Wiederherstellung ermöglichen
+- [ ] Gesamtabnahme P0.2
 
-## C · Zeit, Zugang, Nutzung und Beteiligung
+## P0.3 · Freie und rekursive Komposition
 
+Eine unabhängige Person setzt aus bereits vorhandenen Fähigkeiten ein bisher unbekanntes Modell zusammen und verwendet es in einem weiteren Modell. Änderungen an Host, Checkout, zentralen Routen oder Werkzeugen sind dafür ausgeschlossen. Eine einzelne Leistung funktioniert ohne Vollshop, mehrere zusammen im selben Vertrag. Geänderte Fassungen betreffen neue Abschlüsse. Alte Ansprüche bleiben erfüllbar. Der Test umfasst Konkurrenz, Wiederholung, Konflikte, teilweise Erfüllung und Ausgleich. Jede der zwölf Familien bleibt einzeln prüfbar.
+
+- [ ] N05 · Modelle als wiederverwendbare Module kompilieren
+- [ ] B03 · Mengen und Zeiträume reservieren
 - [ ] C01 · Nutzungsrechte als eigenen Baustein führen
 - [ ] C02 · Überlassung und Rückgabe verwalten
+- [ ] D04 · Buchung und Kapazität als Profil ausliefern
+- [ ] D06 · Miete und Überlassung als Profil ausliefern
+- [ ] D13 · Kombinierte Geschäftsmodelle als Profil ausliefern
+- [ ] N06 · Vereinbarungen über Modellwechsel hinweg ausführen
+- [ ] B09 · Alle Grundbausteine öffentlich nutzbar machen
 - [ ] C03 · Wiederkehrende Leistungen aktivierbar machen
 - [ ] C04 · Verbrauch nachweisbar erfassen
 - [ ] C05 · Zeit, Tarife und Kontingente kombinieren
@@ -45,36 +69,52 @@ Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Of
 - [ ] C08 · Mehrere Leistungserbringer abbilden
 - [ ] C09 · Anteile und Rückerstattungen abrechnen
 - [ ] C10 · Erfüllung und Ausgleich herstellen
-- [ ] Gesamtabnahme C
-
-## D · Ausführbare Geschäftsmodelle
-
-- [ ] D01 · Profile definieren und aktivieren
-- [ ] D02 · Warenverkauf als Profil ausliefern
 - [ ] D03 · Digitale Leistung als Profil ausliefern
-- [ ] D04 · Buchung und Kapazität als Profil ausliefern
 - [ ] D05 · Dienstleistung als Profil ausliefern
-- [ ] D06 · Miete und Überlassung als Profil ausliefern
 - [ ] D07 · Abonnement als Profil ausliefern
 - [ ] D08 · Mitgliedschaft und Zugang als Profil ausliefern
 - [ ] D09 · Abrechnung nach Verbrauch als Profil ausliefern
 - [ ] D10 · Geschäftskunden mit Vertrag als Profil ausliefern
 - [ ] D11 · Verhandeltes Geschäft als Profil ausliefern
 - [ ] D12 · Vermittlung und Marktplatz als Profil ausliefern
-- [ ] D13 · Kombinierte Geschäftsmodelle als Profil ausliefern
 - [ ] D14 · Modelländerung und freie Kombination bedienen
-- [ ] Gesamtabnahme D
+- [ ] K04 · Einen Vorlagenkatalog verwenden
+- [ ] Gesamtabnahme P0.3
 
-## E · Neue Fähigkeiten und externe Systeme
+## P1.1 · Bedienbarkeit aus derselben Definition
 
-- [ ] E01 · Eigene Daten und Aktionen freigeben
-- [ ] E02 · Eigene Entscheidungslogik anschließen
-- [ ] E03 · Anbieter und Drittsysteme verbinden
-- [ ] E04 · Abläufe über Ereignisse fortsetzen
+Ein Modul veröffentlicht Ziel, Aktionen, Daten, Zustände und zulässige Fortsetzungen einmal. Eine bislang unbekannte Kombination funktioniert im SDK, als eingebettete Komponente, in der Storefront, im Admin und für Agenten. Handarbeit und eigene Markengestaltung überleben erneute Generierung. Je Rolle gelten dieselben Rechte bis zum Server. Alle 36 Kombinationen aus den zwölf Modellfamilien und drei Bedienwegen erhalten reproduzierbare Belege.
+
+- [ ] N07 · Aufgaben als öffentlichen Teil jedes Moduls anbieten
+- [ ] G01 · Die Generierung vom Nutzerziel her planen
+- [ ] G02 · Komponenten mit Verhalten ausstatten
+- [ ] G03 · Daten und Aktionen an den Host binden
 - [ ] E05 · Pakete mit UI Beiträgen ausliefern
-- [ ] Gesamtabnahme E
+- [ ] I05 · Eine Komponente in ein fremdes Projekt setzen
+- [ ] J01 · Eine vollständige Admin Oberfläche ableiten
+- [ ] H01 · Arbeitsansichten im Gespräch erzeugen
+- [ ] G04 · Eine überprüfbare Gestaltung ableiten
+- [ ] G05 · Entwerfen, rendern, prüfen und korrigieren
+- [ ] G06 · Handarbeit und Agentenänderungen vereinen
+- [ ] G07 · Sprachen und Bedienbarkeit systemweit verankern
+- [ ] H02 · Einen Auftrag unterbrechbar machen
+- [ ] H03 · Aus einer Abfrage einen Arbeitsbereich machen
+- [ ] H04 · Hostfähigkeiten zur Laufzeit berücksichtigen
+- [ ] I01 · Seiten und Navigation zuerst planen
+- [ ] I02 · Marken sichtbar differenzieren
+- [ ] I03 · Echte Kaufbausteine im Editor anbieten
+- [ ] I04 · Kaufweg und Nachbetreuung gestalten
+- [ ] I06 · Seiten ausliefern und weiterentwickeln
+- [ ] I07 · Gestaltungsprüfung als Funktion integrieren
+- [ ] J02 · Listen und Entscheidungen gestalten
+- [ ] J03 · Formulare und Geschäftsaktionen generieren
+- [ ] J04 · Einrichtung und laufenden Betrieb trennen
+- [ ] J05 · Admin als eigenständige Oberfläche veröffentlichen
+- [ ] Gesamtabnahme P1.1
 
-## F · Projekte durch Agenten erstellen und betreiben
+## P1.2 · Autonome Entwicklung und Übergabe
+
+Ein Agent kann über öffentliche Werkzeuge ein leeres Projekt oder eine bestehende Anwendung untersuchen, eine Definition erstellen, fehlende Fähigkeiten benennen, eine Vorschau ausführen, Gegenproben durchführen und genau den geprüften Stand zur Freigabe vorlegen. Ein zweites Team ändert und betreibt das Ergebnis ohne den ursprünglichen Agenten. Produktive Wirkungen bleiben an Berechtigungen und Freigaben gebunden. Aufrufe, Zeit, Kontextverbrauch und manuelle Eingriffe werden gemessen.
 
 - [ ] F01 · Temporäre Projekte bereitstellen
 - [ ] F02 · Eine eigene Entwicklerrolle schaffen
@@ -84,67 +124,23 @@ Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Of
 - [ ] F06 · Vollständige Vorschau bereitstellen
 - [ ] F07 · Projekt übernehmen und kontrolliert veröffentlichen
 - [ ] F08 · Gemeinsame Entwickleroberfläche ausliefern
-- [ ] Gesamtabnahme F
-
-## G · Gemeinsame Generierung der Oberflächen
-
-- [ ] G01 · Die Generierung vom Nutzerziel her planen
-- [ ] G02 · Komponenten mit Verhalten ausstatten
-- [ ] G03 · Daten und Aktionen an den Host binden
-- [ ] G04 · Eine überprüfbare Gestaltung ableiten
-- [ ] G05 · Entwerfen, rendern, prüfen und korrigieren
-- [ ] G06 · Handarbeit und Agentenänderungen vereinen
-- [ ] G07 · Sprachen und Bedienbarkeit systemweit verankern
-- [ ] Gesamtabnahme G
-
-## H · Agentische Bedienung
-
-- [ ] H01 · Arbeitsansichten im Gespräch erzeugen
-- [ ] H02 · Einen Auftrag unterbrechbar machen
-- [ ] H03 · Aus einer Abfrage einen Arbeitsbereich machen
-- [ ] H04 · Hostfähigkeiten zur Laufzeit berücksichtigen
-- [ ] Gesamtabnahme H
-
-## I · Klassische Storefront und Einbettung
-
-- [ ] I01 · Seiten und Navigation zuerst planen
-- [ ] I02 · Marken sichtbar differenzieren
-- [ ] I03 · Echte Kaufbausteine im Editor anbieten
-- [ ] I04 · Kaufweg und Nachbetreuung gestalten
-- [ ] I05 · Eine Komponente in ein fremdes Projekt setzen
-- [ ] I06 · Seiten ausliefern und weiterentwickeln
-- [ ] I07 · Gestaltungsprüfung als Funktion integrieren
-- [ ] Gesamtabnahme I
-
-## J · Vollständige Admin Generierung
-
-- [ ] J01 · Eine vollständige Admin Oberfläche ableiten
-- [ ] J02 · Listen und Entscheidungen gestalten
-- [ ] J03 · Formulare und Geschäftsaktionen generieren
-- [ ] J04 · Einrichtung und laufenden Betrieb trennen
-- [ ] J05 · Admin als eigenständige Oberfläche veröffentlichen
-- [ ] Gesamtabnahme J
-
-## K · Skalierung, Betrieb und Verteilung
-
-- [ ] K01 · Kapazität modular bereitstellen
-- [ ] K02 · Lesewege und Hintergrundarbeit skalieren
-- [ ] K03 · Betrieb und Wiederherstellung ermöglichen
-- [ ] K04 · Einen Vorlagenkatalog verwenden
+- [ ] N08 · Übertragbare Projekte unabhängig reproduzieren
 - [ ] K05 · Den gesamten Ablauf als Produkt liefern
 - [ ] K06 · Vertrieb über Entwicklerwerkzeuge vorbereiten
+- [ ] Gesamtabnahme P1.2
+
+## Release · Unabhängige Gesamtabnahme
+
+Alle fünf integrierten Nachweise, die 36 durchgängigen Bedienwege und unveränderte Schutzprüfungen liegen vor. Unabhängige Teams vergleichen vollständige Lösungen einschließlich Betrieb, Änderung und Übergabe. Die Einführung bleibt eine eigene Entscheidung. Zehnfache Produktivität ist eine zu prüfende Hypothese.
+
 - [ ] K07 · Gesamtsystem vor Spezialisierung abnehmen
-- [ ] Gesamtabnahme K
-
-## L · Gesamtabnahme und Einführung
-
 - [ ] L01 · Öffentliche Einstiegspfade vergleichen
 - [ ] L02 · Unbekannte Geschäftsmodelle prüfen
 - [ ] L03 · Visuelle Qualität verbindlich machen
 - [ ] L04 · Den gesamten Bedienablauf prüfen
 - [ ] L05 · Störungen und Konkurrenz einspielen
 - [ ] L06 · Echte Betriebsfreigabe entscheiden
-- [ ] Gesamtabnahme L
+- [ ] Gesamtabnahme Release
 
 ## Nachweise für die Bedienwege
 

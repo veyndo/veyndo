@@ -1,41 +1,54 @@
-# Veyndo · Commerce in jeder Anwendung
+# Veyndo · Business Models as Software
 
-[Checkliste mit Nachweisen](CHECKLIST.md) · [Umbauplan mit den ersten sechs Änderungen](UMBAUPLAN.md) · [Modulverträge](../../module-contracts.md) · [Projektvorschau ausführen](../../evidence/modular-commerce-a01.md#beispiele-ausführen) · [Projektstand speichern und prüfen](../../evidence/modular-commerce-a02-a03.md)
+[Fortschritt](CHECKLIST.md) · [Technische Umsetzung](UMBAUPLAN.md) · [Modulverträge](../../module-contracts.md) · [Nachweise](progress.json)
 
-`progress.json` ist die einzige Quelle für abgeschlossene Punkte. Nach dem Eintragen geprüfter Arbeit `python3 scripts/commerce_plan.py checklist` ausführen. `python3 scripts/commerce_plan.py check` und die Strukturprüfung lehnen abweichende Häkchen ab. Eine abgenommene Phase benötigt zusätzlich einen eigenen Integrationsnachweis.
+**Ziel vom 17. Dezember 2026** · Jede Software kann ein Geschäftsmodell bekommen und es wechseln, ohne ihre eigenen Daten, Nutzer oder Oberflächen neu aufzubauen. Ein vollständiger Shop entsteht über dieselben öffentlichen Verträge, die einem fremden Entwickler zur Verfügung stehen. Ein Geschäftsmodell kann selbst Bestandteil eines anderen Modells sein.
 
-**Umsetzungsplan vom 16. Dezember 2026** · Basis `veyndo/veyndo`, `main` bei `64c4f8add795bdc17af54b9a07977aa0bcc19152`. Eigenständige Planung auf dem regulären Hauptzweig.
+Das Ergebnis gehört dem Betreiber. Die Definition ist lesbar, versionierbar, exportierbar und ohne laufenden Modellaufruf ausführbar. Entwickler und Agenten können eine einzelne Fähigkeit in eine laufende Anwendung einbauen, mit einem leeren Projekt beginnen oder eine fertige Lösung anpassen. Sie können jede generierte Oberfläche ersetzen. Eine Installation muss für ihre tatsächlichen Aufgaben bezahlen, auch bei Startzeit, Speicher, Migrationen und Hintergrundarbeit.
 
-## Die Produktentscheidung
+## Fünf Architekturbeweise und eine Freigabe
 
-Ein Entwickler, ein Betreiber oder ein Agent soll einer beliebigen Anwendung ein Geschäftsmodell hinzufügen, es im laufenden Betrieb verändern und damit echte Geschäfte abwickeln können. Die Anwendung darf ihre Nutzer, ihre Daten und ihre Oberfläche behalten. Wer bei null beginnt, kann von Veyndo den vollständigen Kundenauftritt und die Administration erzeugen lassen.
+Die folgenden Paketlisten steuern `next`, `focus`, die Checkliste und die Abnahme. A bis L bleiben stabile fachliche Referenzen. Ihre alphabetische Reihenfolge ist aufgehoben. Pro Beweis führen wir früh einen vollständigen Weg durch die betroffenen Schichten und erweitern ihn dann auf die gesamte angegebene Breite. Ein später benötigter Vertrag wird beim ersten produktiven Verbraucher entwickelt. Die Reihenfolge der Beweise beschreibt, welche Architekturbehauptung zuerst belastbar sein muss.
 
-**Die entscheidende Fähigkeit ist die nachträgliche Veränderbarkeit eines laufenden Geschäfts.** Eine Änderung am Geschäftsmodell muss Veyndo bis zu den Daten, Verpflichtungen, Berechtigungen, Werkzeugen und sichtbaren Bedienwegen durchziehen können. Bereits vereinbarte Leistungen behalten ihre gültige Fassung. Der Betreiber sieht vor einer Freigabe, welche Folgen die Änderung hat.
+### P0.1 · Leerer Kernel
 
-Für einen Agenten wird Veyndo dann zur ersten Wahl, wenn er verlässlich erkennen kann, was möglich ist, mit wenig Kontext eine funktionierende Lösung zusammenstellen und das Ergebnis selbst überprüfen kann. Derselbe Stand ist für ein menschliches Team am nächsten Tag verständlich, bedienbar und weiterentwickelbar. Der normale Betrieb funktioniert ohne laufenden Modellaufruf.
+**Pakete** A01 A02 A03 N01 N02 N03
 
-**Strategische Hypothese.** Der schwerste Teil für einen Nachahmer wäre das über Jahre gewachsene Zusammenspiel aus kompatiblen Modulen, produktiv bewährten Versionswechseln, Integrationen und hochwertigen Bedienmustern. Das lässt sich kopieren. Der angenommene Vorteil muss sich später an weniger Sonderentwicklung, schnellerer Änderung und zuverlässigem Betrieb auf fremden Anwendungen zeigen.
+**Abnahme** Ein eigener Build ohne Fachkomponenten startet aus einem geprüften leeren Projekt. Dasselbe Projekt und derselbe Compiler funktionieren im bisherigen Prozess. Kein Shop, keine Geschäftstabellen, keine Zugangsdaten für externe Dienste, keine Fachrouten, Jobs oder Werkzeuge. Ein ungültiger Stand scheitert vor dem ersten Seiteneffekt. Der klassische Start läuft unverändert. Dokumentieren, welche technischen Funktionen tatsächlich vorhanden sind.
 
-## Verbindliche Reihenfolge
+### P0.2 · Vollständiger Shop als gewöhnliche Komposition
 
-1. **A · Architektur vollständig lauffähig machen.** Modulgrenzen, Abhängigkeiten, Speichermodell, ausführbare Verträge, Rechte und Versionswechsel im bestehenden Host durchsetzen.
-2. **B bis D · Die Geschäftslogik vollständig aufbauen.** Zuerst die einzelnen wirtschaftlichen Bausteine, anschließend alle vorgesehenen Geschäftsmodelle, ihr Betrieb und die freie Kombination.
-3. **E und F · Erweiterungen und Zugriff vervollständigen.** Eigene Fähigkeiten, externe Dienste, isolierte Projekte, Entwicklungswerkzeuge und Übergabe an einen Betreiber.
-4. **G bis J · Die gesamte UI Generierung ausliefern.** Zuerst die gemeinsame technische Grundlage, dann agentische Interaktion, visuell eigenständige Storefronts und vollständige Administration.
-5. **K · Das ganze System betriebsfähig machen.** Verteilung, Skalierung, Überwachung, Versionswechsel, Wiederherstellung und alle 36 Verbindungen zwischen Modellen und Oberflächen nachweisen.
-6. **L · Erst danach konkrete Anwendungen und Sonderfälle untersuchen.** Unabhängige Aufgaben, reale Integrationen, Last, Qualitätsvergleich und Einführungsentscheidung.
+**Pakete** N04 A04 A05 A06 A07 A08 A09 A10 B01 B02 B04 B05 B06 B07 B08 D01 D02 E01 E02 E03 E04 K01 K02 K03
 
-Die Anforderungen späterer Phasen bestimmen bereits die Verträge in A. So muss ein Modul von Beginn an beschreiben können, welche Daten es an eine Oberfläche liefern darf. Die konkrete Seitengestaltung folgt in G bis J. Sicherheitsregeln, Migrationen, Integrationsprüfungen und die bestehenden verpflichtenden Prüfungen begleiten jede Implementierung. Eigenständige Demoentwicklung, einzelne Problemfälle und Optimierungswettbewerbe bleiben bis nach K zurückgestellt.
+**Abnahme** Vom leeren Prozess über eine einzelne separat installierbare Fähigkeit bis zum heutigen Shop wird derselbe öffentliche Weg benutzt. Abhängigkeitsgraph, Build, Migrationen, Aufrufer, Rechte, Hintergrundarbeit, Werkzeuge und UI Beiträge stimmen mit der Auswahl überein. Alle bestehenden Kaufwege, Daten, Beträge, Berechtigungen und Wirkungen bleiben erhalten. Fremde Pakete bestehen dieselbe Prüfung. Auch bei Rückwechsel, Neustart und Ausfall gibt es keine privilegierte Abkürzung für das Vollprofil.
 
-## Woran sich die Arbeit ausrichtet
+### P0.3 · Freie und rekursive Komposition
 
-> Welche bisher fehlende fundamentale Fähigkeit besitzt das Gesamtsystem anschließend oder welche entscheidende Annahme haben wir überprüft?
+**Pakete** N05 B03 C01 C02 D04 D06 D13 N06 B09 C03 C04 C05 C06 C07 C08 C09 C10 D03 D05 D07 D08 D09 D10 D11 D12 D14 K04
 
-Vor jeder größeren Entscheidung die Antwort mit der offenen Fähigkeit der aktuellen Phase verbinden. Bei „Weiter“ zuerst den Gesamtplan, die zuletzt belegten Fähigkeiten und den noch fehlenden Umfang lesen. Anschließend den frühesten offenen Teil der aktuellen Phase bearbeiten. Eine neu entdeckte Detailfrage bleibt eine Notiz, solange die allgemeine Implementierung weitergehen kann.
+**Abnahme** Eine unabhängige Person setzt aus bereits vorhandenen Fähigkeiten ein bisher unbekanntes Modell zusammen und verwendet es in einem weiteren Modell. Änderungen an Host, Checkout, zentralen Routen oder Werkzeugen sind dafür ausgeschlossen. Eine einzelne Leistung funktioniert ohne Vollshop, mehrere zusammen im selben Vertrag. Geänderte Fassungen betreffen neue Abschlüsse. Alte Ansprüche bleiben erfüllbar. Der Test umfasst Konkurrenz, Wiederholung, Konflikte, teilweise Erfüllung und Ausgleich. Jede der zwölf Familien bleibt einzeln prüfbar.
 
-**Eine Phase endet mit einer integrierten Fähigkeit.** Eine fertige Datei, ein Schema, ein Beispiel, eine bestandene Prüfung oder eine hohe Zahl an Änderungen reicht dafür jeweils allein nicht aus. Erforderlich sind die nachweisbare Implementierung, ihr produktiver Aufrufer, die durchgängige Wirkung und eine Prüfung des gesamten vereinbarten Umfangs. Offene Abhängigkeiten bleiben sichtbar. Ein struktureller Widerspruch öffnet die betroffene frühere Phase wieder.
+### P1.1 · Bedienbarkeit aus derselben Definition
 
-**Ausnahmen bleiben eng begrenzt.** Eine konkrete Einzelheit darf vorgezogen werden, wenn sie den Aufbau tatsächlich blockiert, eine tragende Annahme widerlegt oder ausdrücklich angefordert ist. Betroffene Fähigkeit, Beleg, kleinster nötiger Eingriff und Rückkehrpunkt werden vorab benannt. Danach geht die Arbeit an genau diesem Punkt weiter. Die Ausnahme gibt keine spätere Phase frei.
+**Pakete** N07 G01 G02 G03 E05 I05 J01 H01 G04 G05 G06 G07 H02 H03 H04 I01 I02 I03 I04 I06 I07 J02 J03 J04 J05
+
+**Abnahme** Ein Modul veröffentlicht Ziel, Aktionen, Daten, Zustände und zulässige Fortsetzungen einmal. Eine bislang unbekannte Kombination funktioniert im SDK, als eingebettete Komponente, in der Storefront, im Admin und für Agenten. Handarbeit und eigene Markengestaltung überleben erneute Generierung. Je Rolle gelten dieselben Rechte bis zum Server. Alle 36 Kombinationen aus den zwölf Modellfamilien und drei Bedienwegen erhalten reproduzierbare Belege.
+
+### P1.2 · Autonome Entwicklung und Übergabe
+
+**Pakete** F01 F02 F03 F04 F05 F06 F07 F08 N08 K05 K06
+
+**Abnahme** Ein Agent kann über öffentliche Werkzeuge ein leeres Projekt oder eine bestehende Anwendung untersuchen, eine Definition erstellen, fehlende Fähigkeiten benennen, eine Vorschau ausführen, Gegenproben durchführen und genau den geprüften Stand zur Freigabe vorlegen. Ein zweites Team ändert und betreibt das Ergebnis ohne den ursprünglichen Agenten. Produktive Wirkungen bleiben an Berechtigungen und Freigaben gebunden. Aufrufe, Zeit, Kontextverbrauch und manuelle Eingriffe werden gemessen.
+
+### Release · Unabhängige Gesamtabnahme
+
+**Pakete** K07 L01 L02 L03 L04 L05 L06
+
+**Abnahme** Alle fünf integrierten Nachweise, die 36 durchgängigen Bedienwege und unveränderte Schutzprüfungen liegen vor. Unabhängige Teams vergleichen vollständige Lösungen einschließlich Betrieb, Änderung und Übergabe. Die Einführung bleibt eine eigene Entscheidung. Zehnfache Produktivität ist eine zu prüfende Hypothese.
+
+## Arbeitsprinzip
+
+Eine neue Aufgabe muss eine dieser Aussagen entscheiden oder eine fehlende allgemeine Fähigkeit liefern. Einzelfälle dienen als Gegenproben. Bevor ein Sonderweg entsteht, muss geklärt sein, welche allgemeine Eigenschaft fehlt. Widerspricht ein Befund einer früheren Freigabe, öffnen wir den betroffenen Beweis und seine abhängigen Freigaben wieder. Eine Teilleistung steht in der Evidenzdatei. Ein Häkchen gibt es erst mit produktivem Aufrufer und reproduzierbarem Nachweis. Die Checkliste ist eine Sicht auf `progress.json`.
 
 ## Wo der Hauptzweig steht
 
@@ -50,16 +63,18 @@ Vor jeder größeren Entscheidung die Antwort mit der offenen Fähigkeit der akt
 
 ## Zielarchitektur
 
-Das System bleibt zunächst ein modularer Rust Dienst mit gemeinsamem PostgreSQL Transaktionsraum. Dienste für externe Integrationen, Hintergrundarbeit und Generierung behalten getrennte Ausführungsgrenzen. Ein Projekt besteht aus einer versionierten Auswahl von Fähigkeiten, Konfiguration, Datenbindungen und freigegebenen Ansichten. Der vorhandene Shop wird eine unterstützte Vollkonfiguration dieser Plattform.
-
-| Ebene | Verantwortung | Ergebnis für die darüberliegende Ebene |
+| Ebene | Verantwortet | Grenze |
 | --- | --- | --- |
-| Zugänge | SDK, CLI, HTTP, MCP, Apps und erzeugte Bedienoberflächen übersetzen Eingaben in freigegebene Operationen. | Die Bedienelemente können wechseln, die fachliche Wirkung bleibt gleich. |
-| Projekt und Generierung | Der Host löst Module und Versionen auf. Der Generator verbindet die erlaubten Daten und Aktionen mit Aufgaben, Markenregeln und Ansichten. | Prüffähiger Projektstand mit einzeln veröffentlichbaren Oberflächen und maschinenlesbaren Werkzeugen. |
-| Geschäftsmodelle | Profile verbinden Leistungsumfang, Preisbildung, Beteiligte, Lebenszyklus und Erfüllung. | Ein Betreiber kann die Zusammensetzung ändern, während laufende Verpflichtungen weiter bedient werden. |
-| Fachmodule | Jeder Baustein verantwortet eigene Daten, Regeln, Abfragen, Aktionen und Ereignisse. | Der gleiche Baustein lässt sich in mehreren Geschäftsmodellen einsetzen. |
-| Laufzeit | Mandant, Identität, Autorisierung, Revisionen, Transaktionen, Ereigniszustellung, Limits und Nachweise. | Geschäftswirkungen lassen sich ausführen, zuordnen und nach Unterbrechungen fortsetzen. |
-| Externe Dienste | Anbieteradapter, Connectoren und isolierte Erweiterungen erhalten nur die benötigten Daten und Rechte. | Reale externe Wirkungen lassen sich von internen Entscheidungen unterscheiden und abgleichen. |
+| Kernel | Projektauflösung, Versionen, Lebenszyklus, technische Identitäten, Autorisierung, Transaktionsgrenzen, Ereignisse und Ressourcenlimits | Kennt keine konkrete Branche, Modellfamilie oder Gestaltung. Infrastruktur wird nur bei Bedarf gebunden. |
+| Primitives | Resource, Party, Offer, Agreement, Entitlement, Obligation, Availability, Valuation, Settlement und Lifecycle | Gemeinsame Begriffe mit stabiler Identität, Einheiten, Herkunft, Zeit und Version. Fachregeln bleiben bei den zuständigen Modulen. |
+| Capabilities | Ausführbare Regeln und Daten für Preise, Verfügbarkeit, Rechte, Abrechnung und Erfüllung | Eigene Datenhoheit, geprüfte Ports, Fehler, Ereignisse, Aufgaben und Tests. Erweiterungen und externe Adapter erhalten dieselben Grenzen. |
+| Business Models | Benannte, versionierte Verbindungen von Fähigkeiten und anderen Modellen | Veröffentlichen selbst Eingaben, Ergebnisse und zugesicherte Wirkungen. Eine Instanz hält die vereinbarte Fassung fest. |
+| Experiences | SDK, API, MCP, Storefront, Admin, eingebettete und mobile Bedienwege | Lesen erlaubte Aufgaben und Zustand. Freie Gestaltung und eigene Komponenten, gemeinsame Ausführung und Autorisierung. |
+
+**Abhängigkeiten verlaufen nach unten.** Ein Fachmodul bindet ein benötigtes Verhalten über einen Vertrag. Nur die Anwendung kennt ihre konkrete Auswahl. Der bestehende Rust Dienst und PostgreSQL bleiben zunächst die gemeinsame Ausführung für transaktionale Geschäfte. Ein leerer Prozess hat keinen Bedarf an Geschäftsdaten. Die vorhandene Crate `veyndo-kernel` enthält auch fachliche, formal geprüfte Regeln. Ihr Name macht sie noch nicht zum neutralen Plattformkern.
+
+**Vom Modell zur Ausführung.** Der Compiler löst Versionen, Instanzen und Bindungen deterministisch auf. Er meldet Zyklen, nicht erfüllbare Anforderungen, mehrdeutige Entscheidungen und unvereinbare Einheiten am Ursprung. Der geprüfte Stand enthält Herkunft, Abhängigkeiten und Prüfsummen. Der Host bindet ausschließlich die tatsächlich verfügbaren Implementierungen. Änderungen erzeugen einen Vergleich für Daten, laufende Pflichten, Bedienwege und Kosten. Frühere Vereinbarungen werden separat fortgeführt. Ein Agent kann Vorschläge machen, die Freigabe bleibt beim berechtigten Akteur.
+
 
 ### Drei Entscheidungen im Betrieb
 
@@ -130,24 +145,48 @@ Die Tabelle ist der Sollumfang. Für jede Zelle muss in K ein durchgängiger Weg
 
 ## Arbeitsweise im Repository
 
-Der Plan liegt unter `docs/plans/agent-commerce/README.md`. `AGENTS.md` verweist beim Wiederaufnehmen auf die aktuelle Prüfentscheidung. `scripts/structure.py` prüft die Vollständigkeit der eingetragenen Nachweise über `scripts/commerce_plan.py`. Die bestehenden Architekturregeln, Eigentümer, Sprachvorgaben, formalen Nachweise und Datenmigrationen bleiben gültig.
+1. `python3 scripts/commerce_plan.py next` zeigt den aktiven Beweis, sein Abnahmekriterium und die offenen Arbeiten. `focus N01` prüft die Zuordnung eines Pakets. Bei `--edge` ist vor der Freigabe ein dokumentierter Grund erforderlich.
+2. Neue Nachweise unter `current` in `progress.json` mit `gain`, `implementation`, `caller` und `proof` erfassen. Alle Pfade sind relativ zum Repository. Der Beleg beschreibt Ausführung, Gegenprobe, Ergebnis und offene Grenzen. Erst `python3 scripts/commerce_plan.py checklist`, dann `python3 scripts/commerce_plan.py check` und die regulären Strukturprüfungen ausführen.
+3. Ein vollständiger Beweis wechselt unter seiner ID nach `reviews`. `delivered` enthält alle zugehörigen Paketbelege, `integrated` den durchgängigen Nachweis im gleichen Format und `remaining` eine leere Liste. `current` wird dabei geleert. Unter `coverage` ab P1.1 alle Wege wie `D02.agent` mit zusätzlicher reproduzierbarer `trace` erfassen. Vor Abschluss von P1.1 sind alle 36 Pflicht.
+4. Eine begrenzte Abweichung braucht unter `blocker` den Grund `architecture`, `disproof` oder `explicit_request`, die `capability`, `evidence`, `minimal_action` und das offene Rückkehrpaket `resume`. Nach Klärung wieder auf `null` setzen. Die Prüfung kontrolliert die Struktur der Nachweise. Ihre fachliche Aussage erfordert weiterhin Review, reale Ausführung und die bestehenden Sicherheitsprüfungen.
 
-| Befehl im Repository | Aufgabe |
-| --- | --- |
-| `python3 scripts/commerce_plan.py next` | Zeigt Gesamtziel, offene Phasen und die noch fehlenden Fähigkeiten der aktiven Phase. |
-| `python3 scripts/commerce_plan.py focus A01` | Prüft die Zuordnung vor einer größeren Entscheidung und nennt den erwarteten Fähigkeitsgewinn. |
-| `python3 scripts/commerce_plan.py focus A01 --edge` | Verweigert vorgezogene Detailarbeit ohne dokumentierte Ausnahme. |
-| `python3 scripts/commerce_plan.py check` | Prüft geordnete Phasen, vollständigen Umfang, vorhandene Nachweisdateien und die 36 erforderlichen Verbindungen vor L. |
+## Paketkatalog
 
-**Fortschritt führen.** `current` in `progress.json` enthält nur bereits integrierte Teile der aktiven Phase, jeweils unter ihrer Paketkennung. Ein Eintrag nennt unter `gain` die neue Fähigkeit, unter `implementation` und `caller` die Dateien der Implementierung und des produktiven Aufrufers sowie unter `proof` den Pfad zum überprüfbaren Nachweis. Alle Pfade sind relativ zum Repository. Der Nachweis beschreibt die betroffenen Versionen, den tatsächlich durchlaufenen Weg und dessen Ergebnis.
+Die Kennungen bleiben für historische Belege stabil. A bis L beschreiben Verantwortungsbereiche. Die fünf Beweise verbinden diese Bereiche. N ergänzt die fehlenden Arbeiten an ihrer gemeinsamen Grenze.
 
-**Abschluss entscheiden.** Erst nach Prüfung des gesamten Zusammenhangs erhält `reviews` für die Phase einen Eintrag. `delivered` übernimmt die vollständigen Einträge aus `current`. `integrated` beschreibt im gleichen Format die zusammenhängende Wirkung der Phase. `remaining` muss leer sein. `current` wird dabei geleert. Nach J enthält `coverage` für jede Kombination aus D02 bis D13 und `agent`, `storefront` oder `admin` einen eigenen Beleg mit reproduzierbarer `trace` Referenz, etwa `D02.agent`. Bei späterer Widerlegung den betroffenen Stand und die darauf aufbauenden Freigaben wieder öffnen.
+## N · Gemeinsame Plattformverträge
 
-Eine frühere Ausnahme wird unter `blocker` mit `reason` aus `architecture`, `disproof` oder `explicit_request`, betroffener `capability`, konkreter `evidence`, begrenzter `minimal_action` und Rückkehrpaket `resume` festgehalten. Nach Klärung wird `blocker` wieder auf `null` gesetzt. Die Prüfung kontrolliert die Struktur der Einträge. Ob ein Nachweis den fachlichen Anspruch erfüllt, bleibt Gegenstand der technischen Prüfung. Arbeiten außerhalb des Plans kann das Skript nicht von selbst erkennen.
+### N01 · Den Projektcompiler vom Shop lösen
 
-## Arbeitspakete in Ausführungsreihenfolge
+**Fähigkeitsgewinn** Eine unabhängig baubare Bibliothek löst die bisherigen Definitionen und gespeicherten Versionen auf. Der aktuelle Host benutzt sie auch für die tatsächliche Installation. Kein Import einer Fachkomponente, identische Ergebnisse und Prüfsummen für frühere Projekte, unveränderte Ablehnung manipulierter Stände.
 
-Die Reihenfolge innerhalb einer Phase beschreibt den vorgesehenen Aufbau. Die vorherige Phase ist jeweils Voraussetzung für die nächste. Die genannten Zuständigkeiten sind fachliche Bereiche. Die angegebenen Pfade sind vorhandene Einstiegspunkte auf dem geprüften Hauptzweig. Neue Module und Dateien entstehen bei der Umsetzung. Die genannten Prüfgruppen sind Ausgangspunkte für die Erweiterung der vorhandenen Tests. Sie belegen heute noch keine der geplanten Fähigkeiten.
+### N02 · Leeres Projekt starten
+
+**Fähigkeitsgewinn** Eine ausdrücklich leere Auswahl ist vom versehentlichen Fehlen der Konfiguration unterscheidbar. Sie lässt sich auflösen, speichern und ohne Fachkomponenten oder Datenbank als Prozess starten, auf Bereitschaft prüfen und beenden. Geschäftsrouten und Fachoperationen fehlen. Negative Tests starten auch bei defekten Dateien keinen Vollshop.
+
+### N03 · Den Einstieg für leere und bestehende Anwendungen vereinheitlichen
+
+**Fähigkeitsgewinn** Bestehender Server und unabhängiger Host verwenden dieselbe Projektprüfung vor dem Start. Leere und volle Installation werden durch den Projektstand bestimmt. Eine hier nicht ausführbare Auswahl meldet die fehlenden Voraussetzungen. Der Standardstart und die bestehenden Mandantenprofile bleiben kompatibel.
+
+### N04 · Die erste Fähigkeit unabhängig installieren
+
+**Fähigkeitsgewinn** Ein einzelner realer Baustein kann über seinen öffentlichen Vertrag ohne Shop genutzt und wieder entfernt werden. Sein Anbieter wird auch durch das Vollprofil verwendet. Die Differenz von Build, Start, Speicher, Migrationen und sichtbaren Aktionen ist reproduzierbar.
+
+### N05 · Modelle als wiederverwendbare Module kompilieren
+
+**Fähigkeitsgewinn** Eine Modelldefinition veröffentlicht benannte Einträge, gebundene Parameter, Typen, Einheiten, Exporte und versionierte Untermodelle. Mehrfache Instanzen trennen ihren Zustand. Zyklische oder mehrdeutige Bindungen scheitern mit einer konkreten Ursache. Unabhängige Einträge dürfen ihre Reihenfolge ändern, ohne die Wirkung zu ändern.
+
+### N06 · Vereinbarungen über Modellwechsel hinweg ausführen
+
+**Fähigkeitsgewinn** Ein Abschluss bindet alle beteiligten Versionen und ihre Pflichten. Neue Abschlüsse verwenden die freigegebene Änderung. Offene Vorgänge funktionieren mit heutigen Berechtigungen weiter. Nach dem letzten Vorgang lassen sich frühere Anbieter kontrolliert ablösen.
+
+### N07 · Aufgaben als öffentlichen Teil jedes Moduls anbieten
+
+**Fähigkeitsgewinn** Dieselben versionierten Aufgabentypen liefern Daten, erlaubte Befehle, Vorbedingungen, Fortschritt, Fehler und Folgeschritte für Werkzeuge und Oberflächen. Fehlen notwendige Bindungen, scheitert die Freigabe. Eigene Darstellungen brauchen keine kopierte Entscheidungslogik.
+
+### N08 · Übertragbare Projekte unabhängig reproduzieren
+
+**Fähigkeitsgewinn** Eine andere Umgebung kann aus Definition, Versionsstand, Bindungen und Prüfungen dieselbe Anwendung rekonstruieren. Geheimnisse bleiben außerhalb des Pakets. Fremde Entwickler und Agenten können Änderungen prüfen und übergeben. Im laufenden Geschäft ist kein generativer Dienst erforderlich.
 
 ## A · Modulare Architektur
 
@@ -1329,7 +1368,7 @@ Je Anbieter und Betriebsform dokumentierte Zustimmung, tatsächliche Integration
 
 ## Wie wir die strategische Hypothese prüfen
 
-Dieser Teil gehört ausschließlich zur abschließenden Phase L. Die folgenden Werte sind vorgeschlagene Ziele. Sie sind weder aktuelle Messungen noch ein Nachweis der Marktfähigkeit.
+Die Ausgangswerte werden vor dem Umbau erfasst, die unabhängige Vergleichsprüfung erfolgt zur Freigabe. Die folgenden Werte sind vorgeschlagene Ziele. Sie sind weder aktuelle Messungen noch ein Nachweis der Marktfähigkeit.
 
 | Frage | Vorgeschlagene Bewertung |
 | --- | --- |
@@ -1341,5 +1380,3 @@ Dieser Teil gehört ausschließlich zur abschließenden Phase L. Die folgenden W
 | Skaliert die Lösung verantwortbar? | Pro Betriebsform die gemessene Kapazität, Latenzverteilung, Kosten je abgeschlossenem Geschäft, Rückstau, Wiederherstellungszeit und Grenzen gegen das vorab festgelegte Lastprofil ausweisen. Keine Freigabe mit ungeklärter Mandantentrennung, unautorisierten Wirkungen oder ungeklärten Doppelbuchungen. |
 
 **Wann die Strategie überarbeitet werden muss.** Wenn neue Kombinationen regelmäßig Änderungen im zentralen Host verlangen, die Oberflächen eigene Geschäftsregeln benötigen oder ein fremder Agent Änderungen nur mit internem Wissen zuverlässig durchführen kann, ist die Architekturannahme betroffen. Den frühesten verantwortlichen Baustein öffnen, die allgemeine Ursache beheben und erst dann die davon abhängigen Fähigkeiten erneut beurteilen.
-
-**Start der Umsetzung.** Mit A01 und A02 den bestehenden Komponentenbestand in verbindliche, maschinenlesbare Verträge überführen. Unmittelbar danach den laufenden Host über A03 bis A10 auf diese Verträge umstellen. Der erste berichtenswerte Meilenstein ist der produktiv verdrahtete modulare Host mit nachgewiesenen Grenzen und laufendem Versionswechsel.

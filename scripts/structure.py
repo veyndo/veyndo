@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 subprocess.run(['python3', 'scripts/commerce_plan.py', 'check'], cwd=root, check=True)
+subprocess.run(["python3", "scripts/testing/commerce_plan_test.py"], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/component_sources.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/host_exchange_contract.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/component_sources_test.py'], cwd=root, check=True)

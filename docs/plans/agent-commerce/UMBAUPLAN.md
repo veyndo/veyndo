@@ -1,10 +1,16 @@
-# Geschäftsmodelle aus Bausteinen
+# Technischer Umbau zum ausführbaren Geschäftsmodell
 
-[Aktueller Fortschritt](CHECKLIST.md) · [Gesamtplan](README.md) · [Vier Modulprofile und Studio ohne Kasse](../../evidence/modular-commerce-a04.md)
+[Architekturbeweise und Paketfolge](README.md) · [Checkliste](CHECKLIST.md) · [Bestehende Mandantenprofile](../../evidence/modular-commerce-a04.md)
 
-**Architektur und Umsetzung für Veyndo** · 17. Dezember 2026 · [main @ a1389fb4](https://github.com/veyndo/veyndo/commit/a1389fb4c6b44cb2822e16d2a5463e0c5d8bb16e)
+**Arbeitsstand ab 17. Dezember 2026.** Die Reihenfolge folgt den fünf Architekturbeweisen im Gesamtplan. Die Analyse weiter unten bezieht sich auf [main @ a1389fb4](https://github.com/veyndo/veyndo/commit/a1389fb4c6b44cb2822e16d2a5463e0c5d8bb16e). Die historischen Kennungen bleiben erhalten.
 
-Ein Betreiber ersetzt den Verkauf eines Geräts durch Miete, ergänzt eine Einweisung und lässt den digitalen Zugang monatlich abrechnen. Veyndo zeigt vor der Freigabe, welche neuen Pflichten, Daten, Werkzeuge und Bedienwege entstehen. Bestehende Käufer behalten ihren Kaufvertrag. Für diese Kombination soll niemand einen neuen Checkout, ein neues Adminmenü oder einen neuen Agenten programmieren müssen.
+| Nachweis | Erster Eingriff | Gegenprobe |
+| --- | --- | --- |
+| P0.1 | Die bisherige Auflösung aus `src/project` in eine neutral baubare Bibliothek ziehen. Den geprüften Prozessstart vor die Fachinitialisierung legen. | Abhängigkeitsbaum ohne Fachkomponente, leere Installation ohne DB und realer Vollstart mit derselben Prüfung. |
+| P0.2 | Pro Fähigkeit einen Besitzer mit eigenem Build, Daten, registrierten Operationen, Hintergrundarbeit und Ansichten binden. Vollprofil Schritt für Schritt durch dieselbe Auswahl starten. | Ohne Anbieter verschwinden auch sämtliche Aufrufer. Eine unabhängige Anwendung kann denselben Anbieter nutzen. |
+| P0.3 | Den bisherigen Projektgraphen um typisierte Modellinstanzen und Exporte erweitern. Vertragslaufzeit und aktuelle Verkaufsversion getrennt halten. | Unbekannte verschachtelte Kombination, kein zentraler Modellschalter, keine Änderung an laufenden Verpflichtungen. |
+| P1.1 | Beiträge aus dem gemeinsamen Aufgabenvertrag für alle Kanäle auflösen und vorhandene Editoren einbinden. | Alle 36 Wege abnehmen. Rechtewechsel, eigene Ansicht und erneute Generierung prüfen. |
+| P1.2 | Dieselbe Auflösung und Ausführung in einer isolierten Vorschau mit prüfbarer Übergabe für fremde Werkzeuge anbieten. | Zweite Person setzt das Projekt ohne Sitzung, internen Zugang und dauerhaftes Sprachmodell fort. |
 
 **Die zentrale Entscheidung ist die Granularität.** Ein Fachmodul besitzt Regeln und Daten. Ein Angebot kombiniert einzelne Leistungen. Jede Leistung verbindet eine Ressource mit Preis, Zeit, Bedingungen und Erfüllung. Ein Geschäftsmodell ist eine bearbeitbare Vorlage für solche Kombinationen. Ein tatsächlicher Abschluss hält fest, wer wem ab wann was schuldet.
 
@@ -84,11 +90,11 @@ Ein gemeinsamer Abschluss erzeugt drei unterscheidbare Pflichten. Nur das Gerät
 
 **Regeln beim Kombinieren.** Jede Position braucht einen zuständigen Anbieter und definierte Einheiten. Abhängigkeiten werden über stabile IDs und Versionen aufgelöst. Zwei konkurrierende Anbieter für dieselbe exklusive Entscheidung, ein unbekannter Messwert oder eine fehlende Rückgaberegel stoppen die Veröffentlichung mit einem konkreten Verweis auf die betroffene Position. Die Reihenfolge unabhängiger Positionen darf den Preis nicht verändern. Fachlich relevante Reihenfolgen wie Rabatt und Steuer werden ausdrücklich festgelegt.
 
-## 3. Die ersten sechs Änderungen auf main
+## 3. Technische Arbeiten an den bestehenden Komponenten
 
-Die folgende Aufteilung ist mein Vorschlag für die Umsetzung von A01 bis A10. Die Prüfungen sind Abnahmekriterien für künftige Änderungen. Die vorhandene Vollkonfiguration bleibt während des Umbaus der Vergleichsfall.
+Die sechs Abschnitte präzisieren A01 bis A10 innerhalb von P0.1 und P0.2. Die Prüfungen sind Abnahmekriterien für künftige Änderungen. Die vorhandene Vollkonfiguration bleibt während des Umbaus der Vergleichsfall.
 
-### PR 1 · Modulverträge erfassen und durchsetzen · A01
+### Arbeit 1 · Modulverträge erfassen und durchsetzen · A01
 
 **Einstieg im Code**
 
@@ -102,7 +108,7 @@ Eine generierte Liste von Rust Imports, Ports, Tabellen, Ereignissen, UI Beiträ
 
 In allen Komponenten ist der Eigentümer nachvollziehbar. Ein neuer ungenehmigter Zugriff auf eine fremde Tabelle oder ein direkter UI Import über eine Modulgrenze lässt die Strukturprüfung scheitern. Die alte Vollkonfiguration bleibt funktionsfähig.
 
-### PR 2 · Fähigkeiten und Projektstand auflösen · A02 bis A03
+### Arbeit 2 · Fähigkeiten und Projektstand auflösen · A02 bis A03
 
 **Einstieg im Code**
 
@@ -116,7 +122,7 @@ Projektdefinition, aufgelöster Stand und eine maschinenlesbare Änderungsansich
 
 Gleiche Definition und gleiche verfügbaren Versionen erzeugen denselben Stand. Eine fehlende oder doppelt gebundene Pflichtfähigkeit stoppt die Aktivierung. Eine vorübergehende Störung bei einem Zahlungsanbieter verändert die gespeicherte Projektversion nicht.
 
-### PR 3 · Installation tatsächlich wirksam machen · A04
+### Arbeit 3 · Installation tatsächlich wirksam machen · A04
 
 **Einstieg im Code**
 
@@ -126,7 +132,7 @@ Gleiche Definition und gleiche verfügbaren Versionen erzeugen denselben Stand. 
 
 Zwei Mandanten laufen im selben Prozess mit unterschiedlichem Umfang. Ist B2B in einem unbenutzten Projekt deaktiviert, gibt es dort keine neue B2B Aktion über UI, HTTP, MCP oder Worker. Ein direkter Aufruf wird serverseitig abgewiesen. Das zweite Projekt arbeitet unverändert. Bestehende Verpflichtungen behalten den jeweils benötigten Nachlauf.
 
-### PR 4 · Checkout und Datenzugriffe entkoppeln · A05 bis A06
+### Arbeit 4 · Checkout und Datenzugriffe entkoppeln · A05 bis A06
 
 **Einstieg im Code**
 
@@ -140,7 +146,7 @@ Die vorhandenen Module entscheiden weiter selbst. Der Checkout koordiniert Prüf
 
 Gleiche Beträge, Lagerbewegungen und Ereignisse wie bisher. Zwei parallele Käufer können das letzte Stück nur einmal erwerben. Ein Fehler vor dem Commit hinterlässt keine Teilbuchung. Neue Spalten über Vorwärtsmigration einführen, Daten nachziehen und beide Softwarestände gemeinsam prüfen.
 
-### PR 5 · Ergebnisse und Fortsetzungen garantieren · A07 bis A08
+### Arbeit 5 · Ergebnisse und Fortsetzungen garantieren · A07 bis A08
 
 **Einstieg im Code**
 
@@ -150,7 +156,7 @@ Gleiche Beträge, Lagerbewegungen und Ereignisse wie bisher. Zwei parallele Käu
 
 Reale Antworten gegen das veröffentlichte Schema prüfen. Im jetzigen Export von 1 auf 227 explizit beschriebene Ergebnisse kommen, bei wachsendem Umfang 100 Prozent der freigegebenen Operationen. Ein beliebiges JSON Objekt ohne fachliche Aussage genügt nicht. HTTP, SDK, MCP, Flow und UI führen bei gleicher Identität und Ausgangslage zur gleichen fachlichen Entscheidung. Wiederholte Anfragen mit demselben Schlüssel erzeugen nur eine Buchung.
 
-### PR 6 · Versionen und Lebenszyklus schließen · A09 bis A10
+### Arbeit 6 · Versionen und Lebenszyklus schließen · A09 bis A10
 
 **Einstieg im Code**
 
@@ -158,7 +164,7 @@ Reale Antworten gegen das veröffentlichte Schema prüfen. Im jetzigen Export vo
 
 **Abnahme**
 
-Vollprofil, reduziertes Profil, Wechsel und Rückkehr gegen dieselbe Datenbank prüfen. Ein älterer Stand kann keine bereits gebuchten Wirkungen rückgängig machen. Vor Abschluss von A den echten Host mit wechselnden Modulen betreiben und alle zehn Einzelbelege samt Gesamtnachweis in `progress.json` hinterlegen.
+Vollprofil, reduziertes Profil, Wechsel und Rückkehr gegen dieselbe Datenbank prüfen. Ein älterer Stand kann keine bereits gebuchten Wirkungen rückgängig machen. Für P0.2 den echten Host mit wechselnden Modulen betreiben und die Einzelbelege samt Gesamtnachweis in `progress.json` hinterlegen.
 
 ## 4. Vom Projekt zum eigenen Geschäftsmodell
 
@@ -236,7 +242,7 @@ Für neue Fachlogik den [bestehenden App Vertrag](https://github.com/veyndo/veyn
 
 ## 6. Woran wir die Modularität messen
 
-Die Integrationsprüfung K umfasst weiterhin alle 36 Kombinationen aus zwölf Profilen und drei Bedienwegen. Für jede Kombination wird eine reale Aktion bis zum gespeicherten Ergebnis verfolgt. Zusätzlich sollten die folgenden Kriterien für den Übergang zu L gelten.
+Die Integrationsprüfung P1.1 umfasst alle 36 Kombinationen aus zwölf Profilen und drei Bedienwegen. Für jede Kombination wird eine reale Aktion bis zum gespeicherten Ergebnis verfolgt. Zusätzlich sollten die folgenden Kriterien für die abschließende Freigabe gelten.
 
 | Prüfung | Erwartetes Ergebnis |
 |---|---|

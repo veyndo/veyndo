@@ -7,7 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "docs/plans/agent-commerce"
-ORDER = "ABCDEFGHIJKL"
+AREAS = "NABCDEFGHIJKL"
+ORDER = ("P0.1", "P0.2", "P0.3", "P1.1", "P1.2", "Release")
 CHANNELS = ("agent", "storefront", "admin")
 PROFILES = tuple(f"D{i:02}" for i in range(2, 14))
 
@@ -20,14 +21,14 @@ def require(condition, message):
 def read_plan():
     document = (PLAN / "README.md").read_text(encoding="utf-8")
     headings = re.findall(r"^## ([A-Z]) · (.+)$", document, re.M)
-    require("".join(p for p, _ in headings) == ORDER, "Expected phases A through L in order")
+    require("".join(p for p, _ in headings) == AREAS, "Missing or duplicate scope")
     tasks = {}
     section = None
     for line in document.splitlines():
-        phase = re.fullmatch(r"## ([A-Z]) · (.+)", line)
+        area = re.fullmatch(r"## ([A-Z]) · (.+)", line)
         item = re.fullmatch(r"### ([A-Z][0-9]{2}) · (.+)", line)
-        if phase:
-            section = phase[1]
+        if area:
+            section = area[1]
         if item:
             key = item[1]
             require(key[0] == section and key not in tasks, f"{key} duplicated or misplaced")
@@ -37,10 +38,15 @@ def read_plan():
             require("\n" not in tasks[key], f"{key} duplicate outcome")
             tasks[key] += "\n" + line.split(" ", 1)[1]
     require(all("\n" in t for t in tasks.values()), "Every work item needs an outcome")
-    for p, count in zip(ORDER, (10, 9, 10, 14, 5, 8, 7, 4, 7, 5, 7, 6)):
+    for p, count in zip(AREAS, (8, 10, 9, 10, 14, 5, 8, 7, 4, 7, 5, 7, 6), strict=True):
         require({f"{p}{i:02}" for i in range(1, count + 1)} <= tasks.keys(), f"{p} scope reduced")
-    require(set(PROFILES) <= tasks.keys(), "Missing required business model")
-    return dict(headings), tasks
+    matches = re.findall(r"^### ([\w.]+) · (.+)\n\n\*\*Pakete\*\* (.+)\n\n\*\*Abnahme\*\* (.+)$", document, re.M)
+    require(tuple(m[0] for m in matches) == ORDER, "Expected five proofs and release review")
+    proofs = {key: (title, items.split(), outcome) for key, title, items, outcome in matches}
+    assigned = [item for _, items, _ in proofs.values() for item in items]
+    require(len(assigned) == len(set(assigned)), "Duplicate work item across proofs")
+    require(set(assigned) == tasks.keys(), f"Unmapped or unknown work items: {set(assigned) ^ tasks.keys()}")
+    return proofs, tasks
 
 
 def evidence(record, key):
@@ -66,13 +72,13 @@ def evidence(record, key):
                     f"{key} needs separate evidence")
 
 
-def validate(tasks, state):
+def validate(proofs, state):
     require(set(state) == {"reviews", "coverage", "blocker", "current"}, "Unexpected progress format")
     reviews = state["reviews"]
     require(isinstance(reviews, dict) and set(reviews) == set(ORDER[:len(reviews)]),
-            "No skipped phases")
+            "No skipped proofs")
     for p, review in reviews.items():
-        require(set(review["delivered"]) == {k for k in tasks if k[0] == p},
+        require(set(review["delivered"]) == set(proofs[p][1]),
                 f"{p} must cover its complete scope")
         require(review["remaining"] == [], f"{p} has missing capabilities")
         for key, result in review["delivered"].items():
@@ -81,20 +87,20 @@ def validate(tasks, state):
     coverage = state["coverage"]
     expected = {f"{p}.{channel}" for p in PROFILES for channel in CHANNELS}
     require(isinstance(coverage, dict) and coverage.keys() <= expected, "Unknown model or channel")
-    require(not coverage or "J" in reviews, "Integration review starts after J")
-    if "K" in reviews:
-        require(coverage.keys() == expected, "K requires all 36 model and channel records")
+    require(not coverage or "P0.3" in reviews, "Channel review starts at P1.1")
+    if "P1.1" in reviews:
+        require(coverage.keys() == expected, "P1.1 requires all 36 model and channel records")
     for key, record in coverage.items():
         evidence(record, key)
         require(record["trace"].strip(), f"{key} needs a reproducible workflow reference")
-    active = ORDER[len(reviews):len(reviews) + 1]
+    active = ORDER[len(reviews)] if len(reviews) < len(ORDER) else None
     for key, result in state["current"].items():
-        require(key in tasks and key[0] == active, f"{key} outside the current phase")
+        require(active and key in proofs[active][1], f"{key} outside the current proof")
         evidence(result, key)
     exception = state["blocker"]
     if exception is not None:
-        require(active and exception["resume"] in tasks and exception["resume"][0] == active,
-                "Exception must return to the current phase")
+        require(active and exception["resume"] in proofs[active][1] and exception["resume"] not in state["current"],
+                "Exception must return to the current proof")
         require(exception["reason"] in ("architecture", "disproof", "explicit_request"),
                 "Exception needs a system blocker, disproof or explicit request")
         for field in ("capability", "evidence", "minimal_action"):
@@ -102,14 +108,16 @@ def validate(tasks, state):
     return active
 
 
-def checklist(titles, tasks, state):
+def checklist(proofs, tasks, state):
     done = dict(state["current"])
     for review in state["reviews"].values():
         done.update(review["delivered"])
-    lines = ["# Umsetzung der modularen Plattform", "",
+    count = len(set(state['reviews']).difference({'Release'}))
+    lines = ["# Veyndo · Business Models as Software", "",
              "[Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)", "",
-             f"**{len(done)} von {len(tasks)} Paketen** · {len(state['reviews'])} von {len(titles)} Phasen abgenommen"
-             f" · {len(state['coverage'])} von {len(PROFILES) * len(CHANNELS)} Bedienwegen geprüft", "",
+             f"**{len(done)} von {len(tasks)} Paketen** · {count} von 5 Architekturbeweisen abgenommen"
+             f" · {len(state['coverage'])} von {len(PROFILES) * len(CHANNELS)} Bedienwegen geprüft"
+             f" · Freigabe {'belegt' if 'Release' in state['reviews'] else 'offen'}", "",
              "Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. "
              "Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar."]
 
@@ -118,12 +126,11 @@ def checklist(titles, tasks, state):
             return f"- [ ] {title}"
         return f"- [x] {title} · [Nachweis](../../../{record['proof']})"
 
-    for phase, title in titles.items():
-        lines.extend(["", f"## {phase} · {title}", ""])
-        for key, desc in tasks.items():
-            if key[0] == phase:
-                lines.append(row(f"{key} · {desc.splitlines()[0]}", done.get(key)))
-        lines.append(row(f"Gesamtabnahme {phase}", state["reviews"].get(phase, {}).get("integrated")))
+    for proof, (title, items, outcome) in proofs.items():
+        lines.extend(["", f"## {proof} · {title}", "", outcome, ""])
+        for key in items:
+            lines.append(row(f"{key} · {tasks[key].splitlines()[0]}", done.get(key)))
+        lines.append(row(f"Gesamtabnahme {proof}", state["reviews"].get(proof, {}).get("integrated")))
     lines.extend(["", "## Nachweise für die Bedienwege", ""])
     for profile in PROFILES:
         for channel in CHANNELS:
@@ -133,18 +140,18 @@ def checklist(titles, tasks, state):
 
 
 def report(args):
-    titles, tasks = read_plan()
+    proofs, tasks = read_plan()
     state = json.loads((PLAN / "progress.json").read_text(encoding="utf-8"))
-    active = validate(tasks, state)
+    active = validate(proofs, state)
     if args.command == "focus":
-        require(args.item in tasks and args.item[0] == active, "Outside the current phase")
-        if args.edge and active != "L":
+        require(active and args.item in proofs[active][1], "Outside the current architecture proof")
+        if args.edge and active != "Release":
             require(state["blocker"] and state["blocker"]["resume"] == args.item,
-                    "Defer specific work until L or document the blocking assumption")
+                    "Document why this case blocks the architecture proof")
     else:
         require(not args.item and not args.edge, "Use focus ITEM [--edge]")
     path = PLAN / "CHECKLIST.md"
-    rendered = checklist(titles, tasks, state)
+    rendered = checklist(proofs, tasks, state)
     if args.command == "checklist":
         path.write_text(rendered, encoding="utf-8")
         print(rendered.splitlines()[4])
@@ -152,26 +159,24 @@ def report(args):
     if args.command == "check":
         require(path.is_file() and path.read_text(encoding="utf-8") == rendered,
                 "Update CHECKLIST.md with python3 scripts/commerce_plan.py checklist")
-        print(f"PASS commerce plan structure. Reviewed phases: {len(state['reviews'])}/{len(ORDER)}.")
+        print("PASS commerce plan structure.", rendered.splitlines()[4])
         return
     if not active:
-        print("Alle Phasen haben einen dokumentierten Gesamtnachweis.")
+        print("Alle fünf Architekturbeweise und die Gesamtabnahme sind dokumentiert.")
         return
-    print("Ziel · Modulare Commerce Plattform für beliebige Anwendungen, Menschen und Agenten")
-    print("Aktiv ·", active, titles[active])
-    section = (PLAN / "README.md").read_text(encoding="utf-8").split(f"## {active} · ", 1)[1]
-    print(section.split("\n\n")[1])
-    print(section.split("\n\n")[2].replace("**", ""))
-    print("Offen ·", " → ".join(p + " " + titles[p] for p in ORDER if p not in state["reviews"]))
+    title, items, outcome = proofs[active]
+    print("Ziel · Ausführbare und frei kombinierbare Geschäftsmodelle für jede Anwendung")
+    print("Aktiv ·", active, title)
+    print("Abnahme ·", outcome)
+    print("Offen ·", " → ".join(p + " " + proofs[p][0] for p in ORDER if p not in state["reviews"]))
     if state["current"]:
         print("Bereits dokumentiert ·", ", ".join(sorted(state["current"])))
     if state["blocker"]:
         print("Begrenzte Ausnahme ·", state["blocker"])
-    print("Welche neue allgemeine Fähigkeit entsteht oder welche tragende Annahme wird geprüft?")
-    for key, desc in tasks.items():
-        if key[0] == active and (args.item == key or (not args.item and key not in state["current"])):
-            print(key, desc.replace("\n", "\n    "))
-    print("Die Phase bleibt bis zur integrierten Prüfung offen.")
+    for key in items:
+        if args.item == key or (not args.item and key not in state["current"]):
+            print(key, tasks[key].replace("\n", "\n    "))
+    print("Die Gesamtabnahme erfordert einen eigenen integrierten Nachweis.")
 
 
 if __name__ == "__main__":
