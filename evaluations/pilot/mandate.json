@@ -1,0 +1,46 @@
+{
+  "maxCalls": 3,
+  "maxDecisions": 1,
+  "objective": "Compare one or two city panniers under 120 EUR. Create exactly one task with both options, let the model decide. Prefer a pair for a touring bike.",
+  "options": [
+    {
+      "action": {
+        "currency": "EUR",
+        "items": [
+          {
+            "id": "city_bag",
+            "quantity": 1
+          }
+        ],
+        "kind": "basket",
+        "limitMinor": 12000,
+        "scale": 2
+      },
+      "id": "single",
+      "label": "1 pannier(s)"
+    },
+    {
+      "action": {
+        "currency": "EUR",
+        "items": [
+          {
+            "id": "city_bag",
+            "quantity": 2
+          }
+        ],
+        "kind": "basket",
+        "limitMinor": 12000,
+        "scale": 2
+      },
+      "id": "pair",
+      "label": "2 pannier(s)"
+    }
+  ],
+  "outcomes": [
+    [
+      "single",
+      "pair"
+    ]
+  ],
+  "validSeconds": 7200
+}

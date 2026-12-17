@@ -16,6 +16,8 @@ use veyndo_core::{Error, Result, bad, conflict, process_config};
 
 /// The checks and side effects of one installation, run by the shared installer in its transaction.
 pub struct Host<'a> {
+    /// Refuse replacement while holding the same locks as an ordinary install.
+    pub new_only: bool,
     pub tenant: &'a str,
     pub manifest: &'a Manifest,
     pub rules: &'a dyn RecordRules,
@@ -80,6 +82,11 @@ impl<'db> InstallHooks<'db> for Host<'_> {
         'db: 'a,
     {
         Box::pin(async move {
+            if self.new_only {
+                return Err(conflict(
+                    "Business already installed. Use the upgrade review",
+                ));
+            }
             let old: Manifest = serde_json::from_value(previous.clone())
                 .map_err(|_| bad("Invalid prior package"))?;
             if old.version != self.manifest.version {
@@ -179,7 +186,17 @@ pub async fn install_package(
     contract: Option<&Contract>,
 ) -> Result<Value> {
     let mut tx = a.db.begin_privileged().await?;
-    let result = install_inner(a.rules, a.commerce, &mut tx, t, m, true, contract, None).await?;
+    let result = install_inner(
+        a.rules,
+        a.commerce,
+        &mut tx,
+        t,
+        m,
+        Mode::Install,
+        contract,
+        None,
+    )
+    .await?;
     tx.commit().await?;
     Ok(result)
 }
@@ -204,7 +221,7 @@ pub async fn rollback(a: &Platform, t: &str, app: &str, version: &str) -> Result
         &mut tx,
         t,
         m,
-        true,
+        Mode::Install,
         contract.as_ref(),
         Some(&steps),
     )
@@ -220,7 +237,7 @@ pub async fn install_tx(
     t: &str,
     m: Manifest,
 ) -> Result<Value> {
-    install_inner(rules, commerce, tx, t, m, true, None, None).await
+    install_inner(rules, commerce, tx, t, m, Mode::Install, None, None).await
 }
 /// Installs a mutable package into a personal preview environment, without version history.
 pub async fn install_preview(
@@ -236,7 +253,33 @@ pub async fn install_preview(
             "Mutable app preview requires a personal preview environment",
         ));
     }
-    install_inner(rules, commerce, tx, t, m, false, None, None).await
+    install_inner(rules, commerce, tx, t, m, Mode::Preview, None, None).await
+}
+enum Mode {
+    Install,
+    Preview,
+    New,
+}
+
+/// Create the app and contract alongside its first products. Never upgrade an existing app here.
+pub async fn install_new_tx(
+    a: &Platform,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    m: &Manifest,
+    contract: &Contract,
+) -> Result<Value> {
+    install_inner(
+        a.rules,
+        a.commerce,
+        tx,
+        t,
+        m.clone(),
+        Mode::New,
+        Some(contract),
+        None,
+    )
+    .await
 }
 #[allow(clippy::too_many_arguments)]
 async fn install_inner(
@@ -245,10 +288,11 @@ async fn install_inner(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     t: &str,
     m: Manifest,
-    versions: bool,
+    mode: Mode,
     contract: Option<&Contract>,
     rollback: Option<&Rollback>,
 ) -> Result<Value> {
+    let versions = !matches!(mode, Mode::Preview);
     let value = json!(m);
     let result = veyndo_app_storage::installation::install(
         tx,
@@ -262,6 +306,7 @@ async fn install_inner(
             versions,
         },
         &Host {
+            new_only: matches!(mode, Mode::New),
             tenant: t,
             manifest: &m,
             rules,

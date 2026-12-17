@@ -1,0 +1,89 @@
+{
+  "format": 3,
+  "id": "camera_exchange",
+  "version": "1.0.0",
+  "locale": "en-GB",
+  "currency": "EUR",
+  "name": "Camera Exchange",
+  "intent": "Sell inspected used camera bodies. Track intake, servicing and resale readiness privately.",
+  "offers": [
+    {
+      "id": "body_f3",
+      "sku": "F3-021",
+      "name": "35 mm film camera",
+      "priceMinor": 45900,
+      "description": "Inspected film camera body with a working meter.",
+      "guide": "Body only. Use two silver oxide cells. No lens or film included.",
+      "minimum": 1,
+      "increment": 1,
+      "deliveryDays": 3,
+      "taxBasisPoints": 1900,
+      "stock": 120
+    }
+  ],
+  "processes": [
+    {
+      "id": "intake",
+      "title": "Trade in",
+      "agentRead": false,
+      "fields": [
+        {
+          "id": "serial",
+          "label": "Serial number",
+          "kind": "string",
+          "required": true,
+          "immutable": true,
+          "reference": ""
+        },
+        {
+          "id": "condition",
+          "label": "Condition",
+          "kind": "string",
+          "required": true,
+          "immutable": false,
+          "reference": ""
+        }
+      ],
+      "states": [
+        {
+          "id": "received",
+          "label": "Received",
+          "next": [
+            "testing"
+          ]
+        },
+        {
+          "id": "testing",
+          "label": "Testing",
+          "next": [
+            "repair",
+            "ready",
+            "rejected"
+          ]
+        },
+        {
+          "id": "repair",
+          "label": "Repair",
+          "next": [
+            "testing"
+          ]
+        },
+        {
+          "id": "rejected",
+          "label": "Rejected",
+          "next": []
+        },
+        {
+          "id": "ready",
+          "label": "Ready",
+          "next": []
+        }
+      ]
+    }
+  ],
+  "shopperTitle": "Compatibility",
+  "publicAgentRead": true,
+  "orderReview": "",
+  "quoteReview": "",
+  "gaps": []
+}

@@ -1,0 +1,29 @@
+{
+  "currency": "EUR",
+  "from": "2026-11-15",
+  "offers": [
+    {
+      "minimum": 1,
+      "orders": 1,
+      "product": "city_bag",
+      "reportedUnits": 2,
+      "stock": 1,
+      "suggestion": "reviewReplenishment"
+    }
+  ],
+  "shop": "pilot-shop",
+  "shopTotals": [
+    {
+      "average": "118.0000000000000000",
+      "orders": 1,
+      "period": "current",
+      "refunds": "0.00000000000000000000",
+      "revenue": "118.0000000000000000",
+      "simulated": 1
+    }
+  ],
+  "source": "c370dc4d605722d462b78137f5e627fde85038daa8316e3b65872236e0f7271e",
+  "toExclusive": "2026-12-15",
+  "topProductsLimit": 20,
+  "written": false
+}

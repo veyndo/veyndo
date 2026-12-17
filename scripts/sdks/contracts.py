@@ -161,6 +161,8 @@ def problem_schema():
     properties, required = {}, []
     rust_types = {'bool': {'type': 'boolean'}, 'String': {'type': 'string'}, 'i64': {'type': 'integer'}, 'Kind': {'type': 'string', 'enum': kinds}}
     for attributes, name, rust in re.findall(r'((?:\s*#\[[^\]]*\]\s*)*)\s*(\w+):\s*([^,]+),', struct):
+        if '#[serde(skip)]' in attributes:
+            continue
         key = re.sub(r'_([a-z])', lambda m: m[1].upper(), name)
         inner = re.fullmatch(r'Option<(\w+)>', rust.strip())
         properties[key] = dict(rust_types[(inner[1] if inner else rust.strip())])
@@ -233,6 +235,19 @@ def path_operation(row):
     if row['permission']:
         operation['x-veyndo-permission'] = row['permission']
         operation['security'] = [] if row['permission'] == 'public' else [{'personalSession': []}, {'integrationKey': []}]
+    if row['path'] == '/api/environments/{id}/compare' and row['method'] == 'POST':
+        operation['security'] = [{'personalSession': []}]
+        operation['description'] = ('Compare pending changes or replay an encrypted ticket. Requires settings.read, '
+            'apps.read, automation.read and read access to every observed unit. See the decision model in the compiler guide.')
+        operation['requestBody'] = {'required': True, 'content': {'application/json': {
+            'schema': {'type': 'object', 'additionalProperties': False,
+                       'properties': {'ticket': {'type': 'string', 'maxLength': 400000},
+                                      'model': {'type': 'object', 'required': ['inputs', 'expect', 'variants']}},
+                       'oneOf': [{'required': ['ticket']}, {'required': ['model']}]},
+            'example': {'ticket': '<previous-comparison-ticket>'}}}}
+    if row['path'] == '/api/environments/{id}/release' and row['method'] == 'POST':
+        operation['description'] = ('Approve native selections or a single comparison. A comparison requires the '
+            'same personal session owner and current rights. Do not mix the two approval formats.')
     return operation
 
 

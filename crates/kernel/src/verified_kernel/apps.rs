@@ -7,6 +7,10 @@ pub fn app_flow_admissible(allowed: bool, read_only: bool, is_public: bool) -> b
 pub fn app_read_admissible(read_only: bool, mutating: bool) -> bool {
     read_only && !mutating
 }
+/// A sealed review needs a different identity and cannot be future dated or older than a day.
+pub fn app_review_admissible(distinct: bool, not_future: bool, age: u64) -> bool {
+    distinct && not_future && age <= 86400
+}
 /// An explicitly disabled agent action cannot be exposed or invoked, even to an authorized actor.
 pub fn app_tool_admissible(enabled: bool, authorized: bool) -> bool {
     enabled && authorized

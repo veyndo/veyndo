@@ -65,6 +65,7 @@ name = "edi-gateway"
 path = "extensions/apps/edi/service/main.rs"
 
 [dependencies]
+veyndo-commerce-ir = { path = "crates/commerce-ir" }
 tracing.workspace = true
 veyndo-kernel = { path = "crates/kernel" }
 veyndo-connectors = { path = "extensions/services/connectors" }

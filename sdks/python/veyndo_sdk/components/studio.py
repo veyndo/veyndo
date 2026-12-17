@@ -103,6 +103,11 @@ class StudioApi:
         """`POST /api/environments`. Permission `environments.manage`."""
         return self._transport.request("POST", "/api/environments", {}, body=body, query=query, headers=headers)
 
+    def post_environments_by_id_compare(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/environments/{id}/compare`. Permission `environments.read`."""
+        return self._transport.request("POST", "/api/environments/{id}/compare", {"id": id}, body=body, query=query, headers=headers)
+
     def post_environments_by_id_release(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/environments/{id}/release`. Permission `environments.manage`."""

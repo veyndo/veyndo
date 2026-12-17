@@ -510,6 +510,76 @@
         ],
         "type": "object"
       },
+      "PosCreateOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "cart": {
+            "additionalProperties": true,
+            "properties": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "lineItems": {
+                "items": {
+                  "additionalProperties": true,
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "price": {
+                "additionalProperties": true,
+                "properties": {
+                  "currency": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "currencyScale": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "totalMinor": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "currencyScale",
+                  "totalMinor"
+                ],
+                "type": "object"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "token": {
+                "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "status",
+              "price",
+              "token"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "cart"
+        ],
+        "type": "object"
+      },
       "PosCartInput": {
         "additionalProperties": false,
         "properties": {
@@ -572,6 +642,67 @@
         ],
         "type": "object"
       },
+      "PosReplaceOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
       "PosSelectInput": {
         "additionalProperties": false,
         "properties": {
@@ -595,6 +726,67 @@
           "cartToken",
           "revision",
           "checkout"
+        ],
+        "type": "object"
+      },
+      "PosSelectOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
         ],
         "type": "object"
       },
@@ -1149,6 +1341,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCreateOutput"
       }
     },
     {
@@ -1217,6 +1412,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosReplaceOutput"
       }
     },
     {
@@ -1252,6 +1450,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosSelectOutput"
       }
     },
     {

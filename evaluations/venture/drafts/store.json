@@ -1,0 +1,114 @@
+{
+  "currency": "EUR",
+  "format": 3,
+  "gaps": [
+    "No public or private agent read permissions are set as per constraints.",
+    "No native order review or quote review workflows are included as per constraints.",
+    "No external fulfillment, billing, or messaging services are integrated; all steps are manual documentation within the workflow.",
+    "No real money movement is authorized."
+  ],
+  "id": "store",
+  "intent": "Furniture direct sale",
+  "locale": "en-GB",
+  "name": "Atelier store",
+  "offers": [
+    {
+      "deliveryDays": 4,
+      "description": "Clean with a damp cloth.",
+      "guide": "Clean with a damp cloth.",
+      "id": "chair",
+      "increment": 1,
+      "minimum": 1,
+      "name": "Oak chair",
+      "priceMinor": 60000,
+      "sku": "CH01",
+      "stock": 8,
+      "taxBasisPoints": 1900
+    }
+  ],
+  "orderReview": "",
+  "processes": [
+    {
+      "agentRead": false,
+      "fields": [
+        {
+          "id": "item_code",
+          "immutable": true,
+          "kind": "string",
+          "label": "Item Code",
+          "reference": "",
+          "required": true
+        },
+        {
+          "id": "customer_name",
+          "immutable": false,
+          "kind": "string",
+          "label": "Customer Name",
+          "reference": "",
+          "required": true
+        },
+        {
+          "id": "status_note",
+          "immutable": false,
+          "kind": "string",
+          "label": "Status Note",
+          "reference": "",
+          "required": false
+        }
+      ],
+      "id": "fulfillment_workflow",
+      "states": [
+        {
+          "id": "initial",
+          "label": "Order Received",
+          "next": [
+            "accepted"
+          ]
+        },
+        {
+          "id": "accepted",
+          "label": "Order Accepted",
+          "next": [
+            "dispatched"
+          ]
+        },
+        {
+          "id": "dispatched",
+          "label": "Dispatched",
+          "next": [
+            "delivered",
+            "return_review"
+          ]
+        },
+        {
+          "id": "delivered",
+          "label": "Delivered",
+          "next": []
+        },
+        {
+          "id": "return_review",
+          "label": "Return Review Initiated",
+          "next": [
+            "refund_approved",
+            "refund_rejected"
+          ]
+        },
+        {
+          "id": "refund_approved",
+          "label": "Refund Approved",
+          "next": []
+        },
+        {
+          "id": "refund_rejected",
+          "label": "Refund Rejected",
+          "next": []
+        }
+      ],
+      "title": "Furniture Fulfillment and Return Process"
+    }
+  ],
+  "publicAgentRead": false,
+  "quoteReview": "",
+  "shopperTitle": "Atelier store",
+  "version": "1.0.0"
+}

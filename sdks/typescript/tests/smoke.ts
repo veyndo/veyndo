@@ -1,5 +1,6 @@
 /** Smoke test of the generated TypeScript SDK against a running Veyndo server (BASE_URL); synthetic accounts only. Run by scripts/sdk_smoke.py with Node type stripping. */
 import { Auth, McpProtocolError, VeyndoClient, VeyndoError, paginate, type JsonValue, type ProblemKind } from "../src/index.ts";
+import { quoteItem } from "../examples/typed-cart.ts";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -55,6 +56,9 @@ const cartKey = `sdk-ts-cart-${Date.now()}`;
 const cart = await store.v1.storefrontCartsCreate({}, { idempotencyKey: cartKey });
 const again = await store.v1.storefrontCartsCreate({}, { idempotencyKey: cartKey });
 check(cart.token === again.token && typeof cart.revision === "number", "v1 replays a POST with the same Idempotency-Key");
+
+const typedQuote = await quoteItem(store, "lamp", 1);
+check(typeof typedQuote.totalMinor === "string" && typedQuote.currency.length > 0, "native typed cart quote");
 
 const found = row(await store.mcp.call("catalog.search", { limit: 2 }));
 check(found.elements.length === 2, "typed catalog.search");

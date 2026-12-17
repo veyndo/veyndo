@@ -188,6 +188,9 @@ jobs:
           # The CLI executable is also named `veyndo`: build it uninstrumented into its own target directory.
           env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS -u LLVM_PROFILE_FILE CARGO_TARGET_DIR="$PWD/sdks/cli/target" \
             cargo build --locked --manifest-path sdks/cli/Cargo.toml
+      - name: Check CommerceIR against the native app host and independent CLI
+        if: matrix.partition == 'core'
+        run: python3 scripts/testing/commerce_ir.py
       - name: Install pinned Lean toolchain
         if: matrix.partition == 'core'
         uses: leanprover/lean-action@f061402b660e0c34644504b324e830f2991d4865 # v1

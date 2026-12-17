@@ -17,6 +17,7 @@ def negative_controls(packages):
                               ('veyndo-pricing', 'veyndo-app-storage'), ('veyndo-app-model', 'sqlx'),
                               ('veyndo-app-model', 'veyndo-app-storage'), ('veyndo-app-model', 'veyndo-runtime'),
                               ('veyndo-app-model', 'veyndo'), ('veyndo-app-runtime', 'sqlx'),
+                              ('veyndo-commerce-ir', 'sqlx'), ('veyndo-commerce-ir', 'reqwest'),
                               ('veyndo-flow-graph', 'sqlx'), ('veyndo-flow-graph', 'veyndo'),
                               ('veyndo-automation', 'reqwest'), ('veyndo-automation', 'veyndo'),
                               ('veyndo-app-runtime', 'reqwest'), ('veyndo-app-runtime', 'veyndo-kernel'),

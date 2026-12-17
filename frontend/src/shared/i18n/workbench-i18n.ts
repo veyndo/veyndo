@@ -283,6 +283,37 @@ export const workbenchWords = {
     "Nom de la sandbox",
     "Nombre de sandbox",
   ],
+  shopRevision: [
+    "Shop revision",
+    "Shopversion",
+    "Version de la boutique",
+    "Versión de la tienda",
+  ],
+  reviewUndo: [
+    "Review reversals",
+    "Rücknahmen prüfen",
+    "Examiner les restaurations",
+    "Revisar reversiones",
+  ],
+  undoParts: ["Restore", "Wiederherstellen", "Restaurer", "Restaurar"],
+  undoSelected: [
+    "Restore selected content",
+    "Ausgewählte Inhalte wiederherstellen",
+    "Restaurer le contenu sélectionné",
+    "Restaurar contenido seleccionado",
+  ],
+  undoHint: [
+    "Restore the last published text or layout. Prices and stock stay current.",
+    "Letzte Änderung an Text oder Layout zurücknehmen. Preise und Bestand bleiben aktuell.",
+    "Annulez la dernière modification du texte ou de la mise en page. Les prix et le stock restent à jour.",
+    "Revierte el último cambio de texto o diseño. Se mantienen los precios y las existencias actuales.",
+  ],
+  combined: [
+    "Combined with current shop content",
+    "Mit dem aktuellen Shopstand zusammengeführt",
+    "Fusion avec le contenu actuel de la boutique",
+    "Combinado con el contenido actual de la tienda",
+  ],
   stageHint: [
     "Test changes in an independent shop. Publish only the changes you choose.",
     "Teste Änderungen in einem eigenen Shop. Veröffentliche gezielt nur deine Auswahl.",

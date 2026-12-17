@@ -1,0 +1,147 @@
+{
+  "format": 3,
+  "id": "studio_oak",
+  "version": "1.0.0",
+  "locale": "en-GB",
+  "currency": "EUR",
+  "name": "Studio Oak",
+  "intent": "Sell tables to order. Track each build and require a final quality review on all orders.",
+  "offers": [
+    {
+      "id": "oak_180",
+      "sku": "OAK180",
+      "name": "Oak dining table 180 cm",
+      "priceMinor": 129900,
+      "description": "Solid oak with a natural oil finish. Seats six.",
+      "guide": "Allow 90 cm behind each chair. Wipe with a damp cloth.",
+      "minimum": 1,
+      "increment": 1,
+      "deliveryDays": 28,
+      "taxBasisPoints": 1900,
+      "stock": 120
+    },
+    {
+      "id": "oak_220",
+      "sku": "OAK220",
+      "name": "Oak dining table 220 cm",
+      "priceMinor": 157900,
+      "description": "Solid oak with a natural oil finish. Seats eight.",
+      "guide": "Check delivery access for a 220 cm top before ordering.",
+      "minimum": 1,
+      "increment": 1,
+      "deliveryDays": 35,
+      "taxBasisPoints": 1900,
+      "stock": 120
+    }
+  ],
+  "processes": [
+    {
+      "id": "builds",
+      "title": "Production jobs",
+      "agentRead": false,
+      "fields": [
+        {
+          "id": "order_code",
+          "label": "Order reference",
+          "kind": "string",
+          "required": true,
+          "immutable": true,
+          "reference": ""
+        },
+        {
+          "id": "finish",
+          "label": "Finish",
+          "kind": "string",
+          "required": true,
+          "immutable": false,
+          "reference": ""
+        }
+      ],
+      "states": [
+        {
+          "id": "planned",
+          "label": "Planned",
+          "next": [
+            "cut",
+            "cancelled"
+          ]
+        },
+        {
+          "id": "cut",
+          "label": "Cut",
+          "next": [
+            "assembled"
+          ]
+        },
+        {
+          "id": "assembled",
+          "label": "Assembled",
+          "next": [
+            "approved",
+            "cut"
+          ]
+        },
+        {
+          "id": "approved",
+          "label": "Approved",
+          "next": []
+        },
+        {
+          "id": "cancelled",
+          "label": "Cancelled",
+          "next": []
+        }
+      ]
+    },
+    {
+      "id": "inspections",
+      "title": "Inspections",
+      "agentRead": false,
+      "fields": [
+        {
+          "id": "job",
+          "label": "Production job",
+          "kind": "string",
+          "required": true,
+          "immutable": true,
+          "reference": "builds"
+        },
+        {
+          "id": "observations",
+          "label": "Observations",
+          "kind": "string",
+          "required": true,
+          "immutable": false,
+          "reference": ""
+        }
+      ],
+      "states": [
+        {
+          "id": "open",
+          "label": "Open",
+          "next": [
+            "passed",
+            "failed"
+          ]
+        },
+        {
+          "id": "passed",
+          "label": "Passed",
+          "next": []
+        },
+        {
+          "id": "failed",
+          "label": "Failed",
+          "next": [
+            "open"
+          ]
+        }
+      ]
+    }
+  ],
+  "shopperTitle": "Delivery and care",
+  "publicAgentRead": true,
+  "orderReview": "Final workmanship review",
+  "quoteReview": "",
+  "gaps": []
+}

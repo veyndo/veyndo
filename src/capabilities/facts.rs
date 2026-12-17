@@ -2095,6 +2095,55 @@ pub(super) const FACTS: &[(&str, F)] = &[
         F::read(Audience::Merchant, &["automation.manage"]).on(&[E::Automation]),
     ),
     (
+        super::programs::COMPILE,
+        F::read(Audience::Merchant, &[]).on(&[E::Operation]),
+    ),
+    (
+        super::programs::PACKAGE,
+        F::read(Audience::Merchant, &[]).on(&[E::Operation]),
+    ),
+    (
+        super::launch::LAUNCH,
+        F::write(
+            Audience::Merchant,
+            super::launch::SCOPES,
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::App, E::Product])
+        .stock()
+        .money()
+        .effects(&[S::Publication, S::Event])
+        .when(&[C::PersonalSession, C::Sandbox])
+        .requires(&[super::programs::PACKAGE]),
+    ),
+    (
+        super::runner::RUN,
+        F::write(
+            Audience::Merchant,
+            super::runner::RIGHTS,
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Run, E::Operation, E::Cart])
+        .money()
+        .effects(&[S::ModelCall, S::BackgroundJob])
+        .when(&[C::PersonalSession, C::Sandbox]),
+    ),
+    (
+        super::programs::SIMULATE,
+        F::write(
+            Audience::Merchant,
+            &["environments.manage"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Operation, E::Cart])
+        .money()
+        .when(&[C::Sandbox])
+        .requires(&[super::programs::COMPILE]),
+    ),
+    (
         "merchant.operations.list",
         F::read(Audience::Merchant, &[]).on(&[E::Operation]),
     ),

@@ -28,7 +28,7 @@ struct DecodeInput {
 
 /// The Manifest and its signed package contract: the bundled one for a built-in app, else the
 /// request's `contract`. A package without one keeps conservative tool defaults and no ports.
-pub(super) fn decode_package(v: &Value) -> Result<(Manifest, Option<Contract>)> {
+pub(crate) fn decode_package(v: &Value) -> Result<(Manifest, Option<Contract>)> {
     let input: DecodeInput = view(v);
     let built_in = input.built_in.as_deref();
     let m: Manifest = if let Some(s) = built_in.and_then(approval::built_in) {

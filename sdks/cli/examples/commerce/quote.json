@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "maxCalls": 3,
+  "steps": [
+    {
+      "name": "cart.create",
+      "arguments": {}
+    },
+    {
+      "name": "cart.replace",
+      "arguments": {
+        "items": [
+          {
+            "id": "chair",
+            "quantity": 2
+          }
+        ]
+      },
+      "bindings": [
+        {
+          "source": "/token",
+          "target": "/cartToken",
+          "from": 0
+        },
+        {
+          "source": "/revision",
+          "target": "/revision",
+          "from": 0
+        }
+      ]
+    },
+    {
+      "name": "cart.quote",
+      "arguments": {},
+      "bindings": [
+        {
+          "source": "/token",
+          "target": "/cartToken",
+          "from": 1
+        }
+      ]
+    }
+  ],
+  "scope": "private_demo"
+}

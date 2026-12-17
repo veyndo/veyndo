@@ -1,0 +1,389 @@
+{
+  "format": "veyndo.venture/1",
+  "goal": "Compare direct sale, rental and resale for one shared catalogue over 90 days. Maximize contribution after returns, service and capital costs.",
+  "locale": "en-GB",
+  "currency": "EUR",
+  "models": [
+    {
+      "source": {
+        "currency": "EUR",
+        "format": 3,
+        "gaps": [],
+        "id": "store",
+        "intent": "Sell new furniture. Handle returns through an explicit review.",
+        "locale": "en-GB",
+        "name": "Atelier Sale",
+        "offers": [
+          {
+            "deliveryDays": 4,
+            "description": "Clean with a damp cloth.",
+            "guide": "New item. One payment.",
+            "id": "chair",
+            "increment": 1,
+            "minimum": 1,
+            "name": "Oak chair",
+            "priceMinor": 60000,
+            "sku": "CH01",
+            "stock": 8,
+            "taxBasisPoints": 1900
+          }
+        ],
+        "orderReview": "",
+        "processes": [
+          {
+            "agentRead": false,
+            "fields": [
+              {
+                "id": "item_code",
+                "immutable": true,
+                "kind": "string",
+                "label": "Item Code",
+                "reference": "",
+                "required": true
+              }
+            ],
+            "id": "fulfillment_workflow",
+            "states": [
+              {
+                "id": "initial",
+                "label": "Order Received",
+                "next": [
+                  "accepted"
+                ]
+              },
+              {
+                "id": "accepted",
+                "label": "Order Accepted",
+                "next": [
+                  "dispatched"
+                ]
+              },
+              {
+                "id": "dispatched",
+                "label": "Dispatched",
+                "next": [
+                  "delivered"
+                ]
+              },
+              {
+                "id": "delivered",
+                "label": "Delivered",
+                "next": [
+                  "complete",
+                  "return_review"
+                ]
+              },
+              {
+                "id": "return_review",
+                "label": "Return Review Initiated",
+                "next": [
+                  "refund_approved",
+                  "refund_rejected"
+                ]
+              },
+              {
+                "id": "refund_approved",
+                "label": "Refund Approved",
+                "next": []
+              },
+              {
+                "id": "refund_rejected",
+                "label": "Refund Rejected",
+                "next": []
+              },
+              {
+                "id": "complete",
+                "label": "Return window closed",
+                "next": []
+              }
+            ],
+            "title": "Furniture Fulfillment and Return Process"
+          }
+        ],
+        "publicAgentRead": false,
+        "quoteReview": "",
+        "shopperTitle": "Atelier Sale",
+        "version": "1.0.0"
+      },
+      "hypothesis": "A higher unit margin compensates for lower conversion.",
+      "terms": {
+        "kind": "sale",
+        "priceBps": 10000,
+        "returnBps": 950,
+        "service": 2600
+      }
+    },
+    {
+      "source": {
+        "currency": "EUR",
+        "format": 3,
+        "gaps": [],
+        "id": "lease",
+        "intent": "Reserve a furniture item for 30 days. Track each renewal and inspect returned items.",
+        "locale": "en-GB",
+        "name": "Atelier Rental",
+        "offers": [
+          {
+            "deliveryDays": 4,
+            "description": "Clean with a damp cloth.",
+            "guide": "First 30 days only. No automatic charge.",
+            "id": "chair",
+            "increment": 1,
+            "minimum": 1,
+            "name": "Oak chair",
+            "priceMinor": 5400,
+            "sku": "CH01",
+            "stock": 8,
+            "taxBasisPoints": 1900
+          }
+        ],
+        "orderReview": "",
+        "processes": [
+          {
+            "agentRead": false,
+            "fields": [
+              {
+                "id": "item_code",
+                "immutable": true,
+                "kind": "string",
+                "label": "Item Code",
+                "reference": "",
+                "required": true
+              }
+            ],
+            "id": "lease_workflow",
+            "states": [
+              {
+                "id": "initial",
+                "label": "Initial",
+                "next": [
+                  "reservation"
+                ]
+              },
+              {
+                "id": "reservation",
+                "label": "Reservation",
+                "next": [
+                  "handover"
+                ]
+              },
+              {
+                "id": "handover",
+                "label": "Handover",
+                "next": [
+                  "active"
+                ]
+              },
+              {
+                "id": "active",
+                "label": "Active Lease",
+                "next": [
+                  "return",
+                  "renewal"
+                ]
+              },
+              {
+                "id": "return",
+                "label": "Return",
+                "next": [
+                  "inspection"
+                ]
+              },
+              {
+                "id": "inspection",
+                "label": "Inspection",
+                "next": [
+                  "completed",
+                  "damaged"
+                ]
+              },
+              {
+                "id": "completed",
+                "label": "Completed",
+                "next": []
+              },
+              {
+                "id": "damaged",
+                "label": "Damaged Goods",
+                "next": [
+                  "completed"
+                ]
+              },
+              {
+                "id": "renewal",
+                "label": "Renewal review",
+                "next": [
+                  "active",
+                  "return"
+                ]
+              }
+            ],
+            "title": "Lease Lifecycle"
+          }
+        ],
+        "publicAgentRead": false,
+        "quoteReview": "",
+        "shopperTitle": "Atelier Rental",
+        "version": "1.0.0"
+      },
+      "hypothesis": "Repeated use recovers handling and depreciation.",
+      "terms": {
+        "kind": "period",
+        "priceBps": 900,
+        "renewBps": 7000,
+        "damageBps": 850,
+        "service": 3300,
+        "period": 30
+      }
+    },
+    {
+      "source": {
+        "currency": "EUR",
+        "format": 3,
+        "gaps": [],
+        "id": "resale",
+        "intent": "Inspect consigned goods. Track sale, handover and settlement.",
+        "locale": "en-GB",
+        "name": "Atelier Exchange",
+        "offers": [
+          {
+            "deliveryDays": 4,
+            "description": "Oak chair. Guide: clean with damp cloth.",
+            "guide": "Preowned. Seller receives the balance after commission.",
+            "id": "chair",
+            "increment": 1,
+            "minimum": 1,
+            "name": "Oak chair",
+            "priceMinor": 36000,
+            "sku": "CH01",
+            "stock": 8,
+            "taxBasisPoints": 1900
+          }
+        ],
+        "orderReview": "",
+        "processes": [
+          {
+            "agentRead": false,
+            "fields": [
+              {
+                "id": "item_code",
+                "immutable": true,
+                "kind": "string",
+                "label": "Item Code",
+                "reference": "",
+                "required": true
+              }
+            ],
+            "id": "consignment_workflow",
+            "states": [
+              {
+                "id": "initial",
+                "label": "Submission Received",
+                "next": [
+                  "review"
+                ]
+              },
+              {
+                "id": "review",
+                "label": "Review Seller Submission and Condition",
+                "next": [
+                  "approved",
+                  "rejected"
+                ]
+              },
+              {
+                "id": "approved",
+                "label": "Listing Approved",
+                "next": [
+                  "on_sale"
+                ]
+              },
+              {
+                "id": "rejected",
+                "label": "Submission Rejected",
+                "next": []
+              },
+              {
+                "id": "on_sale",
+                "label": "Item On Sale",
+                "next": [
+                  "sold"
+                ]
+              },
+              {
+                "id": "sold",
+                "label": "Sale Completed",
+                "next": [
+                  "handover"
+                ]
+              },
+              {
+                "id": "handover",
+                "label": "Handover",
+                "next": [
+                  "settled",
+                  "disputed"
+                ]
+              },
+              {
+                "id": "disputed",
+                "label": "Dispute",
+                "next": [
+                  "settled",
+                  "refunded"
+                ]
+              },
+              {
+                "id": "settled",
+                "label": "Seller settlement confirmed",
+                "next": []
+              },
+              {
+                "id": "refunded",
+                "label": "Refund confirmed",
+                "next": []
+              }
+            ],
+            "title": "Consignment Management Process"
+          }
+        ],
+        "publicAgentRead": false,
+        "quoteReview": "",
+        "shopperTitle": "Atelier Exchange",
+        "version": "1.0.0"
+      },
+      "hypothesis": "A commission model reduces inventory exposure.",
+      "terms": {
+        "kind": "commission",
+        "priceBps": 6000,
+        "returnBps": 650,
+        "feeBps": 1800,
+        "service": 1200
+      }
+    }
+  ],
+  "design": {
+    "days": 90,
+    "visits": 110,
+    "procurementBps": 5000,
+    "capitalBps": 800,
+    "lifetimeDays": 1080,
+    "defaultBps": 180,
+    "training": [
+      11,
+      17,
+      29,
+      41
+    ],
+    "validation": [
+      53,
+      67,
+      71,
+      83,
+      97,
+      103,
+      127,
+      137
+    ]
+  }
+}

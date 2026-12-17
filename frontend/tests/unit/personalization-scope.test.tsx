@@ -2,6 +2,7 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { usePersonalization } from "../../src/storefront/shell/usePersonalization";
+import { useConsentedExperience } from "../../src/storefront/shell/useConsentedExperience";
 import type { Cart, Product } from "../../src/shared/api/shop-api";
 const state = vi.hoisted(() => ({
   consent: true,
@@ -48,4 +49,34 @@ it("clears shop and cart changes, ignores late replies, and revokes ordering wit
   await waitFor(() => expect(result.current.list[0].id).toBe("a"));
   expect(result.current.ranked).toEqual([]);
   expect(result.current.adapted).toBe(false);
+});
+
+it("refreshes limited assignments and rejects responses after consent withdrawal", async () => {
+  state.requests = [];
+  vi.useFakeTimers();
+  try {
+    const cart = { id: "buyer", token: "token" } as Cart;
+    const set = vi.fn();
+    const { rerender, unmount } = renderHook(
+      ({ allowed }) => useConsentedExperience(cart, allowed, "session1", set),
+      { initialProps: { allowed: true } },
+    );
+    const rollout = { variant: "page:home-b", canaryPercent: 5 };
+    await act(async () => state.requests[0](rollout));
+    expect(set).toHaveBeenLastCalledWith(rollout);
+    await act(async () => vi.advanceTimersByTimeAsync(60000));
+    expect(state.requests.length).toBe(2);
+    await act(async () => state.requests[1]({ variant: "discovery" }));
+    expect(set).toHaveBeenLastCalledWith({ variant: "discovery" });
+    await act(async () => vi.advanceTimersByTimeAsync(60000));
+    expect(state.requests.length).toBe(2);
+    rerender({ allowed: false });
+    rerender({ allowed: true });
+    rerender({ allowed: false });
+    await act(async () => state.requests[2](rollout));
+    expect(set).toHaveBeenLastCalledWith({ variant: "discovery" });
+    unmount();
+  } finally {
+    vi.useRealTimers();
+  }
 });

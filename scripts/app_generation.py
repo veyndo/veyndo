@@ -33,13 +33,13 @@ class Model(BaseHTTPRequestHandler):
   self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(json.dumps(out).encode())
 model=ThreadingHTTPServer(('127.0.0.1',0),Model);threading.Thread(target=model.serve_forever,daemon=True).start()
 with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
-base=f'http://127.0.0.1:{port}';env={**os.environ,'BIND_ADDR':f'127.0.0.1:{port}','OLLAMA_URL':f'http://127.0.0.1:{model.server_port}','OPENAI_BASE_URL':f'http://127.0.0.1:{model.server_port}/v1','OPENAI_API_KEY':'synthetic-app-generation-only','PROCESS_ROLE':'all'}
+base=f'http://127.0.0.1:{port}';env={**os.environ,'PLATFORM_SECRET_KEY':os.urandom(32).hex(),'BIND_ADDR':f'127.0.0.1:{port}','OLLAMA_URL':f'http://127.0.0.1:{model.server_port}','OPENAI_BASE_URL':f'http://127.0.0.1:{model.server_port}/v1','OPENAI_API_KEY':'synthetic-app-generation-only','PROCESS_ROLE':'all'}
 # Earlier suites leave durable work intentionally. It must not reach this model fixture.
-database='app_generation_'+uuid.uuid4().hex;source=urlsplit(env['DATABASE_URL'])
+database='app_generation_'+uuid.uuid4().hex;database_url=urlsplit(env['DATABASE_URL'])
 assert not env.get('DATABASE_RUNTIME_URL') and not env.get('DATABASE_TENANT_URL'),'Use the owned provider fixture, not existing restricted runtime databases'
-env['DATABASE_URL']=urlunsplit(source._replace(path='/'+database))
+env['DATABASE_URL']=urlunsplit(database_url._replace(path='/'+database))
 def database_sql(statement):
- subprocess.run(psql(os.environ.get('TEST_DB_CONTAINER','veyndo-postgres-1'),source.username or 'commerce','postgres','-v','ON_ERROR_STOP=1'),input=statement,text=True,check=True,stdout=subprocess.DEVNULL)
+ subprocess.run(psql(os.environ.get('TEST_DB_CONTAINER','veyndo-postgres-1'),database_url.username or 'commerce','postgres','-v','ON_ERROR_STOP=1'),input=statement,text=True,check=True,stdout=subprocess.DEVNULL)
 database_sql('CREATE DATABASE '+database)
 process=None;log=None;headers={}
 def call(path,body=None,expected=200,scope=None):
@@ -217,6 +217,163 @@ try:
  persisted=call(path)
  assert persisted['state']==order['state'] and persisted['nativeLifecycle']==order['nativeLifecycle']
  print('PASS model proposal → explicit private install → selected package release → native simulated order review; missing delivery blocks completion and the accepted workflow survives reload')
+ # Force a collision on the second product. A partial write would poison the next launch.
+ source=json.loads((ROOT/'sdks/cli/examples/business/camera_exchange.json').read_text())
+ source['locale']=call('/api/developer')['mainLocale']
+ state.update(compose=False,brief=source,invalid=False,manifest=json.loads((ROOT/'extensions/apps/assistant-examples/admin.json').read_text()))
+ state['brief']={'goal':'Manage private returns','operations':[],'unresolved':[],'modules':[{
+     'id':'service_returns','port':'service.returns','title':'Returns','entity':'cases','intent':'Track returns',
+     'statusLabel':'Status','fields':[{'id':'number','label':'Ticket','kind':'integer','sample':'17','immutable':True}],
+     'states':[{'id':'received','label':'Received'},{'id':'processed','label':'Processed'}],
+     'paths':[{'states':['received','processed']}],'consumes':[]}]}
+ for provider in ('ollama','openai'):
+  generated=call('/api/developer/generate',{'mode':'extension','prompt':'Track returns privately','environment':stage,'inference':{'provider':provider,'model':'synthetic-model'}})
+  assert generated['extensionSource']['checks']==[] and not generated['preview']['ready']
+  assert generated['extensionSource']['modules'][0]['agentRead'] is False
+  assert generated['promptEvidence']['templates'][0]['id']=='commerce-extensions@1'
+ state['brief']=source
+ draft=call('/api/developer/generate',{'mode':'business','prompt':'Sell inspected camera bodies with private intake records','environment':stage,'inference':{'provider':'ollama','model':'synthetic-model'}})
+ assert draft['businessSource']==source and draft['state']=='draft'
+ retained=next(x for x in call('/api/developer')['builds'] if x['id']==draft['id'])['designEvidence']
+ assert retained['businessSource']==source and retained['businessLock']==draft['designEvidence']['businessLock']
+ def operation(name,args,scope=sh,deny=False):
+  reply=call('/mcp',{'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'merchant.operations.'+name,'arguments':args}},scope=scope)
+  assert bool(reply.get('error') or reply.get('result',{}).get('isError'))==deny,reply
+  if not deny:return reply['result']['structuredContent']
+ # The goal contains no steps. A missing provider yields diagnostics but no review token.
+ intent={'format':6,'scope':stage,'maxCalls':3,'calls':['knowledge.autonomy.status']}
+ synthesis={'requestId':'derive_'+u,'program':intent}
+ blocked=dict(synthesis,program=dict(intent,resources=[{'absent.id':'string'}]))
+ gap=operation('run',blocked)
+ assert not gap['queued'] and 'digest' not in gap and gap['derivation']['diagnostics']['missing']
+ preview=operation('run',synthesis)
+ assert preview['derivation']['selected']==0 and preview['calls']==1 and not preview['queued'],preview
+ approval=dict(synthesis,digest=preview['digest'],approve=True)
+ operation('run',dict(approval,program=blocked['program']),deny=True)
+ operation('run',dict(approval,program=dict(intent,scope='other')),deny=True)
+ operation('run',dict(approval,program=dict(intent,allowWrites=['cart.create'])),deny=True)
+ selected=operation('run',approval)
+ assert operation('run',approval)['taskId']==selected['taskId']
+ for _ in range(300):
+  recorded=call('/mcp',{'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'merchant.run.status','arguments':{'id':selected['taskId']}}},scope=sh)['result']['structuredContent']
+  if recorded['state'] not in ['queued','running']:break
+  time.sleep(.05)
+ assert recorded['state']=='ready' and recorded['commerce']['completed']==1,recorded
+ print('PASS intent synthesis, missing port, scope, changed constraints, reviewed execution and replay')
+ def review(doc):
+  preview=operation('package',{'source':doc})
+  assert preview['target']['scope']==stage and preview['target']['compatible']
+  return {'source':doc,'approve':True,'digest':preview['reviewDigest'],'permissions':preview['manifest']['permissions']}
+ collision=copy.deepcopy(source)
+ collision['offers'].append(dict(source['offers'][0],id='mug',sku='SECOND'))
+ assert call('/api/merchant/products/mug',scope=sh)['id']=='mug'
+ operation('launch',review(collision),deny=True)
+ product='/api/merchant/products/body_f3'
+ call(product,expected=404,scope=sh)
+ approval=review(source)
+ operation('launch',approval,scope=headers,deny=True)
+ operation('launch',dict(approval,digest='0'*64),deny=True)
+ extra=copy.deepcopy(source)
+ extra['appendOffers']=True
+ extra['offers']=[dict(source['offers'][0],id='lens_cap',sku='R-12')]
+ continuation=review(extra)
+ operation('launch',continuation,deny=True)
+ installed=operation('launch',approval)
+ assert installed['products']==['body_f3'] and installed['published'] is False
+ assert call(product,scope=sh)['commerce']['stock']==source['offers'][0]['stock']
+ guides=call('/api/apps/camera_exchange/actions/list_entries',{'limit':10},scope=sh)['elements']
+ assert [row['id'] for row in guides]==['body_f3']
+ changed=copy.deepcopy(extra)
+ changed['processes'][0]['title']='Other process'
+ operation('launch',review(changed),deny=True)
+ operation('launch',dict(continuation,digest=approval['digest']),deny=True)
+ call('/api/merchant/products/lens_cap',expected=404,scope=sh)
+ assert operation('launch',continuation)['products']==['lens_cap']
+ operation('launch',continuation,deny=True)
+ assert call('/api/merchant/products/lens_cap',scope=sh)['id']=='lens_cap'
+ call('/api/merchant/products/lens_cap',expected=404)
+ print('PASS additional catalogue batch requires identical installed business, separate approval and new products')
+ private_cart=call('/store-api/checkout/cart',{'session':'business-'+u},scope=sh)
+ basket=call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'body_f3','quantity':1}]},scope={**sh,'sw-context-token':private_cart['token']})
+ assert any(row['id']=='body_f3' and row['quantity']==1 for row in basket['lineItems'])
+ trial={'source':source,'requestId':'business_'+u}
+ review_trial=operation('run',trial)
+ assert not review_trial['queued'] and review_trial['calls']==3 and review_trial['storageReady']
+ accepted=dict(trial,approve=True,digest=review_trial['digest'])
+ operation('run',dict(accepted,requestId='wrong_'+u),deny=True)
+ task=operation('run',accepted)
+ assert task['taskId']==operation('run',accepted)['taskId']
+ def status():
+  return call('/mcp',{'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':'merchant.run.status','arguments':{'id':task['taskId']}}},scope=sh)['result']['structuredContent']
+ for _ in range(300):
+  progress=status()
+  if progress['state'] not in ['queued','running']:break
+  time.sleep(.05)
+ assert progress['state']=='ready' and progress['commerce']['completed']==3,progress
+ assert progress['preview']['passed'] and progress['preview']['checks'][0]['actual']['lineMatches'],progress
+ assert 'token' not in json.dumps(progress) and 'commerce-0' not in json.dumps(progress)
+ assert task['taskId']==operation('run',accepted)['taskId']
+ # The same task queue executes a bounded delegation with one local provider choice.
+ goal=json.loads((ROOT/'sdks/cli/examples/missions/rental.json').read_text())
+ goal.update(scope=stage,expiresAt=int(time.time())+600)
+ goal['agents'][0].update(maxDecisions=1,inference={'provider':'ollama','model':'synthetic-model'})
+ other=copy.deepcopy(goal['tasks'][0]['options'][0])
+ other.update(id='four',label='Four cameras')
+ other['action']['items'][0]['quantity']=4
+ goal['tasks'][0]['options'].append(other)
+ # A generated plan may rearrange options but cannot change the shopper's conditions.
+ menu={'expiresAt':goal['expiresAt'],'maxCalls':3,'maxDecisions':1,'options':goal['tasks'][0]['options'],'outcomes':[['two','four']]}
+ state['brief']={'tasks':[{'id':'buyer','instruction':'Check the requested pair','when':[],'options':['two','four'],'decide':True}]}
+ proposal=call('/api/developer/generate',{'mode':'mission','environment':stage,'prompt':goal['objective'],'mandate':menu,'inference':{'provider':'ollama','model':'synthetic-model'}})
+ assert not proposal['queued'] and proposal['missionSource']['tasks'][0]['options']==menu['options']
+ assert proposal['promptEvidence']['templates'][0]['id']=='mission-plan@1'
+ goal=proposal['missionSource']
+ state['brief']={'choice':'two'}
+ mission={'program':goal,'requestId':'mission_'+u}
+ operation('run',dict(mission,program=dict(goal,expiresAt=1)),deny=True)
+ operation('run',mission,scope=headers,deny=True)
+ offer=operation('run',mission)
+ assert offer['mission']['maxDecisions']==1 and offer['calls']==3 and not offer['queued']
+ audit=dict(mission,preflight={'business':source,'requireAll':True})
+ before=len(seen)
+ checked=operation('run',audit)
+ assert checked['digest']!=offer['digest'] and checked['preflight']['paths']==2
+ assert not checked['preflight']['admissible'] and checked['preflight']['counterexample']
+ operation('run',dict(audit,approve=True,digest=checked['digest']),deny=True)
+ operation('run',dict(mission,approve=True,digest=checked['digest']),deny=True)
+ assert len(seen)==before
+ accepted=dict(mission,approve=True,digest=offer['digest'])
+ operation('run',dict(accepted,program=dict(goal,objective='Other purpose')),deny=True)
+ # An unavailable route is reviewable but must never reserve a provider decision.
+ missing=copy.deepcopy(mission)
+ missing['requestId']='unconfigured_'+u
+ for role in missing['program']['agents']:
+  if role.get('inference'):role['inference']['provider']='anthropic'
+ blocked=operation('run',missing)
+ assert not blocked['queued']
+ operation('run',dict(missing,approve=True,digest=blocked['digest']),deny=True)
+ assert len(seen)==before
+ start=len(seen)
+ task=operation('run',accepted)
+ assert task['taskId']==operation('run',accepted)['taskId']
+ for _ in range(300):
+  progress=status()
+  if progress['state'] not in ['queued','running']:break
+  time.sleep(.05)
+ assert progress['state']=='ready' and progress['commerce']['completed']==3,progress
+ outcome=progress['preview']
+ assert outcome['decisions']==1 and not outcome['passed'] and outcome['unmet']==[['buyer']],outcome
+ assert outcome['tasks'][0]['choice']=='two' and not outcome['purchased'] and not outcome['published']
+ assert 'token' not in json.dumps(progress) and len(seen)==start+1
+ print('PASS private mission preview, owner and expiry, single model decision, negative outcome and request replay')
+ operation('launch',approval,deny=True)
+ call(product,expected=404)
+ print('PASS business brief, persisted source, collision rollback, approval binding, native product and guide, live isolation')
+ # The restart fixture owns the two successor processes and their shutdown.
+ from testing.commerce_pilot import exercise
+ stop(process)
+ process=None
+ exercise(base,env,log,stage,source,extra,u+'@example.test','Synthetic-generation-2026!',call,headers)
 finally:
  if process is not None:stop(process)
  if log is not None:log.close()

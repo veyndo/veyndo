@@ -1,0 +1,74 @@
+{
+  "currency": "EUR",
+  "format": 3,
+  "gaps": [],
+  "id": "radlicht",
+  "intent": "commerce-business@1",
+  "locale": "en-GB",
+  "name": "Radlicht",
+  "offers": [
+    {
+      "deliveryDays": 3,
+      "description": "City pannier bag for urban cycling. Durable material suitable for daily commuting.",
+      "guide": "wipe with damp cloth",
+      "id": "city_bag",
+      "increment": 1,
+      "minimum": 1,
+      "name": "City Pannier",
+      "priceMinor": 5900,
+      "sku": "SP20",
+      "stock": 40,
+      "taxBasisPoints": 1900
+    }
+  ],
+  "orderReview": "",
+  "processes": [
+    {
+      "agentRead": false,
+      "fields": [
+        {
+          "id": "serial_number",
+          "immutable": true,
+          "kind": "string",
+          "label": "Serial Number",
+          "reference": "",
+          "required": true
+        }
+      ],
+      "id": "quality_inspection_log",
+      "states": [
+        {
+          "id": "initial",
+          "label": "Initial",
+          "next": [
+            "received"
+          ]
+        },
+        {
+          "id": "received",
+          "label": "Received",
+          "next": [
+            "inspected"
+          ]
+        },
+        {
+          "id": "inspected",
+          "label": "Inspected",
+          "next": [
+            "closed"
+          ]
+        },
+        {
+          "id": "closed",
+          "label": "Closed",
+          "next": []
+        }
+      ],
+      "title": "Quality Inspection Log"
+    }
+  ],
+  "publicAgentRead": false,
+  "quoteReview": "",
+  "shopperTitle": "Radlicht Shop",
+  "version": "1.0.0"
+}

@@ -11,6 +11,9 @@ import ReferenceInputs from "../../../../../frontend/src/shared/canvas/Reference
 import { designUrls } from "../../../../../frontend/src/shared/agents/reference-images";
 import { useCanvasText } from "../../../../../frontend/src/shared/canvas/canvas-i18n";
 import type { AppCanvasContext } from "./AppCanvasAgent";
+import ExtensionReview from "./ExtensionReview";
+import BusinessReview from "./BusinessReview";
+import MissionBuilder from "./MissionBuilder";
 import AppProposalTest from "./AppProposalTest";
 import AppProposalReview from "./AppProposalReview";
 import { useControlText } from "../../../../../frontend/src/shared/i18n/control-i18n";
@@ -39,7 +42,7 @@ export type AppAgentRequest = {
   app: string;
   environment: string;
   prompt: string;
-  mode?: "edit" | "compose";
+  mode?: "edit" | "compose" | "business";
 };
 export default function AppAgentPanel({
   studio,
@@ -73,12 +76,29 @@ export default function AppAgentPanel({
     setImages([]);
     setTask("");
   }, [referenceScope]);
+  const business = studio.proposal?.build.businessSource
+    ? studio.proposal.base === JSON.stringify(studio.manifest) &&
+      studio.proposal.build.environment === studio.env
+      ? {
+          id: studio.proposal.build.id,
+          source: studio.proposal.build.businessSource,
+        }
+      : null
+    : !studio.proposal &&
+        !studio.dirty &&
+        studio.saved?.environment === studio.env &&
+        studio.saved?.designEvidence?.businessSource
+      ? {
+          id: studio.saved.id,
+          source: studio.saved.designEvidence.businessSource,
+        }
+      : null;
   const c = useControlText(),
     t = useBuildingText();
   const { a } = useAppStudioText(),
     { w } = useWorkbenchText();
   const [prompt, setPrompt] = useState(""),
-    [mode, setMode] = useState<"edit" | "compose">("edit"),
+    [mode, setMode] = useState<"edit" | "compose" | "business">("edit"),
     [provider, setProvider] = useState("platform"),
     [model, setModel] = useState(""),
     [agent, setAgent] = useState<AgentEngine>("platform"),
@@ -195,9 +215,10 @@ export default function AppAgentPanel({
                 <Select
                   value={mode}
                   onChange={(e) =>
-                    setMode(e.target.value as "edit" | "compose")
+                    setMode(e.target.value as "edit" | "compose" | "business")
                   }
                 >
+                  <option value="business">{t("businessMode")}</option>
                   <option value="edit">{t("editMode")}</option>
                   <option value="compose">{t("composeMode")}</option>
                 </Select>
@@ -235,20 +256,67 @@ export default function AppAgentPanel({
           )}
         </AgentComposer>
       </section>
-      <AppProposalReview
-        studio={studio}
-        comparing={comparing}
-        onPreview={onPreview}
-      />
-      {studio.proposal && sandboxRequest && (
-        <AppProposalTest
-          key={studio.proposal.build.digest}
-          build={studio.proposal.build}
-          request={request}
-          sandboxRequest={sandboxRequest}
-          onRepair={setPrompt}
+      {studio.env && sandboxRequest && (
+        <ExtensionReview
+          key={studio.env}
+          environment={studio.env}
+          provider={provider}
+          model={
+            configured
+              ? model ||
+                studio.providers.find((p) => p.id === provider)?.model ||
+                ""
+              : ""
+          }
+          request={sandboxRequest(studio.env)}
+          parentRequest={request}
         />
       )}
+      {studio.env && sandboxRequest && !business && (
+        <MissionBuilder
+          key={studio.env}
+          scope={studio.env}
+          request={sandboxRequest(studio.env)}
+        />
+      )}
+      {business && sandboxRequest ? (
+        <BusinessReview
+          key={JSON.stringify([business.id, studio.env])}
+          provider={provider}
+          model={
+            configured
+              ? model || studio.providers.find((p) => p.id === provider)?.model
+              : undefined
+          }
+          environment={studio.env}
+          source={business.source}
+          parentRequest={request}
+          request={sandboxRequest(studio.env)}
+        />
+      ) : null}
+      {!studio.proposal?.build.businessSource && (
+        <AppProposalReview
+          studio={studio}
+          comparing={comparing}
+          onPreview={onPreview}
+        />
+      )}
+      {studio.proposal?.build.businessSource && (
+        <Button type="button" onClick={studio.discardProposal}>
+          {t("businessDismiss")}
+        </Button>
+      )}
+      {studio.proposal &&
+        !studio.proposal.build.businessSource &&
+        sandboxRequest && (
+          <AppProposalTest
+            key={studio.proposal.build.digest}
+            build={studio.proposal.build}
+            request={request}
+            sandboxRequest={sandboxRequest}
+            onRepair={setPrompt}
+          />
+        )}
       {task && (
         <AgentTaskTransfer
           task={JSON.parse(task)}

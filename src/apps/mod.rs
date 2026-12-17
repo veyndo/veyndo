@@ -17,6 +17,7 @@ pub(crate) use configuration_selection::{
     resolve_selections,
 };
 mod consent;
+pub(crate) use consent::decode_package as decode_business;
 mod core_callbacks;
 pub(crate) mod core_extensions;
 mod install_host;

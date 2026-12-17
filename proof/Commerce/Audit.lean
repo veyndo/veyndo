@@ -28,6 +28,8 @@ import Commerce.Claims
 #print axioms CommerceKernel.app_package_unapproved_denied
 #print axioms CommerceKernel.app_read_exact
 #print axioms CommerceKernel.app_read_safe
+#print axioms CommerceKernel.app_review_exact
+#print axioms CommerceKernel.app_review_self_denied
 #print axioms CommerceKernel.app_service_transport_exact
 #print axioms CommerceKernel.app_service_transport_unapproved_denied
 #print axioms CommerceKernel.app_service_transport_unsafe_denied
@@ -74,6 +76,11 @@ import Commerce.Claims
 #print axioms CommerceKernel.currency_scale_overflow_denied
 #print axioms CommerceKernel.customer_group_net_exact
 #print axioms CommerceKernel.customer_group_unknown_denied
+#print axioms CommerceKernel.decision_exact
+#print axioms CommerceKernel.decision_unknown_denied
+#print axioms CommerceKernel.delegation_conserves
+#print axioms CommerceKernel.delegation_exact
+#print axioms CommerceKernel.delegation_widening_denied
 #print axioms CommerceKernel.delivery_split_all_denied
 #print axioms CommerceKernel.delivery_split_closed_denied
 #print axioms CommerceKernel.delivery_split_exact

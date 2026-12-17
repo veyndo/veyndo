@@ -11,6 +11,10 @@ canary rollback is already available.
 The [app platform](app-platform.md) describes the delivered app contract. Existing app
 record lifecycles are distinct from extensible native order/offer state machines.
 
+## Business authoring
+
+See [CommerceIR format 3](commerce-ir.md#from-a-brief-to-a-private-business) for brief generation, private provisioning, the source contract and its limits. The [interactive walkthrough](business-demo.html) compares three businesses before and after a change.
+
 ## Executable first slice
 
 The canonical Manifest now accepts optional `capability` version 1: localized
@@ -141,6 +145,13 @@ contracts, with drift checks in CI. These describe the bounded published input
 schema; broad managed-field objects and complete response DTOs still require
 domain typing. Generation is not evidence that every response is already typed.
 
+For the native cart journey, `cart.create`, `cart.replace`, `checkout.select` and
+`cart.quote` declare result schemas in the same registry. The server validates
+the declared fields, preserves the full result and still applies caller redaction.
+`merchant.operations.list` exposes the result contract where available. A prerequisite
+edge describes ordering. It does not bind fields or grant access.
+See the [implementation plan](plans/2026-12-12-agentic-platform.md).
+
 ### The typed operations graph
 
 Every agent-facing operation carries one `OperationFacts` value
@@ -209,8 +220,8 @@ so the buyer protocol cannot reach merchant authority.
 Both are budgeted-agent reads. A step that needs approval still goes through the
 existing controls in [agent authority controls](agent-authority-controls.md): a person
 applies the proposal or calls the native operation, and agent credentials stay
-read-only. Installed app actions (`app.*`) have no declared facts yet and are reported
-as needing approval.
+read-only. Installed app actions use [package facts](app-platform.md#apps-as-agent-tools).
+Missing declarations receive conservative defaults.
 
 Studio shows the facts beside every proposed step in the proposal review
 (`frontend/src/shared/agents/OperationFacts.tsx`, all text through
@@ -218,7 +229,7 @@ Studio shows the facts beside every proposed step in the proposal review
 
 **Boundary.** Reversibility, risk, data and effects are reviewed declarations, checked
 for consistency but not derived from the handler code. HTTP routes call their domain
-handlers directly and are not generated from the graph. App actions do not yet carry facts.
+handlers directly and are not generated from the graph. The planner reports declared output schemas when available.
 
 ### Actionable failures
 

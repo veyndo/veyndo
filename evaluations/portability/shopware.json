@@ -1,0 +1,5 @@
+{
+  "manifest.xml": "<?xml version=\"1.0\"?><manifest><meta><name>OrderDesk</name><label>Order desk</label><description>Manage service requests for orders.</description><author>Example</author><copyright>Example</copyright><version>1.0.0</version><license>MIT</license></meta></manifest>",
+  "Resources/config/config.xml": "<config><card><title>Order desk</title><input-field type=\"int\"><name>deadline</name><label>Escalation after hours</label></input-field></card></config>",
+  "Resources/entities.xml": "<entities><entity name=\"custom_entity_inquiries\"><fields><string name=\"reference\" required=\"true\"/><string name=\"message\"/></fields></entity></entities>"
+}

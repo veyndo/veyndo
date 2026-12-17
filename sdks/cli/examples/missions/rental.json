@@ -1,0 +1,52 @@
+{
+  "format": 5,
+  "scope": "private_demo",
+  "objective": "Assess if a studio can obtain a pair of camera bodies under 800 EUR. Do not substitute a single body.",
+  "expiresAt": 0,
+  "agents": [
+    {
+      "id": "studio",
+      "operations": [
+        "cart.create",
+        "cart.replace",
+        "cart.quote"
+      ],
+      "resources": [
+        "body_f3"
+      ],
+      "maxCalls": 3,
+      "maxDecisions": 0
+    }
+  ],
+  "tasks": [
+    {
+      "id": "pair",
+      "agent": "studio",
+      "instruction": "Quote two identical cameras.",
+      "options": [
+        {
+          "id": "two",
+          "label": "Two film camera bodies",
+          "action": {
+            "kind": "basket",
+            "items": [
+              {
+                "id": "body_f3",
+                "quantity": 2
+              }
+            ],
+            "currency": "EUR",
+            "scale": 2,
+            "limitMinor": 80000
+          }
+        }
+      ],
+      "when": {}
+    }
+  ],
+  "success": [
+    [
+      "pair"
+    ]
+  ]
+}

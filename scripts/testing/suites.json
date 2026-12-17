@@ -119,6 +119,7 @@
     "app_distribution",
     "app_agent_packages",
     "app_generation",
+    "capability_runtime",
     "erp_handoff",
     "edi",
     "marketplaces",

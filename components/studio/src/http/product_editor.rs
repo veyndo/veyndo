@@ -46,12 +46,36 @@ pub async fn save_product(
     v: Value,
     create: bool,
 ) -> Result<Json<Value>> {
-    permit(&h, "catalog")?;
-    let t = merchant(&h)?;
-    let mut edit: Edit = serde_json::from_value(v).map_err(|_| bad("Invalid product metadata"))?;
     let mut tx = a.db.begin().await?;
-    context(&mut tx, &h, "merchant").await?;
-    let (settings_data, settings_revision) = studio_products::share_settings(&mut tx, &t).await?;
+    let result = write_in_transaction(&mut tx, &h, id, v, create).await?;
+    tx.commit().await?;
+    Ok(Json(result))
+}
+
+/// A business installation shares the native editor transaction with its app and product guides.
+pub async fn create_in_transaction(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    h: &RequestContext,
+    id: &str,
+    v: Value,
+) -> Result<Value> {
+    if !identifier(id) || v.get("id").and_then(Value::as_str) != Some(id) {
+        return Err(bad("Invalid product ID"));
+    }
+    write_in_transaction(tx, h, id.to_owned(), v, true).await
+}
+async fn write_in_transaction(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    h: &RequestContext,
+    id: String,
+    v: Value,
+    create: bool,
+) -> Result<Value> {
+    permit(h, "catalog")?;
+    let t = merchant(h)?;
+    let mut edit: Edit = serde_json::from_value(v).map_err(|_| bad("Invalid product metadata"))?;
+    context(tx, h, "merchant").await?;
+    let (settings_data, settings_revision) = studio_products::share_settings(tx, &t).await?;
     if edit
         .settings_revision
         .is_some_and(|revision| revision != settings_revision)
@@ -87,7 +111,7 @@ pub async fn save_product(
             json!({ "categoryIds": c.category_ids }),
         )?;
     }
-    store::lock_numbers(&mut tx, &t).await?;
+    store::lock_numbers(tx, &t).await?;
     if create {
         let fields = edit
             .catalog
@@ -97,12 +121,12 @@ pub async fn save_product(
             return Err(bad("New product revision must be zero"));
         }
         if let Some(parent) = &fields.parent_id
-            && (!store::is_main_product(&mut tx, &t, parent).await? || fields.options.is_empty())
+            && (!store::is_main_product(tx, &t, parent).await? || fields.options.is_empty())
         {
             return Err(bad("Variant parent and options required"));
         }
         if !store::insert(
-            &mut tx,
+            tx,
             &t,
             &id,
             &main_name,
@@ -115,7 +139,7 @@ pub async fn save_product(
         }
     }
     if !create {
-        let clocks = store::lock_clocks(&mut tx, &t, &id)
+        let clocks = store::lock_clocks(tx, &t, &id)
             .await?
             .ok_or(Error(StatusCode::NOT_FOUND, "Product not found".into()))?;
         // Content-only requests cannot carry an absolute stock value. Legacy clients
@@ -138,15 +162,15 @@ pub async fn save_product(
         }
     }
     if let Some(c) = &edit.catalog {
-        product_identity::save(&mut tx, &t, &id, c).await?;
+        product_identity::save(tx, &t, &id, c).await?;
     }
     for product in &edit.extra.cross_selling {
-        if !products::exists(&mut tx, &t, product).await? || product == &id {
+        if !products::exists(tx, &t, product).await? || product == &id {
             return Err(bad("Invalid cross-selling product"));
         }
     }
     if !store::update_content(
-        &mut tx,
+        tx,
         &t,
         &id,
         json!(edit.extra),
@@ -159,14 +183,14 @@ pub async fn save_product(
         return Err(conflict("Product changed"));
     }
     if let Some(fields) = &edit.commerce {
-        product_fields::save(&mut tx, &t, &id, fields).await?;
+        product_fields::save(tx, &t, &id, fields).await?;
     }
     for (lang, tr) in edit.translations {
         let locale = languages.locale(&lang).ok_or(bad("Unsupported locale"))?;
-        store::upsert_translation(&mut tx, &t, &id, locale, tr.name, tr.description).await?;
+        store::upsert_translation(tx, &t, &id, locale, tr.name, tr.description).await?;
     }
-    let (saved, content_revision) = store::saved(&mut tx, &t, &id).await?;
-    sync_product(&mut tx, &t, &json!(saved)).await?;
+    let (saved, content_revision) = store::saved(tx, &t, &id).await?;
+    sync_product(tx, &t, &json!(saved)).await?;
     let kind = if create {
         "product.created"
     } else {
@@ -176,10 +200,9 @@ pub async fn save_product(
         product_id: &id,
         revision: edit.revision + 1,
     };
-    veyndo_core::events::emit_as(&mut *tx, &t, kind, &product_saved).await?;
+    veyndo_core::events::emit_as(&mut **tx, &t, kind, &product_saved).await?;
     let result = json!({"id":id,"saved":true,"revision":saved.revision,"contentRevision":content_revision,"stock":saved.stock});
-    tx.commit().await?;
-    Ok(Json(result))
+    Ok(result)
 }
 /// The product as the merchant editor shows it, with languages, channels, categories and app extensions.
 pub async fn product_editor(

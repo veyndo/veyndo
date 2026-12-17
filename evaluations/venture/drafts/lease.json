@@ -1,0 +1,141 @@
+{
+  "currency": "EUR",
+  "format": 3,
+  "gaps": [
+    "Assumed price: Gross EUR 54 used as base for calculation.",
+    "Assumed tax: Tax calculated at 19% (1900 basis points) on the gross amount.",
+    "Assumed delivery time: 4 days stated as a static guide, not a dynamic SLA.",
+    "Manual tracking only: No automated inventory sync or payment gateway integration is implemented.",
+    "No external fulfillment: All logistics are manual and documented within the private workflow."
+  ],
+  "id": "lease",
+  "intent": "Furniture subscription for the first 30-day period.",
+  "locale": "en-GB",
+  "name": "Atelier lease",
+  "offers": [
+    {
+      "deliveryDays": 4,
+      "description": "Clean with a damp cloth.",
+      "guide": "Clean with a damp cloth.",
+      "id": "chair",
+      "increment": 1,
+      "minimum": 1,
+      "name": "Oak chair",
+      "priceMinor": 5400,
+      "sku": "CH01",
+      "stock": 8,
+      "taxBasisPoints": 1900
+    }
+  ],
+  "orderReview": "",
+  "processes": [
+    {
+      "agentRead": false,
+      "fields": [
+        {
+          "id": "item_code",
+          "immutable": true,
+          "kind": "string",
+          "label": "Item Code",
+          "reference": "",
+          "required": true
+        },
+        {
+          "id": "reservation_id",
+          "immutable": false,
+          "kind": "string",
+          "label": "Reservation ID",
+          "reference": "",
+          "required": false
+        },
+        {
+          "id": "handover_date",
+          "immutable": false,
+          "kind": "string",
+          "label": "Handover Date",
+          "reference": "",
+          "required": false
+        },
+        {
+          "id": "return_date",
+          "immutable": false,
+          "kind": "string",
+          "label": "Return Date",
+          "reference": "",
+          "required": false
+        },
+        {
+          "id": "inspection_notes",
+          "immutable": false,
+          "kind": "string",
+          "label": "Inspection Notes",
+          "reference": "",
+          "required": false
+        }
+      ],
+      "id": "lease_workflow",
+      "states": [
+        {
+          "id": "initial",
+          "label": "Initial",
+          "next": [
+            "reservation"
+          ]
+        },
+        {
+          "id": "reservation",
+          "label": "Reservation",
+          "next": [
+            "handover"
+          ]
+        },
+        {
+          "id": "handover",
+          "label": "Handover",
+          "next": [
+            "active"
+          ]
+        },
+        {
+          "id": "active",
+          "label": "Active Lease",
+          "next": [
+            "return"
+          ]
+        },
+        {
+          "id": "return",
+          "label": "Return",
+          "next": [
+            "inspection"
+          ]
+        },
+        {
+          "id": "inspection",
+          "label": "Inspection",
+          "next": [
+            "completed",
+            "damaged"
+          ]
+        },
+        {
+          "id": "completed",
+          "label": "Completed",
+          "next": []
+        },
+        {
+          "id": "damaged",
+          "label": "Damaged Goods",
+          "next": [
+            "completed"
+          ]
+        }
+      ],
+      "title": "Lease Lifecycle"
+    }
+  ],
+  "publicAgentRead": false,
+  "quoteReview": "",
+  "shopperTitle": "Atelier lease",
+  "version": "1.0.0"
+}

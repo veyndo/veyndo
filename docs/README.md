@@ -24,6 +24,7 @@ explains how the handbook is built and which pages are generated.
 
 | Topic | Owner page |
 | --- | --- |
+| Proposed milestones, first contracts and acceptance criteria | [Programmable commerce plan](plans/2026-12-12-agentic-platform.md) |
 | The 22 components, ports, data, frontend, tests and proofs | [Component architecture](architecture.md) |
 | How a request runs; checkout, stock, money, row security, caches, admission | [Production architecture](production-architecture.md) |
 | Which path owns what; which suite checks it | [Source map](source-map.md) |

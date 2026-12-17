@@ -182,11 +182,8 @@ pub async fn assign(
             return Ok(None);
         };
         let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, secret.as_bytes());
-        let arm = i32::from(
-            ring::hmac::sign(&key, format!("{}:{}:{}", s.tenant, id, s.cart).as_bytes()).as_ref()
-                [0]
-                % 2,
-        );
+        let tag = ring::hmac::sign(&key, format!("{}:{}:{}", s.tenant, id, s.cart).as_bytes());
+        let arm = d.arm(tag.as_ref()[..4].try_into().expect("SHA256 has 32 bytes"));
         let baseline=sqlx::query_scalar!(r#"SELECT coalesce(sum(views),0)::bigint AS "views!" FROM session_signals WHERE tenant=$1 AND session=$2"#,
             s.tenant, hash(s.cart)).fetch_one(&mut **tx).await?;
         sqlx::query!("INSERT INTO intelligence_assignments(tenant,experiment_id,cart_id,arm,baseline) VALUES($1,$2,$3,$4,$5)",
@@ -197,9 +194,14 @@ pub async fn assign(
     let pages = d
         .pages()
         .map(|(control, treatment)| json!({"control":control,"treatment":treatment}));
+    let policy = if d.canary_percent.is_some() {
+        "limited page rollout; no causal claim"
+    } else {
+        "randomized fixed-horizon experiment; no adaptive reward"
+    };
     let variant = if arm == 0 { &d.control } else { &d.treatment };
     Ok(Some(
-        json!({"variant":variant,"pages":pages,"propensity":0.5,"experimentId":id,"arm":arm,"adaptation":{"localBehavior":true,"policy":"randomized fixed-horizon experiment; no adaptive reward"}}),
+        json!({"variant":variant,"pages":pages,"propensity":d.propensity(arm),"canaryPercent":d.canary_percent,"experimentId":id,"arm":arm,"adaptation":{"localBehavior":true,"policy":policy}}),
     ))
 }
 
@@ -250,7 +252,20 @@ pub async fn report(a: &State, t: &str, id: &str) -> Result<Value> {
         && state != "stopped"
         && withdrawn == 0
         && !invalid;
-    let mut result = interval(&values, mature, d.minimum_per_arm, d.cuped_theta);
+    // A broken treatment may fall back to control in the browser. Rollout
+    // observations never justify a causal claim or an automatic promotion.
+    let mut result = interval(
+        &values,
+        mature && d.canary_percent.is_none(),
+        d.minimum_per_arm,
+        d.cuped_theta,
+    );
+    if let Some(percent) = d.canary_percent {
+        merge(
+            &mut result,
+            json!({"canaryPercent":percent,"operationalOnly":true}),
+        )?;
+    }
     let as_of = chrono::Utc::now().to_rfc3339();
     merge(
         &mut result,
@@ -355,6 +370,7 @@ pub async fn suggest(a: &State, t: &str, b: Basis<'_>) -> Result<Value> {
         minimum_per_arm: 100,
         outcome_cap_minor: p95.clamp(1_000, 1_000_000_000_000),
         cuped_theta: 0.0,
+        canary_percent: None,
         automation: Automation {
             finish: true,
             apply: false,

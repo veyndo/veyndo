@@ -31,15 +31,17 @@ pub(super) fn eval(j: &Value) -> Result<Value, String> {
         | Some("scope_admissible")
         | Some("shop_request_admissible")
         | Some("workspace_length_admissible") => access::eval(&request),
-        Some("agent_preview_admissible") | Some("planning_request_admissible") => {
-            agents::eval(&request)
-        }
+        Some("agent_preview_admissible")
+        | Some("decision_admissible")
+        | Some("delegation_admissible")
+        | Some("planning_request_admissible") => agents::eval(&request),
         Some("app_callback_admissible")
         | Some("app_configuration_release_admissible")
         | Some("app_core_reference_admissible")
         | Some("app_flow_admissible")
         | Some("app_package_authorized")
         | Some("app_read_admissible")
+        | Some("app_review_admissible")
         | Some("app_service_transport_admissible")
         | Some("app_submission_admissible")
         | Some("app_surface_admissible")

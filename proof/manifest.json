@@ -225,6 +225,15 @@
         "customer_group_net_exact"
       ]
     },
+    "app_review_admissible": {
+      "bindings": [
+        "src/capabilities/extension/admission.rs"
+      ],
+      "theorems": [
+        "app_review_exact",
+        "app_review_self_denied"
+      ]
+    },
     "app_tool_admissible": {
       "bindings": [
         "components/apps/src/store/tool_catalogue.rs",
@@ -761,6 +770,25 @@
         "rounded_quotient_monotone",
         "included_tax_within_gross",
         "cash_round_nearest_multiple"
+      ]
+    },
+    "delegation_admissible": {
+      "bindings": [
+        "src/agent_runs/commerce/mission.rs"
+      ],
+      "theorems": [
+        "delegation_exact",
+        "delegation_conserves",
+        "delegation_widening_denied"
+      ]
+    },
+    "decision_admissible": {
+      "bindings": [
+        "components/studio/src/service/staging/comparison.rs"
+      ],
+      "theorems": [
+        "decision_exact",
+        "decision_unknown_denied"
       ]
     }
   },
@@ -1512,8 +1540,8 @@
     },
     "components/apps/src/store/package_install.rs": {
       "status": "unproved",
-      "sha256": "1b1a06a8124aa245583b15f9c96c2a61b0d3dfd9ae6daf3b8e622a738f5dfa8d",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "7c10816b721d9819ba4e8f58c07c24311322d5fbf85f0a9bf0731590ab9f5660",
+      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
     },
     "components/apps/src/store/packages.rs": {
       "status": "unproved",
@@ -2622,8 +2650,8 @@
     },
     "components/core/src/conversions.rs": {
       "status": "unproved",
-      "sha256": "6a4ad272f91ee9ce23ecded4c69db741c0a0298838c2bbd6df5bb21cf8fa6678",
-      "review": "The commerce crate became components/pricing with its rules under domain/; no rule changed"
+      "sha256": "f654e9f2bce2f730fe416d20ca522ca6fb6e08fe14fe5cead814d613eaf5cc5a",
+      "review": "Reviewed SQLSTATE 40001 mapping to a private abort marker and bounded full readmission of transactional comparison releases only. Transport errors and domain conflicts never qualify. Tests cover ambiguous errors and injected aborts after native writes. No change to the extracted policies."
     },
     "components/core/src/custom_fields.rs": {
       "status": "unproved",
@@ -2647,8 +2675,8 @@
     },
     "components/core/src/failure.rs": {
       "status": "unproved",
-      "sha256": "4b6590050dc2065dab3faad43d54a61151dc2ddf55bb39829dd47a3164b5ce2c",
-      "review": "R0 observability after merging main (#524 operator console): route metrics, scoped-pool transaction counter, redacted rate-limited 4xx log, operator /api/platform/metrics; regenerated after manifest conflict"
+      "sha256": "fd6ea1f5a3fe76a4120bb0f97a53e34eda8227dcd1cf7ace445fc2e47e436871",
+      "review": "Reviewed SQLSTATE 40001 mapping to a private abort marker and bounded full readmission of transactional comparison releases only. Transport errors and domain conflicts never qualify. Tests cover ambiguous errors and injected aborts after native writes. No change to the extracted policies."
     },
     "components/core/src/host_names.rs": {
       "status": "unproved",
@@ -3392,8 +3420,8 @@
     },
     "components/intelligence/src/domain/experiment_model.rs": {
       "status": "reviewed-binding",
-      "sha256": "1abb6c584a1fc3b95ae46de579b8cc7bceba2704abed9eacd85afc5c058dc8fb",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "525f350a676f4514bb37dc9b2025f203c8c4ddb3240f2865cd1cdd433a339022",
+      "review": "The shared shop review recomputes a candidate at publication. Current permission and writer guards remain authoritative. Limited page assignments use the existing experiment owner and do not qualify for causal evidence. Tested review conflicts, undo, allocation and page recovery. No database or browser proofs claimed."
     },
     "components/intelligence/src/domain/explanation.rs": {
       "status": "unproved",
@@ -3562,8 +3590,8 @@
     },
     "components/intelligence/src/service/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "18d5216ac46ca15f16112dac753e3d3fd5229b138a56e875cb5962e8359e8681",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "89b6ee977ffeba55314053ca7c01ca9359602b24613d8c34f28a4f51b7bc314d",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "components/intelligence/src/service/autonomy.rs": {
       "status": "reviewed-binding",
@@ -3707,8 +3735,8 @@
     },
     "components/intelligence/src/service/run_journal.rs": {
       "status": "unproved",
-      "sha256": "7aeeeb97d2b31ed126fc1c26f11c2402d76106b3953f995111ef8de720fed4bb",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "b3943e897d1666d55564b22ba179944e8f17de1863ca6a1ad5da4b0f0445be38",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "components/intelligence/src/service/scenarios/attack_store.rs": {
       "status": "unproved",
@@ -3782,8 +3810,8 @@
     },
     "components/intelligence/src/store/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "e189bdcb8002a6bbf9f7543e0095be6cc74761c06120f598770c203337de63d4",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "df89f8184c1450411b311fc54f7b7a41b885baceadeb9fe15eb9e99cee633ccc",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "components/intelligence/src/store/app_relations.rs": {
       "status": "unproved",
@@ -3822,8 +3850,8 @@
     },
     "components/intelligence/src/store/documents.rs": {
       "status": "unproved",
-      "sha256": "003ac5843d6226330e072254965b2e77c7c2812b85362f397fc4ca4988ce2597",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "0b505fdaaed16c334cfa8b38b508547e39d4d3adaa6284ec11202a7179081666",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "components/intelligence/src/store/embedding_generations.rs": {
       "status": "unproved",
@@ -3847,8 +3875,8 @@
     },
     "components/intelligence/src/store/experiments.rs": {
       "status": "unproved",
-      "sha256": "ff4800c302f5a7a67ca9597b4063c2ae545651d238a35829a68f2d81db8589d8",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "c50fc6149b5787cb6bd22037efa6d39da4be86592dab52116b56d5239d702b60",
+      "review": "The shared shop review recomputes a candidate at publication. Current permission and writer guards remain authoritative. Limited page assignments use the existing experiment owner and do not qualify for causal evidence. Tested review conflicts, undo, allocation and page recovery. No database or browser proofs claimed."
     },
     "components/intelligence/src/store/flow_proposals.rs": {
       "status": "unproved",
@@ -5805,6 +5833,11 @@
       "sha256": "f8624a2c3fa7e8852342fc50e26cfc91736ccaf00b890ec438c24ab11c429c00",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/studio/src/domain/decision.rs": {
+      "status": "unproved",
+      "sha256": "0d2855cb367978396cb3570242a64e85865ccaaa4ae3d70b195ebb9de5f49913",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
+    },
     "components/studio/src/domain/grid_criteria.rs": {
       "status": "unproved",
       "sha256": "840cfe994a8be870cdf808ac57d8acdb6011d0015429e9b44580f595b229c012",
@@ -5872,8 +5905,8 @@
     },
     "components/studio/src/domain.rs": {
       "status": "unproved",
-      "sha256": "d227d7a346d81f07c68e9783b1d81be96f21e438d8f55947a2d1a7108912ec1f",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "af578d49b29faaa453f0962da4da0f443fbf9c466d5310e5fb064c2522467be7",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "components/studio/src/http/bulk_exports.rs": {
       "status": "unproved",
@@ -5907,8 +5940,8 @@
     },
     "components/studio/src/http/product_editor.rs": {
       "status": "unproved",
-      "sha256": "a3ba7f8bc4cdcc2bfb73d72948f8e79961d33576c4c8c4ebc58a843d47159c91",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "c2a894caff3706e5dff623e71c566695575bb689c996df945275c8fe482dabb5",
+      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
     },
     "components/studio/src/http/products.rs": {
       "status": "unproved",
@@ -5952,8 +5985,8 @@
     },
     "components/studio/src/ports.rs": {
       "status": "unproved",
-      "sha256": "e199205ad5068d21e5daba641548b4fbe7c1662ed7cd624381994b44f0140372",
-      "review": "Batch F4: source-record imports moved into studio behind the ImportHost port"
+      "sha256": "19e6702cab76ee2d733d92e1f634f2686db46c81e696c3b23303efb145ac5a41",
+      "review": "Reviewed work now pins tenant, bound arguments, managed app revisions and admitted native contracts at queue time. Worker rechecks before writing. Legacy tasks retain existing approval and lease controls. No model permission added."
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6070,6 +6103,11 @@
       "sha256": "0c74affd2ec2926d0ca0bc76ee0337674b51cb0e68449a8ca62e18909ca9a04e",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "components/studio/src/service/staging/comparison.rs": {
+      "status": "reviewed-binding",
+      "sha256": "bcd9ec69d70185b7841fc49b34ad09df9ba2c9e6e8313939d5eef903815e8bb0",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
+    },
     "components/studio/src/service/staging/final_config.rs": {
       "status": "unproved",
       "sha256": "25143fc4be2c3ef7deae5b5ca2eb1e8eafae345e2980e808675535a2f5795884",
@@ -6082,18 +6120,28 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "605b9552363ad98d94f214a6ab423b06de86f43b1cbf17c10110ca3018da85ba",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "4bdbd4189cab874da5303368ed71261536c72d3a835471b9a7f2a368b247a033",
+      "review": "Reviewed SQLSTATE 40001 mapping to a private abort marker and bounded full readmission of transactional comparison releases only. Transport errors and domain conflicts never qualify. Tests cover ambiguous errors and injected aborts after native writes. No change to the extracted policies."
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
       "sha256": "0993e5cdae16e5d34a464751af0cffa4edbd716ab231c442b698717f533e70ea",
       "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
     },
+    "components/studio/src/service/staging/versions/review_tests.rs": {
+      "status": "unproved",
+      "sha256": "562aae16d04fabb436583c93796c32fa7387a2d082fea257b16cb73da7109309",
+      "review": "Staging diff and publication use the same content bound proposal. Existing scope and native writers still decide admission. Unit tests cover conflict, rollback and independent edits. PostgreSQL execution remains unverified."
+    },
+    "components/studio/src/service/staging/versions.rs": {
+      "status": "unproved",
+      "sha256": "5e3afd0f940f9f01f3241f80c1f72bda040dd8607f3aa2aef950872c197cd0ee",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
+    },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
-      "sha256": "c32dbfc952e0806326f759c2a98d551ed94487f8b03638ad367f88206d93faf0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b247c237e73636917d81255927d34b26ef567e0d7f2ebce0c8f94b43cb49ce64",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "components/studio/src/service/translation_worker.rs": {
       "status": "unproved",
@@ -6102,13 +6150,13 @@
     },
     "components/studio/src/service/work_execution.rs": {
       "status": "unproved",
-      "sha256": "9ea54e452f268bf1aa42188d02252bac8e3c0118d769b0c43edc48be6d9d4ea1",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "929f9e24ee32eff27aa2ce2b7437ae568a06585f188305cc48eb7a01fd5b9404",
+      "review": "Reviewed work now pins tenant, bound arguments, managed app revisions and admitted native contracts at queue time. Worker rechecks before writing. Legacy tasks retain existing approval and lease controls. No model permission added."
     },
     "components/studio/src/service/work_plan.rs": {
       "status": "unproved",
-      "sha256": "cfd6217956bd034e3926c18ed29ca9d4650d99513948849666e48dbb3d024920",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8d8be5ef9398502bf0522d6a114e8f0e01a1fc6c101725c93ccdd11800d4d841",
+      "review": "Reviewed work now pins tenant, bound arguments, managed app revisions and admitted native contracts at queue time. Worker rechecks before writing. Legacy tasks retain existing approval and lease controls. No model permission added."
     },
     "components/studio/src/service.rs": {
       "status": "unproved",
@@ -6407,8 +6455,8 @@
     },
     "crates/cognition/src/prompts.rs": {
       "status": "unproved",
-      "sha256": "d34a9cda2cac81e142aebc939293c0b76875a8aee7a30aa8120a1264dd6b061e",
-      "review": "Designer second wave: review tasks, variants, page creation, structured agent output, reusable sections and crop/motion style tokens in the site-builder command model; covered by the command fixture and site_commands suite, not formally proved"
+      "sha256": "d5b2d721cfcaf92fdf02ae213a03db17dcba66acde979fadec8414a066c104a4",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "crates/cognition/src/types/events.rs": {
       "status": "unproved",
@@ -6419,6 +6467,66 @@
       "status": "unproved",
       "sha256": "5852695886cf9aba506aebcacaffea122aaf3ecd5607e4b8289ec0b2a32eab43",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+    },
+    "crates/commerce-ir/src/business.rs": {
+      "status": "unproved",
+      "sha256": "f861743a2eb132ccbd320ad81b71b289ed86496dcd9a2c7b3d0fede400849f34",
+      "review": "Reviewed opt-in catalogue continuation on format 3. Absent flags preserve previous package hashes. Each source and release is separately bound to existing personal approval. Hold the matching active package row through the existing private transaction and use creation only for products and guides. Regression cases cover missing app, changed app, reused approval, duplicate, private installation and parent isolation. No extracted rule changes."
+    },
+    "crates/commerce-ir/src/capability.rs": {
+      "status": "unproved",
+      "sha256": "c9a8707db2be16a173327205848ce46c543c79cfe342ad9cc66b2af048774330",
+      "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
+    },
+    "crates/commerce-ir/src/examples.rs": {
+      "status": "unproved",
+      "sha256": "b3e7b99b9fc240c474f1b0fd5cef6b2b866ffecb5490e26230702aa8c50afd3a",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+    },
+    "crates/commerce-ir/src/lib.rs": {
+      "status": "unproved",
+      "sha256": "b9fd87cd674441e4f6e141cebf955cbc7be6f4500fd6149dc9ab259b2e7bfb99",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+    },
+    "crates/commerce-ir/src/program/basis.rs": {
+      "status": "unproved",
+      "sha256": "34fb6261454a3c7030ce8a808d76962df954fdb107b96ad6f8f39a43e24043a5",
+      "review": "Codex review of source references in program compilation, contract revisions and worker checks. Existing tenant and lease authorities still own execution. Exact passage validation reuses the knowledge owner. Scope, revision, archive, digest and replay controls cover the unproved adapter. No change to extracted policies."
+    },
+    "crates/commerce-ir/src/program/derive.rs": {
+      "status": "unproved",
+      "sha256": "93a7beb62b679d33f2012c7269e7d147b320b394b8eb26b8fa45c45fdd314dc0",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
+    },
+    "crates/commerce-ir/src/program/outcome.rs": {
+      "status": "unproved",
+      "sha256": "a8efdf64a423c1d21ad7ec2b6c05818299cb59928cb6e074b7510f5aa568f8b2",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
+    },
+    "crates/commerce-ir/src/program.rs": {
+      "status": "unproved",
+      "sha256": "f809cb292a79f769cc269e417ada662836484430ba54a7c8f9c56221098c47c2",
+      "review": "Reviewed unproved invocation keys, typed provider resolution, shared read versions, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
+    },
+    "crates/commerce-ir/src/synthesis/tests.rs": {
+      "status": "unproved",
+      "sha256": "118218aaf0360eb16861f4bcdade239178328e0a30b73594878e21723905836e",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+    },
+    "crates/commerce-ir/src/synthesis.rs": {
+      "status": "unproved",
+      "sha256": "5062159c5b9d415f7cd7783ae15446f6cc22adf7b71b938dc1e597c2932a69e4",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+    },
+    "crates/commerce-ir/src/trials.rs": {
+      "status": "unproved",
+      "sha256": "f052f2dd5a2f7c3b63e19fdcc07bc166cd3ac2284d1978b870e1acd7ff28da05",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+    },
+    "crates/commerce-ir/src/workspace.rs": {
+      "status": "unproved",
+      "sha256": "0dfd9ce49d6ad4ceefe27cf418c25016aa54176773f603b0d137f53695c8494a",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "crates/flow-graph/src/catalog.rs": {
       "status": "unproved",
@@ -6457,13 +6565,13 @@
     },
     "crates/kernel/src/verified_kernel/agents.rs": {
       "status": "extracted-policy",
-      "sha256": "eae270bf08ced442cac9d9e2bf8dadef61e4ebf81179a43312a1e5c1d6021c96",
-      "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
+      "sha256": "7c0695e465b2b39995e08038bc8c33b3b6b8f8b49f58ef068555f6e62e16281a",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "crates/kernel/src/verified_kernel/apps.rs": {
       "status": "extracted-policy",
-      "sha256": "6cc569eb42ede4266cbd72c7f6f0aa0906ae38ad867dd7f45290a7d2a2db2c12",
-      "review": "Reviewed original Shopware app controller, bounded fixed-origin lifecycle jobs and durable uncertain fences; opaque pinned app UI response CSP; operational records excluded by extracted release policy and native clone/publication path. Real container, native permissions/MCP, migration retention and app surface regressions passed; PHP and controller adapters remain unproved."
+      "sha256": "9eb5aaa2a1e2b7ba32b6c7e4f159c3c7c73136733fb5d26d5e913665769ea993",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "crates/kernel/src/verified_kernel/automation.rs": {
       "status": "extracted-policy",
@@ -6487,8 +6595,8 @@
     },
     "crates/kernel/src/verified_kernel.rs": {
       "status": "extracted-policy",
-      "sha256": "9a986555ac16afaa3ad4dfd23075ff73aab36fe6f10aeb71c16c92f4d4d6fd9d",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8f7658088a3adb0112ae0b8282bf2cbeb4db8af7ce658c9cbe8fa4d9f2d1a6ab",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -6597,8 +6705,8 @@
     },
     "crates/runtime/src/scoped_pool.rs": {
       "status": "unproved",
-      "sha256": "cc80a8083f4ac3d50eb387101769ed18ac93a58d7325f4061beb531c4cf24037",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "ec70dbbe582715627069022e9ce0254bb7508f8bd63e1b01415f17a9b0555347",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "crates/runtime/src/store.rs": {
       "status": "unproved",
@@ -8467,8 +8575,8 @@
     },
     "src/agent_host.rs": {
       "status": "unproved",
-      "sha256": "34970f7f848b647f2ad9d8caa2d01e82750eb7cf49f4020e7a86b4c65ed38ca5",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "0b418e3db6519daf114f6900941037bca99d67d484d058993fe4f80410724c5b",
+      "review": "Separated Studio work policy in agent_runs from native registry fingerprinting. Checked typed scope and revision, credential checks and refusal of missing or changed contracts before pending effects."
     },
     "src/agent_runs/authority.rs": {
       "status": "unproved",
@@ -8479,6 +8587,26 @@
       "status": "unproved",
       "sha256": "c49c615e7237e24131e19eea8b0cd940254b1c17ea9fba17e1c5fc876bbdf2b8",
       "review": "F7: marketing configuration, channel admission and flow templates move into components"
+    },
+    "src/agent_runs/commerce/mission.rs": {
+      "status": "reviewed-binding",
+      "sha256": "c04ecad1afb63429f130ccf47bf6422d1aa80835e35543f33cf3aa4c494800e4",
+      "review": "Reviewed exhaustive finite preflight with replay through the original worker, strict approval bound to the reviewed analysis, branch and work limits, ranked fallback after a verified negative, and total call reservation across all approved attempts. Explored combinations are limited to the supplied catalogue and cannot guarantee a production quote. Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+    },
+    "src/agent_runs/commerce/rehearsal.rs": {
+      "status": "unproved",
+      "sha256": "7513ef9f88fb129b66cac0620dccc78b933cefb007aa8384641edd38be9584b0",
+      "review": "Reviewed exhaustive finite preflight with replay through the original worker, strict approval bound to the reviewed analysis, branch and work limits, ranked fallback after a verified negative, and total call reservation across all approved attempts. Explored combinations are limited to the supplied catalogue and cannot guarantee a production quote. Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+    },
+    "src/agent_runs/commerce/team.rs": {
+      "status": "unproved",
+      "sha256": "3e88bf82a92b1b2a2ff64bae57059608709852d066620857e18659a06ccb7897",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+    },
+    "src/agent_runs/commerce.rs": {
+      "status": "unproved",
+      "sha256": "3bebe63fc75e4dc64320adae558fa3e793cdae98d07e217c58dba46cfcb392c9",
+      "review": "Reviewed unproved invocation keys, typed provider resolution, shared read versions, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "src/agent_runs/contract.rs": {
       "status": "unproved",
@@ -8507,18 +8635,18 @@
     },
     "src/agent_runs/work_plan.rs": {
       "status": "unproved",
-      "sha256": "0ec276181bb201a8539d6f80e0225ebf10d1f5cb75d8b23db49ab0561996b114",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "cf0e5ce1436f55d747aeef9f291e8c055c49a254af3747eb3387684f79bc6c1a",
+      "review": "Separated Studio work policy in agent_runs from native registry fingerprinting. Checked typed scope and revision, credential checks and refusal of missing or changed contracts before pending effects."
     },
     "src/agent_runs/worker.rs": {
       "status": "unproved",
-      "sha256": "04068a7a4975a9e1dcf002a91a3aa3a6cb59fd94992ebd0a18b4a8e49f6513b0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "d25634f62ff3c6df4bcacea7aac733f157d5e6bc71661feac5d31a9635ab0b8a",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "8588483722ccd77a3af4d80c720af51cd23224a14923e29dedb17053332241a2",
-      "review": "F13: glob imports replaced by named imports in the server and the inference crate"
+      "sha256": "b9eb70e9cab9ed7e49b3a39eb94a40b1fed5d6a0513458845c85c18989d53b1d",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/api_v1/compose.rs": {
       "status": "unproved",
@@ -8577,8 +8705,8 @@
     },
     "src/apps/consent.rs": {
       "status": "unproved",
-      "sha256": "ee69a136fda050421bcffd48dbb27578ef0e1f7baf34f9b0491ef712e12810fb",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "dc00bf70d052bc6d8ffa6df2df797d3e7f7bd7949b1d435c2b4081677f97cabb",
+      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
     },
     "src/apps/core_callbacks.rs": {
       "status": "unproved",
@@ -8687,8 +8815,8 @@
     },
     "src/apps/mod.rs": {
       "status": "unproved",
-      "sha256": "efb64672557933e9b43f693c04cc80b9f8d94ad3cd7e009c723f8d48dac87597",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "5eefaad940216f1ff1fce9ef572966cf619a6fbd5d3057993f2fa3891db1ae78",
+      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
     },
     "src/apps/model_contract.rs": {
       "status": "unproved",
@@ -9032,13 +9160,13 @@
     },
     "src/bin/verified_kernel/dispatch/agents.rs": {
       "status": "conformance-driver",
-      "sha256": "10370120a3f9f093832860827b8f608c0491e2a1c080510a9b17e4c51835e5f0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "9be0454849ebd2ae57ee693c97b95aba67c33fe0176982177cbfff8d4f3adbd5",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "src/bin/verified_kernel/dispatch/apps.rs": {
       "status": "conformance-driver",
-      "sha256": "a560a28f0962ff9739fa393adac46d22d95598d65484b96bc717b13456796a9b",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ba8e1da904ae3a238c462cdb5b951a53ac9a20f82dd1f53ba9688a691e916291",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "src/bin/verified_kernel/dispatch/automation.rs": {
       "status": "conformance-driver",
@@ -9062,8 +9190,8 @@
     },
     "src/bin/verified_kernel/dispatch.rs": {
       "status": "conformance-driver",
-      "sha256": "15fb30010a1323afdbfc9e3d972768e6a9dae677cffaeddbdbff9bc15eee5f97",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "5a194fdf6768b11004fe17f13b0b5f67ade88870d79b209c8bf9e42ac62c8c51",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "src/bin/verified_kernel/main.rs": {
       "status": "conformance-driver",
@@ -9072,8 +9200,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "6fb3b9b1e1ed692e8ac411561b646088dbff36efa32ea70e13f7dfc22ad55fa4",
-      "review": "Serving runtime gets an 8 MiB worker stack; no contract or authority change"
+      "sha256": "5a0f6f8be5e1c8f6069a82803350b9c9aaa5ba1db38b65c8c744240c51b55e52",
+      "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -9087,8 +9215,8 @@
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "67475d9ec2e4962cdfa05257201629c51e87a2530a836171d4154a638b455e75",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "58355a6b0d4a830ff754ee079205e7ded0cc3c7dd7a1e823cc3d189de316b690",
+      "review": "Reviewed private CommerceIR job admission, replay fingerprint, typed cart checkpoint projections, encrypted lease journal, blocked uncertain resumption and offline native quote rehearsal. No database or live provider claim."
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -9105,25 +9233,85 @@
       "sha256": "737aeba4bc4e5f3efe9fb88f4295c8667119c0890a64667b1d49b92995de5667",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "src/capabilities/extension/admission.rs": {
+      "status": "reviewed-binding",
+      "sha256": "ff2c711feb9c7d12b4766d469cc2900c2397343994746a8b23f3d75f9b13e254",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+    },
+    "src/capabilities/extension/artifact.rs": {
+      "status": "unproved",
+      "sha256": "1c9e4eab6410095440a36140cbf05428682631b91f6995e66d615f2d7628368c",
+      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+    },
+    "src/capabilities/extension/planner_tests.rs": {
+      "status": "unproved",
+      "sha256": "bc8f4d44b04d3a74ba78da732db36c27f0b6a7805d184fcc55ddcd2bd02f5d4c",
+      "review": "Codex review of unproved observation compiler, typed receipt comparisons, native worker evidence, targeted provider selection and transactional readback. No change to authority or extracted policies. Existing approval, independent reviewer, installer, schema and lease checks remain authoritative. Negative condition, dependency and replay tests cover the added reporting and planning paths."
+    },
+    "src/capabilities/extension/projection.rs": {
+      "status": "unproved",
+      "sha256": "8f2cedf5a93014da3b27e44b3c295d2b1d6eb7b01b60356b6a7027bb1ac87a90",
+      "review": "Reviewed unproved invocation keys, typed provider resolution, shared read versions, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
+    },
+    "src/capabilities/extension/targets.rs": {
+      "status": "unproved",
+      "sha256": "c35e33dfac0e034ac67beba2403428f8bb37c10b4e9f45752f7b2d9386dd203a",
+      "review": "Reviewed unproved invocation keys, typed provider resolution, shared read versions, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
+    },
+    "src/capabilities/extension/wiring.rs": {
+      "status": "unproved",
+      "sha256": "e6019aee0edfdc4506def373c14869d5772f58fe9e99d524f36cc1531ccd6fc0",
+      "review": "Codex review of bounded goal composition and native and package lowering. Existing program, tenant, durable review and port admission remain authoritative. Exhaustive three-node comparison, ambiguity, invalidation and schema controls test these unproved adapters. No new extracted policy or proof of the search algorithm."
+    },
+    "src/capabilities/extension.rs": {
+      "status": "unproved",
+      "sha256": "68690811f224c259ad03f32616c69fdc811a06f7e30f2ee7acbca6922dbfc287",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
+    },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "a87256ebe426a681869d301684e14262180833565fe4cc954b5eb9f7df9938d4",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "3b5c9e662cd3e7648c30221f9fa83386f42fb9bfc306848fbba2f6bcb57ee05f",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+    },
+    "src/capabilities/launch.rs": {
+      "status": "unproved",
+      "sha256": "8379164eb8de910c85c9f423c0b06af3e736d9469b20bbf69cd24ba65217fd97",
+      "review": "Reviewed opt-in catalogue continuation on format 3. Absent flags preserve previous package hashes. Each source and release is separately bound to existing personal approval. Hold the matching active package row through the existing private transaction and use creation only for products and guides. Regression cases cover missing app, changed app, reused approval, duplicate, private installation and parent isolation. No extracted rule changes."
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
-      "sha256": "fe3303914b8ec41ee757237821c3bfc90e2dcf7674427c9b3f6e1f57b41d5676",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "96ec8b4c60b319ec217295c431f9c29521c347a56f7c6be32b34ab9b61835e88",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+    },
+    "src/capabilities/portability.rs": {
+      "status": "unproved",
+      "sha256": "9e822a30792f936f78cb0fc88699f9034468d5bcb1a2944b7ae3f37a0cee53b1",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
+    },
+    "src/capabilities/ports.rs": {
+      "status": "unproved",
+      "sha256": "8db8296c3f7c147f6226155a5a73e99f37e2e34cb4b715e0c0d81dc89e6dfbcd",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
+    },
+    "src/capabilities/programs.rs": {
+      "status": "unproved",
+      "sha256": "fbe3da03fa52e2017cc0901dbb82e564ddd7dbcf9fbf573827dc6ca99e198f80",
+      "review": "Reviewed unproved invocation keys, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "7d39d3feec2cd1a264868a0f9f14d0fa12b37e087e132439988011f76800a998",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "3eb7ccbedd96c7b506ead9194ddd8c099eee98066e438f11947d9cc8873a84ce",
+      "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
+    },
+    "src/capabilities/runner.rs": {
+      "status": "unproved",
+      "sha256": "2eaa0053256d7cd9b8c1d0b1fc3fbf09edbcac17d3a15af24a5d1afe081333c6",
+      "review": "Reviewed unproved invocation keys, typed provider resolution, shared read versions, scoped managed read projection and read version locks. Existing compiler, package resolver, MCP admission, gateway, authority and durable lease still apply. Tests cover two instances, identity and revision substitution, revoked installation, worker restart and competing source edits. No change to extracted policies."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "e2284ae0b94b414ceab5fa5ca67549f1c12d5a4974f4dc2ce79ab50191d001f2",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "65111ffb9e37de489aba044f442c11d88bfa9d1112b6d02473a48e82a9f18906",
+      "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -9132,8 +9320,8 @@
     },
     "src/capabilities.rs": {
       "status": "unproved",
-      "sha256": "c1fe4645a7407ddf9a0df50635bf9f6c78280f5c9fb1a45a189cc396bc5a8c56",
-      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
+      "sha256": "9727c30cef135c312af538e2cc46a31a724ed5387add310505755bceaf3fecc9",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
@@ -9505,15 +9693,30 @@
       "sha256": "f6970c88c70c33a1cdccea63f1fad569d4c803c5c3885c865684cc811980e767",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/developer/business.rs": {
+      "status": "unproved",
+      "sha256": "ed7cac55fcc34b43631d0f3f40ee32e42d12f5576fdc95f02a9a3e266dffd9c2",
+      "review": "Reviewed connected extension authoring, source signing, verification, native provider reuse, typed example translation, SDK, CLI and sandbox install paths. Seven host tests include a held out provider draft with forbidden grant injection and the declared output contract on a managed record page. Reclassified planner tests under the component test naming rule. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
+    },
+    "src/developer/extension.rs": {
+      "status": "unproved",
+      "sha256": "f0271565874cd287a6575e8907629fa72a3214b11852edf1eb664d0e31e999fe",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
+    },
     "src/developer/generation.rs": {
       "status": "unproved",
-      "sha256": "61013dc294c46ab4fa739104134ab3bcc2f88b6d4700909bd8669e8c9128b830",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "209a694325cbda9a245e0c887409bcb6dbdda2b440c8b1d78e15bb7ac976a65e",
+      "review": "Reviewed extraction of prompt validation and provider selection into generation_inputs. Stage ownership, input bounds, slot acquisition order, model permissions and generation policy are unchanged. Covered by the private generation and commerce pilot tests."
+    },
+    "src/developer/mission.rs": {
+      "status": "unproved",
+      "sha256": "cb3a307b2ddfa8b14a9f415869117b41610aa3cbd5bc0107ec9bbb18ed6af2b1",
+      "review": "Reviewed exhaustive finite preflight with replay through the original worker, strict approval bound to the reviewed analysis, branch and work limits, ranked fallback after a verified negative, and total call reservation across all approved attempts. Explored combinations are limited to the supplied catalogue and cannot guarantee a production quote. Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/developer/mod.rs": {
       "status": "unproved",
-      "sha256": "ed1705ad27571a0cf915e54f22ad60caf19ae2c9b307c000cb11a7d2dde456d5",
-      "review": "F39 typed inputs: proof bindings unchanged"
+      "sha256": "3f34b2392519eb7e36e14e11c3dc09427e11cdd04bf41bd2b3f581f429095d53",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "src/developer/routes.rs": {
       "status": "unproved",
@@ -10417,8 +10620,8 @@
     },
     "src/staging/mod.rs": {
       "status": "unproved",
-      "sha256": "6dce67aff2eaf1822c139785cfb314e92eb3ba79b3f2ce9a1e7bef2b1ad22270",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "974b2058f88a771beca861309d86740439d3afeb04d75da930dc758e7a328e66",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
@@ -10588,16 +10791,16 @@
   },
   "inputs": {
     ".github/workflows/verify.yml": {
-      "sha256": "52b14349af223a5a268d5eb652bceb093fbafe8237dba648b45b8822d5a91d92",
-      "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
+      "sha256": "1d29d00b33d7472a97856fbe42884c922870bf7836944beb9863c7c231010451",
+      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
     },
     "Cargo.lock": {
-      "sha256": "100c425de13fbbc4573ddf912134b4c98ff5e884dbda41700a2afa64e00bb0ce",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "81161247eed71f83beec4a78f55b0aaa35e56b64073a5582f43cd2412c4eb06b",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "Cargo.toml": {
-      "sha256": "131ba62e4ee2ce8f452ca6554045c95f8304179c5b65e6f6deea66a4353426ab",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "18d81fa46640b51e3efa5768a87a284cc99046d1530bdf82314f29d9e93d37b9",
+      "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -10895,6 +11098,14 @@
       "sha256": "d50b1c4d06588f5cfc93baa2c06d27ea5d01f32d3fbd0104596f6f8dac9db68e",
       "review": "Reviewed scoped translation selection, original task authority, atomic child linking and completion, cancellation/explicit ambiguous continuation, lease fences, central provider admission outside transactions and bounded prompt evidence; real PostgreSQL/HTTP collection and interruption regressions plus 724 UI tests; skipped products store SQL NULL evidence rather than JSON null. Claude supplied code-only review, findings checked and fixed."
     },
+    "crates/cognition/prompts/commerce-business.v1.txt": {
+      "sha256": "29eeb1334fe8211af91596814ae169cfe5673bdb0004b26ba84cf6cb0be2f923",
+      "review": "Reviewed business source compilation, workflow matrices, native pricing, scope and digest checked private app, product and guide creation, shared editor transaction and Studio generation. Native unit tests passed. PostgreSQL rollback remains unverified."
+    },
+    "crates/cognition/prompts/commerce-extensions.v1.txt": {
+      "sha256": "441971d7c1cb6e286e53462e656e2bf9e22e903ad01f0e2c51d48167ed35c1df",
+      "review": "Reviewed native offline TRANSCEND comparison, explicit unresolved paths and permission mismatch handling. Synthetic sources cover three projections, nine cases and changed outcome, grants, tree and duplicate node controls. Reviewed current provider selection, CLI diff, first registration of the new extension prompt and provenance. Eight extension tests include a higher version shadowing an evaluated provider. No source runtime, marketplace, live payment or database execution is proved."
+    },
     "crates/cognition/prompts/customer-scenario.v1.txt": {
       "sha256": "7152ef16376490cc9a0727ca2ec75fd6856acc3dce4f6c79578d5f61345b24eb",
       "review": "Customer scenarios: independent scenario_security_review completed; native signed-role, cohort, replay, injection, cancellation and post-lock lease-expiry regressions pass. Shared checkout preflight avoids nested-pool deadlock; authority is rechecked at the fenced transaction commit."
@@ -10904,8 +11115,8 @@
       "review": "Reviewed native extension identity/private/unique anchors and current read/write/PII scopes; native projections use bounded fixed-store queries, exact indexed filters bind all input and fence the admitted package digest. Real four-object HTTP/MCP, role revocation, foreign reference, immutable upgrade, product/company clone and selected release tests passed. Added extracted configuration-only release predicate and operational false property; SQL and UI remain explicitly unproved. Reviewed canonical schema, preserved AI bindings and versioned grid prompt provenance without changing existing prompt revisions."
     },
     "crates/cognition/prompts/manifest.json": {
-      "sha256": "8bf816f72a26aa797e79a964927bb47c79a433477792d71b29a8d17218572d43",
-      "review": "Reviewed native presentation consistency: linked product/order/customer navigation must match the working-view entity; one discriminator replaces same-shaped union alternatives, exact native grid admission and current rights retained. New native and UI mismatch regressions plus provider HTTP rejection checks."
+      "sha256": "f0c1a9fb6bddfcf6e855b97757647d3e2c16017bca223b39878763df551a86a5",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
     },
     "crates/cognition/prompts/media-caption.v1.txt": {
       "sha256": "7d368215afb79fb94e5d266f1879eb961d91347be7fbb71ed83efcbd6a1a7f7b",
@@ -10938,6 +11149,18 @@
     "crates/cognition/prompts/merchant-repair.v1.txt": {
       "sha256": "703a48219790f0746e893117dfeddc88438de3a6eb123af0722900a3b87220ef",
       "review": "Review shared read-only planner admission and one checkpointed correction using original context, current authorized app contracts and unchanged personal approval; managed page fields use app-owned schema; translation and malicious checkout-correction HTTP regressions pass, workspace units and clippy pass"
+    },
+    "crates/cognition/prompts/mission-choice.v1.txt": {
+      "sha256": "1784dd5aa9bccb86d862297c56f04ca4c1e6c2b6cda448fc54f6eea1944329a5",
+      "review": "Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+    },
+    "crates/cognition/prompts/mission-plan.v1.txt": {
+      "sha256": "98ec708293651f1269212af83cc535456b5489b6f6902761abf7740d42754abe",
+      "review": "Reviewed generation from fixed action menus, model and prompt identity, host derived grants, independent success groups and exact resource checks. Tests reject omitted, changed, repeated and regrouped choices. Reviewed delegated mission admission, subset grants, preorder reservations, closed observations, optional bounded provider selections, current deadline checks and replay of sealed decisions. The new extracted rule covers containment and the numerical reservation bound. Host tests reject overspend, reordered delegation, cross-shop targets, invalid observations and widened access. JSON and journal plumbing, model behavior, real provider billing, database leases and cancellation remain outside these proofs."
+    },
+    "crates/commerce-ir/Cargo.toml": {
+      "sha256": "8e73d87b31b287d34023af4ffe0fc5d0bf89b5e5fa2bd10053abaf6d81b4d78e",
+      "review": "Reviewed compiled programs, typed result ports, immutable digest, principal and private sandbox checks. Existing operation owners retain admission. Program plans and workspace generation grant no rights."
     },
     "crates/flow-graph/Cargo.toml": {
       "sha256": "8afb55a534c5cb946b952c6d56060b3ec8efe4823c3b494c16c42ef6a5b7689c",
@@ -11056,12 +11279,12 @@
       "review": "The merchant check is bound to the proved merchant_scope_admissible rule: a credential of one shop never acts for another. Status codes and messages are unchanged."
     },
     "proof/Commerce/Claims/Agents.lean": {
-      "sha256": "c743b6d974b3535c2990f92adb926036f7e5a5993c291191afd6988157bb3ebb",
-      "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
+      "sha256": "56175cc2efe66d901190926336ca8a448d53ff6524a8a7bbf06651f209094dbe",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "proof/Commerce/Claims/Apps.lean": {
-      "sha256": "9fcdccbea70de5ca771f39be1b93a292d890351fee22286fe4620b44f835fdaf",
-      "review": "Reviewed original Shopware app controller, bounded fixed-origin lifecycle jobs and durable uncertain fences; opaque pinned app UI response CSP; operational records excluded by extracted release policy and native clone/publication path. Real container, native permissions/MCP, migration retention and app surface regressions passed; PHP and controller adapters remain unproved."
+      "sha256": "864196847ba9f772582dd81dfcaaf684659372a078fc09e19e1e2a560a62ed96",
+      "review": "Reviewed extension review admission in the sandbox package path. Native tests exercise distinct identified merchants, empty identity, exact day boundary, future dates, expired tickets, dependency order, signature changes and negative acceptance checks. Lean covers only identity and time predicates, not secret storage, transactions or model output."
     },
     "proof/Commerce/Claims/Automation.lean": {
       "sha256": "cfce83a5e1a9be0036d7a2ddc118ec22a9f8c3677b76d23d36dfe488493db202",
@@ -11132,12 +11355,12 @@
       "review": "Proof layout controls follow the removed length limit; suite runner can continue after a failing suite; SQL check attributes errors on one ordered stream. No production rule changed in this step."
     },
     "scripts/formal/modules.py": {
-      "sha256": "3084aab3e19b4aec6f7d8ea4a0f773db55dfc83a20d406833e5a72d9c8d8042c",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "fd7eb077d1cf707581a637f2b0742c80b06c5019a6d79c8e3c942cb6091d33f7",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "scripts/formal/mutations.py": {
-      "sha256": "bfbcc658d04f583efb919b703dbd7bc4e591b1d1a18ffad0d8ab52d72da23777",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ac94698aa46f7722fdcfe903655d5fd72f97276437388aaf7853d2625c6e726a",
+      "review": "Reviewed scoped consistent reads, private decision capture, replay, locked revalidation, native release and readback. Extracted the conjunction of current context, versions, identical outcome, completeness and satisfaction, with two Lean claims, exhaustive Boolean dispatch and five negative mutations. SQL and observation mapping remain unproved and are exercised in staging."
     },
     "scripts/formal/registry.py": {
       "sha256": "3dd0c46e90f7ef256e3627f0e6f72a9b063edef0786e16d7b585f2b8c7f8cd9f",

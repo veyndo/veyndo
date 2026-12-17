@@ -5,6 +5,7 @@
       "title": "Shared foundation: errors, request context, database scope, outbox, admission and the verified kernel",
       "sources": [
         "crates/kernel",
+        "crates/commerce-ir",
         "crates/runtime",
         "crates/ui-catalog",
         "components/core"

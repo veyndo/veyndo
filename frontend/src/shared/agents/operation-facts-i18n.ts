@@ -1,6 +1,37 @@
 /** Review vocabulary for typed operation facts: risk, reversibility, approval, affected data and side effects. */
 import { useLocale } from "../i18n/i18n";
 const words = {
+  inspectProgram: [
+    "Check dependencies",
+    "Abhängigkeiten prüfen",
+    "Vérifier les dépendances",
+    "Comprobar dependencias",
+  ],
+  programUnavailable: [
+    "This plan could not be compiled with your current access.",
+    "Dieser Plan konnte mit deinen aktuellen Rechten nicht geprüft werden.",
+    "Impossible de compiler ce plan avec vos droits actuels.",
+    "No se pudo compilar el plan con los permisos actuales.",
+  ],
+  externalInputs: [
+    "Required beforehand",
+    "Vorab erforderlich",
+    "Prérequis",
+    "Requisitos previos",
+  ],
+  stepDepends: [
+    "Step {step} needs {earlier}",
+    "Schritt {step} benötigt {earlier}",
+    "Étape {step} requiert {earlier}",
+    "Paso {step} requiere {earlier}",
+  ],
+  planChecked: [
+    "Checked {count} steps. No action taken.",
+    "{count} Schritte geprüft. Keine Aktion ausgeführt.",
+    "{count} étapes vérifiées. Aucune action effectuée.",
+    "{count} pasos comprobados. No se realizó ninguna acción.",
+  ],
+
   facts: [
     "What this step does",
     "Was dieser Schritt bewirkt",

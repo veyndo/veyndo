@@ -1,0 +1,31 @@
+{
+  "actions": [],
+  "category": "operations",
+  "coreApi": "1",
+  "entities": [],
+  "id": "woo_projection28f4e8c2b8",
+  "name": {
+    "de": "WooProjection28f4e8c2b8",
+    "en": "WooProjection28f4e8c2b8"
+  },
+  "permissions": [],
+  "presentation": {
+    "description": {
+      "de": "Imported settings",
+      "en": "Imported settings"
+    }
+  },
+  "runtime": "declarative",
+  "settings": [
+    {
+      "key": "pickup",
+      "kind": "boolean",
+      "label": {
+        "de": "Allow pickup",
+        "en": "Allow pickup"
+      }
+    }
+  ],
+  "slots": [],
+  "version": "1.0.0"
+}

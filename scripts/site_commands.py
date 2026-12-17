@@ -384,6 +384,8 @@ try:
     design = {'title': 'Home vs B', 'locale': 'en-GB', 'channel': 'default', 'control': 'page:home', 'treatment': 'page:home-b',
               'currency': 'EUR', 'durationHours': 24, 'settlementDays': 14, 'minimumPerArm': 100, 'outcomeCapMinor': 10000, 'cupedTheta': 0}
     call('/api/intelligence/experiment.create', {'design': {**design, 'automation': {'finish': True, 'apply': True}}, 'approve': True}, private, 400)
+    call('/api/intelligence/experiment.create', {'design': {**design, 'canaryPercent': 90}, 'approve': True}, private, 400)
+    design['canaryPercent'] = 5
     experiment = call('/api/intelligence/experiment.create', {'design': design, 'approve': True}, private)['id']
     variant = {**page(private), 'slug': 'home-b'}
     variant['theme'] = {k: v for k, v in variant['theme'].items() if k not in ('chrome', 'brand')}
@@ -395,7 +397,7 @@ try:
     call('/api/environments/' + stage + '/release', {'approve': True, 'selections': pick(unit)}, live, 409)
     call('/api/environments/' + stage + '/release', {'approve': True, 'selections': pick(unit, 'appdata:site_builder:pages:homeb')}, live)
     released = [e for e in call('/api/intelligence/experiments', {}, live)['experiments'] if e['id'] == experiment]
-    assert released and released[0]['state'] == 'draft' and released[0]['design']['treatment'] == 'page:home-b', released
+    assert released and released[0]['state'] == 'draft' and released[0]['design']['treatment'] == 'page:home-b' and released[0]['design']['canaryPercent'] == 5, released
     assert unit not in [c['key'] for c in call('/api/environments/' + stage + '/diff', h=live)['changes']]
     print('PASS A/B page tests: page arms only without self-apply, released with both pages as a live draft awaiting its own start')
 

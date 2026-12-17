@@ -87,7 +87,7 @@ fn load(path: &Path) -> Outcome<Package> {
         )
     };
     let contract_path = root.join("contract.json");
-    Ok(Package {
+    let package = Package {
         manifest: read_json(&manifest)?,
         contract: if contract_path.is_file() {
             Some(read_json(&contract_path)?)
@@ -95,7 +95,9 @@ fn load(path: &Path) -> Outcome<Package> {
             None
         },
         root,
-    })
+    };
+    crate::commerce::check_lock(&package.root, &package.manifest, package.contract.as_ref())?;
+    Ok(package)
 }
 
 fn semver(version: &str) -> bool {

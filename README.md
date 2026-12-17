@@ -46,11 +46,29 @@ testable before it goes live, and every number exact. That is Veyndo.
 </tr>
 </table>
 
+## Platform architecture and milestones
+
+The [architecture guide and strategic plan](docs/capability-synthesis.md) track how Veyndo turns goals into executable plans, extends missing capabilities and compares proposed changes against the same starting state. The guide separates verified behavior from the remaining work on learning from observed outcomes.
+
+## Try the programmable platform
+
+[Delegate a goal](docs/commerce-missions.md) to a team with a fixed budget and verifiable outcomes. The [offline mission lab](docs/mission-demo.html) shows a café plan that fails for one of three reachable choices. Enable the remaining approved alternative and replay all three at the same price limits.
+
+[Compare three businesses on 500 furniture products](docs/venture.md) using one catalogue, three private apps and two simulated 90 day experiments.
+
+[Run the complete shop pilot](docs/commerce-pilot.md) from a brief through a tested release and a measured price review. [Compile a business](docs/commerce-ir.md) from offers and workflows, [compare two strategies](docs/world.md) over the same simulated markets, or [exchange signed extensions](docs/extension-exchange.md) between independent catalogues. The [interactive demo](docs/business-demo.html) runs locally after download. It shows synthetic results from six business variants.
+
+```sh
+python3 scripts/testing/extension_exchange.py --build --output exchange
+```
+
+The local exchange builds the Rust client and host, signs two test packages, checks their dependencies and replays the merchant review. It uses public test keys and leaves shops untouched.
+
 ## Why Veyndo
 
 | | |
 | --- | --- |
-| 🤖 **Agents are first-class** | 212 MCP tools, UCP cart transfer and signed offers. Agents buy, sell and run the shop through the real catalog, checkout and permissions, with budgets, approvals and a stop switch. [Agent purchase](docs/agent-purchase.md) · [Limits](docs/agent-authority-controls.md) |
+| 🤖 **Agents are first-class** | [Native MCP tools](docs/sdks.md), UCP cart transfer and signed offers. Agents buy, sell and run the shop through the real catalog, checkout and permissions, with budgets, approvals and a stop switch. [Agent purchase](docs/agent-purchase.md) · [Limits](docs/agent-authority-controls.md) |
 | 🧪 **Change without fear** | A private shop twin with fictional customers and scripted attackers tries every change first; releases publish exactly what you reviewed. [Shop twin](docs/shop-twin.md) · [Simulator](docs/customer-scenarios.md) |
 | 🧩 **Apps that are products** | Apps bring their own data, screens, settings, jobs and actions as sandboxed Wasm with declared capabilities. Describe one, edit it visually or code it. [App platform](docs/app-platform.md) · [Build five apps](docs/app-tutorials/README.md) |
 | ⚙️ **Automation you can read** | Flows connect events, conditions and actions; rule drafts are compared against recorded orders before they go live. [Automation](docs/automation.md) |

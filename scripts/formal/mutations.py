@@ -7,6 +7,14 @@ from layout_tests import controls
 import domain_inventory
 
 MUTANTS=[
+ ("decision_admissible", "context &&", "true &&"),
+ ("decision_admissible", "versions &&", "true &&"),
+ ("decision_admissible", "identical &&", "true &&"),
+ ("decision_admissible", "complete &&", "true &&"),
+ ("decision_admissible", "&& satisfied", "&& true"),
+ ("delegation_admissible", "contained &&", "true &&"),
+ ("delegation_admissible", "reserved <= ceiling", "true"),
+ ("delegation_admissible", "requested <= ceiling.saturating_sub(reserved)", "requested <= ceiling"),
  ("planning_request_admissible", "read_only || planning_post", "true"),
  ("planning_request_admissible", "read_only || planning_post", "read_only"),
  ("agent_preview_admissible", "active &&", "true &&"),
@@ -93,6 +101,9 @@ MUTANTS=[
  ("checkout_review_admissible","expected_total == actual_total","true"),
  ("checkout_review_admissible","revision_matches &&","true &&"),
  ("checkout_review_admissible","&& methods_confirmed","&& true"),
+ ("app_review_admissible","distinct &&","true &&"),
+ ("app_review_admissible","&& not_future","&& true"),
+ ("app_review_admissible","age <= 86400","age <= 86401"),
  ("app_tool_admissible","enabled &&","true &&"),
  ("app_tool_admissible","&& authorized","&& true"),
  ("app_configuration_release_admissible","!extension || product || company","true"),

@@ -75,7 +75,10 @@ impl ScopedPool {
         crate::request_cost::note_transaction();
         let mut tx = replica
             .pool
-            .begin_with(sqlx::AssertSqlSafe(begin_statement(scope, true)?))
+            .begin_with(sqlx::AssertSqlSafe(begin_statement(
+                scope,
+                Mode::ReadSnapshot,
+            )?))
             .await?;
         // A replica that has not replayed the current signing key would answer with empty rows
         // under forced RLS; the same statement binds the ticket and proves it is accepted there.
@@ -141,10 +144,14 @@ impl ScopedPool {
         }
     }
     pub async fn begin(&self) -> Result<Transaction<'static, Postgres>, Error> {
-        self.begin_scoped(current(), false).await
+        self.begin_scoped(current(), Mode::Standard).await
+    }
+    /// Consistent primary snapshot for scoped callers that also need native row locks.
+    pub async fn begin_locked_snapshot(&self) -> Result<Transaction<'static, Postgres>, Error> {
+        self.begin_scoped(current(), Mode::LockedSnapshot).await
     }
     pub async fn begin_read_snapshot(&self) -> Result<Transaction<'static, Postgres>, Error> {
-        self.begin_scoped(current(), true).await
+        self.begin_scoped(current(), Mode::ReadSnapshot).await
     }
     pub async fn refresh_authority(&self) -> Result<(), Error> {
         let (Some(system), Some(signer)) = (&self.system, &self.signer) else {
@@ -159,12 +166,12 @@ impl ScopedPool {
     }
     /// Only trusted native schema/provisioning owners call this; transport/app code never receives the pool.
     pub async fn begin_privileged(&self) -> Result<Transaction<'static, Postgres>, Error> {
-        self.begin_scoped(Scope::System, false).await
+        self.begin_scoped(Scope::System, Mode::Standard).await
     }
     async fn begin_scoped(
         &self,
         scope: Scope,
-        read_only: bool,
+        mode: Mode,
     ) -> Result<Transaction<'static, Postgres>, Error> {
         let pool = if matches!(scope, Scope::System) {
             self.system.as_ref().unwrap_or(&self.pool)
@@ -173,7 +180,7 @@ impl ScopedPool {
         };
         let ticket = self.ticket(&scope)?;
         crate::request_cost::note_transaction();
-        let statement = begin_statement(scope, read_only)?;
+        let statement = begin_statement(scope, mode)?;
         let waiting = crate::pool_metrics::wait(if std::ptr::eq(pool, &self.pool) {
             "primary"
         } else {
@@ -187,7 +194,12 @@ impl ScopedPool {
         Ok(tx)
     }
 }
-fn begin_statement(scope: Scope, read_only: bool) -> Result<String, Error> {
+enum Mode {
+    Standard,
+    ReadSnapshot,
+    LockedSnapshot,
+}
+fn begin_statement(scope: Scope, mode: Mode) -> Result<String, Error> {
     let (tenant, actor, system) = match scope {
         Scope::Tenant(t) => (t, String::new(), "off"),
         Scope::Personal { tenant, actor } | Scope::Actor { tenant, actor } => {
@@ -200,10 +212,10 @@ fn begin_statement(scope: Scope, read_only: bool) -> Result<String, Error> {
     if !crate::database_scope::identifier(&tenant) || !crate::database_scope::identifier(&actor) {
         return Err(Error::Protocol("Invalid database tenant scope".into()));
     }
-    let begin = if read_only {
-        "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY"
-    } else {
-        "BEGIN"
+    let begin = match mode {
+        Mode::ReadSnapshot => "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY",
+        Mode::LockedSnapshot => "BEGIN ISOLATION LEVEL REPEATABLE READ",
+        Mode::Standard => "BEGIN",
     };
     let trace = crate::trace::current();
     debug_assert!(
@@ -359,10 +371,21 @@ mod tests {
     use super::*;
     #[test]
     fn context_literals_have_a_closed_alphabet_and_always_set_local() {
-        assert!(begin_statement(Scope::Tenant("a'; SET rac.system='on".into()), false).is_err());
-        let denied = begin_statement(Scope::Denied, false).unwrap();
         assert!(
-            begin_statement(Scope::Denied, true)
+            begin_statement(
+                Scope::Tenant("a'; SET rac.system='on".into()),
+                Mode::Standard
+            )
+            .is_err()
+        );
+        assert!(
+            begin_statement(Scope::Denied, Mode::LockedSnapshot)
+                .unwrap()
+                .starts_with("BEGIN ISOLATION LEVEL REPEATABLE READ;")
+        );
+        let denied = begin_statement(Scope::Denied, Mode::Standard).unwrap();
+        assert!(
+            begin_statement(Scope::Denied, Mode::ReadSnapshot)
                 .unwrap()
                 .starts_with("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;")
         );

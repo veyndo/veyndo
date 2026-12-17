@@ -1,6 +1,12 @@
 # The `veyndo` command-line client
 
-`veyndo` manages shops, catalogues, apps and agents from a terminal. It is a client: it calls
+[Compare three businesses on 500 furniture products](venture.md) using one catalogue, three private apps and two simulated 90 day experiments.
+
+Use [commerce pilot](commerce-pilot.md) to test and release a staged business, observe its aggregate sales and review a price change on a fresh copy.
+
+Use [commerce delegate](commerce-missions.md#create-and-review-a-team-in-a-private-shop) to turn a mandate into a reviewable mission. The separate `commerce run` and `commerce status` commands handle approval and outcomes.
+
+`veyndo` manages shops, catalogues, apps and agents from a terminal. See [CommerceIR](commerce-ir.md) for program previews, generated workspaces and synthetic scenarios. It is a client: it calls
 the public HTTP and MCP APIs with your own credential through the generated Rust SDK
 (`sdks/rust`, crate `veyndo-sdk`), so every command has exactly the rights, tenant checks,
 quotas and approvals the same call has from Studio or your own code. It has no database
@@ -12,6 +18,8 @@ the operator flags `--provision`, `--bootstrap-operator`, `--database-authority`
 `--operation-contracts` and `--sign-app`. The client lives in `sdks/cli` (crate `veyndo-cli`)
 in its own Cargo workspace with its own target directory, so the two executables never
 overwrite each other, and no production image contains the client.
+
+The offline [extension exchange](extension-exchange.md) supports `commerce mirror build`, `search` and `pull`. Verify signed sources and combine static catalogues before requesting a sandbox review.
 
 ## Install
 
@@ -128,6 +136,32 @@ conflict with the live shop; `--key product:<id>` (repeatable) releases a select
 change is released with the digest you reviewed, at most 50 per release; a change edited after
 the diff is refused. `veyndo sandbox create` and `veyndo sandbox list` manage sandboxes; a
 shop has at most ten.
+
+For a single reviewed transaction, copy the revision from the diff. The same lock appears in
+Studio. A revision includes the readable configuration index and the available proposals.
+With a revision, select at most 50 units. Check the combined result in JSON before publishing.
+
+```bash
+veyndo sandbox diff "$SANDBOX" --json
+veyndo sandbox release "$SANDBOX" --revision "$REVISION" --key product:mug
+```
+
+For a reversal, run the diff again. Use the **new** revision and the release ID shown in
+`reverts[].revertId`. Only reversible presentation units are eligible. Normal releases never
+select these rows. The [shop version guide](commerce-ir.md#shop-versions-and-limited-rollout)
+describes the merge and conflict rules.
+
+```bash
+veyndo sandbox revert "$SANDBOX" --revision "$NEW_REVISION" --release "$RELEASE" --key product:mug
+```
+
+## Connected extensions
+
+Use `commerce design --extensions` to draft several workspaces from a brief.
+Use `commerce extend SANDBOX SOURCE` for the reviewed dependency graph.
+Compare two sources on the same sandbox with `--against OTHER_SOURCE`. The diff includes provider bindings, order, checks, permissions and changed modules by port. The author can create a private `--handoff FILE`. A second merchant reviews it
+and supplies `--approve DIGEST` using the approval digest of that review.
+See [examples, signatures and installation](commerce-ir.md#build-connected-extensions).
 
 ## Apps
 

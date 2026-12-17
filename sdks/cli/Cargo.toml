@@ -23,3 +23,6 @@ serde_json = "1"
 tokio = { version = "1", features = ["rt", "macros", "time"] }
 sha2 = "0.10"
 rpassword = "7.5"
+# Independent verification of source signatures. These versions already ship with the SDK transport.
+base64 = "0.22.1"
+ring = "0.17.14"

@@ -1,0 +1,32 @@
+{
+  "format": 4,
+  "goal": "Inspect incoming batches, then manage dispatch bookings using a shared quality register.",
+  "operations": ["merchant.products"],
+  "modules": [
+    {
+      "id": "collective_dispatch", "version": "1.0.0", "port": "logistics.dispatch", "entity": "bookings",
+      "locale": "en-GB", "title": "Dispatch bookings", "intent": "Track a carrier booking through collection.",
+      "state": "status", "immutable": ["booking"], "agentRead": false,
+      "consumes": [{"name": "supply.quality", "version": "^1.0"}],
+      "labels": {"status":"Status","booking":"Booking","carrier":"Carrier","reserved":"Reserved","collected":"Collected"},
+      "traces": [[{"booking":"B-10","status":"reserved"},{"booking":"B-10","status":"collected","carrier":"Parcel"}]]
+    },
+    {
+      "id": "collective_quality", "version": "1.0.0", "port": "supply.quality", "entity": "batches",
+      "locale": "en-GB", "title": "Quality register", "intent": "Track inspection of incoming batches.",
+      "state": "status", "immutable": ["lot"], "agentRead": true,
+      "labels": {"status":"Status","lot":"Lot","received":"Received","inspected":"Inspected","passed":"Passed","failed":"Failed","sample":"Sample count"},
+      "traces": [
+        [{"lot":"L-10","status":"received"},{"lot":"L-10","status":"inspected","sample":4},{"lot":"L-10","status":"passed","sample":4}],
+        [{"lot":"L-11","status":"received"},{"lot":"L-11","status":"inspected","sample":8},{"lot":"L-11","status":"failed","sample":8}]
+      ]
+    }
+  ],
+  "checks": [
+    {"port":"supply.quality","after":{"lot":"Q-21","status":"received"},"allowed":true},
+    {"port":"supply.quality","before":{"lot":"Q-22","status":"received"},"after":{"lot":"Q-22","status":"passed"},"allowed":false},
+    {"port":"supply.quality","before":{"lot":"Q-23","status":"inspected"},"after":{"lot":"Q-23","status":"failed"},"allowed":true},
+    {"port":"logistics.dispatch","before":{"booking":"D-31","status":"reserved"},"after":{"booking":"D-31","status":"collected","carrier":"Rail"},"allowed":true},
+    {"port":"logistics.dispatch","before":{"booking":"D-32","status":"reserved"},"after":{"booking":"D-33","status":"collected"},"allowed":false}
+  ]
+}

@@ -1410,6 +1410,24 @@ const words = {
     "Préparer le test A/B",
     "Preparar prueba A/B",
   ],
+  abTraffic: [
+    "Variant traffic share",
+    "Anteil der Variante",
+    "Part du trafic de la variante",
+    "Porcentaje de tráfico de la variante",
+  ],
+  abCanary: [
+    "Limited rollout for consenting carts. No automatic promotion or causal claim.",
+    "Begrenzte Ausspielung bei Einwilligung. Keine automatische Übernahme oder Aussage zur Ursache.",
+    "Déploiement limité avec consentement. Aucune adoption automatique ni conclusion causale.",
+    "Despliegue limitado con consentimiento. Sin adopción automática ni conclusión causal.",
+  ],
+  abStop: [
+    "Stop serving the variant",
+    "Ausspielung der Variante stoppen",
+    "Arrêter la diffusion de la variante",
+    "Dejar de mostrar la variante",
+  ],
   abHours: [
     "Duration in hours",
     "Dauer in Stunden",

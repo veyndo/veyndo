@@ -1,0 +1,30 @@
+{
+  "app": "order_desk",
+  "ruleViolations": [],
+  "steps": [
+    {
+      "into": "entities.inquiries, actions.list_inquiries, actions.save_inquiries, views.inquiries",
+      "kind": "app.custom-entity",
+      "node": "app.custom-entity:custom_entity_inquiries",
+      "verdict": "auto",
+      "why": "Owned entity with managed list and save actions and a native admin workspace."
+    },
+    {
+      "into": "id, version, name, presentation",
+      "kind": "app.meta",
+      "node": "app.meta:OrderDesk",
+      "verdict": "auto",
+      "why": "Identity of the package."
+    },
+    {
+      "into": "settings.deadline",
+      "kind": "config.card",
+      "node": "config.card:card",
+      "verdict": "auto",
+      "why": "Configuration fields become app settings."
+    }
+  ],
+  "summary": {
+    "auto": 3
+  }
+}

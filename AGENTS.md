@@ -6,6 +6,9 @@ Prefer the codebase-memory MCP graph for structural code discovery. Give every
 source file a responsibility comment; the structure check is mandatory. Files have
 no length limit. Component rules: [src/AGENTS.md](src/AGENTS.md#components).
 
+Platform work starts with the [active milestones](docs/plans/2026-12-12-agentic-platform.md).
+Follow their order. Record capability, proof and limits before examples.
+
 ## Understand the existing architecture before extending it
 
 Read [the source map](docs/source-map.md) for module ownership and

@@ -59,6 +59,7 @@ pub async fn admit_provider(inference: &Inference, choice: &Choice) -> Result<()
 #[serde(default, rename_all = "camelCase")]
 struct ExecuteInput {
     execution: Value,
+    execution_digest: Option<String>,
 }
 
 /// Executes approved work step by step under the task lease; each native write is fenced and recorded before advancing.
@@ -73,6 +74,15 @@ pub async fn execute<H: WorkHost>(
     let a = host.models().core;
     let steps: Vec<Step> = serde_json::from_value(input.execution.clone())
         .map_err(|_| bad("Invalid approved work"))?;
+    // Older queued work predates contract pinning. Recheck the existing lease and domain
+    // guards for those jobs. A pinned job must match before the first pending write.
+    if request.get("executionDigest").is_some()
+        && input.execution_digest.as_deref() != Some(host.work_digest(t, h, &steps)?.as_str())
+    {
+        return Err(conflict(
+            "Approved operation contracts changed. Review the work again",
+        ));
+    }
     let run = CURRENT
         .try_with(Clone::clone)
         .map_err(|_| bad("Work requires its native worker"))?;
@@ -83,7 +93,17 @@ pub async fn execute<H: WorkHost>(
             continue;
         }
         if step.name == "merchant.translations.create" {
-            if !advance(host, t, id, (h, &run), index, step).await? {
+            if !advance(
+                host,
+                t,
+                id,
+                (h, &run),
+                index,
+                step,
+                input.execution_digest.as_deref(),
+            )
+            .await?
+            {
                 return Ok(json!({"taskId":id,"applied":false,"queued":true}));
             }
             continue;
@@ -126,7 +146,7 @@ pub async fn execute<H: WorkHost>(
             tx = a.db.begin().await?;
         }
         // Keep only outcome metadata; domain data stays in its existing authorized owner.
-        let receipt = json!({"index":index,"name":step.name,"label":step.label,"completed":true});
+        let receipt = json!({"index":index,"name":step.name,"label":step.label,"executionDigest":input.execution_digest,"completed":true});
         let recorded = db::record_receipt(
             &mut tx,
             t,
@@ -239,6 +259,7 @@ async fn advance<H: WorkHost>(
     (h, run): (&RequestContext, &Run),
     index: usize,
     step: &Step,
+    execution_digest: Option<&str>,
 ) -> Result<bool> {
     let a = host.models().core;
     let key = format!("operation-{index}");
@@ -290,7 +311,7 @@ async fn advance<H: WorkHost>(
     )
     .await?;
     if status == "ready" {
-        let receipt = json!({"index":index,"name":step.name,"label":step.label,"completed":true,"translationJobId":job_id});
+        let receipt = json!({"index":index,"name":step.name,"label":step.label,"executionDigest":execution_digest,"completed":true,"translationJobId":job_id});
         db::record_step(&mut tx, t, task, &key, &receipt, &run.lease).await?;
     } else {
         // Yield the existing worker instead of holding a connection or busy-waiting.

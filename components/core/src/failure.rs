@@ -13,6 +13,8 @@ pub struct Failure(pub StatusCode, pub String, Problem);
 #[serde(rename_all = "camelCase")]
 struct Problem {
     kind: Kind,
+    #[serde(skip)]
+    serialization_aborted: bool,
     retryable: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     scope: Option<String>,
@@ -88,6 +90,7 @@ impl Failure {
             detail,
             Problem {
                 kind,
+                serialization_aborted: false,
                 retryable: matches!(status.as_u16(), 429 | 503),
                 scope: None,
                 pointer: None,
@@ -108,6 +111,19 @@ impl Failure {
         let mut error = Self::new(StatusCode::BAD_REQUEST, detail);
         error.2.pointer = Some(pointer.into());
         error
+    }
+    pub(crate) fn serialization_conflict() -> Self {
+        let mut failure = Self::new(
+            StatusCode::CONFLICT,
+            "Concurrent database update aborted the transaction".into(),
+        );
+        failure.2.serialization_aborted = true;
+        failure
+    }
+    /// PostgreSQL confirmed a serialization abort. Transport failures and
+    /// application conflicts, even those with the same status, never qualify.
+    pub fn serialization_aborted(&self) -> bool {
+        self.2.serialization_aborted
     }
     pub fn revision(current: i64, detail: &str) -> Self {
         let mut error = Self::new(StatusCode::CONFLICT, detail.into());
@@ -214,5 +230,22 @@ mod tests {
         assert_eq!(json!(revision.2.kind), json!(revision.2.kind.name()));
         let contract = Failure::output_contract();
         assert_eq!(json!(contract.2.kind), json!(contract.2.kind.name()));
+    }
+}
+
+#[cfg(test)]
+mod serialization_tests {
+    #[test]
+    fn only_a_confirmed_abort_allows_transaction_replay() {
+        let failure = super::Failure::serialization_conflict();
+        assert!(failure.serialization_aborted());
+        assert_eq!(failure.0, super::StatusCode::CONFLICT);
+        assert!(failure.problem().get("serializationAborted").is_none());
+        assert!(!crate::conflict(&failure.1).serialization_aborted());
+        assert!(!super::Failure::from(sqlx::Error::PoolTimedOut).serialization_aborted());
+        assert!(
+            !super::Failure::from(sqlx::Error::Io(std::io::ErrorKind::ConnectionReset.into()))
+                .serialization_aborted()
+        );
     }
 }

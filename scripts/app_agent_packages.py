@@ -2,6 +2,7 @@
 """Signed app packages as agent tools: effects on MCP tools, refused unauthorized calls, typed port wiring and version refusal, contract tamper refusal, upgrade/rollback with a data migration and Wasm hot swap without restart."""
 import base64,copy,json,os,socket,subprocess,tempfile,urllib.request,urllib.error,uuid
 from testing.runtime import ROOT,serve,stop
+from testing.extension_handoff import exercise
 from testing.app_approval import consent
 seed=base64.b64encode(bytes([11])*32).decode()
 def signed(manifest,contract=None):
@@ -22,7 +23,7 @@ def port(version):return {'name':'fixture.ledger','version':version,'action':'en
 def contract(app,version,**extra):return {'app':app,'version':version,**extra}
 keys=signed(model('fixture_probe','1.0.0',[{'name':'label','kind':'string','required':False,'indexed':False}],[LIST]))['publicKey']
 with socket.socket() as probe:probe.bind(('127.0.0.1',0));port_number=probe.getsockname()[1]
-base=f'http://127.0.0.1:{port_number}';env={**os.environ,'BIND_ADDR':f'127.0.0.1:{port_number}','APP_PUBLISHERS':json.dumps({'fixture':{'first':keys}})}
+base=f'http://127.0.0.1:{port_number}';env={**os.environ,'BIND_ADDR':f'127.0.0.1:{port_number}','PLATFORM_SECRET_KEY':os.urandom(32).hex(),'APP_PUBLISHERS':json.dumps({'fixture':{'first':keys}})}
 def call(path,body=None,h=None,status=200,method=None):
     if path=='/api/apps' and body is not None:body=consent(body)
     req=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json',**(h or {})},method=method)
@@ -42,6 +43,7 @@ try:
     with open(ROOT/'.run/app-agent-packages.log','wb') as log:process=serve(env,base,log)
     h=owner();foreign=owner()
 
+    exercise(call, owner())
     # 1. Installed app operations are MCP tools with planning effects; undescribed writes are conservative.
     call('/api/apps',{'builtIn':'engraving'},h)
     listed=tools(h);rules=listed['app.engraving.rules'];save=listed['app.engraving.save_rules']

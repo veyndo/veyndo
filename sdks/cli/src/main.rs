@@ -3,6 +3,7 @@ mod account;
 mod agents;
 mod apps;
 mod catalog;
+mod commerce;
 mod failure;
 mod output;
 mod profile;
@@ -81,6 +82,9 @@ enum Command {
     /// The typed operations graph and the plan checker
     #[command(subcommand)]
     Ops(agents::OpsCommand),
+    /// Compile commerce capabilities and rehearse bounded operations in a private shop
+    #[command(subcommand)]
+    Commerce(commerce::Command),
     /// Agent tooling
     #[command(subcommand)]
     Agent(agents::AgentCommand),
@@ -177,6 +181,7 @@ async fn dispatch(cli: Cli) -> Outcome {
         Command::Orders(command) => catalog::orders(&run, command).await,
         Command::Sandbox(command) => sandbox::run(&run, command).await,
         Command::App(command) => apps::run(&run, command).await,
+        Command::Commerce(command) => commerce::run(&run, command).await,
         Command::Ops(command) => agents::ops(&run, command).await,
         Command::Agent(command) => agents::agent(&run, command),
         Command::Mcp(mcp) => agents::mcp(&run, mcp).await,

@@ -191,6 +191,21 @@ impl StudioApi<'_> {
             .request(Method::POST, "/api/environments", &[], options)
             .await
     }
+    /// `POST /api/environments/{id}/compare` · permission `environments.read`
+    pub async fn post_environments_by_id_compare(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/environments/{id}/compare",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/environments/{id}/release` · permission `environments.manage`
     pub async fn post_environments_by_id_release(
         &self,

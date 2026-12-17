@@ -105,6 +105,95 @@
         ]
       }
     },
+    "/api/environments/{id}/compare": {
+      "post": {
+        "operationId": "postEnvironmentsByIdCompare",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/staging/mod.rs",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "ticket": {
+                    "type": "string",
+                    "maxLength": 400000
+                  },
+                  "model": {
+                    "type": "object",
+                    "required": [
+                      "inputs",
+                      "expect",
+                      "variants"
+                    ]
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "ticket"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "model"
+                    ]
+                  }
+                ]
+              },
+              "example": {
+                "ticket": "<previous-comparison-ticket>"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "environments.read",
+        "security": [
+          {
+            "personalSession": []
+          }
+        ],
+        "description": "Compare pending changes or replay an encrypted ticket. Requires settings.read, apps.read, automation.read and read access to every observed unit. See the decision model in the compiler guide."
+      }
+    },
     "/api/environments/{id}/diff": {
       "get": {
         "operationId": "getEnvironmentsByIdDiff",
@@ -214,7 +303,8 @@
           {
             "integrationKey": []
           }
-        ]
+        ],
+        "description": "Approve native selections or a single comparison. A comparison requires the same personal session owner and current rights. Do not mix the two approval formats."
       }
     },
     "/api/history/{entity}/{id}": {

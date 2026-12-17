@@ -1,0 +1,141 @@
+{
+  "format": 1,
+  "id": "subscription_records",
+  "version": "1.0.0",
+  "name": {
+    "en": "Renewal review",
+    "de": "Verlängerung prüfen",
+    "fr": "Renouvellement",
+    "es": "Renovación"
+  },
+  "intent": {
+    "en": "Renewal review",
+    "de": "Verlängerung prüfen",
+    "fr": "Renouvellement",
+    "es": "Renovación"
+  },
+  "context": "order",
+  "storefront": false,
+  "agentRead": true,
+  "fields": {
+    "renewal_on": {
+      "kind": "date",
+      "required": true,
+      "label": {
+        "en": "Renewal",
+        "de": "Verlängerung",
+        "fr": "Renouvellement",
+        "es": "Renovación"
+      }
+    },
+    "status": {
+      "kind": "string",
+      "required": true,
+      "label": {
+        "en": "Status",
+        "de": "Status",
+        "fr": "Statut",
+        "es": "Estado"
+      },
+      "choices": [
+        {
+          "value": "draft",
+          "label": {
+            "en": "Draft",
+            "de": "Entwurf",
+            "fr": "Brouillon",
+            "es": "Borrador"
+          }
+        },
+        {
+          "value": "review",
+          "label": {
+            "en": "Review",
+            "de": "Prüfung",
+            "fr": "Examen",
+            "es": "Revisión"
+          }
+        },
+        {
+          "value": "accepted",
+          "label": {
+            "en": "Accepted",
+            "de": "Akzeptiert",
+            "fr": "Accepté",
+            "es": "Aceptado"
+          }
+        }
+      ]
+    }
+  },
+  "workflow": {
+    "field": "status",
+    "initial": "draft",
+    "immutableFields": [
+      "order_id"
+    ],
+    "transitions": [
+      {
+        "from": "draft",
+        "to": "review"
+      },
+      {
+        "from": "review",
+        "to": "accepted"
+      }
+    ]
+  },
+  "transitions": [
+    {
+      "after": {
+        "order_id": "test",
+        "status": "draft"
+      },
+      "allowed": true
+    },
+    {
+      "before": {
+        "order_id": "test",
+        "status": "draft"
+      },
+      "after": {
+        "order_id": "test",
+        "status": "review"
+      },
+      "allowed": true
+    },
+    {
+      "before": {
+        "order_id": "test",
+        "status": "draft"
+      },
+      "after": {
+        "order_id": "test",
+        "status": "accepted"
+      },
+      "allowed": false
+    },
+    {
+      "before": {
+        "order_id": "test",
+        "status": "review"
+      },
+      "after": {
+        "order_id": "other",
+        "status": "accepted"
+      },
+      "allowed": false
+    },
+    {
+      "before": {
+        "order_id": "test",
+        "status": "review"
+      },
+      "after": {
+        "order_id": "test",
+        "status": "accepted"
+      },
+      "allowed": true
+    }
+  ]
+}

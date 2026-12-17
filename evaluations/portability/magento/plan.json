@@ -1,0 +1,23 @@
+{
+  "app": "magento_projection48b6db9dc6",
+  "ruleViolations": [],
+  "steps": [
+    {
+      "into": "id, version, name, presentation",
+      "kind": "app.meta",
+      "node": "app.meta:MagentoProjection48b6db9dc6",
+      "verdict": "auto",
+      "why": "Identity of the package."
+    },
+    {
+      "into": "settings.instructions",
+      "kind": "config.card",
+      "node": "config.card:card",
+      "verdict": "auto",
+      "why": "Configuration fields become app settings."
+    }
+  ],
+  "summary": {
+    "auto": 2
+  }
+}

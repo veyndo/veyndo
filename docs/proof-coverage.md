@@ -12,13 +12,13 @@ than the check verifies. **It is not a claim that the shop is free of errors:**
 
 | | Count | Share of source files | Meaning |
 | --- | ---: | ---: | --- |
-| **Proved rules** | 74 | | Small pure decisions, translated from the production Rust source to Lean and proved there |
-| **Proved properties** | 217 | | Statements about those rules that hold for every possible input |
+| **Proved rules** | 77 | | Small pure decisions, translated from the production Rust source to Lean and proved there |
+| **Proved properties** | 224 | | Statements about those rules that hold for every possible input |
 | Rule files | 8 | 0.4 % | The files that contain the proved rules |
-| Reviewed callers | 84 | 4.4 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
+| Reviewed callers | 87 | 4.4 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
 | Comparison drivers | 9 | 0.5 % | Test programs that compare the compiled Rust rules with the Lean versions |
-| **Unproved files** | 1828 | 94.8 % | Everything else: database access, HTTP, providers, the user interface server |
-| All Rust source files | 1929 | 100 % | |
+| **Unproved files** | 1895 | 94.8 % | Everything else: database access, HTTP, providers, the user interface server |
+| All Rust source files | 1999 | 100 % | |
 
 A proved rule looks like this one, which caps a discount at the amount it is
 taken from:
@@ -132,12 +132,14 @@ that call it.
 
 ### Agent budgets
 
-2 rules, 8 proved properties.
+4 rules, 13 proved properties.
 [Source](https://github.com/veyndo/veyndo/blob/main/crates/kernel/src/verified_kernel/agents.rs).
 
 | Rule | What the source says about it | Proved properties | Used in |
 | --- | --- | --- | --- |
 | `agent_preview_admissible` | No comment in the source | 6: `agent_preview_exact`, `agent_inactive_denied`, `agent_private_requires_personal`, `agent_private_requires_owner`, `agent_expired_preview_denied`, `agent_live_independent_of_preview` | `components/identity/src/store/agent_authority.rs` |
+| `decision_admissible` | A frozen alternative can proceed only on a current, fully evaluated matching state. | 2: `decision_exact`, `decision_unknown_denied` | `components/studio/src/service/staging/comparison.rs` |
+| `delegation_admissible` | A child may narrow authority and reserve only unallocated capacity. | 3: `delegation_exact`, `delegation_conserves`, `delegation_widening_denied` | `src/agent_runs/commerce/mission.rs` |
 | `planning_request_admissible` | No comment in the source | 2: `planning_request_exact`, `planning_mutation_denied` | `components/intelligence/src/service/agent_controls.rs` |
 
 ### AI prices, claims and experiments
@@ -171,7 +173,7 @@ that call it.
 
 ### Apps and their sandbox
 
-14 rules, 30 proved properties.
+15 rules, 32 proved properties.
 [Source](https://github.com/veyndo/veyndo/blob/main/crates/kernel/src/verified_kernel/apps.rs).
 
 | Rule | What the source says about it | Proved properties | Used in |
@@ -182,6 +184,7 @@ that call it.
 | `app_flow_admissible` | Only an explicitly eligible private mutation action may be bound to a durable flow. | 2: `app_flow_exact`, `app_flow_readonly_denied` | `components/apps/src/service/flow_apps.rs` |
 | `app_package_authorized` | A package may use operator credentials only if its exact content is pinned or bundled. | 2: `app_package_authority_exact`, `app_package_unapproved_denied` | `components/apps/src/domain/approval.rs` |
 | `app_read_admissible` | GET app routes require declared read-only behavior and exclude managed mutations. | 2: `app_read_safe`, `app_read_exact` | `components/apps/src/domain/field_values.rs`, `components/apps/src/domain/action_policy.rs` |
+| `app_review_admissible` | A sealed review needs a different identity and cannot be future dated or older than a day. | 2: `app_review_exact`, `app_review_self_denied` | `src/capabilities/extension/admission.rs` |
 | `app_service_transport_admissible` | Private HTTP requires an exact operator-approved origin; unsafe URL parts are always denied. | 3: `app_service_transport_exact`, `app_service_transport_unapproved_denied`, `app_service_transport_unsafe_denied` | `components/apps/src/domain/service_policy.rs` |
 | `app_submission_admissible` | Public intake can only append to a private inbox in a live, cart-bound context. | 2: `app_submission_exact`, `app_submission_private_live_cart` | `src/apps/submissions.rs` |
 | `app_surface_admissible` | UI grants cannot outlive their immutable package or expand their server-selected action set. | 2: `app_surface_exact`, `app_surface_stale_denied` | `components/apps/src/http/surface_grants.rs`, `components/apps/src/store/surface_grants.rs` |

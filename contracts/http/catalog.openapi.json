@@ -3464,6 +3464,26 @@
         ],
         "type": "object"
       },
+      "MerchantProductContentOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "contentRevision": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contentRevision",
+          "id",
+          "revision"
+        ],
+        "type": "object"
+      },
       "MerchantProductSaveInput": {
         "additionalProperties": false,
         "properties": {
@@ -3477,6 +3497,26 @@
         "required": [
           "id",
           "product"
+        ],
+        "type": "object"
+      },
+      "MerchantProductSaveOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "contentRevision": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contentRevision",
+          "id",
+          "revision"
         ],
         "type": "object"
       },
@@ -4382,6 +4422,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductContentOutput"
       }
     },
     {
@@ -4420,6 +4463,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductSaveOutput"
       }
     },
     {

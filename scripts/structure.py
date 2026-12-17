@@ -8,6 +8,7 @@ subprocess.run(['python3', 'scripts/commerce_plan.py', 'check'], cwd=root, check
 subprocess.run(['python3', 'scripts/component_sources.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/host_exchange_contract.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/component_sources_test.py'], cwd=root, check=True)
+subprocess.run(['python3', 'scripts/testing/distribution_inventory_test.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/composition_release_test.py'], cwd=root, check=True)
 if os.environ.get('GITHUB_ACTIONS') == 'true':
     subprocess.run(['python3', 'scripts/composition_release.py', '--shared-schema', '--fetch-pinned'],
@@ -34,6 +35,8 @@ subprocess.run(["python3", "scripts/api_catalogue.py", "--check"], cwd=root, che
 subprocess.run(["python3", "scripts/api_style.py"], cwd=root, check=True)
 # Component contracts and the generated SDKs follow the router, the operation registry and the failure type.
 subprocess.run(["python3", "scripts/sdks/generate.py", "--check"], cwd=root, check=True)
+subprocess.run(["python3", "scripts/testing/operation_coverage.py"], cwd=root, check=True)
+subprocess.run(["node", "sdks/typescript/tests/typed-cart.ts"], cwd=root, check=True)
 # The handbook API reference follows the same contracts and the browser-read list; templates keep their shared files.
 subprocess.run(["python3", "scripts/api_reference.py", "--check"], cwd=root, check=True)
 subprocess.run(["python3", "scripts/templates.py"], cwd=root, check=True)

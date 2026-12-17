@@ -1,0 +1,23 @@
+{
+  "app": "woo_projection28f4e8c2b8",
+  "ruleViolations": [],
+  "steps": [
+    {
+      "into": "id, version, name, presentation",
+      "kind": "app.meta",
+      "node": "app.meta:WooProjection28f4e8c2b8",
+      "verdict": "auto",
+      "why": "Identity of the package."
+    },
+    {
+      "into": "settings.pickup",
+      "kind": "config.card",
+      "node": "config.card:card",
+      "verdict": "auto",
+      "why": "Configuration fields become app settings."
+    }
+  ],
+  "summary": {
+    "auto": 2
+  }
+}

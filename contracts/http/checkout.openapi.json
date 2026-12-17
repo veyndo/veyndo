@@ -1122,6 +1122,67 @@
         ],
         "type": "object"
       },
+      "CheckoutSelectOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
       "CartCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -1130,6 +1191,67 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "CartCreateOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
         "type": "object"
       },
       "CartReplaceInput": {
@@ -1169,6 +1291,67 @@
         ],
         "type": "object"
       },
+      "CartReplaceOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price",
+          "token"
+        ],
+        "type": "object"
+      },
       "CartQuoteInput": {
         "additionalProperties": false,
         "properties": {
@@ -1181,6 +1364,66 @@
         "required": [],
         "type": "object"
       },
+      "CartQuoteOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "additionalProperties": true,
+              "properties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "additionalProperties": true,
+            "properties": {
+              "currency": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "currencyScale": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "totalMinor": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "currencyScale",
+              "totalMinor"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "Cart credential. Keep private and scoped to the same shop and shopper.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "status",
+          "price"
+        ],
+        "type": "object"
+      },
       "CartOfferInput": {
         "additionalProperties": false,
         "properties": {
@@ -1191,6 +1434,30 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "CartOfferOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "algorithm": {
+            "type": "string"
+          },
+          "keyId": {
+            "type": "string"
+          },
+          "payloadBase64": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "keyId",
+          "payloadBase64",
+          "signature"
+        ],
         "type": "object"
       },
       "OfferVerifyInput": {
@@ -1208,6 +1475,18 @@
         "required": [
           "payloadBase64",
           "signature"
+        ],
+        "type": "object"
+      },
+      "OfferVerifyOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid"
         ],
         "type": "object"
       },
@@ -1326,6 +1605,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CheckoutSelectOutput"
       }
     },
     {
@@ -1356,6 +1638,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartCreateOutput"
       }
     },
     {
@@ -1388,6 +1673,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartReplaceOutput"
       }
     },
     {
@@ -1420,6 +1708,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartQuoteOutput"
       }
     },
     {
@@ -1452,6 +1743,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartOfferOutput"
       }
     },
     {
@@ -1484,6 +1778,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/OfferVerifyOutput"
       }
     },
     {

@@ -12,3 +12,19 @@ pub fn agent_preview_admissible(
 ) -> bool {
     active && (!private_preview || personal && same_owner && current)
 }
+
+/// A frozen alternative can proceed only on a current, fully evaluated matching state.
+pub fn decision_admissible(
+    context: bool,
+    versions: bool,
+    identical: bool,
+    complete: bool,
+    satisfied: bool,
+) -> bool {
+    context && versions && identical && complete && satisfied
+}
+
+/// A child may narrow authority and reserve only unallocated capacity.
+pub fn delegation_admissible(contained: bool, ceiling: u64, reserved: u64, requested: u64) -> bool {
+    contained && reserved <= ceiling && requested <= ceiling.saturating_sub(reserved)
+}

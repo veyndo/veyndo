@@ -25,6 +25,13 @@ type Change = {
   after: unknown;
   digest: string;
   conflict: boolean;
+  strategy?: "merge" | "publish" | "conflict" | "revert";
+  stagedParts?: string[];
+  liveParts?: string[];
+  conflicts?: string[];
+  staged?: unknown;
+  live?: unknown;
+  revertId?: string;
 };
 export default function EnvironmentManager({
   request,
@@ -59,6 +66,7 @@ export default function EnvironmentManager({
       : (environments[0]?.id ?? ""),
   );
   const [selected, setSelected] = useState<string[]>([]);
+  const [undo, setUndo] = useState(false);
   const [actionError, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(false);
@@ -78,10 +86,15 @@ export default function EnvironmentManager({
   const changes: Change[] = diff.data?.changes ?? [];
   const mainLocale: string = diff.data?.mainLocale ?? "";
   const loaded = !!diff.data;
-  const visibleChanges = changes;
+  const reverts: Change[] = diff.data?.reverts ?? [];
+  const revision: string | undefined = diff.data?.lock?.revision;
+  const visibleChanges = undo ? reverts : changes;
   const visibleSelected = selected;
   // A new comparison clears the selection.
-  useEffect(() => setSelected([]), [diff.data]);
+  useEffect(() => {
+    setSelected([]);
+    setUndo(false);
+  }, [diff.data, scope]);
   const error =
     actionError ||
     (releases.error as Error | undefined)?.message ||
@@ -191,6 +204,30 @@ export default function EnvironmentManager({
               onOpen={onTest}
             />
           )}
+          {revision && (
+            <details>
+              <summary>
+                {w("shopRevision")} · <code>{revision.slice(0, 12)}</code>
+              </summary>
+              <pre>{JSON.stringify(diff.data?.lock, null, 2)}</pre>
+            </details>
+          )}
+          {reverts.length > 0 && (
+            <div className="workbench-row">
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setSelected([]);
+                  setUndo(!undo);
+                }}
+              >
+                {undo ? w("changes") : w("reviewUndo")} ·{" "}
+                {undo ? changes.length : reverts.length}
+              </Button>
+              {undo && <p>{w("undoHint")}</p>}
+            </div>
+          )}
           {loaded && !visibleChanges.length && <p>{w("noChanges")}</p>}
           {visibleChanges.map((c) => (
             <article className="release-change" key={c.key}>
@@ -198,7 +235,13 @@ export default function EnvironmentManager({
                 <input
                   type="checkbox"
                   checked={visibleSelected.includes(c.key)}
-                  disabled={c.conflict || busy || !manage}
+                  disabled={
+                    c.conflict ||
+                    busy ||
+                    !manage ||
+                    (!visibleSelected.includes(c.key) &&
+                      visibleSelected.length >= 50)
+                  }
                   onChange={(e) =>
                     setSelected(
                       e.target.checked
@@ -209,19 +252,60 @@ export default function EnvironmentManager({
                 />
                 <strong>{changeTitle(c, locale, mainLocale)}</strong>
               </label>
-              {c.conflict && <Notice tone="danger">{w("conflict")}</Notice>}
+              {c.strategy === "merge" && (
+                <p>
+                  <strong>{w("combined")}</strong>
+                </p>
+              )}
+              {c.revertId && (
+                <p>
+                  {w("reviewUndo")} · <code>{c.revertId}</code>
+                </p>
+              )}
+              {!!c.stagedParts?.length && (
+                <p>
+                  {undo ? w("undoParts") : w("stage")} ·{" "}
+                  <code>{c.stagedParts.join(", ")}</code>
+                </p>
+              )}
+              {!!c.liveParts?.length && (
+                <p>
+                  {w("live")} · <code>{c.liveParts.join(", ")}</code>
+                </p>
+              )}
+              {c.conflict && (
+                <Notice tone="danger">
+                  {w("conflict")} <code>{c.conflicts?.join(", ")}</code>
+                </Notice>
+              )}
               <details>
                 <summary>{w("details")}</summary>
                 <code>{c.key}</code>
                 <div className="diff-columns">
-                  <div>
-                    <b>{w("before")}</b>
-                    <pre>{JSON.stringify(c.before, null, 2)}</pre>
-                  </div>
-                  <div>
-                    <b>{w("after")}</b>
-                    <pre>{JSON.stringify(c.after, null, 2)}</pre>
-                  </div>
+                  {!undo && (
+                    <div>
+                      <b>{w("before")}</b>
+                      <pre>{JSON.stringify(c.before, null, 2)}</pre>
+                    </div>
+                  )}
+                  {c.staged !== undefined && (
+                    <div>
+                      <b>{w("stage")}</b>
+                      <pre>{JSON.stringify(c.staged, null, 2)}</pre>
+                    </div>
+                  )}
+                  {c.live !== undefined && (
+                    <div>
+                      <b>{w("live")}</b>
+                      <pre>{JSON.stringify(c.live, null, 2)}</pre>
+                    </div>
+                  )}
+                  {(!c.conflict || c.staged === undefined) && (
+                    <div>
+                      <b>{c.conflict ? w("stage") : w("after")}</b>
+                      <pre>{JSON.stringify(c.after, null, 2)}</pre>
+                    </div>
+                  )}
                 </div>
               </details>
             </article>
@@ -234,16 +318,21 @@ export default function EnvironmentManager({
               void run(async () => {
                 await request(`/api/environments/${id}/release`, {
                   approve: true,
+                  ...(revision ? { revision } : {}),
                   selections: visibleChanges
                     .filter((c) => visibleSelected.includes(c.key))
-                    .map((c) => ({ key: c.key, digest: c.digest })),
+                    .map((c) => ({
+                      key: c.key,
+                      digest: c.digest,
+                      ...(c.revertId ? { revertId: c.revertId } : {}),
+                    })),
                 });
                 await load();
                 if (currentScope.current === scope) setNotice(true);
               })
             }
           >
-            {w("release")} · {visibleSelected.length}
+            {undo ? w("undoSelected") : w("release")} · {visibleSelected.length}
           </Button>
         </Card>
       )}

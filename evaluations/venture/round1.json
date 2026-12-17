@@ -1,0 +1,442 @@
+{
+  "memory": {
+    "edges": [
+      [
+        "f828dd9d957f51f3589ddbab106ed497155c86a872abc47b21d9867138ef864c",
+        "uses",
+        "b8c5ac6a076755fe8df5316fa1da37e7d6ef729555994a5be196d322d6bfbd7e"
+      ],
+      [
+        "f828dd9d957f51f3589ddbab106ed497155c86a872abc47b21d9867138ef864c",
+        "proposes",
+        "911cf02e27474b19ebe60ea268bfce81cab2671bec33ff18c3be782bde674b8a"
+      ],
+      [
+        "911cf02e27474b19ebe60ea268bfce81cab2671bec33ff18c3be782bde674b8a",
+        "compiles",
+        "4aec9da36f8d4ea1bde05075c67ce0bacc5e63462c53569bf8c70e0e01911d08"
+      ],
+      [
+        "4aec9da36f8d4ea1bde05075c67ce0bacc5e63462c53569bf8c70e0e01911d08",
+        "tested",
+        "839931a26b65436facc9c35972601a7c708c441c005a0710770b7ace9c45b814"
+      ],
+      [
+        "839931a26b65436facc9c35972601a7c708c441c005a0710770b7ace9c45b814",
+        "supports",
+        "d45f8b2f15766c0256987d0b3b38984fbaa68d3c5c96cd74574edf1a03bcd8ae"
+      ],
+      [
+        "f828dd9d957f51f3589ddbab106ed497155c86a872abc47b21d9867138ef864c",
+        "proposes",
+        "a8818ca5f3f9ea02c22ad49c5f334be30c1bf2a8d515b4335257df0ecba519e2"
+      ],
+      [
+        "a8818ca5f3f9ea02c22ad49c5f334be30c1bf2a8d515b4335257df0ecba519e2",
+        "compiles",
+        "053a0786e77302f99057fb77610fbaf96fcafdbcf64d30fc55a5680ffbf0510b"
+      ],
+      [
+        "053a0786e77302f99057fb77610fbaf96fcafdbcf64d30fc55a5680ffbf0510b",
+        "tested",
+        "159fbcbe2a6d74c1edd4045ced660ae2962c33163024dd0930d76d6d602d60c9"
+      ],
+      [
+        "159fbcbe2a6d74c1edd4045ced660ae2962c33163024dd0930d76d6d602d60c9",
+        "supports",
+        "d45f8b2f15766c0256987d0b3b38984fbaa68d3c5c96cd74574edf1a03bcd8ae"
+      ],
+      [
+        "f828dd9d957f51f3589ddbab106ed497155c86a872abc47b21d9867138ef864c",
+        "proposes",
+        "f19cb3f4691175a2924a3cf88805a8ee32b1fdefc139a51030574842ddef242f"
+      ],
+      [
+        "f19cb3f4691175a2924a3cf88805a8ee32b1fdefc139a51030574842ddef242f",
+        "compiles",
+        "05dcd8c1fc81e675c6d4a2a96ef753f400a3cfb166d5e5aba14c97aaf96347e9"
+      ],
+      [
+        "05dcd8c1fc81e675c6d4a2a96ef753f400a3cfb166d5e5aba14c97aaf96347e9",
+        "tested",
+        "960f7cea308550ab9dd874ce3038c16a1459188bfd59316e2608009e39d70d33"
+      ],
+      [
+        "960f7cea308550ab9dd874ce3038c16a1459188bfd59316e2608009e39d70d33",
+        "supports",
+        "d45f8b2f15766c0256987d0b3b38984fbaa68d3c5c96cd74574edf1a03bcd8ae"
+      ]
+    ],
+    "evidence": "d45f8b2f15766c0256987d0b3b38984fbaa68d3c5c96cd74574edf1a03bcd8ae",
+    "format": "veyndo.venture.note/1",
+    "nodes": [
+      {
+        "id": "f828dd9d957f51f3589ddbab106ed497155c86a872abc47b21d9867138ef864c",
+        "kind": "goal",
+        "label": "Compare direct sale, rental and resale for one shared catalogue over 90 days. Maximize contribution after returns, service and capital costs."
+      },
+      {
+        "count": 500,
+        "id": "b8c5ac6a076755fe8df5316fa1da37e7d6ef729555994a5be196d322d6bfbd7e",
+        "kind": "catalogue"
+      },
+      {
+        "id": "d45f8b2f15766c0256987d0b3b38984fbaa68d3c5c96cd74574edf1a03bcd8ae",
+        "kind": "simulation"
+      },
+      {
+        "app": "store",
+        "id": "911cf02e27474b19ebe60ea268bfce81cab2671bec33ff18c3be782bde674b8a",
+        "kind": "hypothesis",
+        "label": "A higher unit margin compensates for lower conversion."
+      },
+      {
+        "app": "store",
+        "id": "4aec9da36f8d4ea1bde05075c67ce0bacc5e63462c53569bf8c70e0e01911d08",
+        "kind": "app"
+      },
+      {
+        "id": "839931a26b65436facc9c35972601a7c708c441c005a0710770b7ace9c45b814",
+        "interval": [
+          832471,
+          1325709
+        ],
+        "kind": "comparison",
+        "outcome": 34475099,
+        "tier": 9500
+      },
+      {
+        "app": "lease",
+        "id": "a8818ca5f3f9ea02c22ad49c5f334be30c1bf2a8d515b4335257df0ecba519e2",
+        "kind": "hypothesis",
+        "label": "Repeated use recovers handling and depreciation."
+      },
+      {
+        "app": "lease",
+        "id": "053a0786e77302f99057fb77610fbaf96fcafdbcf64d30fc55a5680ffbf0510b",
+        "kind": "app"
+      },
+      {
+        "id": "159fbcbe2a6d74c1edd4045ced660ae2962c33163024dd0930d76d6d602d60c9",
+        "interval": [
+          136111,
+          188806
+        ],
+        "kind": "comparison",
+        "outcome": 1770692,
+        "tier": 10500
+      },
+      {
+        "app": "resale",
+        "id": "f19cb3f4691175a2924a3cf88805a8ee32b1fdefc139a51030574842ddef242f",
+        "kind": "hypothesis",
+        "label": "A commission model reduces inventory exposure."
+      },
+      {
+        "app": "resale",
+        "id": "05dcd8c1fc81e675c6d4a2a96ef753f400a3cfb166d5e5aba14c97aaf96347e9",
+        "kind": "app"
+      },
+      {
+        "id": "960f7cea308550ab9dd874ce3038c16a1459188bfd59316e2608009e39d70d33",
+        "interval": [
+          230516,
+          293852
+        ],
+        "kind": "comparison",
+        "outcome": 5456092,
+        "tier": 9500
+      }
+    ],
+    "summary": "Compare direct sale, rental and resale for one shared catalogue over 90 days. Maximize contribution after returns, service and capital costs.\nSynthetic experiment, 500 items, 90 days. No customer data.\nstore · A higher unit margin compensates for lower conversion. Mean modelled contribution EUR 344750.99. Challenger 9500 bps, paired range in cents [832471, 1325709], retained tier 9500 bps.\nlease · Repeated use recovers handling and depreciation. Mean modelled contribution EUR 17706.92. Challenger 10500 bps, paired range in cents [136111, 188806], retained tier 10500 bps.\nresale · A commission model reduces inventory exposure. Mean modelled contribution EUR 54560.92. Challenger 9500 bps, paired range in cents [230516, 293852], retained tier 9500 bps.\nbaseline · store leads in the model.\ncautious · store leads in the model.\nstrong · store leads in the model.\ncostly · store leads in the model.\nscarce · resale leads in the model.\nIncludes simulated returns, handling and rental wear. No live evidence. Reassess with actual costs and demand.",
+    "synthetic": true,
+    "title": "Business model comparison d45f8b2f1576"
+  },
+  "comparisons": [
+    {
+      "against": "resale",
+      "interval": [
+        28353145,
+        29755649
+      ]
+    },
+    {
+      "against": "lease",
+      "interval": [
+        31869126,
+        33589789
+      ]
+    }
+  ],
+  "usedSeeds": [
+    11,
+    17,
+    29,
+    41,
+    53,
+    67,
+    71,
+    83,
+    97,
+    103,
+    127,
+    137
+  ],
+  "models": [
+    {
+      "app": "store",
+      "training": {
+        "10000": 33839721,
+        "10500": 31657825,
+        "9500": 35140966
+      },
+      "tier": 9500,
+      "stress": {
+        "baseline": {
+          "capital": 35972,
+          "contribution": 34475099,
+          "failed": 19,
+          "goods": 41569772,
+          "income": 78982118,
+          "orders": 1024,
+          "returns": 92,
+          "service": 2901275,
+          "stockouts": 26,
+          "volume": 93988725
+        },
+        "cautious": {
+          "capital": 18668,
+          "contribution": 17877386,
+          "failed": 10,
+          "goods": 21572238,
+          "income": 40987018,
+          "orders": 535,
+          "returns": 49,
+          "service": 1518725,
+          "stockouts": 2,
+          "volume": 48774556
+        },
+        "control": {
+          "capital": 31082,
+          "contribution": 33376486,
+          "failed": 16,
+          "goods": 35918274,
+          "income": 71836142,
+          "orders": 885,
+          "returns": 81,
+          "service": 2510300,
+          "stockouts": 14,
+          "volume": 85485012
+        },
+        "costly": {
+          "capital": 50557,
+          "contribution": 17832885,
+          "failed": 19,
+          "goods": 58197401,
+          "income": 78982118,
+          "orders": 1024,
+          "returns": 92,
+          "service": 2901275,
+          "stockouts": 26,
+          "volume": 93988725
+        },
+        "scarce": {
+          "capital": 61486,
+          "contribution": 5351123,
+          "failed": 19,
+          "goods": 70668234,
+          "income": 78982118,
+          "orders": 1024,
+          "returns": 92,
+          "service": 2901275,
+          "stockouts": 26,
+          "volume": 93988725
+        },
+        "strong": {
+          "capital": 47657,
+          "contribution": 45654611,
+          "failed": 24,
+          "goods": 55074207,
+          "income": 104640400,
+          "orders": 1362,
+          "returns": 124,
+          "service": 3863925,
+          "stockouts": 74,
+          "volume": 124522081
+        }
+      }
+    },
+    {
+      "app": "lease",
+      "training": {
+        "10000": 1718044,
+        "10500": 1848517,
+        "9500": 1501091
+      },
+      "tier": 10500,
+      "stress": {
+        "baseline": {
+          "capital": 221437,
+          "contribution": 1770692,
+          "damage": 329513,
+          "failed": 8,
+          "income": 6371671,
+          "orders": 472,
+          "renewals": 307,
+          "repairs": 44,
+          "service": 3113550,
+          "stockouts": 1,
+          "volume": 7582264,
+          "wear": 936480
+        },
+        "cautious": {
+          "capital": 136653,
+          "contribution": 1082016,
+          "damage": 202531,
+          "failed": 4,
+          "income": 3932096,
+          "orders": 293,
+          "renewals": 187,
+          "repairs": 27,
+          "service": 1932975,
+          "stockouts": 0,
+          "volume": 4679180,
+          "wear": 577921
+        },
+        "control": {
+          "capital": 243050,
+          "contribution": 1606725,
+          "damage": 364058,
+          "failed": 8,
+          "income": 6660520,
+          "orders": 518,
+          "renewals": 336,
+          "repairs": 49,
+          "service": 3418800,
+          "stockouts": 1,
+          "volume": 7926023,
+          "wear": 1027887
+        },
+        "costly": {
+          "capital": 310105,
+          "contribution": 1175655,
+          "damage": 461314,
+          "failed": 8,
+          "income": 6371671,
+          "orders": 472,
+          "renewals": 307,
+          "repairs": 44,
+          "service": 3113550,
+          "stockouts": 1,
+          "volume": 7582264,
+          "wear": 1311047
+        },
+        "scarce": {
+          "capital": 376601,
+          "contribution": 729369,
+          "damage": 560167,
+          "failed": 8,
+          "income": 6371671,
+          "orders": 472,
+          "renewals": 307,
+          "repairs": 44,
+          "service": 3113550,
+          "stockouts": 1,
+          "volume": 7582264,
+          "wear": 1591984
+        },
+        "strong": {
+          "capital": 281232,
+          "contribution": 2280983,
+          "damage": 411176,
+          "failed": 9,
+          "income": 8092224,
+          "orders": 595,
+          "renewals": 384,
+          "repairs": 54,
+          "service": 3929475,
+          "stockouts": 3,
+          "volume": 9629718,
+          "wear": 1189358
+        }
+      }
+    },
+    {
+      "app": "resale",
+      "training": {
+        "10000": 5218752,
+        "10500": 4936982,
+        "9500": 5403363
+      },
+      "tier": 9500,
+      "stress": {
+        "baseline": {
+          "contribution": 5456092,
+          "failed": 15,
+          "income": 6394042,
+          "orders": 737,
+          "returns": 45,
+          "seller": 29128384,
+          "service": 937950,
+          "stockouts": 7,
+          "volume": 42271684
+        },
+        "cautious": {
+          "contribution": 3764538,
+          "failed": 9,
+          "income": 4415388,
+          "orders": 511,
+          "returns": 32,
+          "seller": 20114517,
+          "service": 650850,
+          "stockouts": 2,
+          "volume": 29190584
+        },
+        "control": {
+          "contribution": 5193414,
+          "failed": 13,
+          "income": 6037314,
+          "orders": 663,
+          "returns": 40,
+          "seller": 27503292,
+          "service": 843900,
+          "stockouts": 5,
+          "volume": 39913320
+        },
+        "costly": {
+          "contribution": 5456092,
+          "failed": 15,
+          "income": 6394042,
+          "orders": 737,
+          "returns": 45,
+          "seller": 29128384,
+          "service": 937950,
+          "stockouts": 7,
+          "volume": 42271684
+        },
+        "scarce": {
+          "contribution": 5456092,
+          "failed": 15,
+          "income": 6394042,
+          "orders": 737,
+          "returns": 45,
+          "seller": 29128384,
+          "service": 937950,
+          "stockouts": 7,
+          "volume": 42271684
+        },
+        "strong": {
+          "contribution": 6569743,
+          "failed": 17,
+          "income": 7710343,
+          "orders": 894,
+          "returns": 56,
+          "seller": 35124860,
+          "service": 1140600,
+          "stockouts": 14,
+          "volume": 50973889
+        }
+      }
+    }
+  ]
+}

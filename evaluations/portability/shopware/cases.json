@@ -1,0 +1,11 @@
+{
+  "format":"veyndo.comparison/1",
+  "sourceTree":"cd98e38f37c031e32969082701d299a80f794ccc8deb6f1d3890ae9ce0a730f5",
+  "permissions":["admin.slot","data.read","data.write"],
+  "cases":[
+    {"id":"deadline","node":"config.card:card","target":"settings.deadline","input":{"deadline":48},"expected":{"accepted":true,"visible":{"deadline":48}}},
+    {"id":"bad_deadline","node":"config.card:card","target":"settings.deadline","input":{"deadline":"48"},"expected":{"accepted":false}},
+    {"id":"create","node":"app.custom-entity:custom_entity_inquiries","target":"entities.inquiries","input":{"reference":"order7","message":"Can I collect it on Friday?"},"expected":{"accepted":true}},
+    {"id":"missing_reference","node":"app.custom-entity:custom_entity_inquiries","target":"entities.inquiries","input":{"message":"Unassigned"},"expected":{"accepted":false}}
+  ]
+}

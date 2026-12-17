@@ -117,6 +117,7 @@ export const routeSources = {
   "POST /api/developer/task": "src/developer/routes.rs",
   "GET /api/environments": "src/staging/mod.rs",
   "POST /api/environments": "src/staging/mod.rs",
+  "POST /api/environments/{id}/compare": "src/staging/mod.rs",
   "GET /api/environments/{id}/diff": "src/staging/mod.rs",
   "POST /api/environments/{id}/release": "src/staging/mod.rs",
   "POST /api/experience": "src/routes.rs",

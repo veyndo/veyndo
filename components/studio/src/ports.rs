@@ -8,6 +8,13 @@ use veyndo_intelligence::ports::AgentHost;
 pub trait WorkHost: AgentHost {
     /// The native configuration operations the actor may run as reviewed work, with their input schemas.
     fn work_operations(&self, h: &RequestContext) -> Vec<(&'static str, Value)>;
+    /// Fingerprint the current admitted contracts and the fully bound steps before queueing and execution.
+    fn work_digest(
+        &self,
+        tenant: &str,
+        h: &RequestContext,
+        steps: &[crate::domain::proposal::Step],
+    ) -> veyndo_core::Result<String>;
     /// Binds an app change to the installed app's current revision and managed save contract.
     fn bind_change<'a>(
         &'a self,
