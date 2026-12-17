@@ -1,7 +1,7 @@
 /** Responsive customer workspace separates authentication, address care and protected purchase details. */
 import SavedPaymentMethods from "./SavedPaymentMethods";
 import CustomerSubscriptions from "./CustomerSubscriptions";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Cart } from "../../../../../frontend/src/shared/api/shop-api";
 import { AppSurfaceSlot } from "../../../../../frontend/src/shared/apps/AppSurfaces";
 import AddressBook from "../../../../../frontend/src/shared/customer/AddressBook";
@@ -15,7 +15,7 @@ import Icon, {
 } from "../../../../../frontend/src/shared/ui/Icon";
 import type { AccountPage } from "./account-types";
 import { useCustomerAccount } from "./useCustomerAccount";
-import CompanyPurchasing from "./CompanyPurchasing";
+
 import { useB2BText } from "../../../../../frontend/src/shared/i18n/b2b-i18n";
 import CustomerSignIn from "./CustomerSignIn";
 import AccountOverview from "./AccountOverview";
@@ -45,6 +45,9 @@ const pageIcons: Record<AccountPage, IconName> = {
   agents: "layers",
   business: "people",
 };
+const CompanyPurchasing = import.meta.env.VEYNDO_WITHOUT_B2B
+  ? null
+  : lazy(() => import("./CompanyPurchasing"));
 export default function CustomerAccount({
   initialPage = "overview",
   cart,
@@ -65,7 +68,9 @@ export default function CustomerAccount({
   const [requestedPage, setPage] = useState<AccountPage>(initialPage),
     [orderId, setOrderId] = useState<string>();
   const purchasing =
-    !!account.options && !account.options.disabledModules?.includes("b2b");
+    !!CompanyPurchasing &&
+    !!account.options &&
+    !account.options.disabledModules?.includes("b2b");
   const page =
     requestedPage === "business" && !purchasing ? "overview" : requestedPage;
   useEffect(() => {
@@ -206,14 +211,18 @@ export default function CustomerAccount({
               ) : (
                 account.profile && (
                   <>
-                    {page === "business" && (
-                      <CompanyPurchasing
-                        cart={cart}
-                        onCart={onCart}
-                        customerId={account.profile.id}
-                        busy={account.busy}
-                        run={account.run}
-                      />
+                    {CompanyPurchasing && page === "business" && (
+                      <Suspense
+                        fallback={<div role="status" aria-busy="true" />}
+                      >
+                        <CompanyPurchasing
+                          cart={cart}
+                          onCart={onCart}
+                          customerId={account.profile.id}
+                          busy={account.busy}
+                          run={account.run}
+                        />
+                      </Suspense>
                     )}
                     {page === "overview" && (
                       <AccountOverview

@@ -411,6 +411,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/project/installed.rs](../src/project/installed.rs) | Resolve active packages through the existing tenant stores and app port resolver. Never install from a plan. |
 | [src/project/runtime.rs](../src/project/runtime.rs) | Host-owned, immutable native installations for this process. No request may choose its own lock. |
 | [src/project/schema.rs](../src/project/schema.rs) | Versioned capability selection, resolved provider and review contracts shared by the host and CLI. |
+| [src/project/web.rs](../src/project/web.rs) | Packaged servers load their own verified web assets independently of the caller's working directory. |
 | [src/project.rs](../src/project.rs) | Validate the compiled module catalog against the canonical operation registry before host startup. |
 | [src/proposal_apply.rs](../src/proposal_apply.rs) | Proposal application lives in the studio component; these entries lend it the server's ports. |
 | [src/proposal_routes.rs](../src/proposal_routes.rs) | HTTP proposal creation, approval and task listing. |
@@ -2387,7 +2388,8 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/admin/shell/permissions.ts](../frontend/src/admin/shell/permissions.ts) | Presentation admission from the rights each Studio extension declares. API/domain checks remain authoritative. |
 | [frontend/src/admin/shell/registry/StudioSlot.tsx](../frontend/src/admin/shell/registry/StudioSlot.tsx) | Renders one slot location: first-party contributions the current rights admit, then installed apps at the same location. |
 | [frontend/src/admin/shell/registry/define.ts](../frontend/src/admin/shell/registry/define.ts) | Declaring and admitting extensions: identity helpers that keep descriptor types, and the shared rights rule. |
-| [frontend/src/admin/shell/registry/first-party.ts](../frontend/src/admin/shell/registry/first-party.ts) | The first-party Studio extensions in route order; every Studio area registers here exactly like an app manifest. |
+| [frontend/src/admin/shell/registry/first-party.ts](../frontend/src/admin/shell/registry/first-party.ts) | The project selects the extensions. Preserve the existing first accessible route for every role. |
+| [frontend/src/admin/shell/registry/installed.ts](../frontend/src/admin/shell/registry/installed.ts) | Default distribution and development use every descriptor. A project build supplies its verified selection here. |
 | [frontend/src/admin/shell/registry/registry.ts](../frontend/src/admin/shell/registry/registry.ts) | The Studio registry: validates extensions once and answers route, navigation and slot questions in registration order. |
 | [frontend/src/admin/shell/registry/types.ts](../frontend/src/admin/shell/registry/types.ts) | Types of the Studio extension registry: routes, navigation, page slots, dashboard cards and form fields. |
 | [frontend/src/admin/shell/requests.ts](../frontend/src/admin/shell/requests.ts) | Authenticated Studio transport; staging changes only the tenant, never the principal. |

@@ -67,9 +67,10 @@ pub(super) fn listing() -> Value {
 
 /// The view document: the built bundle in a self-contained page, or `None` before a frontend build.
 pub(super) async fn read(origin: Option<&str>) -> Option<Value> {
-    let script = tokio::fs::read_to_string("frontend/dist/mcp/storefront-parts.js")
-        .await
-        .ok()?;
+    let script =
+        tokio::fs::read_to_string(crate::project::web_root().join("mcp/storefront-parts.js"))
+            .await
+            .ok()?;
     Some(
         json!({"uri":URI,"mimeType":MIME,"text":document(&script, origin),
         "_meta":{"ui":{"csp":{"connectDomains":[],"resourceDomains":origin.into_iter().collect::<Vec<_>>()},

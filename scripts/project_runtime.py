@@ -3,6 +3,8 @@
 import argparse
 import json
 import os
+import re
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -238,7 +240,27 @@ def orphaned_company_cart(owner):
     print('PASS stored company cart cannot become a regular purchase')
 
 
-def reduced_server(bundle, omitted):
+def web_bundle(directory, lock):
+    """Fetch the selected shell and its real entry chunks from the packaged server."""
+    project = json.loads(lock.read_text())
+    manifest = json.loads((directory / 'ui.json').read_text())
+    files = manifest.pop('files')
+    assert 'index.html' in files and 'mcp/storefront-parts.js' in files
+    assert manifest == {'lockSha256': project['lockSha256'], 'studio': project['lock']['selected']['studio']}
+    dist = directory / 'frontend/dist'
+    with urllib.request.urlopen('http://'+address+'/', timeout=10) as response:
+        html = response.read()
+    assert html == (dist / 'index.html').read_bytes()
+    assets = re.findall(r'(?:src|href)="(/assets/[a-zA-Z0-9._-]+)"', html.decode())
+    assert any(path.endswith('.js') for path in assets)
+    for path in assets:
+        with urllib.request.urlopen('http://'+address+path, timeout=10) as response:
+            assert response.read() == (dist / path[1:]).read_bytes(), path
+    assert (dist / 'mcp/storefront-parts.js').stat().st_size
+    print('PASS packaged UI and HTTP assets for', len(manifest['studio']), 'Studio extensions')
+
+
+def packaged_server(bundle, omitted):
     """Run on a disposable DB, then create obligations with the full binary and refuse downgrade."""
     binary = bundle.resolve() / 'veyndo'
     lock = bundle.resolve() / 'project.lock.json'
@@ -263,12 +285,38 @@ def reduced_server(bundle, omitted):
         subprocess.run([HOST, 'init', 'commerce'], cwd=folder, check=True)
         full = Path(folder) / 'full.lock'
         full.write_bytes(subprocess.check_output([HOST, '--project-lock', Path(folder) / 'veyndo.json']))
-        refused = subprocess.run([binary, '--project-check', full], capture_output=True)
-        expected = {'unknown capability ' + standard[m]['id'] for m in omitted}
-        assert refused.returncode == 2 and refused.stderr.decode().strip() in expected, refused.stderr
-    with artifact_path('without-'+'-'.join(sorted(omitted))+'.log').open('wb') as log:
+        check = subprocess.run([binary, '--project-check', full], capture_output=True)
+        if omitted:
+            expected = {'unknown capability ' + standard[m]['id'] for m in omitted}
+            assert check.returncode == 2 and check.stderr.decode().strip() in expected, check.stderr
+        else:
+            check.check_returncode()
+        broken = Path(folder) / 'broken'
+        dist = broken / 'frontend/dist'
+        shutil.copytree(binary.parent / 'frontend/dist', dist)
+        for file in [binary, lock, binary.parent / 'ui.json']:
+            shutil.copy2(file, broken)
+
+        def refuse(message):
+            result = subprocess.run([broken / 'veyndo', '--serve-project', broken / lock.name],
+                                    env=env, cwd=ROOT, capture_output=True, timeout=30)
+            assert result.returncode and message in result.stderr, result.stderr
+
+        manifest = broken / 'ui.json'
+        original = json.loads(manifest.read_text())
+        manifest.write_text(json.dumps({**original, 'lockSha256': '0' * 64}))
+        refuse(b'UI and project locks differ')
+        manifest.write_text(json.dumps({**original, 'studio': original['studio'][:-1]}))
+        refuse(b'Studio selection differs')
+        manifest.write_text(json.dumps(original))
+        (dist / 'index.html').write_text('wrong profile')
+        refuse(b'Web assets disagree')
+        print('PASS refused inconsistent project digest, Studio selection and web assets')
+    profile = 'without-'+'-'.join(sorted(omitted)) if omitted else 'full'
+    with artifact_path(profile+'.log').open('wb') as log:
         process = serve(env, 'http://'+address, log, binary=binary, project_lock=lock)
         try:
+            web_bundle(binary.parent, lock)
             owner = register('reduced-'+uuid.uuid4().hex[:12])
             inspect(owner, omitted, process=True, omitted=omitted)
             triggers(owner, omitted)
@@ -290,7 +338,9 @@ def reduced_server(bundle, omitted):
                 public = {'x-tenant': owner['x-tenant']}
                 options = request(public, '/store-api/checkout/options')
                 assert not any(m['id'] == 'fixture-cash' for m in options['payments'])
-            print('PASS reduced server, operations, events, customer and manual orders without', sorted(omitted))
+            print('PASS packaged server, operations, events, customer and manual orders', profile)
+            if not omitted:
+                return
         finally:
             stop(process)
         process = serve(env, 'http://'+address, log)
@@ -313,16 +363,19 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--fresh', action='store_true', help='also switch the process on a fresh isolated database')
     builds = parser.add_mutually_exclusive_group()
+    builds.add_argument('--full', type=Path, help='test a complete bundle on a fresh isolated database')
     builds.add_argument('--without-register', type=Path, help='test a wholesale bundle on a fresh isolated database')
     builds.add_argument('--without-b2b', type=Path, help='test a retail bundle on a fresh isolated database')
     builds.add_argument('--without-both', type=Path, help='test a bundle without B2B or POS on a fresh isolated database')
     args = parser.parse_args()
+    if args.full:
+        return packaged_server(args.full, set())
     if args.without_register:
-        return reduced_server(args.without_register, {'pos'})
+        return packaged_server(args.without_register, {'pos'})
     if args.without_b2b:
-        return reduced_server(args.without_b2b, {'b2b'})
+        return packaged_server(args.without_b2b, {'b2b'})
     if args.without_both:
-        return reduced_server(args.without_both, {'pos', 'b2b'})
+        return packaged_server(args.without_both, {'pos', 'b2b'})
     suffix = uuid.uuid4().hex[:12]
     profiles = {'full': set(), 'plain': {'b2b', 'pos'}, 'retail': {'b2b'}, 'wholesale': {'pos'}}
     tenants = {key: key+'-'+suffix for key in profiles}

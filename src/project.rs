@@ -1,6 +1,8 @@
 //! Validate the compiled module catalog against the canonical operation registry before host startup.
 mod installed;
+mod web;
 use veyndo_host::{Binding, Catalog, Check, Module, OperationRef, plan, visit};
+pub(crate) use web::web_root;
 mod runtime;
 pub(crate) use runtime::{
     event_available, module_available, module_for_shop, operation_available, optional_routers,
@@ -96,6 +98,7 @@ static COMPILED: LazyLock<Catalog> = LazyLock::new(|| {
 
 pub(crate) fn compiled() {
     LazyLock::force(&COMPILED);
+    web_root();
 }
 
 // Local descriptors may appear in process and tenant locks, but only server operations can be

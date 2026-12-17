@@ -243,3 +243,20 @@ it("hides uninstalled purchasing for a direct settings link without loading its 
     history.replaceState(null, "", url);
   }
 });
+
+it("loads company purchasing for an installed project on a direct settings link", async () => {
+  const request = api();
+  const url = window.location.href;
+  history.replaceState(null, "", "?settings=b2b");
+  try {
+    render(<SettingsWorkspace {...props} request={request} />, {
+      wrapper: LocaleProvider,
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Company purchasing" }),
+    ).toBeVisible();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(7);
+  } finally {
+    history.replaceState(null, "", url);
+  }
+});

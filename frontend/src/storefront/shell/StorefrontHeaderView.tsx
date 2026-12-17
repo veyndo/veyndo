@@ -107,12 +107,14 @@ export default function StorefrontHeaderView({
               {s("collection")}
             </a>
             {navigation}
-            <button
-              disabled={busy || businessDisabled || !onBusiness}
-              onClick={chosen(onBusiness)}
-            >
-              {business ? s("businessAccount") : s("business")}
-            </button>
+            {!import.meta.env.VEYNDO_WITHOUT_B2B && (
+              <button
+                disabled={busy || businessDisabled || !onBusiness}
+                onClick={chosen(onBusiness)}
+              >
+                {business ? s("businessAccount") : s("business")}
+              </button>
+            )}
             <button disabled={!onAccount} onClick={chosen(onAccount)}>
               {w("account")}
             </button>

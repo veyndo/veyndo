@@ -1,6 +1,13 @@
 /** Shop areas use the interface locale, independently of catalogue translations. */
 import { useLocale } from "../../shared/i18n/i18n";
 const words = {
+  register: ["Point of sale", "Kasse", "Point de vente", "Punto de venta"],
+  negotiation: [
+    "Offers & negotiation",
+    "Angebote & Verhandlung",
+    "Offres et négociation",
+    "Ofertas y negociación",
+  ],
   b2b: ["B2B", "B2B", "B2B", "B2B"],
   companies: ["Companies", "Firmen", "Entreprises", "Empresas"],
   quotes: ["B2B quotes", "B2B-Angebote", "Devis B2B", "Presupuestos B2B"],

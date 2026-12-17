@@ -28,7 +28,9 @@ export default function ChannelType({
     { staleMs: 30_000 },
   );
   const register =
-    !!access.data && !access.data.disabledModules?.includes("pos");
+    !import.meta.env.VEYNDO_WITHOUT_POS &&
+    !!access.data &&
+    !access.data.disabledModules?.includes("pos");
   const catalogue = useRead(request, "/store-api/countries").data?.countries;
   const world: Country[] = Array.isArray(catalogue) ? catalogue : [];
   const config = draft.data.pos ?? {

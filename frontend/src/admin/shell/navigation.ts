@@ -1,8 +1,7 @@
 /** Typed Studio route ids, their locale-specific labels and the navigation entries the extensions register. */
 import { useSetupText } from "../../../../components/studio/ui/admin/setup/setup-i18n";
-import { useB2BExperienceText } from "../../../../components/b2b/ui/admin/b2b/experience-i18n";
+import { useCommerceNavText } from "./commerce-nav-i18n";
 import { useB2BText } from "../../shared/i18n/b2b-i18n";
-import { usePosText } from "../../../../components/pos/ui/admin/pos/pos-i18n";
 import { useMerchantPaymentText } from "../../../../components/payments/ui/admin/payments/merchant-payments-i18n";
 import { useAgentPaymentText } from "../../../../components/payments/ui/admin/payments/agent-payments-i18n";
 import { usePersonalAgentText } from "../../../../components/customers/ui/admin/customers/personal-agents-i18n";
@@ -46,12 +45,11 @@ export function useStudioNavigation() {
   const { t } = useLocale();
   const setup = useSetupText();
   const personal = useWorkspaceText();
-  const p = usePosText();
+  const area = useCommerceNavText();
   const pay = useMerchantPaymentText();
   const ap = useAgentPaymentText();
   const pa = usePersonalAgentText();
-  const b = useB2BText(),
-    bx = useB2BExperienceText();
+  const b = useB2BText();
   const { w } = useWorkbenchText();
   const { o } = useOperationsText();
   const health = useHealthText(),
@@ -63,8 +61,8 @@ export function useStudioNavigation() {
     if (id === "workspace") return personal("title");
     if (id === "design") return personal("design");
     if (id === "b2b") return b("title");
-    if (id === "b2bQuotes") return bx("quotes");
-    if (id === "pos") return p("title");
+    if (id === "b2bQuotes") return area("negotiation");
+    if (id === "pos") return area("register");
     if (id === "payments") return pay("title");
     if (id === "agentPayments") return ap("title");
     if (id === "personalAgents") return pa("title");

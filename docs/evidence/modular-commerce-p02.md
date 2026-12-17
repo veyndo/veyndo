@@ -96,16 +96,21 @@ Diese historische Messung stammt aus der Zeit vor dem Umbau der Beschaffung und 
 
 Der [Projektbuild](../../scripts/build_project.py) löst die Auswahl mit dem Standardprogramm auf und baut den Server mit den ausgewählten Cargo-Features. Er vergleicht den ausführbaren Katalog mit dem Projekt und prüft die Sperrdatei vor der Ausgabe. Fehlt eines der übrigen 20 Servermodule, bricht der Build ab.
 
-| Projekt | Entfernte Fähigkeiten | Native Module | Operationen | HTTP-Routen mit Methode |
-| --- | --- | ---: | ---: | ---: |
-| full | keine | 22 | 228 | 502 |
-| wholesale | `pos.register` | 21 | 208 | 500 |
-| retail | `procurement.approval` | 21 | 196 | 497 |
-| plain | beide | 20 | 176 | 495 |
+| Projekt | Entfernte Fähigkeiten | Native Module | Operationen | HTTP-Routen mit Methode | Studio-Erweiterungen |
+| --- | --- | ---: | ---: | ---: | ---: |
+| full | keine | 22 | 228 | 502 | 23 |
+| wholesale | `pos.register` | 21 | 208 | 500 | 22 |
+| retail | `procurement.approval` | 21 | 196 | 497 | 22 |
+| plain | beide | 20 | 176 | 495 | 21 |
 
-Die Zahlen stammen aus dem Modulkatalog. Die zwei UCP-Routen für Verhandlungen gehören beim Installieren zur Beschaffung. Ihr bisheriger SDK-Namensraum bleibt erhalten. Der Build ohne B2B bindet das Paket `veyndo-b2b` auch indirekt nicht ein. Die [Leseprüfungen](../../components/b2b/src/store/references.rs) bleiben im Server, um vorhandene Firmen sowie Verwendungen von Währungen und Versand- oder Zahlungsarten zu erkennen. Die gemeinsame Weboberfläche und die bisherige Datenbankstruktur bleiben erforderlich.
+Die Zahlen stammen aus dem Modulkatalog. Die zwei UCP-Routen für Verhandlungen gehören beim Installieren zur Beschaffung. Ihr bisheriger SDK-Namensraum bleibt erhalten. Der Build ohne B2B bindet das Paket `veyndo-b2b` auch indirekt nicht ein. Die [Leseprüfungen](../../components/b2b/src/store/references.rs) bleiben im Server, um vorhandene Firmen sowie Verwendungen von Währungen und Versand- oder Zahlungsarten zu erkennen. Die bisherige Datenbankstruktur bleibt erforderlich.
+
+Das Buildskript erkennt optionale Komponenten an den gleichnamigen Cargo-Features, die ihre Paketabhängigkeit aktivieren. Der [Webbuild](../../frontend/scripts/project-build.mjs) liest die Studio-Erweiterungen aus derselben Sperrdatei wie der Server und prüft das Ergebnis in den tatsächlich erzeugten JavaScript-Dateien. Ohne B2B entfallen die Beschaffungsansicht im Studio, die B2B-Einstellungen, der Firmeneinkauf im Kundenkonto und die Freigabe im Checkout. Ohne Kasse entfällt die Kassenansicht. Gemeinsame Stile, Übersetzungen und API-Typen können weiterhin Einträge für diese Funktionen enthalten.
+
+Das Paket enthält neben dem Programm und der Sperrdatei die Webdateien unter `frontend/dist` sowie `ui.json`. Der [Server](../../src/project/web.rs) ermittelt diese Dateien relativ zur ausführbaren Datei. Vor dem Datenbankzugriff vergleicht er Projektdigest, Studio-Auswahl und SHA-256-Prüfsummen aller Dateien einschließlich der komprimierten Varianten. Damit erkennt er vertauschte oder unvollständige Dateien beim Start. Das Manifest ist unsigniert. Eine gemeinsame Änderung von Manifest und Dateien kann die Prüfung umgehen.
 
 ```sh
+npm ci --prefix frontend
 cargo build --locked -p veyndo --bin veyndo
 root="$PWD"
 project="$(mktemp -d)"
@@ -118,8 +123,9 @@ python3 scripts/build_project.py --server "$project/veyndo.json" "$project/serve
 "$project/server/veyndo" --project-check "$project/server/project.lock.json" --runtime
 ```
 
-Der [Integrationstest](../../scripts/project_runtime.py) prüft jedes reduzierte Programm mit seiner eigenen Sperrdatei und dem Standardprogramm. Für PostgreSQL startet `python3 scripts/verify_integration.py --native-profile plain` den Build und Test in einer eigenen temporären Datenbank. Die Varianten `retail` und `wholesale` verwenden denselben Ablauf. Diese Tests akzeptieren keine vorhandene Datenbank.
+Der [Integrationstest](../../scripts/project_runtime.py) prüft jedes reduzierte Programm mit seiner eigenen Sperrdatei und dem Standardprogramm. Für PostgreSQL startet `python3 scripts/verify_integration.py --native-profile plain` den Build und Test in einer eigenen temporären Datenbank. Die Varianten `retail`, `wholesale` und `full` verwenden denselben Ablauf. Drei Gegenproben verändern in einer Paketkopie jeweils nur den Projektdigest, die Liste der Studio-Erweiterungen oder die Startseite. Das Original muss aus einem anderen Arbeitsverzeichnis seine eigene Startseite und die referenzierten Dateien über HTTP bytegenau ausliefern. Diese Tests akzeptieren keine vorhandene Datenbank.
 
+- Alle vier Pakete bestanden mit PGlite die HTTP-Prüfung, die drei Gegenproben und die Bestelltests. Beim erneuten Start des Vollprofils meldete PGlite beim Lesen des Demo-Status einen fehlenden PostgreSQL-Portalnamen. Der Wiederholungslauf auf einer neuen Datenbank bestand. Die Ursache bleibt offen. Der GitHub-Workflow prüft alle vier Varianten in eigenen PostgreSQL-Datenbanken.
 - Lokal mit PGlite geprüft wurden Kundenbestellungen, Stornierungen mit Bestandsausgleich, manuelle Bestellungen mit Wiederholung und Wechsel zwischen vier Mandantenprofilen. Ohne B2B werden Lesen und Änderung eines gespeicherten Firmenwarenkorbs abgewiesen. Die Revision bleibt unverändert. Eine bestehende Firma verhindert den Start ohne Beschaffung mit und ohne Sperrdatei. Dasselbe gilt für vorhandene Kassen im Build ohne Kassenmodul.
 - Beim Wechsel zwischen `plain` und dem Vollprofil gab es mit PGlite zwei Datenbankfehler beim Neustart. Die Wiederholungen mit der HTTP-Rolle und anschließend mit allen Diensten bestanden. Die Ursache ist offen.
 - Im Vollprofil bestanden `b2b_ucp` und `app_core_extensions` mit PGlite. Der separate Kassentest des Vollservers blieb beim vorherigen Stand bei der Kundenzuordnung mit HTTP 503 stehen. Die PostgreSQL-Abnahme steht aus.

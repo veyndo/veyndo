@@ -9322,8 +9322,8 @@
     },
     "src/checkout_page.rs": {
       "status": "unproved",
-      "sha256": "23a106d595ec791d983b8ca0952582e6be3fdec3a9702f975daeb8538b742b87",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "0e1316a6ff5c6f2e135e23b1718cae5b62a303e3ed9912b2c2325b7cd9b28715",
+      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
     },
     "src/cognition/behavior/mod.rs": {
       "status": "unproved",
@@ -9927,8 +9927,8 @@
     },
     "src/mcp/storefront_views.rs": {
       "status": "unproved",
-      "sha256": "8abcd3e06c4718d1035b9841981e419756b13d1e81e1674959ca32c0e3b4a7a4",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "b4279db0ad05f884f12b78fcaa0aa1cc5894f791ca81ad94c8d1d1da39a20218",
+      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
     },
     "src/mcp/transport.rs": {
       "status": "unproved",
@@ -10237,8 +10237,8 @@
     },
     "src/performance/delivery.rs": {
       "status": "unproved",
-      "sha256": "87dbf0a9212f291001b8749400d850e76b8a1aa5b68bf2c8b9d90fc8443bf0bb",
-      "review": "Reviewed native UCP B2B transport: exact public schema only; bounded namespace/version profile selection without authority; current employee and original-cart RFQ reads; unchanged quote CAS, expiry, pricing, budget and separate approval owners; single-use native checkout handoff; shared idempotent order/outbox. New UCP adapters remain unproved."
+      "sha256": "dc0875c905b921cf073f583010ab564318e95cfea721882049142208f4d1d16b",
+      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
     },
     "src/performance/invalidation.rs": {
       "status": "unproved",
@@ -10495,10 +10495,15 @@
       "sha256": "b016f0c832e0b5a3a3d3a0b5baf4f79832eef6bee69a180e9c7579bae9b159a4",
       "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
+    "src/project/web.rs": {
+      "status": "unproved",
+      "sha256": "4571e1cbf0552614dd2f5d81f65d382d11d242ae06ce50d4726925ffda6720fe",
+      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
+    },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "698bd86c85b20b7148f7695379a662ea7bb9b7f3b758564bef84f6b21a439126",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "536e92f934481c20285a3da5542e3e62a5fd722acbe00eb871f6883900178e1b",
+      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -10617,8 +10622,8 @@
     },
     "src/storefront_pages.rs": {
       "status": "unproved",
-      "sha256": "84142aa1fac44ea14137e981aa56f9f3ebaf4ba52f24c2b7b8f0b6918e6ebe39",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "b5458d5ca8fdea2d61ad72d6b97b9395ff2f16b5947d17d45eb70cd75bbb5647",
+      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
     },
     "src/studio/facts.rs": {
       "status": "unproved",
@@ -11338,8 +11343,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "696236ae8a44ea61cfd243acc8f3159af10333ffdc101bbb11a9f230d80edc81",
-      "review": "Bind UCP negotiation routes to procurement in the project catalog, keeping SDK names stable. Reduced profile tests check route ownership, absence at HTTP and lock agreement with standard builds."
+      "sha256": "a62c2e497befad60ed8a4a344b8bb87a22da7eebb61363ac8c1700852c305bc4",
+      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

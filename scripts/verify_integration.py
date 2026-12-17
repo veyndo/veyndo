@@ -24,6 +24,7 @@ from testing.parallel_check import ParallelCheck
 from testing.integration_partitions import PARTITIONS, partition
 
 NATIVE_PROFILES = {
+    'full': ('--full',),
     'plain': ('--without-both', 'procurement.approval', 'pos.register'),
     'retail': ('--without-b2b', 'procurement.approval'),
     'wholesale': ('--without-register', 'pos.register'),
@@ -37,7 +38,7 @@ parser.add_argument("--keep-going", action="store_true", help="Run the remaining
 parser.add_argument("--partition", choices=PARTITIONS, help="Complete disjoint CI partition, each with its own services and database")
 parser.add_argument("--parallel-pooler", metavar="QDRANT_URL", help="Run signed_pooler concurrently with its own database, logs and a separate disposable Qdrant instance")
 parser.add_argument("--native-profile", choices=NATIVE_PROFILES,
-                    help="Build and test one reduced server against a new disposable database")
+                    help="Build and test one packaged server against a new disposable database")
 args = parser.parse_args()
 if args.native_profile and (args.only or args.existing_database or args.partition or args.parallel_pooler or args.keep_going):
     parser.error('--native-profile requires its own disposable fixture and runs independently')
@@ -150,8 +151,9 @@ try:
             project = Path(folder)
             bundle = project / 'server'
             subprocess.run([host, 'init', 'commerce'], cwd=project, env=env, check=True)
-            subprocess.run([host, 'remove', *remove], cwd=project, env=env, check=True,
-                           stdout=subprocess.DEVNULL)
+            if remove:
+                subprocess.run([host, 'remove', *remove], cwd=project, env=env, check=True,
+                               stdout=subprocess.DEVNULL)
             run_checked([sys.executable, 'scripts/build_project.py', '--server',
                          str(project / 'veyndo.json'), str(bundle)], env)
             subprocess.run([host], cwd=ROOT, env={**env, 'BOOTSTRAP_MODE': 'migrate'}, check=True)
