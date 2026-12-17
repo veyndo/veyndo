@@ -517,6 +517,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/local.rs](../crates/host/src/local.rs) | Bind typed, in-process calculations to the same module graph and verified locks as applications. |
 | [crates/host/src/main.rs](../crates/host/src/main.rs) | Independent Veyndo process with no compiled business providers. |
 | [crates/host/src/module.rs](../crates/host/src/module.rs) | Unified capability module contract and five-ring composition boundary checks shared by local and server hosts. |
+| [crates/host/src/operations.rs](../crates/host/src/operations.rs) | Modular capacity placement, hot-path isolation, version recovery and structured release-acceptance gates (K01–K03, K07, L01–L06). |
 | [crates/host/src/plan.rs](../crates/host/src/plan.rs) | Offline resolution of native project profiles. Planning never installs providers or grants access. |
 | [crates/host/src/process.rs](../crates/host/src/process.rs) | Verify a process installation before starting services. The embedding binary supplies the catalog. |
 | [crates/host/src/profile.rs](../crates/host/src/profile.rs) | Versioned business-model profile definitions compiled through the same deterministic project planner without hardcoded model names (D01/D02). |

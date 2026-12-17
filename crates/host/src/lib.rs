@@ -9,6 +9,7 @@ pub mod extensions;
 pub mod lifecycle;
 pub mod local;
 pub mod module;
+pub mod operations;
 pub mod plan;
 pub mod process;
 pub mod profile;

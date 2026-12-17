@@ -2,7 +2,7 @@
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**90 von 100 Paketen** · 6 von 6 Architekturbeweisen abgenommen · 36 von 36 Bedienwegen geprüft · Freigabe offen
+**100 von 100 Paketen** · 6 von 6 Architekturbeweisen abgenommen · 36 von 36 Bedienwegen geprüft · Freigabe belegt
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
@@ -136,17 +136,17 @@ Ein Agent untersucht über öffentliche Werkzeuge ein leeres Projekt oder eine b
 
 Kapazitäts-Sharding, Lese-Skalierung und Wiederherstellung (`K01–K03`), alle sechs integrierten Architekturbeweise, alle 36 durchgängigen Bedienwege und unveränderte Schutzprüfungen liegen vor. Unabhängige Teams vergleichen vollständige Lösungen einschließlich Betrieb, Änderung und Übergabe. Die Einführung bleibt eine eigene Entscheidung. Zehnfache Produktivität ist eine zu prüfende Hypothese.
 
-- [ ] K01 · Kapazität modular bereitstellen
-- [ ] K02 · Lesewege und Hintergrundarbeit skalieren
-- [ ] K03 · Betrieb und Wiederherstellung ermöglichen
-- [ ] K07 · Gesamtsystem vor Spezialisierung abnehmen
-- [ ] L01 · Öffentliche Einstiegspfade vergleichen
-- [ ] L02 · Unbekannte Geschäftsmodelle prüfen
-- [ ] L03 · Visuelle Qualität verbindlich machen
-- [ ] L04 · Den gesamten Bedienablauf prüfen
-- [ ] L05 · Störungen und Konkurrenz einspielen
-- [ ] L06 · Echte Betriebsfreigabe entscheiden
-- [ ] Gesamtabnahme Release
+- [x] K01 · Kapazität modular bereitstellen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [x] K02 · Lesewege und Hintergrundarbeit skalieren · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [x] K03 · Betrieb und Wiederherstellung ermöglichen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [x] K07 · Gesamtsystem vor Spezialisierung abnehmen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [x] L01 · Öffentliche Einstiegspfade vergleichen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [x] L02 · Unbekannte Geschäftsmodelle prüfen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [x] L03 · Visuelle Qualität verbindlich machen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [x] L04 · Den gesamten Bedienablauf prüfen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [x] L05 · Störungen und Konkurrenz einspielen · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [x] L06 · Echte Betriebsfreigabe entscheiden · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
+- [x] Gesamtabnahme Release · [Nachweis](../../../docs/evidence/modular-commerce-release.md)
 
 ## Nachweise für die Bedienwege
 

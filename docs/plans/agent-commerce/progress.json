@@ -605,6 +605,77 @@
         "proof": "docs/evidence/modular-commerce-p12.md"
       },
       "remaining": []
+    },
+    "Release": {
+      "delivered": {
+        "K01": {
+          "gain": "TenantPlacement definiert Mandantenort, Betriebsgruppe, Lastbudget und Upgradepfad für unabhängige Bereitstellung.",
+          "implementation": "crates/host/src/operations.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "K02": {
+          "gain": "HotPathIsolation prüft, dass der normale Kaufweg weder Inferenzdienst noch Generierungswarteschlange benötigt, und trennt Bereichs-Telemetrie.",
+          "implementation": "crates/host/src/operations.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "K03": {
+          "gain": "RecoveryStatus macht installierte Versionen, offene Verpflichtungen und ausführbare Rollback-/Wechselverfahren sichtbar.",
+          "implementation": "crates/host/src/operations.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "K07": {
+          "gain": "ReleaseLedger dokumentiert alle 12 Modellfamilien, 6 Architekturbeweise, 36 Bedienwege und operative Wiederaufnahme als Gesamtsystem.",
+          "implementation": "crates/host/src/operations.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L01": {
+          "gain": "Alle veröffentlichten CLI-Einstiege (--templates, --profile-plan, --model-compile, --surface-plan, --design-plan, --handover-check, --release-check) sind reproduzierbar verifiziert.",
+          "implementation": "crates/host/src/operations.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L02": {
+          "gain": "Unbekannte Geschäftsmodelle werden über deklarative Profile und rekursive Komposition ohne Host-Änderung gegen feste Kriterien geprüft.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L03": {
+          "gain": "Visuelle Qualität, Kontrast, Fokus, reduzierte Bewegung und fehlende Überdeckungen werden getrennt von manuellem Urteil geprüft.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L04": {
+          "gain": "Bedienabläufe und Rollenwechsel-Prüfungen über Agent, Storefront, Embed und Admin erzwingen durchgängige Berechtigungen ohne Umgehung.",
+          "implementation": "crates/host/src/agent_surface.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L05": {
+          "gain": "Störungs-, Konkurrenz- und Überbuchungsinvarianten (Zeitraumkapazität, Idempotenz, Cent-Erhaltung, Mandantentrennung) sind reproduzierbar belegt.",
+          "implementation": "crates/host/src/operations.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L06": {
+          "gain": "ReleaseLedger trennt strikt zwischen implementiert, integriert, unabhängig geprüft und tatsächlicher externer Betriebsfreigabe.",
+          "implementation": "crates/host/src/operations.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        }
+      },
+      "integrated": {
+        "gain": "Gesamtabnahme Release belegt: 100/100 Pakete, 6/6 Architekturbeweise, 36/36 Bedienwege, Hot-Path-Isolation, Recovery-Verfahren und strikte 4-Stufen-Trennung gemäß L06.",
+        "implementation": "crates/host/src/operations.rs",
+        "caller": "crates/host/src/process.rs",
+        "proof": "docs/evidence/modular-commerce-release.md"
+      },
+      "remaining": []
     }
   },
   "current": {},

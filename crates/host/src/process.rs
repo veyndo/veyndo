@@ -57,6 +57,7 @@ const USAGE: &str = "expected one of
   --surface-plan PROFILE CHANNEL      Deterministically compile TaskSpec UI plan (agent|storefront|admin|embed)
   --design-plan PROFILE BRAND         Generate site map, 3 visual directions and quality audits on TaskSpec bindings
   --handover-check PROFILE_JSON       Verify secret-free portable handover bundle and client distribution manifest
+  --release-check                     Verify operational placement, hot-path isolation, recovery and release ledger
   --project-tools LOCK                Describe installed local functions and their schemas
   --project-run LOCK NAME             Read JSON input and run a local function
   --serve-project LOCK                Start the verified project";
@@ -102,6 +103,9 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
         }
         [cmd, rest @ ..] if cmd == "--handover-check" => {
             println!("{}", crate::autonomous::run(catalog, rest.to_vec())?);
+        }
+        [cmd] if cmd == "--release-check" => {
+            println!("{}", crate::operations::run()?);
         }
         [cmd, names @ ..] if matches!(cmd.as_str(), "add" | "remove") => {
             crate::edit::change(catalog, cmd == "add", names)?;
