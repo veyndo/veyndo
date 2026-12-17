@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OWNERS = {name: ROOT / 'crates' / name.removeprefix('veyndo-') for name in (
-    'veyndo-kernel', 'veyndo-flow-graph', 'veyndo-runtime', 'veyndo-apps', 'veyndo-cognition',
+    'veyndo-host', 'veyndo-kernel', 'veyndo-flow-graph', 'veyndo-runtime', 'veyndo-apps', 'veyndo-cognition',
     'veyndo-automation', 'veyndo-ui-catalog')}
 # Complete components live under components/<name>; the plan in docs/plans moves the root crate there.
 OWNERS.update({'veyndo-core': ROOT / 'components/core', 'veyndo-pricing': ROOT / 'components/pricing',
@@ -67,6 +67,7 @@ ALLOWED = {
     'veyndo-app-runtime': {'veyndo-app-model'},
     'veyndo-app-storage': {'veyndo-app-model'},
     'veyndo-marketplaces': set(),
+    'veyndo-host': set(),
     'veyndo-kernel': set(),
     'veyndo-flow-graph': set(),
     'veyndo-automation': {'veyndo-kernel'},
@@ -123,6 +124,7 @@ ALLOWED = {
 # when a manifest renames sqlx as something innocuous. New dependencies need an
 # explicit architecture decision, including build/dev/optional/target variants.
 EXTERNAL = {
+    'veyndo-host': {'serde', 'serde_json', 'semver', 'sha2', 'tokio', 'axum'},
     'veyndo-port-contracts': {'serde_json', 'reqwest', 'sqlx', 'tokio'},
     'veyndo-app-model': {'serde', 'serde_json', 'chrono', 'cron', 'sha2', 'semver', 'url'},
     'veyndo-ui-catalog': {'serde', 'serde_json', 'regex', 'url'},

@@ -6440,6 +6440,26 @@
       "sha256": "80bb92eb6b3f24b6e5c931983de792a72aa449446ef1cc7f55cd84eee9c5d3da",
       "review": "Reviewed the shared borrowed Flow directives and native adapter. The old saved graph, validation ordering, cursor identity, permission checks, delay metadata, receipts and effects are preserved. The native regression covers exact unknown cursor rejection and separately restarted worker continuation."
     },
+    "crates/host/src/lib.rs": {
+      "status": "unproved",
+      "sha256": "3226b5f6453e792bc24414b5e0f7028970add2f0f3e66e1cb1fae9e5f68b8ba6",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+    },
+    "crates/host/src/main.rs": {
+      "status": "unproved",
+      "sha256": "b7cf55abf5676225fa7a629c58b6ff8fcc40ce08fda9b582e40ad124ffe26ff5",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+    },
+    "crates/host/src/plan.rs": {
+      "status": "unproved",
+      "sha256": "d13997a0cbc2e40ab1bbfc149c63c3d49d2f36bba0d6f05f2c01cfd42d367ef7",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+    },
+    "crates/host/src/process.rs": {
+      "status": "unproved",
+      "sha256": "94d5284eb2623d852fb27ef9ff80e262007e55bc4976ea9ddb39c5cc2994f2fc",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+    },
     "crates/kernel/src/contract_tests.rs": {
       "status": "unproved",
       "sha256": "2f1fc8e160d366a59cb713664377c222c0cc38096686baf6a35083bae6d282c0",
@@ -9072,8 +9092,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "3023cf78c454693d5a51fb6626b52a9117681ccdb88a2d5f938a48ca0800f52d",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "6aa2d620964126c73d38fd0ec9f0b24a631683131a98b31b8072e704f2e8c7ce",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -10362,18 +10382,13 @@
     },
     "src/project/installed.rs": {
       "status": "unproved",
-      "sha256": "d05014903e1c9c35c286ee21d6366eb49822aea746bc294f9ffc085192f3719c",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
-    },
-    "src/project/plan.rs": {
-      "status": "unproved",
-      "sha256": "d67a83ee0647cad4dd26e11a73a70462e68fd3e9baf6a4009f464fe479bd33a8",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "6372dc1e622d992df1369ed2b4f0ae9deb55fcaa6bb6dd065c9cc3d2bfe60df9",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
     "src/project/runtime.rs": {
       "status": "unproved",
-      "sha256": "08dce0673b57494adc5125d0e01308810ae381347b1e0af6d18c894b7ee55bd2",
-      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
+      "sha256": "3fb73a740130b88ee47679b4defff811b2336b7e74ae8f85fb694734faf7b99f",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
     "src/project/schema.rs": {
       "status": "unproved",
@@ -10382,8 +10397,8 @@
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "c7ff08355823b0f0038df59948b2d5b417926b0cad196e8377cd6ddcf4f41c26",
-      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
+      "sha256": "db7c11b78a320af98dcb6a28f36216185bb124dd260f9bb4328acf05a5775ff3",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -10627,12 +10642,12 @@
       "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "68474c9d848c012904a24b5921367373e436d143949e91ab75dcd59955cb0991",
-      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+      "sha256": "7ccd1564988ba3d37a75ea174c12f0e8f188f6fcadeff41da3afb59c0b3f4791",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
     "Cargo.toml": {
-      "sha256": "131ba62e4ee2ce8f452ca6554045c95f8304179c5b65e6f6deea66a4353426ab",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "92516896d7a742b3e8707fe9026fb61d1a283d1ecf7be31d11c0447df9d8516c",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -10851,8 +10866,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "30ecf9c64fc8ee7170faf81e75c1335c01f3ebabe5aa0647c52264469bcc699e",
-      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+      "sha256": "4b0ea015b43babc7b65ec7fc6d0265b264812732d9f8482b94c9f9720cd1904e",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -10981,6 +10996,10 @@
     "crates/flow-graph/Cargo.toml": {
       "sha256": "8afb55a534c5cb946b952c6d56060b3ec8efe4823c3b494c16c42ef6a5b7689c",
       "review": "The native Flow save and worker call one dependency-free graph validator. Existing node validation and errors retain their order, the worker uses the validated ID index, and its persisted cursor format and actor rechecks are unchanged. Unit cases cover merged branches and malformed graphs. The existing Lean delay predicate remains at the native call site; graph traversal and effects remain unproved."
+    },
+    "crates/host/Cargo.toml": {
+      "sha256": "424bc2ae30c2afedbf171faef2f5f0328e00b7ee25e2aedd0ee3bbe05ac48a0a",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
     "crates/kernel/Cargo.toml": {
       "sha256": "0fbd08914bdb10f97378f135b3e11e0ec5a5763296c92a2f34d31ee82158ee23",
@@ -11199,8 +11218,8 @@
       "review": "Designer acceptance: app-owned versioned style prompt, bounded style-only schema preserving native page content/structure, shared proposal validation unchanged for content edits. Registered visual_workspace RED to GREEN and real Qwen screenshot returns three review-only alternatives. Prompt registry/governance extends app-owned version files. SQL/inference/rendering remain unproved."
     },
     "src/project/catalog.json": {
-      "sha256": "47589a4ededc6799c4e603edbdce0484cfc56750c3f05dfffedd36c756351063",
-      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+      "sha256": "f564e28b566f2ed74264d9f96e1470ecf994d6f23d033e8ba573d7d84cb2be6b",
+      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

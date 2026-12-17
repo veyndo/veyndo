@@ -1,56 +1,56 @@
 //! Offline resolution of native project profiles. Planning never installs providers or grants access.
-use super::installed::PackageRef;
-use super::{Binding, Catalog, Check, OperationRef, visit};
+use super::{Binding, Catalog, Check, OperationRef, PackageRef, visit};
 use semver::{Version, VersionReq};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
-use veyndo_app_model::manifest::value_digest;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct ProjectSpec {
-    format: u8,
-    pub(super) capabilities: Vec<Requirement>,
+pub struct ProjectSpec {
+    pub format: u8,
+    pub capabilities: Vec<Requirement>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Requirement {
-    pub(super) id: String,
-    version: String,
-    provider: Option<String>,
+pub struct Requirement {
+    pub id: String,
+    pub version: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
 }
 
 #[derive(Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Provider {
+pub struct Provider {
     capability: String,
     version: String,
     contract_hash: String,
     source_hash: String,
-    bound: BTreeMap<String, Binding>,
+    pub bound: BTreeMap<String, Binding>,
     #[serde(skip_serializing_if = "Option::is_none")]
     package: Option<PackageRef>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct ProjectLock {
+pub struct ProjectLock {
     format: u8,
     source: String,
     roots: Vec<String>,
-    order: Vec<String>,
-    providers: BTreeMap<String, Provider>,
-    pub(super) selected: Contributions,
+    pub order: Vec<String>,
+    pub providers: BTreeMap<String, Provider>,
+    pub selected: Contributions,
 }
 
 #[derive(Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct Contributions {
-    pub(super) modules: BTreeSet<String>,
-    migration_files: BTreeSet<String>,
-    tables: BTreeSet<String>,
-    pub(super) operations: BTreeSet<String>,
+pub struct Contributions {
+    pub modules: BTreeSet<String>,
+    pub migration_files: BTreeSet<String>,
+    pub tables: BTreeSet<String>,
+    pub operations: BTreeSet<String>,
     permission_requirements: BTreeSet<String>,
     approval_required: BTreeSet<String>,
     routes: BTreeSet<String>,
@@ -83,26 +83,26 @@ impl Contributions {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Preview<'a> {
-    pub(super) mode: &'static str,
-    pub(super) lock: ProjectLock,
-    pub(super) lock_sha256: String,
+pub struct Preview<'a> {
+    pub mode: &'static str,
+    pub lock: ProjectLock,
+    pub lock_sha256: String,
     changed_providers: BTreeSet<String>,
-    added: Contributions,
-    removed: Contributions,
-    missing_prerequisites: BTreeMap<&'a str, Vec<&'a str>>,
-    missing_output_schemas: BTreeSet<&'a str>,
+    pub added: Contributions,
+    pub removed: Contributions,
+    pub missing_prerequisites: BTreeMap<&'a str, Vec<&'a str>>,
+    pub missing_output_schemas: BTreeSet<&'a str>,
 }
 
-fn resolve(catalog: &Catalog, spec: ProjectSpec) -> Check<ProjectLock> {
+pub fn resolve(catalog: &Catalog, spec: ProjectSpec) -> Check<ProjectLock> {
     Ok(resolve_with_diagnostics(catalog, spec)?.0)
 }
 
 type Resolved<'a> = (ProjectLock, Missing<'a>, BTreeSet<&'a str>);
 
 fn resolve_with_diagnostics(catalog: &Catalog, spec: ProjectSpec) -> Check<Resolved<'_>> {
-    if spec.format != 1 || !(1..=64).contains(&spec.capabilities.len()) {
-        return Err("expected format 1 with 1 to 64 capabilities".into());
+    if spec.format != 1 || spec.capabilities.len() > 64 {
+        return Err("expected format 1 with at most 64 capabilities".into());
     }
     let mut requested = BTreeSet::new();
     for req in spec.capabilities {
@@ -243,13 +243,16 @@ fn describe<'a>(
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct Frozen {
+pub struct Frozen {
     lock: ProjectLock,
     lock_sha256: String,
 }
 
 fn checksum(lock: &ProjectLock) -> String {
-    value_digest(&serde_json::to_value(lock).expect("serializable project lock"))
+    // Stable with or without serde_json/preserve_order in the embedding application.
+    let mut value = serde_json::to_value(lock).expect("serializable project lock");
+    value.sort_all_objects();
+    format!("{:x}", Sha256::digest(value.to_string().as_bytes()))
 }
 
 impl Frozen {
@@ -262,7 +265,7 @@ impl Frozen {
 }
 
 /// A checksum lets an operator detect drift. It cannot grant access or prove who approved this file.
-pub(super) fn verified(catalog: &Catalog, frozen: Frozen) -> Check<ProjectLock> {
+pub fn verified(catalog: &Catalog, frozen: Frozen) -> Check<ProjectLock> {
     let saved = frozen.verify()?;
     let mut capabilities = Vec::new();
     for root in &saved.roots {
@@ -289,7 +292,7 @@ pub(super) fn verified(catalog: &Catalog, frozen: Frozen) -> Check<ProjectLock> 
     Ok(fresh)
 }
 
-pub(super) fn preview(
+pub fn preview(
     catalog: &Catalog,
     desired: ProjectSpec,
     prior: Option<ProjectSpec>,
@@ -331,7 +334,7 @@ fn compare(
     })
 }
 
-pub(super) fn run(catalog: &Catalog, mode: &str, files: Vec<String>) -> Check<String> {
+pub fn run(catalog: &Catalog, mode: &str, files: Vec<String>) -> Check<String> {
     if files.is_empty() || files.len() > if mode == "--project-plan" { 2 } else { 1 } {
         return Err("usage: veyndo --project-plan desired.json [previous.json | previous.lock.json], --project-lock desired.json or --project-check project.lock.json".into());
     }
@@ -367,115 +370,4 @@ pub(super) fn run(catalog: &Catalog, mode: &str, files: Vec<String>) -> Check<St
         })
         .transpose()?;
     serde_json::to_string_pretty(&compare(catalog, desired, prior)?).map_err(|e| e.to_string())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{ProjectSpec, Requirement, preview, resolve};
-    use crate::project::{Binding, COMPILED};
-
-    fn spec(ids: &[&str]) -> ProjectSpec {
-        ProjectSpec {
-            format: 1,
-            capabilities: ids
-                .iter()
-                .map(|id| Requirement {
-                    id: id.to_string(),
-                    version: "^1".into(),
-                    provider: None,
-                })
-                .collect(),
-        }
-    }
-
-    #[test]
-    fn equivalent_projects_are_identical_and_required_providers_come_first() {
-        let ids = ["checkout.purchase", "customers.accounts"];
-        let left = preview(&COMPILED, spec(&ids), None).unwrap();
-        let right = preview(&COMPILED, spec(&[ids[1], ids[0]]), None).unwrap();
-        assert_eq!(
-            serde_json::to_vec(&left).unwrap(),
-            serde_json::to_vec(&right).unwrap()
-        );
-        for (i, name) in left.lock.order.iter().enumerate() {
-            for (provider, binding) in &COMPILED[name].bindings {
-                if *binding == Binding::Required {
-                    assert!(left.lock.order[..i].contains(provider));
-                }
-            }
-        }
-        assert!(!left.lock.providers.contains_key("payments"));
-        assert!(!left.lock.providers.contains_key("inventory"));
-        assert!(
-            left.lock.providers["checkout"]
-                .bound
-                .contains_key("customers")
-        );
-        assert!(left.added.operations.contains("checkout.complete"));
-        assert!(
-            left.added
-                .migration_files
-                .contains("components/checkout/migrations/0001-baseline.sql")
-        );
-        assert!(left.missing_output_schemas.contains("checkout.complete"));
-    }
-
-    #[test]
-    fn selected_contracts_only_affect_their_own_lock_and_removals_recompute_contributions() {
-        let ids = ["checkout.purchase", "customers.accounts"];
-        let hash =
-            |catalog: &super::Catalog| preview(catalog, spec(&ids), None).unwrap().lock_sha256;
-        let mut catalog = COMPILED.clone();
-        let before = hash(&catalog);
-        catalog.get_mut("payments").unwrap().contract_hash = "changed".into();
-        assert_eq!(hash(&catalog), before);
-        catalog.get_mut("checkout").unwrap().contract_hash = "changed".into();
-        assert_ne!(hash(&catalog), before);
-        let removed = preview(&COMPILED, spec(&ids[1..]), Some(spec(&ids))).unwrap();
-        assert!(removed.removed.operations.contains("account.reorder"));
-        assert!(!removed.removed.operations.contains("account.orders"));
-        assert!(removed.removed.tables.contains("carts"));
-        assert!(!removed.removed.modules.contains("customers"));
-        assert_eq!(
-            removed.missing_prerequisites["account.reorder"],
-            ["cart.create"]
-        );
-        let restored = preview(&COMPILED, spec(&ids), Some(spec(&ids[1..]))).unwrap();
-        assert!(restored.added.operations.contains("account.reorder"));
-        assert!(restored.removed.modules.is_empty());
-    }
-
-    #[test]
-    fn missing_prerequisites_propagate_across_multiple_steps() {
-        let mut catalog = COMPILED.clone();
-        let ops = &mut catalog.get_mut("customers").unwrap().operations;
-        ops.get_mut("account.orders").unwrap().requires = vec!["merchant.order".into()];
-        let plan = preview(&catalog, spec(&["customers.accounts"]), None).unwrap();
-        assert!(plan.missing_prerequisites["account.reorder"].contains(&"account.orders"));
-        assert!(!plan.added.operations.contains("account.orders"));
-    }
-
-    #[test]
-    fn invalid_formats_providers_versions_and_ambiguous_requests_fail_closed() {
-        let id = "checkout.purchase";
-        let invalid = |s| assert!(resolve(&COMPILED, s).is_err());
-        invalid(spec(&[]));
-        invalid(spec(&["unknown.module"]));
-        invalid(spec(&[id, id]));
-        for version in [">=2", "latest"] {
-            let mut s = spec(&[id]);
-            s.capabilities[0].version = version.into();
-            invalid(s);
-        }
-        let mut s = spec(&[id]);
-        s.capabilities[0].provider = Some("payments".into());
-        invalid(s);
-        let mut s = spec(&[id]);
-        s.format = 2;
-        invalid(s);
-        assert!(
-            serde_json::from_str::<ProjectSpec>(r#"{"format":1,"capabilities":[],"install":true}"#)
-                .is_err()
-        );
-    }
 }

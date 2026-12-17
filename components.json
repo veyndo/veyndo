@@ -1146,6 +1146,7 @@
         "src/ports.rs",
         "src/pos",
         "src/project",
+        "crates/host",
         "src/project.rs",
         "src/proposal_apply.rs",
         "src/proposal_routes.rs",

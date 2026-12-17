@@ -1,6 +1,6 @@
 //! Validate the compiled module catalog against the canonical operation registry before host startup.
 mod installed;
-mod plan;
+use veyndo_host::{Binding, Catalog, Check, Module, OperationRef, plan, visit};
 mod runtime;
 pub(crate) use runtime::{
     event_available, module_available, module_for_shop, operation_available, prepare,
@@ -14,77 +14,8 @@ pub(crate) const RESOLVE: &str = "merchant.project.resolve";
 
 use crate::capabilities;
 use semver::Version;
-use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
-
-type Catalog = BTreeMap<String, Module>;
-type Check<T> = Result<T, String>;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-enum Binding {
-    Required,
-    Optional,
-    Projection,
-    Host,
-}
-
-#[derive(Clone, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct OperationRef {
-    has_output: bool,
-    requires_approval: bool,
-    schema_hash: String,
-    permissions: Vec<String>,
-    requires: Vec<String>,
-}
-
-#[derive(Clone, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Module {
-    id: String,
-    version: String,
-    bindings: BTreeMap<String, Binding>,
-    operations: BTreeMap<String, OperationRef>,
-    ports: Vec<String>,
-    routes: Vec<String>,
-    events: Vec<String>,
-    migrations: Vec<String>,
-    surfaces: Vec<String>,
-    studio: Vec<String>,
-    tables: Vec<String>,
-    tests: Vec<String>,
-    contract_hash: String,
-    source_hash: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    package: Option<installed::PackageRef>,
-}
-
-fn visit<'a>(
-    modules: &'a Catalog,
-    name: &'a str,
-    visiting: &mut BTreeSet<&'a str>,
-    ordered: &mut Vec<&'a str>,
-) -> Check<()> {
-    if ordered.contains(&name) {
-        return Ok(());
-    }
-    if !visiting.insert(name) {
-        return Err(format!("required module cycle through {name}"));
-    }
-    let module = modules
-        .get(name)
-        .ok_or_else(|| format!("unknown module {name}"))?;
-    for (provider, binding) in &module.bindings {
-        if *binding == Binding::Required {
-            visit(modules, provider, visiting, ordered)?;
-        }
-    }
-    visiting.remove(name);
-    ordered.push(name);
-    Ok(())
-}
 
 fn validate(modules: &Catalog) -> Check<()> {
     let mut ids = BTreeSet::new();
@@ -156,13 +87,23 @@ pub(crate) fn compiled() {
     LazyLock::force(&COMPILED);
 }
 
+/// Resolve the installation before the database, providers and workers are initialized.
+pub(crate) fn start_process() -> bool {
+    let mut args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["init", "commerce"] {
+        args[1] = "full".into();
+    }
+    let application = veyndo_host::process::enter(&COMPILED, &args);
+    if application {
+        runtime::preflight();
+    }
+    application
+}
+
 /// Metadata only. Does not open a database, install a module or authorize any action.
 pub(crate) fn command() -> bool {
     let mut args = std::env::args().skip(1);
     let result = match args.next().as_deref() {
-        Some(mode @ ("--project-plan" | "--project-lock" | "--project-check")) => {
-            plan::run(&COMPILED, mode, args.collect())
-        }
         Some("--capability-contracts") if args.next().is_none() => schema::catalog(&COMPILED),
         Some("--capability-contracts") => Err("usage: veyndo --capability-contracts".into()),
         Some("--module-contracts") if args.next().is_none() => {
@@ -283,5 +224,116 @@ mod tests {
                 .bindings
                 .insert("absent".into(), Binding::Optional);
         });
+    }
+}
+
+#[cfg(test)]
+mod plan_tests {
+    use crate::project::{Binding, COMPILED};
+    use veyndo_host::plan::{ProjectSpec, Requirement, preview, resolve};
+
+    fn spec(ids: &[&str]) -> ProjectSpec {
+        ProjectSpec {
+            format: 1,
+            capabilities: ids
+                .iter()
+                .map(|id| Requirement {
+                    id: id.to_string(),
+                    version: "^1".into(),
+                    provider: None,
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn equivalent_projects_are_identical_and_required_providers_come_first() {
+        let ids = ["checkout.purchase", "customers.accounts"];
+        let left = preview(&COMPILED, spec(&ids), None).unwrap();
+        let right = preview(&COMPILED, spec(&[ids[1], ids[0]]), None).unwrap();
+        assert_eq!(
+            serde_json::to_vec(&left).unwrap(),
+            serde_json::to_vec(&right).unwrap()
+        );
+        for (i, name) in left.lock.order.iter().enumerate() {
+            for (provider, binding) in &COMPILED[name].bindings {
+                if *binding == Binding::Required {
+                    assert!(left.lock.order[..i].contains(provider));
+                }
+            }
+        }
+        assert!(!left.lock.providers.contains_key("payments"));
+        assert!(!left.lock.providers.contains_key("inventory"));
+        assert!(
+            left.lock.providers["checkout"]
+                .bound
+                .contains_key("customers")
+        );
+        assert!(left.added.operations.contains("checkout.complete"));
+        assert!(
+            left.added
+                .migration_files
+                .contains("components/checkout/migrations/0001-baseline.sql")
+        );
+        assert!(left.missing_output_schemas.contains("checkout.complete"));
+    }
+
+    #[test]
+    fn selected_contracts_only_affect_their_own_lock_and_removals_recompute_contributions() {
+        let ids = ["checkout.purchase", "customers.accounts"];
+        let hash =
+            |catalog: &super::Catalog| preview(catalog, spec(&ids), None).unwrap().lock_sha256;
+        let mut catalog = COMPILED.clone();
+        let before = hash(&catalog);
+        catalog.get_mut("payments").unwrap().contract_hash = "changed".into();
+        assert_eq!(hash(&catalog), before);
+        catalog.get_mut("checkout").unwrap().contract_hash = "changed".into();
+        assert_ne!(hash(&catalog), before);
+        let removed = preview(&COMPILED, spec(&ids[1..]), Some(spec(&ids))).unwrap();
+        assert!(removed.removed.operations.contains("account.reorder"));
+        assert!(!removed.removed.operations.contains("account.orders"));
+        assert!(removed.removed.tables.contains("carts"));
+        assert!(!removed.removed.modules.contains("customers"));
+        assert_eq!(
+            removed.missing_prerequisites["account.reorder"],
+            ["cart.create"]
+        );
+        let restored = preview(&COMPILED, spec(&ids), Some(spec(&ids[1..]))).unwrap();
+        assert!(restored.added.operations.contains("account.reorder"));
+        assert!(restored.removed.modules.is_empty());
+    }
+
+    #[test]
+    fn missing_prerequisites_propagate_across_multiple_steps() {
+        let mut catalog = COMPILED.clone();
+        let ops = &mut catalog.get_mut("customers").unwrap().operations;
+        ops.get_mut("account.orders").unwrap().requires = vec!["merchant.order".into()];
+        let plan = preview(&catalog, spec(&["customers.accounts"]), None).unwrap();
+        assert!(plan.missing_prerequisites["account.reorder"].contains(&"account.orders"));
+        assert!(!plan.added.operations.contains("account.orders"));
+    }
+
+    #[test]
+    fn invalid_formats_providers_versions_and_ambiguous_requests_fail_closed() {
+        let id = "checkout.purchase";
+        let invalid = |s| assert!(resolve(&COMPILED, s).is_err());
+        invalid(spec(&[id; 65]));
+        invalid(spec(&["unknown.module"]));
+        invalid(spec(&[id, id]));
+        for version in [">=2", "latest"] {
+            let mut s = spec(&[id]);
+            s.capabilities[0].version = version.into();
+            invalid(s);
+        }
+        let mut s = spec(&[id]);
+        s.capabilities[0].provider = Some("payments".into());
+        invalid(s);
+        let mut s = spec(&[id]);
+        s.format = 2;
+        invalid(s);
+        assert!(
+            serde_json::from_str::<ProjectSpec>(r#"{"format":1,"capabilities":[],"install":true}"#)
+                .is_err()
+        );
     }
 }

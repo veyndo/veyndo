@@ -10,7 +10,9 @@ def negative_controls(packages):
         package = next(p for p in rows if p['name'] == name)
         cases.append(rows)
         return package
-    for name, dependency in [('veyndo-apps', 'sqlx'), ('veyndo-pricing', 'veyndo-cognition'),
+    for name, dependency in [('veyndo-host', 'veyndo'), ('veyndo-host', 'veyndo-core'),
+                              ('veyndo-host', 'veyndo-shop'), ('veyndo-host', 'sqlx'),
+                              ('veyndo-apps', 'sqlx'), ('veyndo-pricing', 'veyndo-cognition'),
                               ('veyndo-cognition', 'veyndo'), ('veyndo-kernel', 'tokio'), ('veyndo-marketplaces', 'veyndo'),
                               ('veyndo-marketplaces', 'sqlx'), ('veyndo-app-storage', 'veyndo'),
                               ('veyndo-app-storage', 'reqwest'), ('veyndo-apps', 'veyndo-app-storage'),

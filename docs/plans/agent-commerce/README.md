@@ -16,6 +16,8 @@ Die folgenden Paketlisten steuern `next`, `focus`, die Checkliste und die Abnahm
 
 **Abnahme** Ein eigener Build ohne Fachkomponenten startet aus einem geprüften leeren Projekt. Dasselbe Projekt und derselbe Compiler funktionieren im bisherigen Prozess. Kein Shop, keine Geschäftstabellen, keine Zugangsdaten für externe Dienste, keine Fachrouten, Jobs oder Werkzeuge. Ein ungültiger Stand scheitert vor dem ersten Seiteneffekt. Der klassische Start läuft unverändert. Dokumentieren, welche technischen Funktionen tatsächlich vorhanden sind.
 
+[Umsetzung und reproduzierbare Prüfung von P0.1](../../evidence/modular-commerce-p01.md)
+
 ### P0.2 · Vollständiger Shop als gewöhnliche Komposition
 
 **Pakete** N04 A04 A05 A06 A07 A08 A09 A10 B01 B02 B04 B05 B06 B07 B08 D01 D02 E01 E02 E03 E04 K01 K02 K03
@@ -145,7 +147,7 @@ Die Tabelle ist der Sollumfang. Für jede Zelle muss in K ein durchgängiger Weg
 
 ## Arbeitsweise im Repository
 
-1. `python3 scripts/commerce_plan.py next` zeigt den aktiven Beweis, sein Abnahmekriterium und die offenen Arbeiten. `focus N01` prüft die Zuordnung eines Pakets. Bei `--edge` ist vor der Freigabe ein dokumentierter Grund erforderlich.
+1. `python3 scripts/commerce_plan.py next` zeigt den aktiven Beweis, sein Abnahmekriterium und die offenen Arbeiten. `focus N04` prüft die Zuordnung eines Pakets. Bei `--edge` ist vor der Freigabe ein dokumentierter Grund erforderlich.
 2. Neue Nachweise unter `current` in `progress.json` mit `gain`, `implementation`, `caller` und `proof` erfassen. Alle Pfade sind relativ zum Repository. Der Beleg beschreibt Ausführung, Gegenprobe, Ergebnis und offene Grenzen. Erst `python3 scripts/commerce_plan.py checklist`, dann `python3 scripts/commerce_plan.py check` und die regulären Strukturprüfungen ausführen.
 3. Ein vollständiger Beweis wechselt unter seiner ID nach `reviews`. `delivered` enthält alle zugehörigen Paketbelege, `integrated` den durchgängigen Nachweis im gleichen Format und `remaining` eine leere Liste. `current` wird dabei geleert. Unter `coverage` ab P1.1 alle Wege wie `D02.agent` mit zusätzlicher reproduzierbarer `trace` erfassen. Vor Abschluss von P1.1 sind alle 36 Pflicht.
 4. Eine begrenzte Abweichung braucht unter `blocker` den Grund `architecture`, `disproof` oder `explicit_request`, die `capability`, `evidence`, `minimal_action` und das offene Rückkehrpaket `resume`. Nach Klärung wieder auf `null` setzen. Die Prüfung kontrolliert die Struktur der Nachweise. Ihre fachliche Aussage erfordert weiterhin Review, reale Ausführung und die bestehenden Sicherheitsprüfungen.

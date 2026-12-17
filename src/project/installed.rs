@@ -2,7 +2,7 @@
 use super::{Binding, COMPILED, Catalog, Check, Module, OperationRef, plan};
 use crate::capabilities::OPERATIONS;
 use crate::foundation::App;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_app_model::manifest::{Manifest, value_digest};
@@ -14,24 +14,7 @@ use veyndo_app_platform::domain::{
 use veyndo_app_platform::store::{app_host_reads, package_contracts};
 use veyndo_core::shop_scope::tenant;
 use veyndo_core::{RequestContext, Result, bad, conflict};
-
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub(super) struct PackageRef {
-    digest: String,
-    contract_digest: Option<String>,
-    pub(super) permissions: BTreeSet<String>,
-    ports: BTreeMap<String, PortRef>,
-}
-
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct PortRef {
-    provider: String,
-    version: String,
-    action: String,
-    schema_hash: String,
-}
+use veyndo_host::{PackageRef, PortRef};
 
 struct Package {
     manifest: Manifest,
@@ -268,6 +251,13 @@ struct Request {
 pub(crate) async fn inspect(a: &App, h: &RequestContext, input: &Value) -> Result<Value> {
     let request: Request =
         serde_json::from_value(input.clone()).map_err(|_| bad("Invalid project request"))?;
+    // A tenant workspace request continues to require the nonempty contract advertised over MCP.
+    if std::iter::once(&request.desired)
+        .chain(request.previous.iter())
+        .any(|s| s.capabilities.is_empty())
+    {
+        return Err(bad("A workspace project needs at least one capability"));
+    }
     let apps: BTreeSet<_> = std::iter::once(&request.desired)
         .chain(request.previous.iter())
         .flat_map(|s| &s.capabilities)

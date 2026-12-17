@@ -34,7 +34,7 @@ run SQL without being in a `store` folder; "Runtime SQL" counts queries the comp
 | intelligence | 17578 | 0 | 0 | 0 | 16 | 29 | catalog (18), checkout (15), core (283), customers (1), identity (30), inference (11), inventory (1), marketing (20), pricing (27), shipping (3), shop (57) | 18 |
 | studio | 12910 | 0 | 0 | 0 | 3 | 8 | apps (41), b2b (3), catalog (76), checkout (4), core (210), customers (15), identity (46), inference (4), intelligence (63), marketing (26), orders (36), pricing (20), shop (50) | 8 |
 | protocols | 18817 | 0 | 0 | 0 | 0 | 0 | apps (6), catalog (48), checkout (3), core (433), customers (11), host (289), identity (1), inference (2), intelligence (5), orders (12), pricing (20), shop (25) | 0 |
-| host | 29673 | 0 | 0 | 0 | 2 | 1 | apps (55), b2b (3), catalog (63), checkout (9), core (1393), customers (3), identity (8), inference (7), intelligence (18), inventory (4), marketing (14), orders (5), payments (16), pricing (37), shipping (15), shop (67), studio (9) | 0 |
+| host | 29854 | 0 | 0 | 0 | 2 | 1 | apps (53), b2b (3), catalog (63), checkout (9), core (1393), customers (3), identity (8), inference (7), intelligence (18), inventory (4), marketing (14), orders (5), payments (16), pricing (37), shipping (15), shop (67), studio (9) | 0 |
 | connectors | 0 | 0 | 0 | 0 | 0 | 11 | none | 0 |
 
 ## Cycles

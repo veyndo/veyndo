@@ -2,7 +2,7 @@
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**3 von 100 Paketen** · 0 von 5 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
+**6 von 100 Paketen** · 1 von 5 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
@@ -13,10 +13,10 @@ Ein eigener Build ohne Fachkomponenten startet aus einem geprüften leeren Proje
 - [x] A01 · Modulverträge aus der laufenden Anwendung ableiten · [Nachweis](../../../docs/evidence/modular-commerce-a01.md)
 - [x] A02 · Fähigkeiten versionieren · [Nachweis](../../../docs/evidence/modular-commerce-a02-a03.md)
 - [x] A03 · Ein Projekt deterministisch zusammensetzen · [Nachweis](../../../docs/evidence/modular-commerce-a02-a03.md)
-- [ ] N01 · Den Projektcompiler vom Shop lösen
-- [ ] N02 · Leeres Projekt starten
-- [ ] N03 · Den Einstieg für leere und bestehende Anwendungen vereinheitlichen
-- [ ] Gesamtabnahme P0.1
+- [x] N01 · Den Projektcompiler vom Shop lösen · [Nachweis](../../../docs/evidence/modular-commerce-p01.md)
+- [x] N02 · Leeres Projekt starten · [Nachweis](../../../docs/evidence/modular-commerce-p01.md)
+- [x] N03 · Den Einstieg für leere und bestehende Anwendungen vereinheitlichen · [Nachweis](../../../docs/evidence/modular-commerce-p01.md)
+- [x] Gesamtabnahme P0.1 · [Nachweis](../../../docs/evidence/modular-commerce-p01.md)
 
 ## P0.2 · Vollständiger Shop als gewöhnliche Komposition
 

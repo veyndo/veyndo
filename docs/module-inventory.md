@@ -403,7 +403,6 @@ This lists every checked-in source module in these roots, including files with n
 | [src/pos/schema.rs](../src/pos/schema.rs) | Strict protocol schemas for the same POS operations used by HTTP and MCP. |
 | [src/pos/settlement.rs](../src/pos/settlement.rs) | Cash admission and the POS order annotation are owned by the POS component. |
 | [src/project/installed.rs](../src/project/installed.rs) | Resolve active packages through the existing tenant stores and app port resolver. Never install from a plan. |
-| [src/project/plan.rs](../src/project/plan.rs) | Offline resolution of native project profiles. Planning never installs providers or grants access. |
 | [src/project/runtime.rs](../src/project/runtime.rs) | Host-owned, immutable native installations for this process. No request may choose its own lock. |
 | [src/project/schema.rs](../src/project/schema.rs) | Versioned capability selection, resolved provider and review contracts shared by the host and CLI. |
 | [src/project.rs](../src/project.rs) | Validate the compiled module catalog against the canonical operation registry before host startup. |
@@ -496,6 +495,10 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/flow-graph/src/execution.rs](../crates/flow-graph/src/execution.rs) | Typed instructions from a validated graph. The host evaluates facts and performs effects. |
 | [crates/flow-graph/src/lib.rs](../crates/flow-graph/src/lib.rs) | Dependency-free validation and indexed lookup for bounded commerce flow graphs. |
 | [crates/flow-graph/src/tests.rs](../crates/flow-graph/src/tests.rs) | Exercise graph validation independently of the commerce host. |
+| [crates/host/src/lib.rs](../crates/host/src/lib.rs) | Domain-independent module contracts and deterministic dependency traversal. |
+| [crates/host/src/main.rs](../crates/host/src/main.rs) | Independent Veyndo process with no compiled business providers. |
+| [crates/host/src/plan.rs](../crates/host/src/plan.rs) | Offline resolution of native project profiles. Planning never installs providers or grants access. |
+| [crates/host/src/process.rs](../crates/host/src/process.rs) | Verify a process installation before starting services. The embedding binary supplies the catalog. |
 | [crates/kernel/src/contract_tests.rs](../crates/kernel/src/contract_tests.rs) | Executable u64 edge/sequence regressions against independent u128 arithmetic, complementing universal Lean proofs. |
 | [crates/kernel/src/lib.rs](../crates/kernel/src/lib.rs) | Pure extracted admission policies, without transport or database dependencies. |
 | [crates/kernel/src/verified_kernel/access.rs](../crates/kernel/src/verified_kernel/access.rs) | Extracted access policies; pure bool/u64 decisions used by native consumers. |
@@ -3657,6 +3660,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/documentation_hygiene.py](../scripts/testing/documentation_hygiene.py) | Keep release notes out of the README, status canonical, and scoped instructions bounded; negative controls reject former regressions. |
 | [scripts/testing/extraction.py](../scripts/testing/extraction.py) | Native document-event extraction, review boundary and shared AI quotas; local provider only. |
 | [scripts/testing/host_exchange_contract.py](../scripts/testing/host_exchange_contract.py) | Keep exported host inputs connected to native deserialization fields and admission schemas. |
+| [scripts/testing/host_process.py](../scripts/testing/host_process.py) | Run empty and full project entry points, including live HTTP probes without database credentials. |
 | [scripts/testing/hotpath.py](../scripts/testing/hotpath.py) | Real HTTP wire bytes and SQL tracing checks for the existing read-performance suite. |
 | [scripts/testing/image_context.py](../scripts/testing/image_context.py) | Check real Rust include! inputs against the production image's explicit build COPY set. |
 | [scripts/testing/integration_partitions.py](../scripts/testing/integration_partitions.py) | Disjoint outer integration partitions; nested production-rights repetitions stay intact. |

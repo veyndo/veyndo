@@ -77,6 +77,8 @@ def check():
     catalog = json.loads((ROOT / 'src/project/catalog.json').read_text())
     assert json.loads(run('--module-contracts')) == catalog, 'compiled module export drift'
     capability_checks(catalog)
+    from host_process import check as check_process
+    check_process()
     files = sorted(SAMPLES.glob('*.json'))
     assert {'account', 'purchase', 'physical'} <= {f.stem for f in files}
     snapshots = {}

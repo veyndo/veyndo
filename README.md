@@ -19,6 +19,8 @@ One core decides price, stock and order.
 
 </div>
 
+[Business Models as Software · architecture and delivery plan](docs/plans/agent-commerce/README.md) · [Run the empty host](docs/evidence/modular-commerce-p01.md) · [Verified progress](docs/plans/agent-commerce/CHECKLIST.md)
+
 ## Shops were built for clicks. Veyndo is built for intent.
 
 Customers no longer only click through categories. They ask an assistant for a gift

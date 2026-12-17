@@ -66,6 +66,7 @@ path = "extensions/apps/edi/service/main.rs"
 
 [dependencies]
 tracing.workspace = true
+veyndo-host = { path = "crates/host" }
 veyndo-kernel = { path = "crates/kernel" }
 veyndo-connectors = { path = "extensions/services/connectors" }
 veyndo-paypal = { path = "extensions/apps/paypal" }

@@ -162,6 +162,9 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         spec, installations = Path(directory)/'desired.json', Path(directory)/'projects.json'
         catalog = json.loads(subprocess.check_output([HOST, '--capability-contracts']))['capabilities']
+        subprocess.run([HOST, 'init', 'commerce'], cwd=directory, check=True)
+        installation = Path(directory) / 'process.lock.json'
+        installation.write_bytes(subprocess.check_output([HOST, '--project-lock', Path(directory) / 'veyndo.json']))
         locks = {}
         for key, disabled in profiles.items():
             if not disabled:
@@ -172,7 +175,7 @@ def main():
         installations.write_text(json.dumps([{'tenant': tenants[k], 'project': lock} for k, lock in locks.items()]))
         env = {**os.environ, 'BIND_ADDR': address, 'VEYNDO_PROJECTS_FILE': str(installations)}
         with artifact_path('project-runtime.log').open('wb') as log:
-            process = serve(env, 'http://'+address, log)
+            process = serve(env, 'http://'+address, log, project_lock=installation)
             try:
                 owners = {key: register(shop) for key, shop in tenants.items()}
                 for key, disabled in profiles.items():

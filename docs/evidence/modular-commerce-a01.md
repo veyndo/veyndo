@@ -46,7 +46,7 @@ Die lokale Prüfung umfasst keine laufende PostgreSQL Instanz und keine Abnahme 
 
 Der [aktuelle Prüfnachweis A02 und A03](modular-commerce-a02-a03.md) beschreibt den inzwischen erweiterten Stand.
 
-* [x] Die [native Vorschau](../../src/project/plan.rs) wählt vorhandene Anbieter anhand von ID und Version, löst zwingende Abhängigkeiten auf und bildet eine Prüfsumme über den aufgelösten Stand. Eine ungültige Auswahl endet vor der Nutzung einer Datenbank.
+* [x] Die [native Vorschau](../../crates/host/src/plan.rs) wählt vorhandene Anbieter anhand von ID und Version, löst zwingende Abhängigkeiten auf und bildet eine Prüfsumme über den aufgelösten Stand. Eine ungültige Auswahl endet vor der Nutzung einer Datenbank.
 * [x] Die [ausführbaren Beispiele](../plans/agent-commerce/examples) und die [Prüfung des kompilierten Hosts](../../scripts/testing/project_profiles.py) vergleichen alle neun Kombinationen in beiden Richtungen. Vier ungültige Aufrufe scheitern wie vorgesehen.
 * [ ] Vollständige Ergebnisverträge und Aufgaben für jede Operation ergänzen. Ein explizites Ausgabeschema ist aktuell für eine von 227 Operationen exportiert.
 * [ ] Installierte Apps, externe Anbieter, gespeicherte Projektstände, Freigaben sowie den tatsächlichen Betriebszustand je Umgebung anbinden.

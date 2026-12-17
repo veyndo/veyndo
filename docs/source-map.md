@@ -35,7 +35,7 @@ of a table, look in `tables`. `python3 scripts/components.py` checks both.
 | intelligence | `components/intelligence` (`veyndo-intelligence`) | Knowledge, shop memory, agents and runs, proposals, consent, personalization, catalogue intake | knowledge, agent and behaviour suites |
 | studio | `components/studio` (`veyndo-studio`) | Overview, reports, staging shops, history, manual orders, flow work templates, catalogue translation worker, bulk export jobs and chunks | staging, report and history suites |
 | protocols | `src/mcp`, `src/ucp`, `src/onx`, `src/capabilities`, `src/graphql`, `src/api_v1` | MCP, UCP, onX, GraphQL, the versioned API under `/v1` (route table `src/api_v1/routes.json`, [style guide](api-style.md)) and capability dispatch; no business rule. The v1 idempotency keys are stored by core (`components/core/src/store/idempotency.rs`, table `api_idempotency_keys`) | `schema_contracts`, MCP, UCP, `onx`, `graphql` and `api_v1` suites, `scripts/api_style.py` |
-| host | `src/` (everything else), `crates/port-contracts` | Process entry, route registry, worker roles, schema setup, port implementations, provisioning | the HTTP suites, `schema_baseline`, `schema_upgrade` |
+| host | `crates/host`, `src/` (everything else), `crates/port-contracts` | Process entry, route registry, worker roles, schema setup, port implementations, provisioning | the HTTP suites, `schema_baseline`, `schema_upgrade` |
 | connectors | `extensions/services/connectors`, `extensions/services/connector-runtime`, `extensions/apps/<app>` | Six `connector_*` tables, the provider delivery queue (also signed webhook delivery, `extensions/apps/webhooks`), five `connector_stripe_*` payment provider tables | `rust_connectors`, `email_tests`, `stripe_payments` |
 
 ## Commerce domain owners
@@ -96,6 +96,10 @@ inventory. `production_foundations` and the marketplace suites cover order and
 cancellation behaviour.
 
 ## Server host modules
+
+[`veyndo-host`](../crates/host/src/lib.rs) owns project compilation, lock validation and the HTTP lifecycle.
+It builds independently of the 22 components. The server wires in its catalog through
+[`src/project.rs`](../src/project.rs). See the [startup verification](evidence/modular-commerce-p01.md).
 
 `src/` belongs to `host`, except the protocol adapters. It holds routes, port
 implementations and composition, not business rules; each module's first line names its

@@ -3873,6 +3873,7 @@ dependencies = [
  "veyndo-core",
  "veyndo-customers",
  "veyndo-flow-graph",
+ "veyndo-host",
  "veyndo-identity",
  "veyndo-intelligence",
  "veyndo-inventory",
@@ -4211,6 +4212,18 @@ dependencies = [
 [[package]]
 name = "veyndo-flow-graph"
 version = "0.5.0"
+
+[[package]]
+name = "veyndo-host"
+version = "0.5.0"
+dependencies = [
+ "axum",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+]
 
 [[package]]
 name = "veyndo-identity"

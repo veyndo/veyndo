@@ -23,7 +23,7 @@ target/debug/veyndo --project-check /tmp/veyndo-purchase.lock.json
 target/debug/veyndo --project-plan "$examples/physical.json" /tmp/veyndo-purchase.lock.json
 ```
 
-Der [Vergleich](../../src/project/plan.rs) ergänzt in diesem Beispiel Katalog, Bestandsreservierung, Versand und Zahlungen. Er zeigt geänderte Anbieter, betroffene Tabellen und Migrationsdateien, neue und entfallene Zugänge, Rechte, Freigaben und Ereignisse. Eine fehlende Voraussetzung sperrt den betroffenen Vorgang in der Auswahl. `--project-check` löst den gespeicherten Stand erneut auf. Eine nachträglich neu berechnete Prüfsumme kann den Abgleich mit den Quellen des Builds nicht ersetzen.
+Der [Vergleich](../../crates/host/src/plan.rs) ergänzt in diesem Beispiel Katalog, Bestandsreservierung, Versand und Zahlungen. Er zeigt geänderte Anbieter, betroffene Tabellen und Migrationsdateien, neue und entfallene Zugänge, Rechte, Freigaben und Ereignisse. Eine fehlende Voraussetzung sperrt den betroffenen Vorgang in der Auswahl. `--project-check` löst den gespeicherten Stand erneut auf. Eine nachträglich neu berechnete Prüfsumme kann den Abgleich mit den Quellen des Builds nicht ersetzen.
 
 Für aktive Apps im aktuellen Mandanten dient `merchant.project.resolve`. Der Aufrufer benötigt `apps.read`. Das Beispiel setzt eine installierte App `fixture_shop` in Version 1.x voraus.
 

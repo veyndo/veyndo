@@ -74,6 +74,12 @@ static PROFILES: LazyLock<Profiles> = LazyLock::new(|| {
     parse(&bytes).expect("Invalid VEYNDO_PROJECTS_FILE")
 });
 
+/// Parse every supplied tenant lock before application bootstrap can mutate storage.
+/// The outstanding-business check still needs the migrated database in prepare().
+pub(super) fn preflight() {
+    LazyLock::force(&PROFILES);
+}
+
 /// Run after migration, before any worker or HTTP listener. Fail closed on unavailable storage.
 pub(crate) async fn prepare(a: &App) {
     for (shop, profile) in PROFILES.iter() {
