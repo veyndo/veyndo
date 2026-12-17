@@ -2,6 +2,7 @@
 pub mod agent_surface;
 pub mod agreement;
 pub mod composition;
+pub mod design_system;
 mod edit;
 pub mod extensions;
 pub mod lifecycle;

@@ -2,7 +2,7 @@
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**67 von 100 Paketen** · 4 von 6 Architekturbeweisen abgenommen · 18 von 36 Bedienwegen geprüft · Freigabe offen
+**73 von 100 Paketen** · 5 von 6 Architekturbeweisen abgenommen · 18 von 36 Bedienwegen geprüft · Freigabe offen
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
@@ -101,13 +101,13 @@ Ein Modul veröffentlicht Ziel, Aktionen, Daten, Zustände und zulässige Fortse
 
 Markenregeln, Seitenplanung, drei visuell differenzierte Gestaltungsrichtungen, automatische Qualitätsprüfung und visuelle Weiterbearbeitung im Editor arbeiten auf denselben `TaskSpec`-Bindungen wie `P1.1a`, ohne fachliche Entscheidungslogik in die Darstellung zu duplizieren.
 
-- [ ] G04 · Eine überprüfbare Gestaltung ableiten
-- [ ] G05 · Entwerfen, rendern, prüfen und korrigieren
-- [ ] I01 · Seiten und Navigation zuerst planen
-- [ ] I02 · Marken sichtbar differenzieren
-- [ ] I06 · Seiten ausliefern und weiterentwickeln
-- [ ] I07 · Gestaltungsprüfung als Funktion integrieren
-- [ ] Gesamtabnahme P1.1b
+- [x] G04 · Eine überprüfbare Gestaltung ableiten · [Nachweis](../../../docs/evidence/modular-commerce-p11b.md)
+- [x] G05 · Entwerfen, rendern, prüfen und korrigieren · [Nachweis](../../../docs/evidence/modular-commerce-p11b.md)
+- [x] I01 · Seiten und Navigation zuerst planen · [Nachweis](../../../docs/evidence/modular-commerce-p11b.md)
+- [x] I02 · Marken sichtbar differenzieren · [Nachweis](../../../docs/evidence/modular-commerce-p11b.md)
+- [x] I06 · Seiten ausliefern und weiterentwickeln · [Nachweis](../../../docs/evidence/modular-commerce-p11b.md)
+- [x] I07 · Gestaltungsprüfung als Funktion integrieren · [Nachweis](../../../docs/evidence/modular-commerce-p11b.md)
+- [x] Gesamtabnahme P1.1b · [Nachweis](../../../docs/evidence/modular-commerce-p11b.md)
 
 ## P1.2 · Autonome Entwicklung, Generalisierung und Übergabe
 

@@ -55,6 +55,7 @@ const USAGE: &str = "expected one of
   --model-compile FILE ROOT [REQ]     Compile a recursive business-model definition graph
   --agreement-retire-check FILE P V   Verify a superseded provider version has no open agreements
   --surface-plan PROFILE CHANNEL      Deterministically compile TaskSpec UI plan (agent|storefront|admin|embed)
+  --design-plan PROFILE BRAND         Generate site map, 3 visual directions and quality audits on TaskSpec bindings
   --project-tools LOCK                Describe installed local functions and their schemas
   --project-run LOCK NAME             Read JSON input and run a local function
   --serve-project LOCK                Start the verified project";
@@ -94,6 +95,9 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
                 "{}",
                 serde_json::to_string_pretty(&plan).map_err(|e| e.to_string())?
             );
+        }
+        [cmd, rest @ ..] if cmd == "--design-plan" => {
+            println!("{}", crate::design_system::run(rest.to_vec())?);
         }
         [cmd, names @ ..] if matches!(cmd.as_str(), "add" | "remove") => {
             crate::edit::change(catalog, cmd == "add", names)?;

@@ -445,6 +445,53 @@
         "proof": "docs/evidence/modular-commerce-p11a.md"
       },
       "remaining": []
+    },
+    "P1.1b": {
+      "delivered": {
+        "G04": {
+          "gain": "BrandTokens prüft Schrift, Rhythmus, WCAG-AA-Kontrast (>=4.5), Fokusring, reduzierte Bewegung, Breakpoints und Sprachwechsel vor der Freigabe.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        },
+        "G05": {
+          "gain": "audit_direction und apply_scoped_region_patch verbinden Entwurf, Qualitätsprüfung, bereichsbezogene Korrektur und offene Entscheidungen.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        },
+        "I01": {
+          "gain": "plan_site_from_tasks plant alle Seiten, Routen und Hauptaktionen direkt aus den TaskSpecs des aktiven Profils vor der Gestaltung.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        },
+        "I02": {
+          "gain": "propose_three_directions liefert drei visuell differenzierte Gestaltungsrichtungen (Editorial, Utilitarian, Expressive) auf denselben TaskSpec-Bindungen.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        },
+        "I06": {
+          "gain": "publish_site erzeugt einen statisch ohne LLM auslieferbaren und weiterhin visuell editierbaren Stand unter Host-Veröffentlichungsrecht.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        },
+        "I07": {
+          "gain": "Gestaltungsprüfung vergleicht Richtungen nebeneinander, übernimmt gezielte Bereichsverbesserungen und weist offene Designentscheidungen aus.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        }
+      },
+      "integrated": {
+        "gain": "P1.1b vollständig abgenommen: Markenregeln (G04), Prüf- und Korrekturschleife (G05, I07), Seitenplanung aus TaskSpec (I01), drei differenzierte Gestaltungsrichtungen (I02) und statisch-editierbare Auslieferung ohne Laufzeit-LLM (I06).",
+        "implementation": "crates/host/src/design_system.rs",
+        "caller": "crates/host/src/process.rs",
+        "proof": "docs/evidence/modular-commerce-p11b.md"
+      },
+      "remaining": []
     }
   },
   "current": {},
