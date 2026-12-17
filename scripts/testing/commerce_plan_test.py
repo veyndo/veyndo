@@ -37,7 +37,12 @@ class ProofTests(unittest.TestCase):
             records = self.state['current']
             self.state['current'] = {}
             self.state['reviews'][proof] = dict(delivered=records, integrated=self.record, remaining=[])
-            if proof == 'P1.1':
+            if proof == 'P1.1a':
+                with self.assertRaisesRegex(ValueError, '18'):
+                    plan.validate(self.proofs, self.state)
+                self.state['coverage'] = {f'{p}.{c}': dict(self.record, trace=f'{p}.{c}')
+                                          for p in plan.CORE_PROFILES for c in plan.CHANNELS}
+            if proof == 'P1.2':
                 with self.assertRaisesRegex(ValueError, '36'):
                     plan.validate(self.proofs, self.state)
                 self.state['coverage'] = {f'{p}.{c}': dict(self.record, trace=f'{p}.{c}')

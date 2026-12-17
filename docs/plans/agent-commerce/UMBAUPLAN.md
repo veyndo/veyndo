@@ -2,15 +2,25 @@
 
 [Architekturbeweise und Paketfolge](README.md) · [Checkliste](CHECKLIST.md) · [Bestehende Mandantenprofile](../../evidence/modular-commerce-a04.md)
 
-**Arbeitsstand ab 17. Dezember 2026.** Die Reihenfolge folgt den fünf Architekturbeweisen im Gesamtplan. Die Analyse weiter unten bezieht sich auf [main @ a1389fb4](https://github.com/veyndo/veyndo/commit/a1389fb4c6b44cb2822e16d2a5463e0c5d8bb16e). Die historischen Kennungen bleiben erhalten.
+**Arbeitsstand ab 17. Dezember 2026 (revidiert).** Die Reihenfolge folgt den sechs Architekturbeweisen im Gesamtplan. Die Analyse weiter unten bezieht sich auf [main @ a1389fb4](https://github.com/veyndo/veyndo/commit/a1389fb4c6b44cb2822e16d2a5463e0c5d8bb16e). Die historischen Kennungen bleiben erhalten.
 
 | Nachweis | Erster Eingriff | Gegenprobe |
 | --- | --- | --- |
 | P0.1 | Die bisherige Auflösung aus `src/project` in eine neutral baubare Bibliothek ziehen. Den geprüften Prozessstart vor die Fachinitialisierung legen. | Abhängigkeitsbaum ohne Fachkomponente, leere Installation ohne DB und realer Vollstart mit derselben Prüfung. |
-| P0.2 | Pro Fähigkeit einen Besitzer mit eigenem Build, Daten, registrierten Operationen, Hintergrundarbeit und Ansichten binden. Vollprofil Schritt für Schritt durch dieselbe Auswahl starten. | Ohne Anbieter verschwinden auch sämtliche Aufrufer. Eine unabhängige Anwendung kann denselben Anbieter nutzen. |
-| P0.3 | Den bisherigen Projektgraphen um typisierte Modellinstanzen und Exporte erweitern. Vertragslaufzeit und aktuelle Verkaufsversion getrennt halten. | Unbekannte verschachtelte Kombination, kein zentraler Modellschalter, keine Änderung an laufenden Verpflichtungen. |
-| P1.1 | Beiträge aus dem gemeinsamen Aufgabenvertrag für alle Kanäle auflösen und vorhandene Editoren einbinden. | Alle 36 Wege abnehmen. Rechtewechsel, eigene Ansicht und erneute Generierung prüfen. |
-| P1.2 | Dieselbe Auflösung und Ausführung in einer isolierten Vorschau mit prüfbarer Übergabe für fremde Werkzeuge anbieten. | Zweite Person setzt das Projekt ohne Sitzung, internen Zugang und dauerhaftes Sprachmodell fort. |
+| P0.2 | `core`-Fremdzugriffe ablösen, einheitlichen `CapabilityModule`-Vertrag für zustandslose und zustandsbehaftete Module einführen, in fünf Kompositions-Ringen entkoppeln und `OfferVersion`/`Agreement`/`Commitment` umsetzen. | Kein Baseline-Text-Splitting für 20 weitere Module; Zweitverbraucher (zeitgebundene Ressource) + Mini-Fremd-App ohne `catalog`/`customers`; PostgreSQL-Prüfung. |
+| P0.3 | Den bisherigen Projektgraphen um typisierte Modellinstanzen, Exporte und Erweiterungen (`E01–E04`) erweitern. Vertragslaufzeit und aktuelle Verkaufsversion getrennt halten. | Sechs orthogonale Kernmodelle (`D02`, `D03`, `D06`, `D07`, `D09`, `D13`), unbekannte verschachtelte Kombination, kein zentraler Modellschalter. |
+| P1.1a | Beiträge aus dem gemeinsamen `TaskSpec`-Vertrag deterministisch ohne LLM zur Laufzeit für Agent, Embedded, Storefront und Admin auflösen. | 18 Kern-Bedienwege abnehmen. Rechtewechsel, eigene Ansicht und erneute Generierung prüfen. |
+| P1.1b | Markenregeln, drei visuelle Richtungen und Design-Qualitätsprüfung auf denselben `TaskSpec`-Bindungen ausbauen. | Drei visuell differenzierte Entwürfe ohne duplizierte Fachlogik. |
+| P1.2 | Dieselbe Auflösung und Ausführung in einer isolierten Vorschau für fremde Agenten anbieten und die sechs abgeleiteten Modellfamilien (`D04`, `D05`, `D08`, `D10`, `D11`, `D12`) ohne Kernänderung zusammensetzen. | Zweite Person setzt das Projekt ohne Sitzung und internen Zugang fort; alle 36 Bedienwege belegt. |
+| Release | Kapazitäts-Sharding, Lese-Skalierung, Wiederherstellung (`K01–K03`) und unabhängige Gesamtprüfung (`L01–L06`). | Reale Last-, Störungs- und Übergabeprüfung gegen echtes PostgreSQL. |
+
+### Architektur-Leitplanken für P0.2 (Stop-Rules)
+
+1. **Kein Baseline-Text-Splitting für weitere Module:** `src/migrations/selection.rs` bleibt auf die bestehende B2B-Kompatibilität begrenzt. Neue modulare Installationen erhalten saubere modulare Schemagrenzen ohne Cross-Modul-Foreign-Keys zwischen optionalen Modulen; `core` verliert sämtliche direkten SQL-Zugriffe auf Fachmodultabellen (beginnend mit Outbox-Retention).
+2. **Fünf Kompositions-Ringe statt 20 Einzelfeatures:** Ring 0 (`host`, `core`, `identity`), Ring 1 (`pricing`, `inventory`, `automation`), Ring 2 (`catalog`, `customers`, `shop`, `checkout`, `orders`, `payments`, `shipping`), Ring 3 (`b2b`, `pos`, `marketing`, `apps`, `connectors`), Ring 4 (`studio`, `intelligence`, `inference`, `protocols`).
+3. **Ein gemeinsamer `CapabilityModule`-Vertrag:** Zustandslose (`crates/modules`) und zustandsbehaftete Servermodule (`components/*`) registrieren ihre Fähigkeiten, Migrationen, Ports, Operationen, Routen, Events und UI-Beiträge über denselben Vertrag statt über zwei parallele Host-Welten.
+4. **Zweitverbraucher- & Fremd-App-Regel:** Kein neues Primitive (`B02`, `B06`, `B08`) gilt allein mit `D02` (Warenverkauf) als abgenommen. Jeder Vertrag muss eine zweite strukturell andere Nutzung (zeitgebundene Ressource) sowie ein minimales Fremd-App-Szenario ohne `catalog` und `customers` tragen.
+5. **Echtes PostgreSQL lokal für Concurrency und Migrationen:** Offene PGlite-Anomalien werden gegen echtes PostgreSQL geklärt; PGlite ersetzt keine Lock-, RLS- oder Multi-Connection-Abnahme.
 
 **Die zentrale Entscheidung ist die Granularität.** Ein Fachmodul besitzt Regeln und Daten. Ein Angebot kombiniert einzelne Leistungen. Jede Leistung verbindet eine Ressource mit Preis, Zeit, Bedingungen und Erfüllung. Ein Geschäftsmodell ist eine bearbeitbare Vorlage für solche Kombinationen. Ein tatsächlicher Abschluss hält fest, wer wem ab wann was schuldet.
 

@@ -6,9 +6,11 @@
 
 Das Ergebnis gehört dem Betreiber. Die Definition ist lesbar, versionierbar, exportierbar und ohne laufenden Modellaufruf ausführbar. Entwickler und Agenten können eine einzelne Fähigkeit in eine laufende Anwendung einbauen, mit einem leeren Projekt beginnen oder eine fertige Lösung anpassen. Sie können jede generierte Oberfläche ersetzen. Eine Installation muss für ihre tatsächlichen Aufgaben bezahlen, auch bei Startzeit, Speicher, Migrationen und Hintergrundarbeit.
 
-## Fünf Architekturbeweise und eine Freigabe
+## Sechs Architekturbeweise und eine Freigabe
 
 Die folgenden Paketlisten steuern `next`, `focus`, die Checkliste und die Abnahme. A bis L bleiben stabile fachliche Referenzen. Ihre alphabetische Reihenfolge ist aufgehoben. Pro Beweis führen wir früh einen vollständigen Weg durch die betroffenen Schichten und erweitern ihn dann auf die gesamte angegebene Breite. Ein später benötigter Vertrag wird beim ersten produktiven Verbraucher entwickelt. Die Reihenfolge der Beweise beschreibt, welche Architekturbehauptung zuerst belastbar sein muss.
+
+**Revidierte Steuerung (17. Dezember 2026).** P0.2 konzentriert sich auf die modulare Laufzeit, Ring-Entkopplung und Kern-Primitives (`A04–A10`, `B01–B08`, `D01–D02`) mit verpflichtender Zweitverbraucher- und Fremd-App-Gegenprobe. Skalierung und Betrieb (`K01–K03`) wechseln in die Freigabephase, Erweiterungen (`E01–E04`) in P0.3. P1.1 trennt deterministische Bedienbarkeit (`P1.1a`, 18 Kern-Bedienwege) von generativer Marken- und Design-Qualität (`P1.1b`). Die sechs abgeleiteten Modellfamilien (`D04`, `D05`, `D08`, `D10`, `D11`, `D12`) dienen in `P1.2` als echter Generalisierungsbeweis ohne Kernänderung und vervollständigen dort alle 36 Bedienwege.
 
 ### P0.1 · Leerer Kernel
 
@@ -18,35 +20,41 @@ Die folgenden Paketlisten steuern `next`, `focus`, die Checkliste und die Abnahm
 
 [Umsetzung und reproduzierbare Prüfung von P0.1](../../evidence/modular-commerce-p01.md)
 
-### P0.2 · Vollständiger Shop als gewöhnliche Komposition
+### P0.2 · Modulare Laufzeit, Ring-Entkopplung und Kern-Primitives
 
-**Pakete** N04 A04 A05 A06 A07 A08 A09 A10 B01 B02 B04 B05 B06 B07 B08 D01 D02 E01 E02 E03 E04 K01 K02 K03
+**Pakete** N04 A04 A05 A06 A07 A08 A09 A10 B01 B02 B04 B05 B06 B07 B08 D01 D02
 
-**Abnahme** Vom leeren Prozess über eine einzelne separat installierbare Fähigkeit bis zum heutigen Shop wird derselbe öffentliche Weg benutzt. Abhängigkeitsgraph, Build, Migrationen, Aufrufer, Rechte, Hintergrundarbeit, Werkzeuge und UI Beiträge stimmen mit der Auswahl überein. Alle bestehenden Kaufwege, Daten, Beträge, Berechtigungen und Wirkungen bleiben erhalten. Fremde Pakete bestehen dieselbe Prüfung. Auch bei Rückwechsel, Neustart und Ausfall gibt es keine privilegierte Abkürzung für das Vollprofil.
+**Abnahme** Vom leeren Prozess über ein einzelnes zustandsbehaftetes Modul bis zum heutigen Shop wird derselbe öffentliche `CapabilityModule`-Vertrag genutzt. Entkopplung erfolgt in fünf Kompositions-Ringen statt über 20 isolierte Baseline-Text-Splits; `core` besitzt keine direkten Lese- oder Schreibzugriffe auf Fachmodultabellen. Neue modulare Installationen nutzen modulare Schemagrenzen, bestehende Voll-Baselines bleiben kompatibel. `B02`, `B06` und `B08` bestehen neben `D02` (Warenverkauf) eine Zweitverbraucher-Gegenprobe (zeitgebundene Ressource) sowie ein minimales Fremd-App-Referenzszenario mit eigenen Nutzer- und Objekt-IDs ohne `catalog` und `customers`. Concurrency-, Lock- und Migrationsprüfungen laufen gegen echtes PostgreSQL.
 
 ### P0.3 · Freie und rekursive Komposition
 
-**Pakete** N05 B03 C01 C02 D04 D06 D13 N06 B09 C03 C04 C05 C06 C07 C08 C09 C10 D03 D05 D07 D08 D09 D10 D11 D12 D14 K04
+**Pakete** N05 N06 B03 B09 C01 C02 C03 C04 C05 C06 C07 C08 C09 C10 D03 D06 D07 D09 D13 D14 E01 E02 E03 E04 K04
 
-**Abnahme** Eine unabhängige Person setzt aus bereits vorhandenen Fähigkeiten ein bisher unbekanntes Modell zusammen und verwendet es in einem weiteren Modell. Änderungen an Host, Checkout, zentralen Routen oder Werkzeugen sind dafür ausgeschlossen. Eine einzelne Leistung funktioniert ohne Vollshop, mehrere zusammen im selben Vertrag. Geänderte Fassungen betreffen neue Abschlüsse. Alte Ansprüche bleiben erfüllbar. Der Test umfasst Konkurrenz, Wiederholung, Konflikte, teilweise Erfüllung und Ausgleich. Jede der zwölf Familien bleibt einzeln prüfbar.
+**Abnahme** Eine unabhängige Person setzt aus vorhandenen Fähigkeiten und Erweiterungen (`E01–E04`) ein bisher unbekanntes Modell zusammen und verwendet es in einem weiteren Modell. Änderungen an Host, Checkout, zentralen Routen oder Werkzeugen sind ausgeschlossen. Die sechs orthogonalen Kernfamilien (`D02`, `D03`, `D06`, `D07`, `D09`, `D13`) funktionieren einzeln ohne Vollshop und kombiniert im selben Vertrag. Geänderte Fassungen betreffen neue Abschlüsse, alte Ansprüche bleiben erfüllbar. Der Test umfasst Konkurrenz, Wiederholung, Konflikte, teilweise Erfüllung und Ausgleich gegen echtes PostgreSQL.
 
-### P1.1 · Bedienbarkeit aus derselben Definition
+### P1.1a · Deterministische Bedienbarkeit aus TaskSpec
 
-**Pakete** N07 G01 G02 G03 E05 I05 J01 H01 G04 G05 G06 G07 H02 H03 H04 I01 I02 I03 I04 I06 I07 J02 J03 J04 J05
+**Pakete** N07 G01 G02 G03 G06 G07 E05 H01 H02 H03 H04 I03 I04 I05 J01 J02 J03 J04 J05
 
-**Abnahme** Ein Modul veröffentlicht Ziel, Aktionen, Daten, Zustände und zulässige Fortsetzungen einmal. Eine bislang unbekannte Kombination funktioniert im SDK, als eingebettete Komponente, in der Storefront, im Admin und für Agenten. Handarbeit und eigene Markengestaltung überleben erneute Generierung. Je Rolle gelten dieselben Rechte bis zum Server. Alle 36 Kombinationen aus den zwölf Modellfamilien und drei Bedienwegen erhalten reproduzierbare Belege.
+**Abnahme** Ein Modul veröffentlicht Ziel, Aktionen, Daten, Zustände und zulässige Fortsetzungen einmal als `TaskSpec`. Eine bislang unbekannte Kombination funktioniert ohne laufenden LLM-Aufruf im SDK, als eingebettete Web-Komponente (`I05`), in der Storefront, im Admin und für Agenten. Handarbeit überlebt erneute Generierung. Je Rolle gelten dieselben Rechte bis zum Server. Alle 18 Kern-Bedienwege (`D02`, `D03`, `D06`, `D07`, `D09`, `D13` × 3 Kanäle) erhalten reproduzierbare Belege.
 
-### P1.2 · Autonome Entwicklung und Übergabe
+### P1.1b · Generative Marken- und Design-Qualität
 
-**Pakete** F01 F02 F03 F04 F05 F06 F07 F08 N08 K05 K06
+**Pakete** G04 G05 I01 I02 I06 I07
 
-**Abnahme** Ein Agent kann über öffentliche Werkzeuge ein leeres Projekt oder eine bestehende Anwendung untersuchen, eine Definition erstellen, fehlende Fähigkeiten benennen, eine Vorschau ausführen, Gegenproben durchführen und genau den geprüften Stand zur Freigabe vorlegen. Ein zweites Team ändert und betreibt das Ergebnis ohne den ursprünglichen Agenten. Produktive Wirkungen bleiben an Berechtigungen und Freigaben gebunden. Aufrufe, Zeit, Kontextverbrauch und manuelle Eingriffe werden gemessen.
+**Abnahme** Markenregeln, Seitenplanung, drei visuell differenzierte Gestaltungsrichtungen, automatische Qualitätsprüfung und visuelle Weiterbearbeitung im Editor arbeiten auf denselben `TaskSpec`-Bindungen wie `P1.1a`, ohne fachliche Entscheidungslogik in die Darstellung zu duplizieren.
 
-### Release · Unabhängige Gesamtabnahme
+### P1.2 · Autonome Entwicklung, Generalisierung und Übergabe
 
-**Pakete** K07 L01 L02 L03 L04 L05 L06
+**Pakete** F01 F02 F03 F04 F05 F06 F07 F08 N08 D04 D05 D08 D10 D11 D12 K05 K06
 
-**Abnahme** Alle fünf integrierten Nachweise, die 36 durchgängigen Bedienwege und unveränderte Schutzprüfungen liegen vor. Unabhängige Teams vergleichen vollständige Lösungen einschließlich Betrieb, Änderung und Übergabe. Die Einführung bleibt eine eigene Entscheidung. Zehnfache Produktivität ist eine zu prüfende Hypothese.
+**Abnahme** Ein Agent untersucht über öffentliche Werkzeuge ein leeres Projekt oder eine bestehende Anwendung, setzt die sechs abgeleiteten Modellfamilien (`D04`, `D05`, `D08`, `D10`, `D11`, `D12`) ohne Änderungen an Host oder Kern zusammen, prüft sie in einer isolierten Vorschau und übergibt genau den geprüften Stand. Ein zweites Team ändert und betreibt das Ergebnis ohne den ursprünglichen Agenten. Damit liegen alle 36 Bedienwege mit reproduzierbaren Belegen vor.
+
+### Release · Betrieb, Skalierung und unabhängige Gesamtabnahme
+
+**Pakete** K01 K02 K03 K07 L01 L02 L03 L04 L05 L06
+
+**Abnahme** Kapazitäts-Sharding, Lese-Skalierung und Wiederherstellung (`K01–K03`), alle sechs integrierten Architekturbeweise, alle 36 durchgängigen Bedienwege und unveränderte Schutzprüfungen liegen vor. Unabhängige Teams vergleichen vollständige Lösungen einschließlich Betrieb, Änderung und Übergabe. Die Einführung bleibt eine eigene Entscheidung. Zehnfache Produktivität ist eine zu prüfende Hypothese.
 
 ## Arbeitsprinzip
 
@@ -149,7 +157,7 @@ Die Tabelle ist der Sollumfang. Für jede Zelle muss in K ein durchgängiger Weg
 
 1. `python3 scripts/commerce_plan.py next` zeigt den aktiven Beweis, sein Abnahmekriterium und die offenen Arbeiten. `focus N04` prüft die Zuordnung eines Pakets. Bei `--edge` ist vor der Freigabe ein dokumentierter Grund erforderlich.
 2. Neue Nachweise unter `current` in `progress.json` mit `gain`, `implementation`, `caller` und `proof` erfassen. Alle Pfade sind relativ zum Repository. Der Beleg beschreibt Ausführung, Gegenprobe, Ergebnis und offene Grenzen. Erst `python3 scripts/commerce_plan.py checklist`, dann `python3 scripts/commerce_plan.py check` und die regulären Strukturprüfungen ausführen.
-3. Ein vollständiger Beweis wechselt unter seiner ID nach `reviews`. `delivered` enthält alle zugehörigen Paketbelege, `integrated` den durchgängigen Nachweis im gleichen Format und `remaining` eine leere Liste. `current` wird dabei geleert. Unter `coverage` ab P1.1 alle Wege wie `D02.agent` mit zusätzlicher reproduzierbarer `trace` erfassen. Vor Abschluss von P1.1 sind alle 36 Pflicht.
+3. Ein vollständiger Beweis wechselt unter seiner ID nach `reviews`. `delivered` enthält alle zugehörigen Paketbelege, `integrated` den durchgängigen Nachweis im gleichen Format und `remaining` eine leere Liste. `current` wird dabei geleert. Unter `coverage` ab `P1.1a` alle Wege wie `D02.agent` mit zusätzlicher reproduzierbarer `trace` erfassen. Vor Abschluss von `P1.1a` sind die 18 Kern-Bedienwege (`D02`, `D03`, `D06`, `D07`, `D09`, `D13` × 3 Kanäle) Pflicht, vor Abschluss von `P1.2` alle 36.
 4. Eine begrenzte Abweichung braucht unter `blocker` den Grund `architecture`, `disproof` oder `explicit_request`, die `capability`, `evidence`, `minimal_action` und das offene Rückkehrpaket `resume`. Nach Klärung wieder auf `null` setzen. Die Prüfung kontrolliert die Struktur der Nachweise. Ihre fachliche Aussage erfordert weiterhin Review, reale Ausführung und die bestehenden Sicherheitsprüfungen.
 
 ## Paketkatalog

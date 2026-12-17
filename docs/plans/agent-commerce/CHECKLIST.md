@@ -2,7 +2,7 @@
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**7 von 100 Paketen** · 1 von 5 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
+**7 von 100 Paketen** · 1 von 6 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
@@ -18,9 +18,9 @@ Ein eigener Build ohne Fachkomponenten startet aus einem geprüften leeren Proje
 - [x] N03 · Den Einstieg für leere und bestehende Anwendungen vereinheitlichen · [Nachweis](../../../docs/evidence/modular-commerce-p01.md)
 - [x] Gesamtabnahme P0.1 · [Nachweis](../../../docs/evidence/modular-commerce-p01.md)
 
-## P0.2 · Vollständiger Shop als gewöhnliche Komposition
+## P0.2 · Modulare Laufzeit, Ring-Entkopplung und Kern-Primitives
 
-Vom leeren Prozess über eine einzelne separat installierbare Fähigkeit bis zum heutigen Shop wird derselbe öffentliche Weg benutzt. Abhängigkeitsgraph, Build, Migrationen, Aufrufer, Rechte, Hintergrundarbeit, Werkzeuge und UI Beiträge stimmen mit der Auswahl überein. Alle bestehenden Kaufwege, Daten, Beträge, Berechtigungen und Wirkungen bleiben erhalten. Fremde Pakete bestehen dieselbe Prüfung. Auch bei Rückwechsel, Neustart und Ausfall gibt es keine privilegierte Abkürzung für das Vollprofil.
+Vom leeren Prozess über ein einzelnes zustandsbehaftetes Modul bis zum heutigen Shop wird derselbe öffentliche `CapabilityModule`-Vertrag genutzt. Entkopplung erfolgt in fünf Kompositions-Ringen statt über 20 isolierte Baseline-Text-Splits; `core` besitzt keine direkten Lese- oder Schreibzugriffe auf Fachmodultabellen. Neue modulare Installationen nutzen modulare Schemagrenzen, bestehende Voll-Baselines bleiben kompatibel. `B02`, `B06` und `B08` bestehen neben `D02` (Warenverkauf) eine Zweitverbraucher-Gegenprobe (zeitgebundene Ressource) sowie ein minimales Fremd-App-Referenzszenario mit eigenen Nutzer- und Objekt-IDs ohne `catalog` und `customers`. Concurrency-, Lock- und Migrationsprüfungen laufen gegen echtes PostgreSQL.
 
 - [x] N04 · Die erste Fähigkeit unabhängig installieren · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [ ] A04 · Modulgrenzen physisch durchsetzen
@@ -39,28 +39,18 @@ Vom leeren Prozess über eine einzelne separat installierbare Fähigkeit bis zum
 - [ ] B08 · Verpflichtungen ausführen und abschließen
 - [ ] D01 · Profile definieren und aktivieren
 - [ ] D02 · Warenverkauf als Profil ausliefern
-- [ ] E01 · Eigene Daten und Aktionen freigeben
-- [ ] E02 · Eigene Entscheidungslogik anschließen
-- [ ] E03 · Anbieter und Drittsysteme verbinden
-- [ ] E04 · Abläufe über Ereignisse fortsetzen
-- [ ] K01 · Kapazität modular bereitstellen
-- [ ] K02 · Lesewege und Hintergrundarbeit skalieren
-- [ ] K03 · Betrieb und Wiederherstellung ermöglichen
 - [ ] Gesamtabnahme P0.2
 
 ## P0.3 · Freie und rekursive Komposition
 
-Eine unabhängige Person setzt aus bereits vorhandenen Fähigkeiten ein bisher unbekanntes Modell zusammen und verwendet es in einem weiteren Modell. Änderungen an Host, Checkout, zentralen Routen oder Werkzeugen sind dafür ausgeschlossen. Eine einzelne Leistung funktioniert ohne Vollshop, mehrere zusammen im selben Vertrag. Geänderte Fassungen betreffen neue Abschlüsse. Alte Ansprüche bleiben erfüllbar. Der Test umfasst Konkurrenz, Wiederholung, Konflikte, teilweise Erfüllung und Ausgleich. Jede der zwölf Familien bleibt einzeln prüfbar.
+Eine unabhängige Person setzt aus vorhandenen Fähigkeiten und Erweiterungen (`E01–E04`) ein bisher unbekanntes Modell zusammen und verwendet es in einem weiteren Modell. Änderungen an Host, Checkout, zentralen Routen oder Werkzeugen sind ausgeschlossen. Die sechs orthogonalen Kernfamilien (`D02`, `D03`, `D06`, `D07`, `D09`, `D13`) funktionieren einzeln ohne Vollshop und kombiniert im selben Vertrag. Geänderte Fassungen betreffen neue Abschlüsse, alte Ansprüche bleiben erfüllbar. Der Test umfasst Konkurrenz, Wiederholung, Konflikte, teilweise Erfüllung und Ausgleich gegen echtes PostgreSQL.
 
 - [ ] N05 · Modelle als wiederverwendbare Module kompilieren
+- [ ] N06 · Vereinbarungen über Modellwechsel hinweg ausführen
 - [ ] B03 · Mengen und Zeiträume reservieren
+- [ ] B09 · Alle Grundbausteine öffentlich nutzbar machen
 - [ ] C01 · Nutzungsrechte als eigenen Baustein führen
 - [ ] C02 · Überlassung und Rückgabe verwalten
-- [ ] D04 · Buchung und Kapazität als Profil ausliefern
-- [ ] D06 · Miete und Überlassung als Profil ausliefern
-- [ ] D13 · Kombinierte Geschäftsmodelle als Profil ausliefern
-- [ ] N06 · Vereinbarungen über Modellwechsel hinweg ausführen
-- [ ] B09 · Alle Grundbausteine öffentlich nutzbar machen
 - [ ] C03 · Wiederkehrende Leistungen aktivierbar machen
 - [ ] C04 · Verbrauch nachweisbar erfassen
 - [ ] C05 · Zeit, Tarife und Kontingente kombinieren
@@ -70,51 +60,58 @@ Eine unabhängige Person setzt aus bereits vorhandenen Fähigkeiten ein bisher u
 - [ ] C09 · Anteile und Rückerstattungen abrechnen
 - [ ] C10 · Erfüllung und Ausgleich herstellen
 - [ ] D03 · Digitale Leistung als Profil ausliefern
-- [ ] D05 · Dienstleistung als Profil ausliefern
+- [ ] D06 · Miete und Überlassung als Profil ausliefern
 - [ ] D07 · Abonnement als Profil ausliefern
-- [ ] D08 · Mitgliedschaft und Zugang als Profil ausliefern
 - [ ] D09 · Abrechnung nach Verbrauch als Profil ausliefern
-- [ ] D10 · Geschäftskunden mit Vertrag als Profil ausliefern
-- [ ] D11 · Verhandeltes Geschäft als Profil ausliefern
-- [ ] D12 · Vermittlung und Marktplatz als Profil ausliefern
+- [ ] D13 · Kombinierte Geschäftsmodelle als Profil ausliefern
 - [ ] D14 · Modelländerung und freie Kombination bedienen
+- [ ] E01 · Eigene Daten und Aktionen freigeben
+- [ ] E02 · Eigene Entscheidungslogik anschließen
+- [ ] E03 · Anbieter und Drittsysteme verbinden
+- [ ] E04 · Abläufe über Ereignisse fortsetzen
 - [ ] K04 · Einen Vorlagenkatalog verwenden
 - [ ] Gesamtabnahme P0.3
 
-## P1.1 · Bedienbarkeit aus derselben Definition
+## P1.1a · Deterministische Bedienbarkeit aus TaskSpec
 
-Ein Modul veröffentlicht Ziel, Aktionen, Daten, Zustände und zulässige Fortsetzungen einmal. Eine bislang unbekannte Kombination funktioniert im SDK, als eingebettete Komponente, in der Storefront, im Admin und für Agenten. Handarbeit und eigene Markengestaltung überleben erneute Generierung. Je Rolle gelten dieselben Rechte bis zum Server. Alle 36 Kombinationen aus den zwölf Modellfamilien und drei Bedienwegen erhalten reproduzierbare Belege.
+Ein Modul veröffentlicht Ziel, Aktionen, Daten, Zustände und zulässige Fortsetzungen einmal als `TaskSpec`. Eine bislang unbekannte Kombination funktioniert ohne laufenden LLM-Aufruf im SDK, als eingebettete Web-Komponente (`I05`), in der Storefront, im Admin und für Agenten. Handarbeit überlebt erneute Generierung. Je Rolle gelten dieselben Rechte bis zum Server. Alle 18 Kern-Bedienwege (`D02`, `D03`, `D06`, `D07`, `D09`, `D13` × 3 Kanäle) erhalten reproduzierbare Belege.
 
 - [ ] N07 · Aufgaben als öffentlichen Teil jedes Moduls anbieten
 - [ ] G01 · Die Generierung vom Nutzerziel her planen
 - [ ] G02 · Komponenten mit Verhalten ausstatten
 - [ ] G03 · Daten und Aktionen an den Host binden
-- [ ] E05 · Pakete mit UI Beiträgen ausliefern
-- [ ] I05 · Eine Komponente in ein fremdes Projekt setzen
-- [ ] J01 · Eine vollständige Admin Oberfläche ableiten
-- [ ] H01 · Arbeitsansichten im Gespräch erzeugen
-- [ ] G04 · Eine überprüfbare Gestaltung ableiten
-- [ ] G05 · Entwerfen, rendern, prüfen und korrigieren
 - [ ] G06 · Handarbeit und Agentenänderungen vereinen
 - [ ] G07 · Sprachen und Bedienbarkeit systemweit verankern
+- [ ] E05 · Pakete mit UI Beiträgen ausliefern
+- [ ] H01 · Arbeitsansichten im Gespräch erzeugen
 - [ ] H02 · Einen Auftrag unterbrechbar machen
 - [ ] H03 · Aus einer Abfrage einen Arbeitsbereich machen
 - [ ] H04 · Hostfähigkeiten zur Laufzeit berücksichtigen
-- [ ] I01 · Seiten und Navigation zuerst planen
-- [ ] I02 · Marken sichtbar differenzieren
 - [ ] I03 · Echte Kaufbausteine im Editor anbieten
 - [ ] I04 · Kaufweg und Nachbetreuung gestalten
-- [ ] I06 · Seiten ausliefern und weiterentwickeln
-- [ ] I07 · Gestaltungsprüfung als Funktion integrieren
+- [ ] I05 · Eine Komponente in ein fremdes Projekt setzen
+- [ ] J01 · Eine vollständige Admin Oberfläche ableiten
 - [ ] J02 · Listen und Entscheidungen gestalten
 - [ ] J03 · Formulare und Geschäftsaktionen generieren
 - [ ] J04 · Einrichtung und laufenden Betrieb trennen
 - [ ] J05 · Admin als eigenständige Oberfläche veröffentlichen
-- [ ] Gesamtabnahme P1.1
+- [ ] Gesamtabnahme P1.1a
 
-## P1.2 · Autonome Entwicklung und Übergabe
+## P1.1b · Generative Marken- und Design-Qualität
 
-Ein Agent kann über öffentliche Werkzeuge ein leeres Projekt oder eine bestehende Anwendung untersuchen, eine Definition erstellen, fehlende Fähigkeiten benennen, eine Vorschau ausführen, Gegenproben durchführen und genau den geprüften Stand zur Freigabe vorlegen. Ein zweites Team ändert und betreibt das Ergebnis ohne den ursprünglichen Agenten. Produktive Wirkungen bleiben an Berechtigungen und Freigaben gebunden. Aufrufe, Zeit, Kontextverbrauch und manuelle Eingriffe werden gemessen.
+Markenregeln, Seitenplanung, drei visuell differenzierte Gestaltungsrichtungen, automatische Qualitätsprüfung und visuelle Weiterbearbeitung im Editor arbeiten auf denselben `TaskSpec`-Bindungen wie `P1.1a`, ohne fachliche Entscheidungslogik in die Darstellung zu duplizieren.
+
+- [ ] G04 · Eine überprüfbare Gestaltung ableiten
+- [ ] G05 · Entwerfen, rendern, prüfen und korrigieren
+- [ ] I01 · Seiten und Navigation zuerst planen
+- [ ] I02 · Marken sichtbar differenzieren
+- [ ] I06 · Seiten ausliefern und weiterentwickeln
+- [ ] I07 · Gestaltungsprüfung als Funktion integrieren
+- [ ] Gesamtabnahme P1.1b
+
+## P1.2 · Autonome Entwicklung, Generalisierung und Übergabe
+
+Ein Agent untersucht über öffentliche Werkzeuge ein leeres Projekt oder eine bestehende Anwendung, setzt die sechs abgeleiteten Modellfamilien (`D04`, `D05`, `D08`, `D10`, `D11`, `D12`) ohne Änderungen an Host oder Kern zusammen, prüft sie in einer isolierten Vorschau und übergibt genau den geprüften Stand. Ein zweites Team ändert und betreibt das Ergebnis ohne den ursprünglichen Agenten. Damit liegen alle 36 Bedienwege mit reproduzierbaren Belegen vor.
 
 - [ ] F01 · Temporäre Projekte bereitstellen
 - [ ] F02 · Eine eigene Entwicklerrolle schaffen
@@ -125,14 +122,23 @@ Ein Agent kann über öffentliche Werkzeuge ein leeres Projekt oder eine bestehe
 - [ ] F07 · Projekt übernehmen und kontrolliert veröffentlichen
 - [ ] F08 · Gemeinsame Entwickleroberfläche ausliefern
 - [ ] N08 · Übertragbare Projekte unabhängig reproduzieren
+- [ ] D04 · Buchung und Kapazität als Profil ausliefern
+- [ ] D05 · Dienstleistung als Profil ausliefern
+- [ ] D08 · Mitgliedschaft und Zugang als Profil ausliefern
+- [ ] D10 · Geschäftskunden mit Vertrag als Profil ausliefern
+- [ ] D11 · Verhandeltes Geschäft als Profil ausliefern
+- [ ] D12 · Vermittlung und Marktplatz als Profil ausliefern
 - [ ] K05 · Den gesamten Ablauf als Produkt liefern
 - [ ] K06 · Vertrieb über Entwicklerwerkzeuge vorbereiten
 - [ ] Gesamtabnahme P1.2
 
-## Release · Unabhängige Gesamtabnahme
+## Release · Betrieb, Skalierung und unabhängige Gesamtabnahme
 
-Alle fünf integrierten Nachweise, die 36 durchgängigen Bedienwege und unveränderte Schutzprüfungen liegen vor. Unabhängige Teams vergleichen vollständige Lösungen einschließlich Betrieb, Änderung und Übergabe. Die Einführung bleibt eine eigene Entscheidung. Zehnfache Produktivität ist eine zu prüfende Hypothese.
+Kapazitäts-Sharding, Lese-Skalierung und Wiederherstellung (`K01–K03`), alle sechs integrierten Architekturbeweise, alle 36 durchgängigen Bedienwege und unveränderte Schutzprüfungen liegen vor. Unabhängige Teams vergleichen vollständige Lösungen einschließlich Betrieb, Änderung und Übergabe. Die Einführung bleibt eine eigene Entscheidung. Zehnfache Produktivität ist eine zu prüfende Hypothese.
 
+- [ ] K01 · Kapazität modular bereitstellen
+- [ ] K02 · Lesewege und Hintergrundarbeit skalieren
+- [ ] K03 · Betrieb und Wiederherstellung ermöglichen
 - [ ] K07 · Gesamtsystem vor Spezialisierung abnehmen
 - [ ] L01 · Öffentliche Einstiegspfade vergleichen
 - [ ] L02 · Unbekannte Geschäftsmodelle prüfen

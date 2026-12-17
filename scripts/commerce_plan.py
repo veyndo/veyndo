@@ -8,8 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "docs/plans/agent-commerce"
 AREAS = "NABCDEFGHIJKL"
-ORDER = ("P0.1", "P0.2", "P0.3", "P1.1", "P1.2", "Release")
+ORDER = ("P0.1", "P0.2", "P0.3", "P1.1a", "P1.1b", "P1.2", "Release")
 CHANNELS = ("agent", "storefront", "admin")
+CORE_PROFILES = ("D02", "D03", "D06", "D07", "D09", "D13")
 PROFILES = tuple(f"D{i:02}" for i in range(2, 14))
 
 
@@ -41,7 +42,7 @@ def read_plan():
     for p, count in zip(AREAS, (8, 10, 9, 10, 14, 5, 8, 7, 4, 7, 5, 7, 6), strict=True):
         require({f"{p}{i:02}" for i in range(1, count + 1)} <= tasks.keys(), f"{p} scope reduced")
     matches = re.findall(r"^### ([\w.]+) · (.+)\n\n\*\*Pakete\*\* (.+)\n\n\*\*Abnahme\*\* (.+)$", document, re.M)
-    require(tuple(m[0] for m in matches) == ORDER, "Expected five proofs and release review")
+    require(tuple(m[0] for m in matches) == ORDER, "Expected six proofs and release review")
     proofs = {key: (title, items.split(), outcome) for key, title, items, outcome in matches}
     assigned = [item for _, items, _ in proofs.values() for item in items]
     require(len(assigned) == len(set(assigned)), "Duplicate work item across proofs")
@@ -85,11 +86,14 @@ def validate(proofs, state):
             evidence(result, key)
         evidence(review["integrated"], p + " integrated review")
     coverage = state["coverage"]
+    core_expected = {f"{p}.{channel}" for p in CORE_PROFILES for channel in CHANNELS}
     expected = {f"{p}.{channel}" for p in PROFILES for channel in CHANNELS}
     require(isinstance(coverage, dict) and coverage.keys() <= expected, "Unknown model or channel")
-    require(not coverage or "P0.3" in reviews, "Channel review starts at P1.1")
-    if "P1.1" in reviews:
-        require(coverage.keys() == expected, "P1.1 requires all 36 model and channel records")
+    require(not coverage or "P0.3" in reviews, "Channel review starts at P1.1a")
+    if "P1.1a" in reviews:
+        require(core_expected <= coverage.keys(), "P1.1a requires all 18 core model and channel records")
+    if "P1.2" in reviews:
+        require(coverage.keys() == expected, "P1.2 requires all 36 model and channel records")
     for key, record in coverage.items():
         evidence(record, key)
         require(record["trace"].strip(), f"{key} needs a reproducible workflow reference")
@@ -113,9 +117,10 @@ def checklist(proofs, tasks, state):
     for review in state["reviews"].values():
         done.update(review["delivered"])
     count = len(set(state['reviews']).difference({'Release'}))
+    total_proofs = len(ORDER) - 1
     lines = ["# Veyndo · Business Models as Software", "",
              "[Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)", "",
-             f"**{len(done)} von {len(tasks)} Paketen** · {count} von 5 Architekturbeweisen abgenommen"
+             f"**{len(done)} von {len(tasks)} Paketen** · {count} von {total_proofs} Architekturbeweisen abgenommen"
              f" · {len(state['coverage'])} von {len(PROFILES) * len(CHANNELS)} Bedienwegen geprüft"
              f" · Freigabe {'belegt' if 'Release' in state['reviews'] else 'offen'}", "",
              "Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. "
@@ -162,7 +167,7 @@ def report(args):
         print("PASS commerce plan structure.", rendered.splitlines()[4])
         return
     if not active:
-        print("Alle fünf Architekturbeweise und die Gesamtabnahme sind dokumentiert.")
+        print("Alle sechs Architekturbeweise und die Gesamtabnahme sind dokumentiert.")
         return
     title, items, outcome = proofs[active]
     print("Ziel · Ausführbare und frei kombinierbare Geschäftsmodelle für jede Anwendung")
