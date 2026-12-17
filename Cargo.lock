@@ -4083,7 +4083,6 @@ dependencies = [
  "veyndo-identity",
  "veyndo-marketing",
  "veyndo-orders",
- "veyndo-payments",
  "veyndo-pricing",
  "veyndo-runtime",
  "veyndo-shipping",

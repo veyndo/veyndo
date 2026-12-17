@@ -1,7 +1,7 @@
 //! The ordered schema migrations: the cross-cutting foundation, one baseline per component, then the
-//! forward migrations. The order is by file number, and within one number by the global component
-//! order (core first, then `components.json` `uses`), so every forward migration of a release comes
-//! after every earlier one. `scripts/components.py` checks that this list names every component
+//! forward migrations. Released files retain their order and checksums in `history.sha256`.
+//! New slots sort by number and then global component order (core first, then dependencies).
+//! `scripts/components.py` checks that this list names every component
 //! migration file in that order; the runner refuses a pending migration that sorts before an applied one.
 pub(super) const MIGRATIONS: &[(&str, &str)] = &[
     (

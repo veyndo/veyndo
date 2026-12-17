@@ -10,7 +10,7 @@ Required, optional, projection and host describe the target installation contrac
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 3 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 7 | 7 | 291 | 27 | 58 | 5 |
-| [checkout](#checkout) | `checkout.purchase@1.2.0` | 10 | 5 | 11 | 70 | 9 | 23 | 2 |
+| [checkout](#checkout) | `checkout.purchase@1.2.0` | 9 | 5 | 12 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 6 | 2 | 2 | 140 | 12 | 31 | 6 |
@@ -108,7 +108,8 @@ Choose participants per obligation. Retain one local commit and the final lock o
 - Optional · b2b, catalog, customers, inventory, marketing, payments, shipping
 - Optional via `veyndo_checkout::ports::Procurement` · b2b
 - Optional via `veyndo_checkout::ports::Stock` · inventory
-- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `host`, `inference`, `intelligence`, `inventory`, `pos`, `protocols`, `studio`
+- Optional via `veyndo_checkout::ports::PurchasePayments` · payments
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `host`, `inference`, `intelligence`, `inventory`, `payments`, `pos`, `protocols`, `studio`
 - Owned tables · `carts`, `checkout_handoffs`, `exposures`
 - Published events · `cart.custom_fields_changed.v1.json`, `order.placed.v1.json`
 - UI surfaces · `storefront`

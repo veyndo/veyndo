@@ -386,7 +386,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/ports/apps.rs](../src/ports/apps.rs) | The app platform's directory: customer existence (customers) and personal preview expiry (studio), owners the app crate may not depend on. |
 | [src/ports/b2b.rs](../src/ports/b2b.rs) | The server side of the B2B records port: carts of checkout, customer accounts, unit orders and product identity, each read or changed by its owner's store on procurement's connection. |
 | [src/ports/catalog.rs](../src/ports/catalog.rs) | The server's implementation of the catalog registries port (languages from the shop store, sales |
-| [src/ports/checkout.rs](../src/ports/checkout.rs) | The purchase records of components that build on checkout: the business policy digest (apps) and the funding buyer of a payment (customers for payments), on the purchase connection. |
+| [src/ports/checkout.rs](../src/ports/checkout.rs) | The purchase records of components that build on checkout: the business policy digest (apps), promotions, inventory and entitlements, on the purchase connection. |
 | [src/ports/customers.rs](../src/ports/customers.rs) | The server's implementation of the customers purchases port: buyer carts in the checkout store and buyer orders in the orders store. |
 | [src/ports/inference.rs](../src/ports/inference.rs) | The inference component's host: agent key budgets from identity and the operator configuration, read for model admission. |
 | [src/ports/inventory.rs](../src/ports/inventory.rs) | One stock owner for checkout, cancellation, payment attempts and subscription renewals. |
@@ -394,6 +394,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/ports/payments.rs](../src/ports/payments.rs) | The ledger records of components that build on payments: the cart order snapshot and the experiment reward (checkout) with its policy outcome (intelligence) in the ledger transaction, the payment history of an order (studio) on the reader snapshot, and the shop's sales channels (marketing). |
 | [src/ports/pricing.rs](../src/ports/pricing.rs) | The server's implementation of the pricing references port: products, open carts and purchasing units read through their owners' stores. |
 | [src/ports/procurement.rs](../src/ports/procurement.rs) | Install the company purchasing adapter when supported by this process. |
+| [src/ports/purchase_payments.rs](../src/ports/purchase_payments.rs) | Bind payment admission to the checkout transaction. No provider request runs under these locks. |
 | [src/ports/shipping.rs](../src/ports/shipping.rs) | The server's implementation of the shipping method references port: orders, carts, overrides, rules, flows and purchasing units counted by their owners' stores. |
 | [src/ports/shop.rs](../src/ports/shop.rs) | The server's implementation of the shop dependants port: customers, orders, apps, rules and carts read by their owners' stores. |
 | [src/ports.rs](../src/ports.rs) | The server's implementations of component ports whose owners the declaring component may not depend on; one file per declaring component. |
@@ -1162,6 +1163,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/checkout/src/http.rs](../components/checkout/src/http.rs) | Checkout transports: sealed buyer grants and the relay to the private Checkout service. |
 | [components/checkout/src/lib.rs](../components/checkout/src/lib.rs) | Checkout component: tax lines and payment classification of a quote; the transaction follows. |
 | [components/checkout/src/ports/fulfilment.rs](../components/checkout/src/ports/fulfilment.rs) | Pricing, recording and fulfilment ports. The checkout fixes transaction order and scope. |
+| [components/checkout/src/ports/payments.rs](../components/checkout/src/ports/payments.rs) | Payment operations required during checkout. They share the caller's transaction and never contact a PSP. |
 | [components/checkout/src/ports/procurement.rs](../components/checkout/src/ports/procurement.rs) | The checkout owns the transaction. An installed provider owns company policy and budget. |
 | [components/checkout/src/ports.rs](../components/checkout/src/ports.rs) | What checkout needs from the server: records of components that build on checkout, cart products, provider payment methods, app hooks and configurations, the cashier, the built-in payment provider and the agent run fence. |
 | [components/checkout/src/service/app_adjustments.rs](../components/checkout/src/service/app_adjustments.rs) | Apply admitted integer app adjustments through native pricing/tax calculation; extensions cannot replace quote JSON. |

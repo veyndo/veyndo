@@ -32,6 +32,7 @@ struct Locked<P> {
 }
 /// The authoritative quote with the settings, total and legal snapshot it was computed under.
 struct Priced<'a> {
+    payments: Option<&'a dyn crate::ports::PurchasePayments>,
     promotions: Option<&'a dyn crate::ports::Promotions>,
     stock: &'a dyn crate::ports::Stock,
     downloads: &'a dyn crate::ports::Downloads,

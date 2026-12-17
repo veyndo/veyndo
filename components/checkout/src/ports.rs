@@ -1,7 +1,9 @@
 //! What checkout needs from the server: records of components that build on checkout, cart products, provider payment methods, app hooks and configurations, the cashier, the built-in payment provider and the agent run fence.
 mod fulfilment;
+pub(crate) mod payments;
 pub(crate) use fulfilment::without_promotions;
 pub use fulfilment::{Downloads, Pricing, Promotions, Stock};
+pub use payments::PurchasePayments;
 use serde_json::Value;
 use veyndo_core::{PortFuture, RequestContext, Result};
 use veyndo_pricing::catalog::Product;
@@ -96,6 +98,7 @@ pub struct LockedQuote<'a> {
 
 /// Records of components that build on checkout, read or written on the purchase connection.
 pub trait PurchaseRecords: Send + Sync {
+    fn payments(&self) -> Option<&dyn PurchasePayments>;
     fn promotions(&self) -> Option<&dyn Promotions>;
     fn stock(&self) -> &dyn Stock;
     fn downloads(&self) -> &dyn Downloads;
@@ -108,7 +111,7 @@ pub trait PurchaseRecords: Send + Sync {
 }
 
 /// What the purchase transaction needs from the server: app sandboxes and hooks, the cashier, payment providers and the agent run fence.
-pub trait Purchase: PurchaseRecords + veyndo_payments::ports::Buyers + Send + Sync {
+pub trait Purchase: PurchaseRecords + Send + Sync {
     /// App configuration modules, commerce hooks and, for a business cart, the tenant policy, prepared before any lock.
     type Prepared: Send + Sync;
     /// Prepares the app modules of the admitted cart.
@@ -117,14 +120,6 @@ pub trait Purchase: PurchaseRecords + veyndo_payments::ports::Buyers + Send + Sy
         cart: &'a StoredCart,
         business: bool,
     ) -> PortFuture<'a, Self::Prepared>;
-    /// The payment methods the providers admit, read on the purchase transaction.
-    fn methods_locked<'a, 'c: 'a>(
-        &'a self,
-        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
-        cart: &'a StoredCart,
-        currency: &'a str,
-        settings: Settings,
-    ) -> PortFuture<'a, Settings>;
     /// The cashier's register checks of a POS purchase under the locks.
     fn register_locked<'a, 'c: 'a>(
         &'a self,
@@ -158,8 +153,6 @@ pub trait Purchase: PurchaseRecords + veyndo_payments::ports::Buyers + Send + Sy
         settings: &Settings,
         minor: i64,
     ) -> Result<()>;
-    /// The built-in provider is configured for the selected method's environment.
-    fn provider_ready(&self, tenant: &str, payment_method: &str) -> Result<()>;
     /// Binds the order to the native lifecycle of its apps.
     fn bind_order<'a, 'c: 'a>(
         &'a self,
@@ -174,15 +167,6 @@ pub trait Purchase: PurchaseRecords + veyndo_payments::ports::Buyers + Send + Sy
         h: &'a RequestContext,
         cart: &'a StoredCart,
         order: &'a mut Value,
-    ) -> PortFuture<'a, ()>;
-    /// Prepares the provider payment of an order paid outside the shop.
-    fn prepare_payment<'a, 'c: 'a>(
-        &'a self,
-        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
-        cart: &'a StoredCart,
-        order: &'a mut Value,
-        minor: i64,
-        return_origin: Option<&'a str>,
     ) -> PortFuture<'a, ()>;
     /// Joins the commit to a running agent run, or does nothing outside one.
     fn fence<'a, 'c: 'a>(

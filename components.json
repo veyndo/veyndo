@@ -335,7 +335,6 @@
         "identity",
         "marketing",
         "orders",
-        "payments",
         "pricing",
         "shipping",
         "shop"
@@ -356,7 +355,8 @@
         "version": "1.2.0",
         "portBindings": {
           "b2b": "veyndo_checkout::ports::Procurement",
-          "inventory": "veyndo_checkout::ports::Stock"
+          "inventory": "veyndo_checkout::ports::Stock",
+          "payments": "veyndo_checkout::ports::PurchasePayments"
         },
         "bindings": {
           "b2b": "optional",

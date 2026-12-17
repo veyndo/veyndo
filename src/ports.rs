@@ -12,6 +12,7 @@ mod marketing;
 mod payments;
 mod pricing;
 mod procurement;
+mod purchase_payments;
 mod shipping;
 mod shop;
 

@@ -6,6 +6,7 @@ use crate::domain::review_binding::validate as validate_review;
 use crate::domain::session_review::Review;
 use crate::ports::Purchase;
 use crate::ports::{CompanyPurchase, procurement};
+use crate::ports::{PurchasePayments, payments};
 use crate::store::customer_snapshot::snapshot as customer_snapshot;
 use crate::store::purchase;
 use crate::store::session::admit_channel;
@@ -21,9 +22,6 @@ use veyndo_core::store::environments::live_parent;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, process_config, uid};
 use veyndo_orders::domain::order_fields::order_fields;
 use veyndo_orders::store::placement::{self, NewOrder};
-use veyndo_payments::service::agent_payments::admit as admit_agent;
-use veyndo_payments::service::funding::prepare as prepare_funding;
-use veyndo_payments::service::sessions::origin_conn;
 use veyndo_pricing::domain::money::Money;
 use veyndo_pricing::verified_kernel;
 use veyndo_shop::types::cart::StoredCart;
@@ -36,8 +34,8 @@ struct LegalSnapshot {
 }
 
 /// Prepares the provider payment of an external order and stores the order with it.
-async fn prepare_external<P: Purchase>(
-    port: &P,
+async fn prepare_external(
+    port: &dyn PurchasePayments,
     tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
     h: &RequestContext,
     c: &StoredCart,
@@ -45,13 +43,9 @@ async fn prepare_external<P: Purchase>(
     minor: i64,
     review: Option<&Review>,
 ) -> Result<()> {
-    let return_origin = match header(h, "origin") {
-        Some(origin) if quote_view(q).method().provider.is_string() => {
-            Some(origin_conn(tx, &c.tenant, &c.data.sales_channel, Some(origin)).await?)
-        }
-        _ => None,
-    };
-    port.prepare_payment(tx, c, order, minor, return_origin.as_deref())
+    let requested_origin =
+        header(h, "origin").filter(|_| quote_view(q).method().provider.is_string());
+    port.prepare_payment(tx, c, order, minor, requested_origin)
         .await?;
     if let Some(review) = review {
         review.check_prepared_payment(
@@ -59,9 +53,7 @@ async fn prepare_external<P: Purchase>(
             process_config::get().strict,
         )?;
     }
-    prepare_funding(port, tx, h, c, order).await?;
-    // The risk snapshot of the payment; fulfillment stays held until its decision.
-    veyndo_payments::service::risk::open(tx, h, c, order).await?;
+    port.funding_and_risk(tx, h, c, order).await?;
     order_fields(order);
     let id = view::<OrderRef>(order).id;
     placement::update_order(tx, id.as_str(), order).await?;
@@ -111,7 +103,8 @@ async fn admit_payment_contact<P: Purchase>(
         return Err(bad("External payments are disabled in private sandboxes"));
     }
     if external && method.provider.is_null() {
-        port.provider_ready(&c.tenant, &priced.selected.payment_method_id)?;
+        payments::require(priced.payments)?
+            .provider_ready(&c.tenant, &priced.selected.payment_method_id)?;
     }
     // Financial providers/manual invoices require usable contact and billing data.
     // The explicit simulated demo method keeps legacy headless fixture carts compatible.
@@ -343,19 +336,29 @@ pub(super) async fn run<P: Purchase>(
         .grant(&mut tx, &c.tenant, &products, &id)
         .await?;
     if external {
-        prepare_external(port, &mut tx, h, &c, (&priced.q, &mut order), minor, review).await?;
-    }
-    if h.agent_purchase.is_some() {
-        let categories = of_products(&mut tx, &c.tenant, &products).await?;
-        admit_agent(
+        prepare_external(
+            payments::require(priced.payments)?,
             &mut tx,
             h,
             &c,
-            &order,
-            (minor, priced.money.currency().code()),
-            &categories,
+            (&priced.q, &mut order),
+            minor,
+            review,
         )
         .await?;
+    }
+    if h.agent_purchase.is_some() {
+        let categories = of_products(&mut tx, &c.tenant, &products).await?;
+        payments::require(priced.payments)?
+            .admit_agent(
+                &mut tx,
+                h,
+                &c,
+                &order,
+                (minor, priced.money.currency().code()),
+                &categories,
+            )
+            .await?;
     }
     c.data.order = Some(order.clone());
     purchase::complete_cart(&mut tx, &c.id, &json!(c.data)).await?;

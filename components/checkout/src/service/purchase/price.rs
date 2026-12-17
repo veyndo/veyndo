@@ -106,7 +106,23 @@ pub(super) async fn run<'a, P: Purchase>(
     {
         return Err(conflict("Checkout currency changed; review again"));
     }
-    let config = port.methods_locked(tx, c, &code, config).await?;
+    let payments = port.payments();
+    let config = match payments {
+        Some(provider) => provider.methods_locked(tx, c, &code, config).await?,
+        None => {
+            if h.agent_purchase.is_some()
+                || c.data
+                    .checkout
+                    .as_ref()
+                    .is_some_and(|s| s.payment_funding.is_some())
+            {
+                return Err(conflict("Checkout requires a payment provider"));
+            }
+            let mut local = config;
+            crate::ports::payments::without_provider(&mut local.payments);
+            local
+        }
+    };
     if h.pos.is_some() {
         port.register_locked(tx, h, c).await?;
     }
@@ -167,6 +183,7 @@ pub(super) async fn run<'a, P: Purchase>(
     )?;
     let minor = money.minor();
     Ok(Priced {
+        payments,
         promotions,
         stock: port.stock(),
         downloads: port.downloads(),

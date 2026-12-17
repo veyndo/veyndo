@@ -2375,6 +2375,11 @@
       "sha256": "d176e52290ea0faa235cd131cb05dcd14a51d4f24fda962a2c03997e313f2e23",
       "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
     },
+    "components/checkout/src/ports/payments.rs": {
+      "status": "unproved",
+      "sha256": "3113f3bea54f9d76054cb3d3dba0f44d2164fc4d1259bc32fb1b3a95c8cbbcf3",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+    },
     "components/checkout/src/ports/procurement.rs": {
       "status": "unproved",
       "sha256": "f1163a76e386f27c642196694fb569cf1ac5631f9c2f5618b7adaba9e46a58ea",
@@ -2382,8 +2387,8 @@
     },
     "components/checkout/src/ports.rs": {
       "status": "unproved",
-      "sha256": "b5e4a8eb9b8b932495ceaa7179a64d232f5c73bb9f95951d657a584bb75f6e9f",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "d15ff38f033b4b916199b496faea9e9e11703416a8c9c52ee428dc8b750c0822",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "components/checkout/src/service/app_adjustments.rs": {
       "status": "unproved",
@@ -2412,8 +2417,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "cf080666a6abcbc0189d3c518b70d1b9deed785655ab4959569261a70ea1c66b",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "a685df344da47bd0fa1fca05de510da1536f32ca1c271a2390e9744f7531decf",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -2422,13 +2427,13 @@
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "939ee8bb0fb2fdd902f0ee7b2d422624e3a2e3de6bba4e6e7756a098cc311e58",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "1e602a4acf7392b0206450d80321b6cdd41a023688e66fe8dd315285bf09c3ce",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
-      "sha256": "08e51c8dff7e939c473f10bb9d5653d3a9ac0c645f0796158838a4d3ac92da19",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "785eabfb648cc7f85fdf0b7c45a798f320e079ee489d8eec40e5e9023f8f37f6",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "components/checkout/src/service.rs": {
       "status": "unproved",
@@ -2587,8 +2592,8 @@
     },
     "components/checkout/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "462165dfa43cb3a2a1c131ec2da823da9e621298b0ed53756aeabdd3c957a17b",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "3963808a917ea29316425237c9088af90ed76928585ef2d72de2b6e4a68f5cb8",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "components/checkout/tests/properties.rs": {
       "status": "unproved",
@@ -9272,8 +9277,8 @@
     },
     "src/checkout/purchase.rs": {
       "status": "unproved",
-      "sha256": "c0cff8422ba2e0fd4a0e631834f8e8d76446ceb5996b5d269258cefae5f524c3",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8879c7c491354db97bff7d049e971da68f6353847c4d4fb9e416ee3b3efd191e",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/checkout/session_order.rs": {
       "status": "unproved",
@@ -9912,8 +9917,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "e9fd909e6fb74178f036fb39ea9499e664c5ce86eda8a10f1cdecd221d6efcd8",
-      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
+      "sha256": "3bb879e1729a9235e929d78190443912edb0c026e0f97234d8ecc58258caf328",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/migrations.rs": {
       "status": "unproved",
@@ -10347,8 +10352,8 @@
     },
     "src/ports/checkout.rs": {
       "status": "unproved",
-      "sha256": "6b88ba2cb36286800ac5298d1683a88cf94cb713213466475a36f91d9c9a37ba",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "ea794f64905f9eca34c264de9c85c2a5c5a849e7c1878741f3ffa6cdef1f40ae",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/ports/customers.rs": {
       "status": "unproved",
@@ -10385,6 +10390,11 @@
       "sha256": "53d0632934de740b0e2cac946cd08eb1449becb6743e81519ed5adae304d934e",
       "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
+    "src/ports/purchase_payments.rs": {
+      "status": "unproved",
+      "sha256": "705e28a88fff3d4d399976ff9d4055c11d7891dc1f51bb49914c0abe79208f62",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+    },
     "src/ports/shipping.rs": {
       "status": "unproved",
       "sha256": "d58c99dffa9617fc22e551b36abe922688d2e4f7447424415df2d268f4f6940c",
@@ -10397,8 +10407,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "696fec080f2a6133efe9eef9dc96ed039e0183f2c466990801eb18f1f5e94dce",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "5f8aa00354870c318033be0f489627109a48b4f1940c417dde77e1a0325f5886",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/pos/config.rs": {
       "status": "unproved",
@@ -10692,8 +10702,8 @@
       "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "1622013b5fa0ec4c781f6c10e25cb7a16ff93607365bd6f88e697d5d1620c4f6",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "cc7a28ce39f9c06154a2ec1e63e81c0ff8f021318ffd0d9c1d8250840ea44da1",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "Cargo.toml": {
       "sha256": "1144cadd704488bcb29063da188c3eb63c11125af3b36a974f8c08827cacfdac",
@@ -10916,8 +10926,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "1edd2d6980158d3b97c45684b3d84bf6e86b50f5ccb89ae1635969ddaebd920b",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "9e7756b1087baecc68b7aa6a197ba6fcdbbf049c7655547a7c8216b2fcb63185",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11219,6 +11229,10 @@
       "sha256": "b598dbc87d85c970ccec741b618e729f8f5ac83abb093ed24d87e1175ff5cb2c",
       "review": "Reviewed source-named native scopes and strict missing-fact propagation, tenant-owned private metadata and indexed frozen rule references, bounded acyclic flow graph admission, current actor rechecks, stable local effect receipts and uncertain external step handling, persistent cursors/delays and isolated per-flow projection failures. Additive migration 025 and chrono dependencies reviewed; 432 original PHP class comparisons and real branch/delay/state/tag/custom-field/invoice/replay/revocation regressions pass. Extracted exact XOR and thirty-day delay guards with negative mutations; SQL, async runtime and full rule interpreter remain unproved."
     },
+    "scripts/components.py": {
+      "sha256": "a71b695f47fc0247e2eb17de82837cb79cb3a062da9c165695d06c68709f3f6d",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+    },
     "scripts/formal/axioms.py": {
       "sha256": "127f41e9c2d1024e8784c915458e59a777460f71327f96d8c6b4bfc3b081aefe",
       "review": "Reviewed policy integration and unchanged module inventory; added proof/CI integrity locks and tested terminal API regression"
@@ -11256,8 +11270,8 @@
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
     "scripts/formal/registry.py": {
-      "sha256": "5126ffbce4a874d297d72381cbb6df66d63d6ac474880fffb086a1e60591c39b",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "362070503d06c1af916e003463512ebd7a264f549b35a975fd3740e2aa993505",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "scripts/formal/runners.py": {
       "sha256": "ab2bf3dd6e82a774d7b912a841442ea724f908a51e5cf58770c00d43422dae92",
@@ -11275,9 +11289,13 @@
       "sha256": "a9ece67d4975e6c5e44cf26f4d6e397a3780449d8e3f8fbb3860627211b9fda5",
       "review": "Designer acceptance: app-owned versioned style prompt, bounded style-only schema preserving native page content/structure, shared proposal validation unchanged for content edits. Registered visual_workspace RED to GREEN and real Qwen screenshot returns three review-only alternatives. Prompt registry/governance extends app-owned version files. SQL/inference/rendering remain unproved."
     },
+    "src/migrations/history.sha256": {
+      "sha256": "a0095cfccb121b07e3140e0305dd046af82a473ba3e0ad56878a71cbd8fdb330",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+    },
     "src/project/catalog.json": {
-      "sha256": "2eef88ede7e98ec4065bad687a4194b31ef7bf5ed86c6b8563c2ecb548e9b39a",
-      "review": "Gate each local pricing adapter at compile time. Existing DTOs and domain calls retained. Four feature combinations execute their selected functions and reject unavailable providers and incompatible locks."
+      "sha256": "eb4a7b06ab2fe8bad1bd79f6365edb35a5f1b4491f3c0db7cefa76a066e192d7",
+      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

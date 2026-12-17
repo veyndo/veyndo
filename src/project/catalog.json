@@ -1022,7 +1022,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "772fd50130bc98b3877b225b26315c211418895e02a608c3d434b22f0e81daf5",
+    "contractHash": "bf2e2c6fe5c370fcef1ddbbb47fc6a19ee46fb35e524445450763f4e6c9aeb64",
     "events": [
       "cart.custom_fields_changed.v1.json",
       "order.placed.v1.json"
@@ -1123,6 +1123,7 @@
       "veyndo_checkout::ports::Procurement",
       "veyndo_checkout::ports::Promotions",
       "veyndo_checkout::ports::Purchase",
+      "veyndo_checkout::ports::PurchasePayments",
       "veyndo_checkout::ports::PurchaseRecords",
       "veyndo_checkout::ports::Quotes",
       "veyndo_checkout::ports::Stock"
@@ -1152,7 +1153,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "65b18f5ac871657c5184278a02b9bab3e90437d345123a6e3f1c76aeb9a94c5f",
+    "sourceHash": "4ba59c73fc4900e4bbb7d0ee7fb982213506c851a28ae3d0e39ecd45cd523adf",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1535,7 +1536,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "4199b9f1a8e85aa323a1f850dc626ab3272bfdd13cd2a8efcbf83696e557e99c",
+    "sourceHash": "e6b16f7286fcf8472b5ffd21d3b3819c470a9dc81e368896f4be0d0c08a23a46",
     "studio": [],
     "surfaces": [],
     "tables": [
