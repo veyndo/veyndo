@@ -2,7 +2,7 @@
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**9 von 100 Paketen** · 1 von 6 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
+**16 von 100 Paketen** · 1 von 6 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
@@ -30,15 +30,15 @@ Vom leeren Prozess über ein einzelnes zustandsbehaftetes Modul bis zum heutigen
 - [ ] A08 · Ausführung und Wirkungen vereinheitlichen
 - [ ] A09 · Module aktualisieren und stilllegen
 - [ ] A10 · Grenzen im laufenden System durchsetzen
-- [ ] B01 · Parteien, Rollen und Geltungsbereich trennen
+- [x] B01 · Parteien, Rollen und Geltungsbereich trennen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [x] B02 · Ein Angebot an ein fremdes Objekt hängen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
-- [ ] B04 · Preisregeln kombinieren
-- [ ] B05 · Regeln und Freigaben zusammenführen
-- [ ] B06 · Den Kauf gemeinsam abschließen
-- [ ] B07 · Geldbewegungen und Belege führen
-- [ ] B08 · Verpflichtungen ausführen und abschließen
+- [x] B04 · Preisregeln kombinieren · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
+- [x] B05 · Regeln und Freigaben zusammenführen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
+- [x] B06 · Den Kauf gemeinsam abschließen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
+- [x] B07 · Geldbewegungen und Belege führen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
+- [x] B08 · Verpflichtungen ausführen und abschließen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [x] D01 · Profile definieren und aktivieren · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
-- [ ] D02 · Warenverkauf als Profil ausliefern
+- [x] D02 · Warenverkauf als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [ ] Gesamtabnahme P0.2
 
 ## P0.3 · Freie und rekursive Komposition

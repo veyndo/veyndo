@@ -19,6 +19,28 @@ pub struct BusinessModelProfile {
 }
 
 impl BusinessModelProfile {
+    /// Built-in D02 physical-goods profile expressed purely as public capability requirements.
+    pub fn physical_goods() -> Self {
+        let req = |id: &str, version: &str| Requirement {
+            id: id.into(),
+            version: version.into(),
+            provider: None,
+        };
+        Self {
+            id: "physical-goods".into(),
+            version: "1.0.0".into(),
+            title: "Warenverkauf".into(),
+            capabilities: vec![
+                req("catalog.resources", "^1.0.0"),
+                req("inventory.reservations", "^1.0.0"),
+                req("checkout.purchase", "^1.2.0"),
+                req("payments.settlement", "^1.0.0"),
+                req("shipping.delivery", "^1.0.0"),
+            ],
+            parameters: BTreeMap::new(),
+        }
+    }
+
     /// Validate profile metadata and requirement uniqueness before resolving against a host catalog.
     pub fn validate(&self) -> Check<()> {
         if self.id.is_empty()

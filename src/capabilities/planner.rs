@@ -15,6 +15,7 @@ use std::collections::HashMap;
 use veyndo_app_platform::domain::app_facts::AppFacts;
 use veyndo_core::Result;
 use veyndo_core::bad;
+use veyndo_core::decision::{ApprovalRequirement, DecisionRecord, DecisionStatus, GateCheck};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::operation_facts::{Cost, OperationFacts};
 use veyndo_core::request_context::RequestContext;
@@ -316,16 +317,37 @@ fn check<'a>(h: &RequestContext, steps: &'a [Step], apps: &'a AppStepFacts) -> P
             .filter(|required| !earlier.iter().any(|step| step.name == *required))
             .map(Cow::Borrowed)
             .collect();
+        let decision = DecisionRecord::evaluate(
+            &step.name,
+            0,
+            GateCheck {
+                passed: admitted(operation, h),
+                owner: "identity".into(),
+                reason: "operation admission".into(),
+            },
+            GateCheck {
+                passed: !blocked,
+                owner: "planner".into(),
+                reason: "argument and policy validation".into(),
+            },
+            facts.requires_approval().then(|| ApprovalRequirement {
+                approver_role: "merchant.approver".into(),
+                reason: "operation requires approval".into(),
+                expires_epoch_secs: None,
+            }),
+            None,
+        );
+        let verdict = match decision.status {
+            DecisionStatus::Denied => Verdict::Blocked,
+            DecisionStatus::ApprovalRequired => Verdict::Approval,
+            DecisionStatus::Allowed
+            | DecisionStatus::InputRequired
+            | DecisionStatus::PendingExternal => Verdict::Allowed,
+        };
         checked.push(Checked {
             index,
             name: &step.name,
-            verdict: if blocked {
-                Verdict::Blocked
-            } else if facts.requires_approval() {
-                Verdict::Approval
-            } else {
-                Verdict::Allowed
-            },
+            verdict,
             reasons,
             unmet_requires,
             compensation: facts.compensation().map(Cow::Borrowed),

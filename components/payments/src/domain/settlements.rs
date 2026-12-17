@@ -158,8 +158,11 @@ pub fn summary(p: &Attempt) -> Value {
         );
     }
     let captures: Vec<Value> = receipts.iter().map(|(id, value)| json!({"id":id,"amountMinor":view::<CaptureReceipt>(value).amount_minor,"currency":p.currency,"refundedMinor":refunds::used(p,&p.context,id)})).collect();
+    let ledger = ObligationLedger::from_attempt(p, &p.order);
     json!({"capturedMinor":captured,"refundedMinor":p.refunded,"captureClosed":closed,
         "remainingAuthorizationMinor":if closed {0}else{p.amount.saturating_sub(captured)},
+        "openBalanceMinor":ledger.open_balance_minor(),
+        "authorizedHoldMinor":ledger.authorized_hold_minor(),
         "multipleCapture":multi(p),"canCaptureMore":!closed && ["authorized","partially_captured","partially_refunded"].contains(&p.state.as_str()) && (ctx.authorization_id.is_string() || p.state == "authorized")
             && (captured==0 || multi(p)),"captures":captures})
 }

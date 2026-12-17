@@ -97,6 +97,16 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
         [cmd, name] if cmd == "init" => match name.as_str() {
             "empty" => init(&Catalog::new())?,
             "full" if !catalog.is_empty() => init(catalog)?,
+            "physical-goods" => {
+                let spec =
+                    crate::profile::BusinessModelProfile::physical_goods().to_project_spec()?;
+                plan::resolve(catalog, spec.clone())?;
+                let data = serde_json::to_string_pretty(&spec).map_err(|e| e.to_string())?;
+                let mut file = std::fs::File::create_new("veyndo.json")
+                    .map_err(|e| format!("veyndo.json: {e}"))?;
+                writeln!(file, "{data}").map_err(|e| e.to_string())?;
+                println!("Created veyndo.json");
+            }
             _ => return Err("unsupported project template in this build".into()),
         },
         _ => return Err(USAGE.into()),

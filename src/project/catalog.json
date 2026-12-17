@@ -1159,7 +1159,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "8ff8f0494eae74a4822c9a2343cbf6af59bf7236b1495e89e98770dac83eff85",
+    "sourceHash": "bcfd74a62f00fedc1a81cdc5c6eae8c3416b0709a27ef5fdd847a49e04d905fb",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1541,7 +1541,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "1c775b41fc74d7aa6ca1b74aca7a6d8876c44b1bfd601adf6dd1e8ae254cf6cd",
+    "sourceHash": "96da935087ce31bd30bce4f12baf1875dff671a7e8226f87905fcee5be9dc631",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2975,7 +2975,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "96569ccc8177fbd6e32d2b1a40e1b284a8d2b9c1ea07b314b9f0672d5e4669e1",
+    "sourceHash": "ecbd46ade3d6a6f45d1f86601607510b26b939ec2581a5e14a97beade15974ad",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -3418,7 +3418,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "a9539a0e7ddbcd2e644c9c90cab5e4f9020ca63621dc773aea66482c803644b6",
+    "sourceHash": "f41fdb9978c539e555bae2de97414f714d68cad7e05749a09f0e764e7fbb23f4",
     "studio": [],
     "surfaces": [],
     "tables": [],

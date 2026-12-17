@@ -66,6 +66,48 @@
       "implementation": "crates/host/src/profile.rs",
       "caller": "crates/host/src/process.rs",
       "proof": "docs/evidence/modular-commerce-p02.md"
+    },
+    "B01": {
+      "gain": "PartyContext, PartyRef (inkl. externer Fremd-App-IDs), ActorRef mit begrenzter Delegation und CommercialScope trennen wirtschaftliche Partei, Akteur und Geltungsbereich und werden bei typisierten Bestellungen atomar im Checkout-Commit mitgespeichert.",
+      "implementation": "components/core/src/party.rs",
+      "caller": "components/checkout/src/service/purchase/commit.rs",
+      "proof": "docs/evidence/modular-commerce-p02.md"
+    },
+    "B04": {
+      "gain": "PriceExplanation und PriceContribution liefern eine prüfbare Preis-Erklärung mit Herkunft pro Beitrag, Summen-Invariante und Trennung von Sofortbetrag und verbrauchsabhängiger Schätzung direkt über cart_quote::explain_quote.",
+      "implementation": "components/pricing/src/domain/provenance.rs",
+      "caller": "components/checkout/src/domain/cart_quote.rs",
+      "proof": "docs/evidence/modular-commerce-p02.md"
+    },
+    "B05": {
+      "gain": "DecisionRecord trennt technische Berechtigung, Geschäfts-/Argumentprüfung, menschliche Freigabe und konkreten Folgeschritt und steuert produktiv die Schritt-Bewertung in merchant.operations.check.",
+      "implementation": "components/core/src/decision.rs",
+      "caller": "src/capabilities/planner.rs",
+      "proof": "docs/evidence/modular-commerce-p02.md"
+    },
+    "B06": {
+      "gain": "Der atomare Checkout-Commit prüft und reserviert Bestand konsistent über requires_stock_reservation() und speichert für typisierte Angebotspositionen partyContext und obligations atomar in OrderTerms; Legacy-Warenkörbe bleiben bytegleich.",
+      "implementation": "components/checkout/src/service/purchase/commit.rs",
+      "caller": "src/capabilities.rs",
+      "proof": "docs/evidence/modular-commerce-p02.md"
+    },
+    "B07": {
+      "gain": "ObligationLedger und MoneyMovement trennen Forderung, Autorisierung/Kaution, Einzug, Freigabe, Rückzahlung, Auszahlung und Korrektur unabhängig von der Erfüllungsart und liefern openBalanceMinor sowie authorizedHoldMinor direkt über settlements::summary.",
+      "implementation": "components/payments/src/domain/settlements.rs",
+      "caller": "components/payments/src/service/details.rs",
+      "proof": "docs/evidence/modular-commerce-p02.md"
+    },
+    "B08": {
+      "gain": "Obligation leitet aus OfferLineRef unabhängige Erfüllungspflichten (Shipment, Entitlement, CapacityReservation, RentalHandover, MeteredSettlement, Extension) mit Teilerfüllung, Storno und Rückabwicklung ab und wird atomar im Checkout-Commit erzeugt.",
+      "implementation": "components/orders/src/domain/obligations.rs",
+      "caller": "components/checkout/src/service/purchase/commit.rs",
+      "proof": "docs/evidence/modular-commerce-p02.md"
+    },
+    "D02": {
+      "gain": "Das Profil Warenverkauf (BusinessModelProfile::physical_goods) ist ohne Sonderzweig im Host über init physical-goods, --profile-plan und --profile-lock aktivierbar und im bestehenden Kaufpfad ausführbar.",
+      "implementation": "crates/host/src/profile.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p02.md"
     }
   },
   "coverage": {},

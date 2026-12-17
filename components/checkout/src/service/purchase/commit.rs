@@ -17,6 +17,7 @@ use veyndo_catalog::store::categories::of_products;
 use veyndo_catalog::store::purchase_products as product_locks;
 use veyndo_core::document::{merge, view};
 use veyndo_core::document_slot::field;
+use veyndo_core::party::{ActorKind, ActorRef, CommercialScope, PartyContext, PartyKind, PartyRef};
 use veyndo_core::shop_scope::{channel, header};
 use veyndo_core::store::environments::live_parent;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, process_config, uid};
@@ -177,6 +178,8 @@ struct OrderTerms<'a> {
     b2b: Option<OrderCompany<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     obligations: Option<Vec<Obligation>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    party_context: Option<PartyContext>,
 }
 
 /// The company purchase an order belongs to.
@@ -302,11 +305,72 @@ pub(super) async fn run<P: Purchase>(
     )?;
     port.bind_order(&mut tx, &c.tenant, &mut order).await?;
     admin_order(&c, &mut order)?;
-    let obligations = priced
-        .items
-        .iter()
-        .any(|i| i.offer.is_some())
-        .then(|| Obligation::from_items(&c.tenant, &id, &priced.items));
+    let has_typed_offers = priced.items.iter().any(|i| i.offer.is_some());
+    let obligations =
+        has_typed_offers.then(|| Obligation::from_items(&c.tenant, &id, &priced.items));
+    let party_context = has_typed_offers.then(|| {
+        let economic_party = if let Some(company) = &c.data.company {
+            PartyRef {
+                tenant: c.tenant.clone(),
+                kind: PartyKind::Organization,
+                source: "b2b".into(),
+                id: company.clone(),
+            }
+        } else {
+            PartyRef {
+                tenant: c.tenant.clone(),
+                kind: PartyKind::Person,
+                source: "customers".into(),
+                id: c
+                    .data
+                    .customer_id
+                    .clone()
+                    .unwrap_or_else(|| c.data.session.clone()),
+            }
+        };
+        let acting_actor = if let Some(admin) = &c.data.admin_actor {
+            ActorRef {
+                kind: ActorKind::Merchant,
+                id: admin.clone(),
+                delegation: None,
+            }
+        } else if h.agent_purchase.is_some() {
+            ActorRef {
+                kind: ActorKind::Agent,
+                id: c.data.session.clone(),
+                delegation: None,
+            }
+        } else {
+            ActorRef {
+                kind: ActorKind::Customer,
+                id: c
+                    .data
+                    .customer_id
+                    .clone()
+                    .unwrap_or_else(|| c.data.session.clone()),
+                delegation: None,
+            }
+        };
+        PartyContext {
+            economic_party,
+            acting_actor,
+            scope: CommercialScope {
+                channel: c.data.sales_channel.clone(),
+                locale: prepared
+                    .locale_chain
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| "en-US".into()),
+                region: priced
+                    .selected
+                    .billing_address
+                    .as_ref()
+                    .map(|a| a.country.clone())
+                    .unwrap_or_else(|| "DE".into()),
+                currency: priced.money.currency().code().into(),
+            },
+        }
+    });
     merge(
         &mut order,
         OrderTerms {
@@ -315,6 +379,7 @@ pub(super) async fn run<P: Purchase>(
             legal: &priced.legal_snapshot,
             b2b: procurement.as_deref().map(OrderCompany::of),
             obligations,
+            party_context,
         },
     )?;
     if let (Some(order), Some(customer)) = (order.as_object_mut(), customer.as_object()) {
@@ -455,6 +520,7 @@ mod tests {
                         quote_id: Some("q"),
                     }),
                     obligations: None,
+                    party_context: None,
                 },
             )
             .unwrap();
