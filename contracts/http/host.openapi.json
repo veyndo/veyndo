@@ -563,6 +563,27 @@
         "required": [],
         "type": "object"
       },
+      "MerchantCustomTypesOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomTypeSaveInput": {
         "additionalProperties": false,
         "properties": {
@@ -581,6 +602,27 @@
         "required": [
           "definition"
         ],
+        "type": "object"
+      },
+      "MerchantCustomTypeSaveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomValuesInput": {
@@ -606,6 +648,27 @@
           "resource",
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantCustomValuesOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomValuesSetInput": {
@@ -650,6 +713,27 @@
           "id",
           "type"
         ],
+        "type": "object"
+      },
+      "MerchantCustomValuesSetOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomSearchInput": {
@@ -702,6 +786,27 @@
           "type",
           "filter"
         ],
+        "type": "object"
+      },
+      "MerchantCustomSearchOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantProjectResolveInput": {
@@ -1415,6 +1520,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomTypesOutput"
       }
     },
     {
@@ -1452,6 +1560,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomTypeSaveOutput"
       }
     },
     {
@@ -1486,6 +1597,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomValuesOutput"
       }
     },
     {
@@ -1522,6 +1636,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomValuesSetOutput"
       }
     },
     {
@@ -1556,6 +1673,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomSearchOutput"
       }
     },
     {

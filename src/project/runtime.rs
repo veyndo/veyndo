@@ -151,11 +151,11 @@ pub(crate) async fn prepare(a: &App) {
             let unused = scoped(Scope::Tenant(shop.clone()), (owner.unused)(a, &shop))
                 .await
                 .expect("Cannot check existing project obligations");
-            assert!(
-                unused,
-                "{shop}: keep {} installed for {}",
-                owner.module, owner.retained_for
-            );
+            if let Err(reason) =
+                veyndo_host::lifecycle::can_deactivate(owner.module, unused, owner.retained_for)
+            {
+                panic!("{shop}: {reason}");
+            }
         }
     }
 }

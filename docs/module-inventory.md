@@ -506,6 +506,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/geography/src/lib.rs](../crates/geography/src/lib.rs) | Bundled MIT country catalogue, tenant-owned overrides and typed region admission. |
 | [crates/host/src/edit.rs](../crates/host/src/edit.rs) | Add or remove explicit project roots, resolving the resulting graph before replacing the file. |
 | [crates/host/src/lib.rs](../crates/host/src/lib.rs) | Domain-independent module contracts and deterministic dependency traversal. |
+| [crates/host/src/lifecycle.rs](../crates/host/src/lifecycle.rs) | Explicit module lifecycle transitions (Installed -> Active -> Draining -> Deactivated) protecting open obligations (A09). |
 | [crates/host/src/local/tests.rs](../crates/host/src/local/tests.rs) | A third-party caller can register a typed function and share its lock across builds. |
 | [crates/host/src/local.rs](../crates/host/src/local.rs) | Bind typed, in-process calculations to the same module graph and verified locks as applications. |
 | [crates/host/src/main.rs](../crates/host/src/main.rs) | Independent Veyndo process with no compiled business providers. |

@@ -45,6 +45,547 @@ export type OperationCall<N extends OperationName> = {
 };
 import type { JsonValue } from "./value";
 export interface OperationOutputs {
+  "currency.list": {
+    base?: string;
+    currencies?: Array<JsonValue>;
+    jobId?: string;
+    jobs?: Array<JsonValue>;
+    selected?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "currency.select": {
+    base?: string;
+    currencies?: Array<JsonValue>;
+    jobId?: string;
+    jobs?: Array<JsonValue>;
+    selected?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.currencies.refresh": {
+    base?: string;
+    currencies?: Array<JsonValue>;
+    jobId?: string;
+    jobs?: Array<JsonValue>;
+    selected?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.currencies.generate": {
+    base?: string;
+    currencies?: Array<JsonValue>;
+    jobId?: string;
+    jobs?: Array<JsonValue>;
+    selected?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.currencies.jobs": {
+    base?: string;
+    currencies?: Array<JsonValue>;
+    jobId?: string;
+    jobs?: Array<JsonValue>;
+    selected?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.currencies.job": {
+    base?: string;
+    currencies?: Array<JsonValue>;
+    jobId?: string;
+    jobs?: Array<JsonValue>;
+    selected?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "privacy.policy": {
+    accepted?: boolean;
+    id?: string;
+    requests?: Array<JsonValue>;
+    status?: string;
+    version?: string;
+  } & Record<string, JsonValue>;
+  "privacy.consent": {
+    accepted?: boolean;
+    id?: string;
+    requests?: Array<JsonValue>;
+    status?: string;
+    version?: string;
+  } & Record<string, JsonValue>;
+  "legal.accept": {
+    accepted?: boolean;
+    id?: string;
+    requests?: Array<JsonValue>;
+    status?: string;
+    version?: string;
+  } & Record<string, JsonValue>;
+  "legal.request": {
+    accepted?: boolean;
+    id?: string;
+    requests?: Array<JsonValue>;
+    status?: string;
+    version?: string;
+  } & Record<string, JsonValue>;
+  "merchant.legal.requests": {
+    accepted?: boolean;
+    id?: string;
+    requests?: Array<JsonValue>;
+    status?: string;
+    version?: string;
+  } & Record<string, JsonValue>;
+  "merchant.legal.review": {
+    accepted?: boolean;
+    id?: string;
+    requests?: Array<JsonValue>;
+    status?: string;
+    version?: string;
+  } & Record<string, JsonValue>;
+  "merchant.history": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.history.version": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.history.restore": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.customer.groups": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "merchant.media.list": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.commerce.dependencies": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.media.provider": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.media.create": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.media.detail": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.media.apply": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.company": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.company.save": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.commerce.read": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.commerce.save": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.translations.list": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.translations.create": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.translations.detail": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.translations.control": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.translations.apply": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.products": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "merchant.product.create": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "merchant.categories": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "merchant.category.create": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "merchant.category.save": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "automation.catalog": {
+    flows?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    rules?: Array<JsonValue>;
+    valid?: boolean;
+  } & Record<string, JsonValue>;
+  "automation.list": {
+    flows?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    rules?: Array<JsonValue>;
+    valid?: boolean;
+  } & Record<string, JsonValue>;
+  "automation.save": {
+    flows?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    rules?: Array<JsonValue>;
+    valid?: boolean;
+  } & Record<string, JsonValue>;
+  "automation.dependencies": {
+    flows?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    rules?: Array<JsonValue>;
+    valid?: boolean;
+  } & Record<string, JsonValue>;
+  "automation.delete": {
+    flows?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    rules?: Array<JsonValue>;
+    valid?: boolean;
+  } & Record<string, JsonValue>;
+  "automation.preview": {
+    flows?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    rules?: Array<JsonValue>;
+    valid?: boolean;
+  } & Record<string, JsonValue>;
+  "automation.import": {
+    flows?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    rules?: Array<JsonValue>;
+    valid?: boolean;
+  } & Record<string, JsonValue>;
+  "merchant.workflow": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.workflow.save": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.product.content": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "merchant.product.save": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "merchant.product.assets": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "merchant.asset.publish": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.customer.addresses": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "merchant.customer.address.save": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "merchant.customer.address.delete": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "merchant.customers": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "merchant.customer": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "merchant.customer.save": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "merchant.order": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "merchant.order.transition": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "merchant.order.note": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "merchant.delivery.split": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "merchant.receipts": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "merchant.receipt.create": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "merchant.custom.types": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.custom.type.save": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.custom.values": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.custom.values.set": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.custom.search": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "developer.archive": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "developer.builds": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "developer.import": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "developer.stage": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "developer.task": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "catalog.search": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "catalog.detail": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "checkout.options": {
+    countries?: Array<JsonValue>;
+    currencies?: Array<JsonValue>;
+    paymentMethods?: Array<JsonValue>;
+    shippingMethods?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
   "checkout.select": {
     id: string;
     lineItems: Array<
@@ -70,6 +611,94 @@ export interface OperationOutputs {
     revision: number;
     selectionNeedsConfirmation?: boolean;
     status: string;
+  } & Record<string, JsonValue>;
+  "knowledge.graph": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.search": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.external": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.product": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.workspace": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.preview": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.source.detail": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.source.create": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.source.edit": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.source.visibility": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.source.archive": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
   } & Record<string, JsonValue>;
   "cart.create": {
     id: string;
@@ -149,6 +778,20 @@ export interface OperationOutputs {
     selectionNeedsConfirmation?: boolean;
     status: string;
   } & Record<string, JsonValue>;
+  "cart.offer": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "offer.verify": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
   "checkout.complete": {
     approvalId?: string;
     approvalRequired?: boolean;
@@ -159,6 +802,1028 @@ export interface OperationOutputs {
     payment?: JsonValue;
     state?: string;
     status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.plan": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.apply": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.orders": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "merchant.media.caption": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.run.create": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.run.status": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.run.explain": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.run.cancel": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.run.resume": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.create": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.status": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.list": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.readiness": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.stock": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.attacks": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.probe": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.apps.search": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.apps.read": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.agents.status": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.agents.control": {
+    id?: string;
+    items?: Array<JsonValue>;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.grid.plan": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.customer.lookup": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "team.roles": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "team.role.save": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "team.role.dependencies": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "team.role.delete": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "knowledge.behavior": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.behavior.journey": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.experiments": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.experiment.create": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.experiment.start": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.experiment.stop": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.experiment.finish": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.experiment.suggest": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.experiment.report": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "catalog.facts": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "knowledge.autonomy.apply": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.autonomy.revert": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.autonomy.status": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.claims": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.claim.propose": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.claim.review": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.extract": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.compile": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "checkout.payment.methods": {
+    id?: string;
+    methods?: Array<JsonValue>;
+    providers?: Array<JsonValue>;
+    settlement?: JsonValue;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "checkout.payment.method.revoke": {
+    id?: string;
+    methods?: Array<JsonValue>;
+    providers?: Array<JsonValue>;
+    settlement?: JsonValue;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "checkout.payment.instructions": {
+    id?: string;
+    methods?: Array<JsonValue>;
+    providers?: Array<JsonValue>;
+    settlement?: JsonValue;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.payment.instructions": {
+    id?: string;
+    methods?: Array<JsonValue>;
+    providers?: Array<JsonValue>;
+    settlement?: JsonValue;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.payment": {
+    id?: string;
+    methods?: Array<JsonValue>;
+    providers?: Array<JsonValue>;
+    settlement?: JsonValue;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.payment.details": {
+    id?: string;
+    methods?: Array<JsonValue>;
+    providers?: Array<JsonValue>;
+    settlement?: JsonValue;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.payment.providers": {
+    id?: string;
+    methods?: Array<JsonValue>;
+    providers?: Array<JsonValue>;
+    settlement?: JsonValue;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.payment.onboarding": {
+    id?: string;
+    methods?: Array<JsonValue>;
+    providers?: Array<JsonValue>;
+    settlement?: JsonValue;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "catalog.lookup": {
+    categories?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    products?: Array<JsonValue>;
+    revision?: number;
+  } & Record<string, JsonValue>;
+  "checkout.continue": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "account.orders": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "account.reorder": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "account.profile": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "merchant.app.history": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.app.restore": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.site.task": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.site.propose": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.site.plan": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.site.apply": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.site.edit": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.site.commands": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.reports.read": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.work.read": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.read": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.save": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.import.inspect": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.import.record": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.customer.creation": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "merchant.customer.create": {
+    addresses?: Array<JsonValue>;
+    customers?: Array<JsonValue>;
+    email?: string;
+    id?: string;
+    roles?: Array<JsonValue>;
+  } & Record<string, JsonValue>;
+  "merchant.order.context": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "merchant.order.review": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "merchant.order.complete": {
+    id?: string;
+    orderNumber?: string;
+    orders?: Array<JsonValue>;
+    receipts?: Array<JsonValue>;
+    revision?: number;
+    state?: string;
+  } & Record<string, JsonValue>;
+  "merchant.catalog.context": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.catalog.prepare": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.catalog.save": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "pos.customers": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.customer": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.discount": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.receipt": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.channels": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.payment": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.reconcile": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.catalog": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.context": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.detail": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.currency": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.coupons": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.create": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.cart": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.replace": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.select": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.accept": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.complete": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.held": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "pos.sales": {
+    id?: string;
+    items?: Array<JsonValue>;
+    registerId?: string;
+    sessionId?: string;
+    status?: string;
+    totalMinor?: number;
+  } & Record<string, JsonValue>;
+  "b2b.company.create": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.settings.save": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.configuration": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.requisition.import": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.unit.orders": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.catalog.save": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quotes": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quote.get": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quote.current": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quotes.merchant": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quote.request": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quote.offer": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quote.transition": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quote.message": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quote.reject": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quote.accept": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quote.release": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.lists": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.list.save": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.list.delete": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.list.apply": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.quick-order": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.companies": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.company": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.company.save": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.unit.save": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.member.save": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.contexts": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.select": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.approval.request": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.approvals": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "b2b.approval.decide": {
+    companyId?: string;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+    unitId?: string;
+  } & Record<string, JsonValue>;
+  "automation.compare_history": {
+    flows?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    rules?: Array<JsonValue>;
+    valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.validate_flow": { revision: number; saved: false; valid: true };
   "merchant.project.resolve": {

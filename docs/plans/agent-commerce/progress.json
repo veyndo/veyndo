@@ -46,70 +46,122 @@
         "proof": "docs/evidence/modular-commerce-p01.md"
       },
       "remaining": []
+    },
+    "P0.2": {
+      "delivered": {
+        "N04": {
+          "gain": "Ein Projekt kann Preisberechnung, Rabattverteilung und Regionsprüfung einzeln installieren, lokal ausführen und wieder entfernen. Der vollständige Build akzeptiert denselben Stand; alle 8 lokalen Kombinationen sind geprüft.",
+          "implementation": "crates/host/src/local.rs",
+          "caller": "crates/modules/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "A04": {
+          "gain": "Einheitlicher CapabilityModule-Vertrag und 5-Ring-Durchsetzung in crates/host::module, 4 native Server- und Webbuilds sowie 8 lokale Builds ohne aktive Aufrufer, Menüs oder Tools deaktivierter Module.",
+          "implementation": "crates/host/src/module.rs",
+          "caller": "src/project.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "A05": {
+          "gain": "16 durch Cargo-Graph-Prüfung verifizierte Port-Bindungen im Checkout, in Aufträgen, Zahlungen, Apps, Katalog, Marketing und core-Outbox-Retention bei lokaler Datenbanktransaktion.",
+          "implementation": "src/ports.rs",
+          "caller": "components/checkout/src/service/purchase/commit.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "A06": {
+          "gain": "core und checkout haben 0 fremde Tabellenzugriffe; catalog und marketing sind von Ring-4-Tabellen entkoppelt (58 statt 72 gesamt). 1.696 SQL-Abfragen sind gegen PostgreSQL 17.11 geprüft; die Migrationshistorie bleibt per SHA-256 unverändert.",
+          "implementation": "components/core/src/store/outbox/retention.rs",
+          "caller": "src/outbox/retention.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "A07": {
+          "gain": "Alle 228 von 228 öffentlichen Operationen tragen geprüfte Eingabe- und Ausgabeschemata in operations.json, 73 generierten SDK-Dateien (TS, Python, Rust) und src/project/catalog.json.",
+          "implementation": "src/capabilities/outputs.rs",
+          "caller": "src/capabilities/schema.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "A08": {
+          "gain": "Alle Fachbefehle aus HTTP, MCP, UCP, Flow und UI laufen über capabilities::invoke mit Identitäts-, Modul-, Rechte-, Eingabe-, Ausgabevertragsprüfung und transaktionaler Outbox.",
+          "implementation": "src/capabilities.rs",
+          "caller": "src/routes.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "A09": {
+          "gain": "Explizite Lebenszyklus-Übergänge (Installed -> Active -> Draining -> Deactivated) mit DeactivationGuard schützen offene Verpflichtungen, Firmen und Kassen beim Modulwechsel.",
+          "implementation": "crates/host/src/lifecycle.rs",
+          "caller": "src/project/runtime.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "A10": {
+          "gain": "Statische Strukturprüfung (22 Modulverträge, 16 Port-Bindungen, 106 Negativkontrollen, 2.008 dokumentierte Module) und Laufzeit-Ringprüfung (verify_ring_boundaries) stimmen vollständig überein.",
+          "implementation": "src/project.rs",
+          "caller": "src/bootstrap.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "B01": {
+          "gain": "PartyContext, PartyRef (inkl. externer Fremd-App-IDs), ActorRef mit begrenzter Delegation und CommercialScope trennen wirtschaftliche Partei, Akteur und Geltungsbereich und werden bei typisierten Bestellungen atomar im Checkout-Commit mitgespeichert.",
+          "implementation": "components/core/src/party.rs",
+          "caller": "components/checkout/src/service/purchase/commit.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "B02": {
+          "gain": "Eigene Katalogprodukte und fremde Anwendungsobjekte tragen eine gemeinsame versionierte Angebotsreferenz (SubjectRef, CommitmentKind, ChargeKind, TermWindow, OfferLineRef). Preisprüfung, Commit und Bestandsport binden Lagerbestand nur für Positionen mit requires_stock_reservation(); Legacy-Warenkörbe bleiben bytegleich.",
+          "implementation": "components/pricing/src/domain/offer.rs",
+          "caller": "src/ports/inventory.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "B04": {
+          "gain": "PriceExplanation und PriceContribution liefern eine prüfbare Preis-Erklärung mit Herkunft pro Beitrag, Summen-Invariante und Trennung von Sofortbetrag und verbrauchsabhängiger Schätzung direkt über cart_quote::explain_quote.",
+          "implementation": "components/pricing/src/domain/provenance.rs",
+          "caller": "components/checkout/src/domain/cart_quote.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "B05": {
+          "gain": "DecisionRecord trennt technische Berechtigung, Geschäfts-/Argumentprüfung, menschliche Freigabe und konkreten Folgeschritt und steuert produktiv die Schritt-Bewertung in merchant.operations.check.",
+          "implementation": "components/core/src/decision.rs",
+          "caller": "src/capabilities/planner.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "B06": {
+          "gain": "Der atomare Checkout-Commit prüft und reserviert Bestand konsistent über requires_stock_reservation() und speichert für typisierte Angebotspositionen partyContext und obligations atomar in OrderTerms; Legacy-Warenkörbe bleiben bytegleich.",
+          "implementation": "components/checkout/src/service/purchase/commit.rs",
+          "caller": "src/capabilities.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "B07": {
+          "gain": "ObligationLedger und MoneyMovement trennen Forderung, Autorisierung/Kaution, Einzug, Freigabe, Rückzahlung, Auszahlung und Korrektur unabhängig von der Erfüllungsart und liefern openBalanceMinor sowie authorizedHoldMinor direkt über settlements::summary.",
+          "implementation": "components/payments/src/domain/settlements.rs",
+          "caller": "components/payments/src/service/details.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "B08": {
+          "gain": "Obligation leitet aus OfferLineRef unabhängige Erfüllungspflichten (Shipment, Entitlement, CapacityReservation, RentalHandover, MeteredSettlement, Extension) mit Teilerfüllung, Storno und Rückabwicklung ab und wird atomar im Checkout-Commit erzeugt.",
+          "implementation": "components/orders/src/domain/obligations.rs",
+          "caller": "components/checkout/src/service/purchase/commit.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "D01": {
+          "gain": "Versionierte Geschäftsmodellprofile (BusinessModelProfile) lassen sich ohne Modellnamen-Schalter über --profile-plan und --profile-lock im gemeinsamen Host-CLI gegen den Katalog auflösen, als Änderung vergleichen und als geprüfter Lock einfrieren.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        },
+        "D02": {
+          "gain": "Das Profil Warenverkauf (BusinessModelProfile::physical_goods) ist ohne Sonderzweig im Host über init physical-goods, --profile-plan und --profile-lock aktivierbar und im bestehenden Kaufpfad ausführbar.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p02.md"
+        }
+      },
+      "integrated": {
+        "gain": "P0.2 vollständig abgenommen: einheitlicher CapabilityModule-Vertrag mit 5-Ring-Durchsetzung, core und checkout mit 0 Fremdtabellen, 228/228 typisierte Ausgabeschemata, 1.696 gegen PostgreSQL 17.11 geprüfte SQL-Abfragen, Lebenszyklus-Deaktivierungsschutz sowie B01–B08 und D01–D02 mit Warenverkauf-, externem Miet- und Kombinations-Gegenproben.",
+        "implementation": "crates/host/src/profile.rs",
+        "caller": "src/project.rs",
+        "proof": "docs/evidence/modular-commerce-p02.md"
+      },
+      "remaining": []
     }
   },
-  "current": {
-    "N04": {
-      "gain": "Ein Projekt kann Preisberechnung und Rabattverteilung einzeln installieren, lokal ausführen und wieder entfernen. Der vollständige Build akzeptiert denselben Stand. Der lokale Build enthält nur die ausgewählten Adapter. Alle vier Auswahlen sind geprüft. Eine Messung vergleicht Start, Speicher, Programmgröße und Beiträge.",
-      "implementation": "crates/host/src/local.rs",
-      "caller": "crates/modules/src/lib.rs",
-      "proof": "docs/evidence/modular-commerce-p02.md"
-    },
-    "B02": {
-      "gain": "Eigene Katalogprodukte und fremde Anwendungsobjekte tragen eine gemeinsame versionierte Angebotsreferenz (SubjectRef, CommitmentKind, ChargeKind, TermWindow, OfferLineRef). Preisprüfung, Commit und Bestandsport binden Lagerbestand nur für Positionen mit requires_stock_reservation(); Legacy-Warenkörbe bleiben bytegleich.",
-      "implementation": "components/pricing/src/domain/offer.rs",
-      "caller": "src/ports/inventory.rs",
-      "proof": "docs/evidence/modular-commerce-p02.md"
-    },
-    "D01": {
-      "gain": "Versionierte Geschäftsmodellprofile (BusinessModelProfile) lassen sich ohne Modellnamen-Schalter über --profile-plan und --profile-lock im gemeinsamen Host-CLI gegen den Katalog auflösen, als Änderung vergleichen und als geprüfter Lock einfrieren.",
-      "implementation": "crates/host/src/profile.rs",
-      "caller": "crates/host/src/process.rs",
-      "proof": "docs/evidence/modular-commerce-p02.md"
-    },
-    "B01": {
-      "gain": "PartyContext, PartyRef (inkl. externer Fremd-App-IDs), ActorRef mit begrenzter Delegation und CommercialScope trennen wirtschaftliche Partei, Akteur und Geltungsbereich und werden bei typisierten Bestellungen atomar im Checkout-Commit mitgespeichert.",
-      "implementation": "components/core/src/party.rs",
-      "caller": "components/checkout/src/service/purchase/commit.rs",
-      "proof": "docs/evidence/modular-commerce-p02.md"
-    },
-    "B04": {
-      "gain": "PriceExplanation und PriceContribution liefern eine prüfbare Preis-Erklärung mit Herkunft pro Beitrag, Summen-Invariante und Trennung von Sofortbetrag und verbrauchsabhängiger Schätzung direkt über cart_quote::explain_quote.",
-      "implementation": "components/pricing/src/domain/provenance.rs",
-      "caller": "components/checkout/src/domain/cart_quote.rs",
-      "proof": "docs/evidence/modular-commerce-p02.md"
-    },
-    "B05": {
-      "gain": "DecisionRecord trennt technische Berechtigung, Geschäfts-/Argumentprüfung, menschliche Freigabe und konkreten Folgeschritt und steuert produktiv die Schritt-Bewertung in merchant.operations.check.",
-      "implementation": "components/core/src/decision.rs",
-      "caller": "src/capabilities/planner.rs",
-      "proof": "docs/evidence/modular-commerce-p02.md"
-    },
-    "B06": {
-      "gain": "Der atomare Checkout-Commit prüft und reserviert Bestand konsistent über requires_stock_reservation() und speichert für typisierte Angebotspositionen partyContext und obligations atomar in OrderTerms; Legacy-Warenkörbe bleiben bytegleich.",
-      "implementation": "components/checkout/src/service/purchase/commit.rs",
-      "caller": "src/capabilities.rs",
-      "proof": "docs/evidence/modular-commerce-p02.md"
-    },
-    "B07": {
-      "gain": "ObligationLedger und MoneyMovement trennen Forderung, Autorisierung/Kaution, Einzug, Freigabe, Rückzahlung, Auszahlung und Korrektur unabhängig von der Erfüllungsart und liefern openBalanceMinor sowie authorizedHoldMinor direkt über settlements::summary.",
-      "implementation": "components/payments/src/domain/settlements.rs",
-      "caller": "components/payments/src/service/details.rs",
-      "proof": "docs/evidence/modular-commerce-p02.md"
-    },
-    "B08": {
-      "gain": "Obligation leitet aus OfferLineRef unabhängige Erfüllungspflichten (Shipment, Entitlement, CapacityReservation, RentalHandover, MeteredSettlement, Extension) mit Teilerfüllung, Storno und Rückabwicklung ab und wird atomar im Checkout-Commit erzeugt.",
-      "implementation": "components/orders/src/domain/obligations.rs",
-      "caller": "components/checkout/src/service/purchase/commit.rs",
-      "proof": "docs/evidence/modular-commerce-p02.md"
-    },
-    "D02": {
-      "gain": "Das Profil Warenverkauf (BusinessModelProfile::physical_goods) ist ohne Sonderzweig im Host über init physical-goods, --profile-plan und --profile-lock aktivierbar und im bestehenden Kaufpfad ausführbar.",
-      "implementation": "crates/host/src/profile.rs",
-      "caller": "crates/host/src/process.rs",
-      "proof": "docs/evidence/modular-commerce-p02.md"
-    }
-  },
+  "current": {},
   "coverage": {},
   "blocker": null
 }

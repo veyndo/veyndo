@@ -1371,6 +1371,27 @@
         "required": [],
         "type": "object"
       },
+      "MerchantCompanyOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCompanySaveInput": {
         "additionalProperties": false,
         "properties": {
@@ -1395,10 +1416,52 @@
         ],
         "type": "object"
       },
+      "MerchantCompanySaveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantWorkflowInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantWorkflowOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantWorkflowSaveInput": {
@@ -1417,6 +1480,27 @@
         ],
         "type": "object"
       },
+      "MerchantWorkflowSaveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantOrderInput": {
         "additionalProperties": false,
         "properties": {
@@ -1427,6 +1511,30 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantOrderOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantOrderTransitionInput": {
@@ -1475,6 +1583,30 @@
         ],
         "type": "object"
       },
+      "MerchantOrderTransitionOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantOrderNoteInput": {
         "additionalProperties": false,
         "properties": {
@@ -1496,6 +1628,30 @@
         ],
         "type": "object"
       },
+      "MerchantOrderNoteOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantReceiptsInput": {
         "additionalProperties": false,
         "properties": {
@@ -1506,6 +1662,30 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantReceiptsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantReceiptCreateInput": {
@@ -1552,6 +1732,30 @@
           "locale",
           "requestKey"
         ],
+        "type": "object"
+      },
+      "MerchantReceiptCreateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantOrdersInput": {
@@ -1622,6 +1826,30 @@
         "required": [],
         "type": "object"
       },
+      "MerchantOrdersOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantOrderContextInput": {
         "additionalProperties": false,
         "properties": {
@@ -1635,6 +1863,30 @@
         "required": [
           "channelId"
         ],
+        "type": "object"
+      },
+      "MerchantOrderContextOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantOrderReviewInput": {
@@ -1694,6 +1946,30 @@
         ],
         "type": "object"
       },
+      "MerchantOrderReviewOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantOrderCompleteInput": {
         "additionalProperties": false,
         "properties": {
@@ -1747,6 +2023,30 @@
           "digitalImmediate",
           "requestKey"
         ],
+        "type": "object"
+      },
+      "MerchantOrderCompleteOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
         "type": "object"
       }
     },
@@ -1805,6 +2105,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCompanyOutput"
       }
     },
     {
@@ -1839,6 +2142,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCompanySaveOutput"
       }
     },
     {
@@ -1872,6 +2178,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantWorkflowOutput"
       }
     },
     {
@@ -1905,6 +2214,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantWorkflowSaveOutput"
       }
     },
     {
@@ -1940,6 +2252,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderOutput"
       }
     },
     {
@@ -1979,6 +2294,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderTransitionOutput"
       }
     },
     {
@@ -2014,6 +2332,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderNoteOutput"
       }
     },
     {
@@ -2048,6 +2369,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantReceiptsOutput"
       }
     },
     {
@@ -2086,6 +2410,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantReceiptCreateOutput"
       }
     },
     {
@@ -2120,6 +2447,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrdersOutput"
       }
     },
     {
@@ -2157,6 +2487,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderContextOutput"
       }
     },
     {
@@ -2196,6 +2529,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderReviewOutput"
       }
     },
     {
@@ -2237,6 +2573,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderCompleteOutput"
       }
     }
   ],

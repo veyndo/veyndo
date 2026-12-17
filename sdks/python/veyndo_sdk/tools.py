@@ -25,6 +25,17 @@ class TeamRolesInput:
 
 
 @dataclass
+class TeamRolesOutput:
+    """Part of the `TeamRolesOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class TeamRoleSaveInputData:
     """Part of the `TeamRoleSaveInputData` tool contract."""
     active: bool = field(metadata={"json": "active"})
@@ -40,6 +51,17 @@ class TeamRoleSaveInput:
     data: Optional[TeamRoleSaveInputData] = field(default=None, metadata={"json": "data"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+
+
+@dataclass
+class TeamRoleSaveOutput:
+    """Part of the `TeamRoleSaveOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -61,6 +83,17 @@ class TeamRoleDependenciesInput:
 
 
 @dataclass
+class TeamRoleDependenciesOutput:
+    """Part of the `TeamRoleDependenciesOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class TeamRoleDeleteInputData:
     """Part of the `TeamRoleDeleteInputData` tool contract."""
     active: bool = field(metadata={"json": "active"})
@@ -79,10 +112,32 @@ class TeamRoleDeleteInput:
 
 
 @dataclass
+class TeamRoleDeleteOutput:
+    """Part of the `TeamRoleDeleteOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class PrivacyPolicyInput:
     """Input of the `privacy.policy` tool contract."""
     TOOL: ClassVar[str] = "privacy.policy"
     pass
+
+
+@dataclass
+class PrivacyPolicyOutput:
+    """Part of the `PrivacyPolicyOutput` tool contract."""
+    accepted: Optional[bool] = field(default=None, metadata={"json": "accepted"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    requests: Optional[list[Any]] = field(default=None, metadata={"json": "requests"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    version: Optional[str] = field(default=None, metadata={"json": "version"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -94,12 +149,34 @@ class PrivacyConsentInput:
 
 
 @dataclass
+class PrivacyConsentOutput:
+    """Part of the `PrivacyConsentOutput` tool contract."""
+    accepted: Optional[bool] = field(default=None, metadata={"json": "accepted"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    requests: Optional[list[Any]] = field(default=None, metadata={"json": "requests"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    version: Optional[str] = field(default=None, metadata={"json": "version"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class LegalAcceptInput:
     """Input of the `legal.accept` tool contract."""
     TOOL: ClassVar[str] = "legal.accept"
     digital_immediate: bool = field(metadata={"json": "digitalImmediate"})
     policy_version: str = field(metadata={"json": "policyVersion"})
     terms: bool = field(metadata={"json": "terms"})
+
+
+@dataclass
+class LegalAcceptOutput:
+    """Part of the `LegalAcceptOutput` tool contract."""
+    accepted: Optional[bool] = field(default=None, metadata={"json": "accepted"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    requests: Optional[list[Any]] = field(default=None, metadata={"json": "requests"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    version: Optional[str] = field(default=None, metadata={"json": "version"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -115,10 +192,32 @@ class LegalRequestInput:
 
 
 @dataclass
+class LegalRequestOutput:
+    """Part of the `LegalRequestOutput` tool contract."""
+    accepted: Optional[bool] = field(default=None, metadata={"json": "accepted"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    requests: Optional[list[Any]] = field(default=None, metadata={"json": "requests"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    version: Optional[str] = field(default=None, metadata={"json": "version"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantLegalRequestsInput:
     """Input of the `merchant.legal.requests` tool contract."""
     TOOL: ClassVar[str] = "merchant.legal.requests"
     pass
+
+
+@dataclass
+class MerchantLegalRequestsOutput:
+    """Part of the `MerchantLegalRequestsOutput` tool contract."""
+    accepted: Optional[bool] = field(default=None, metadata={"json": "accepted"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    requests: Optional[list[Any]] = field(default=None, metadata={"json": "requests"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    version: Optional[str] = field(default=None, metadata={"json": "version"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -132,11 +231,33 @@ class MerchantLegalReviewInput:
 
 
 @dataclass
+class MerchantLegalReviewOutput:
+    """Part of the `MerchantLegalReviewOutput` tool contract."""
+    accepted: Optional[bool] = field(default=None, metadata={"json": "accepted"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    requests: Optional[list[Any]] = field(default=None, metadata={"json": "requests"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    version: Optional[str] = field(default=None, metadata={"json": "version"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCommerceDependenciesInput:
     """Input of the `merchant.commerce.dependencies` tool contract."""
     TOOL: ClassVar[str] = "merchant.commerce.dependencies"
     area: Literal["shipping", "payments"] = field(metadata={"json": "area"})
     method_id: str = field(metadata={"json": "methodId"})
+
+
+@dataclass
+class MerchantCommerceDependenciesOutput:
+    """Part of the `MerchantCommerceDependenciesOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -146,6 +267,17 @@ class MerchantCommerceReadInput:
     after_product_id: Optional[str] = field(default=None, metadata={"json": "afterProductId"})
     area: Optional[Literal["aiPolicy"]] = field(default=None, metadata={"json": "area"})
     channel_id: Optional[str] = field(default=None, metadata={"json": "channelId"})
+
+
+@dataclass
+class MerchantCommerceReadOutput:
+    """Part of the `MerchantCommerceReadOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -159,6 +291,17 @@ class MerchantCommerceSaveInput:
 
 
 @dataclass
+class MerchantCommerceSaveOutput:
+    """Part of the `MerchantCommerceSaveOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantMediaListInput:
     """Input of the `merchant.media.list` tool contract."""
     TOOL: ClassVar[str] = "merchant.media.list"
@@ -166,10 +309,32 @@ class MerchantMediaListInput:
 
 
 @dataclass
+class MerchantMediaListOutput:
+    """Part of the `MerchantMediaListOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantMediaProviderInput:
     """Input of the `merchant.media.provider` tool contract."""
     TOOL: ClassVar[str] = "merchant.media.provider"
     pass
+
+
+@dataclass
+class MerchantMediaProviderOutput:
+    """Part of the `MerchantMediaProviderOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -184,10 +349,32 @@ class MerchantMediaCreateInput:
 
 
 @dataclass
+class MerchantMediaCreateOutput:
+    """Part of the `MerchantMediaCreateOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantMediaDetailInput:
     """Input of the `merchant.media.detail` tool contract."""
     TOOL: ClassVar[str] = "merchant.media.detail"
     id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantMediaDetailOutput:
+    """Part of the `MerchantMediaDetailOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -199,10 +386,32 @@ class MerchantMediaApplyInput:
 
 
 @dataclass
+class MerchantMediaApplyOutput:
+    """Part of the `MerchantMediaApplyOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantTranslationsListInput:
     """Input of the `merchant.translations.list` tool contract."""
     TOOL: ClassVar[str] = "merchant.translations.list"
     pass
+
+
+@dataclass
+class MerchantTranslationsListOutput:
+    """Part of the `MerchantTranslationsListOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -223,11 +432,33 @@ class MerchantTranslationsCreateInput:
 
 
 @dataclass
+class MerchantTranslationsCreateOutput:
+    """Part of the `MerchantTranslationsCreateOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantTranslationsDetailInput:
     """Input of the `merchant.translations.detail` tool contract."""
     TOOL: ClassVar[str] = "merchant.translations.detail"
     id: str = field(metadata={"json": "id"})
     cursor: Optional[str] = field(default=None, metadata={"json": "cursor"})
+
+
+@dataclass
+class MerchantTranslationsDetailOutput:
+    """Part of the `MerchantTranslationsDetailOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -239,11 +470,33 @@ class MerchantTranslationsControlInput:
 
 
 @dataclass
+class MerchantTranslationsControlOutput:
+    """Part of the `MerchantTranslationsControlOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantTranslationsApplyInput:
     """Input of the `merchant.translations.apply` tool contract."""
     TOOL: ClassVar[str] = "merchant.translations.apply"
     id: str = field(metadata={"json": "id"})
     product_id: Optional[str] = field(default=None, metadata={"json": "productId"})
+
+
+@dataclass
+class MerchantTranslationsApplyOutput:
+    """Part of the `MerchantTranslationsApplyOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -264,10 +517,32 @@ class MerchantProductsInput:
 
 
 @dataclass
+class MerchantProductsOutput:
+    """Part of the `MerchantProductsOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantProductCreateInput:
     """Input of the `merchant.product.create` tool contract."""
     TOOL: ClassVar[str] = "merchant.product.create"
     product: Any = field(metadata={"json": "product"})
+
+
+@dataclass
+class MerchantProductCreateOutput:
+    """Part of the `MerchantProductCreateOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -280,6 +555,17 @@ class MerchantCategoriesInput:
     parent_id: Optional[str] = field(default=None, metadata={"json": "parentId"})
     path_of: Optional[str] = field(default=None, metadata={"json": "pathOf"})
     search: Optional[str] = field(default=None, metadata={"json": "search"})
+
+
+@dataclass
+class MerchantCategoriesOutput:
+    """Part of the `MerchantCategoriesOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -310,6 +596,17 @@ class MerchantCategoryCreateInput:
 
 
 @dataclass
+class MerchantCategoryCreateOutput:
+    """Part of the `MerchantCategoryCreateOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCategorySaveInputCategoryData:
     """Part of the `MerchantCategorySaveInputCategoryData` tool contract."""
     active: bool = field(metadata={"json": "active"})
@@ -337,10 +634,32 @@ class MerchantCategorySaveInput:
 
 
 @dataclass
+class MerchantCategorySaveOutput:
+    """Part of the `MerchantCategorySaveOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantProductContentInput:
     """Input of the `merchant.product.content` tool contract."""
     TOOL: ClassVar[str] = "merchant.product.content"
     id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantProductContentOutput:
+    """Part of the `MerchantProductContentOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -352,10 +671,32 @@ class MerchantProductSaveInput:
 
 
 @dataclass
+class MerchantProductSaveOutput:
+    """Part of the `MerchantProductSaveOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantProductAssetsInput:
     """Input of the `merchant.product.assets` tool contract."""
     TOOL: ClassVar[str] = "merchant.product.assets"
     id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantProductAssetsOutput:
+    """Part of the `MerchantProductAssetsOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -365,6 +706,17 @@ class MerchantAssetPublishInput:
     digest: str = field(metadata={"json": "digest"})
     id: str = field(metadata={"json": "id"})
     public: bool = field(metadata={"json": "public"})
+
+
+@dataclass
+class MerchantAssetPublishOutput:
+    """Part of the `MerchantAssetPublishOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -381,12 +733,34 @@ class CatalogSearchInput:
 
 
 @dataclass
+class CatalogSearchOutput:
+    """Part of the `CatalogSearchOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CatalogDetailInput:
     """Input of the `catalog.detail` tool contract."""
     TOOL: ClassVar[str] = "catalog.detail"
     product_id: str = field(metadata={"json": "productId"})
     after: Optional[str] = field(default=None, metadata={"json": "after"})
     limit: Optional[int] = field(default=None, metadata={"json": "limit"})
+
+
+@dataclass
+class CatalogDetailOutput:
+    """Part of the `CatalogDetailOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -401,10 +775,32 @@ class MerchantMediaCaptionInput:
 
 
 @dataclass
+class MerchantMediaCaptionOutput:
+    """Part of the `MerchantMediaCaptionOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CatalogFactsInput:
     """Input of the `catalog.facts` tool contract."""
     TOOL: ClassVar[str] = "catalog.facts"
     product_id: Optional[str] = field(default=None, metadata={"json": "productId"})
+
+
+@dataclass
+class CatalogFactsOutput:
+    """Part of the `CatalogFactsOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -418,10 +814,32 @@ class CatalogLookupInput:
 
 
 @dataclass
+class CatalogLookupOutput:
+    """Part of the `CatalogLookupOutput` tool contract."""
+    categories: Optional[list[Any]] = field(default=None, metadata={"json": "categories"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    products: Optional[list[Any]] = field(default=None, metadata={"json": "products"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCatalogContextInput:
     """Input of the `merchant.catalog.context` tool contract."""
     TOOL: ClassVar[str] = "merchant.catalog.context"
     pass
+
+
+@dataclass
+class MerchantCatalogContextOutput:
+    """Part of the `MerchantCatalogContextOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -440,6 +858,17 @@ class MerchantCatalogPrepareInput:
     source: str = field(metadata={"json": "source"})
     inference: Optional[Optional[MerchantCatalogPrepareInputInference]] = field(default=None, metadata={"json": "inference"})
     shop_domain: Optional[str] = field(default=None, metadata={"json": "shopDomain"})
+
+
+@dataclass
+class MerchantCatalogPrepareOutput:
+    """Part of the `MerchantCatalogPrepareOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -476,10 +905,33 @@ class MerchantCatalogSaveInput:
 
 
 @dataclass
+class MerchantCatalogSaveOutput:
+    """Part of the `MerchantCatalogSaveOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CurrencyListInput:
     """Input of the `currency.list` tool contract."""
     TOOL: ClassVar[str] = "currency.list"
     pass
+
+
+@dataclass
+class CurrencyListOutput:
+    """Part of the `CurrencyListOutput` tool contract."""
+    base: Optional[str] = field(default=None, metadata={"json": "base"})
+    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
+    jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
+    selected: Optional[str] = field(default=None, metadata={"json": "selected"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -491,10 +943,34 @@ class CurrencySelectInput:
 
 
 @dataclass
+class CurrencySelectOutput:
+    """Part of the `CurrencySelectOutput` tool contract."""
+    base: Optional[str] = field(default=None, metadata={"json": "base"})
+    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
+    jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
+    selected: Optional[str] = field(default=None, metadata={"json": "selected"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCurrenciesRefreshInput:
     """Input of the `merchant.currencies.refresh` tool contract."""
     TOOL: ClassVar[str] = "merchant.currencies.refresh"
     revision: int = field(metadata={"json": "revision"})
+
+
+@dataclass
+class MerchantCurrenciesRefreshOutput:
+    """Part of the `MerchantCurrenciesRefreshOutput` tool contract."""
+    base: Optional[str] = field(default=None, metadata={"json": "base"})
+    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
+    jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
+    selected: Optional[str] = field(default=None, metadata={"json": "selected"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -507,10 +983,34 @@ class MerchantCurrenciesGenerateInput:
 
 
 @dataclass
+class MerchantCurrenciesGenerateOutput:
+    """Part of the `MerchantCurrenciesGenerateOutput` tool contract."""
+    base: Optional[str] = field(default=None, metadata={"json": "base"})
+    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
+    jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
+    selected: Optional[str] = field(default=None, metadata={"json": "selected"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCurrenciesJobsInput:
     """Input of the `merchant.currencies.jobs` tool contract."""
     TOOL: ClassVar[str] = "merchant.currencies.jobs"
     pass
+
+
+@dataclass
+class MerchantCurrenciesJobsOutput:
+    """Part of the `MerchantCurrenciesJobsOutput` tool contract."""
+    base: Optional[str] = field(default=None, metadata={"json": "base"})
+    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
+    jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
+    selected: Optional[str] = field(default=None, metadata={"json": "selected"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -521,10 +1021,33 @@ class MerchantCurrenciesJobInput:
 
 
 @dataclass
+class MerchantCurrenciesJobOutput:
+    """Part of the `MerchantCurrenciesJobOutput` tool contract."""
+    base: Optional[str] = field(default=None, metadata={"json": "base"})
+    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    job_id: Optional[str] = field(default=None, metadata={"json": "jobId"})
+    jobs: Optional[list[Any]] = field(default=None, metadata={"json": "jobs"})
+    selected: Optional[str] = field(default=None, metadata={"json": "selected"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCustomerGroupsInput:
     """Input of the `merchant.customer.groups` tool contract."""
     TOOL: ClassVar[str] = "merchant.customer.groups"
     pass
+
+
+@dataclass
+class MerchantCustomerGroupsOutput:
+    """Part of the `MerchantCustomerGroupsOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -546,10 +1069,32 @@ class MerchantDeliverySplitInput:
 
 
 @dataclass
+class MerchantDeliverySplitOutput:
+    """Part of the `MerchantDeliverySplitOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CheckoutOptionsInput:
     """Input of the `checkout.options` tool contract."""
     TOOL: ClassVar[str] = "checkout.options"
     cart_token: Optional[str] = field(default=None, metadata={"json": "cartToken"})
+
+
+@dataclass
+class CheckoutOptionsOutput:
+    """Part of the `CheckoutOptionsOutput` tool contract."""
+    countries: Optional[list[Any]] = field(default=None, metadata={"json": "countries"})
+    currencies: Optional[list[Any]] = field(default=None, metadata={"json": "currencies"})
+    payment_methods: Optional[list[Any]] = field(default=None, metadata={"json": "paymentMethods"})
+    shipping_methods: Optional[list[Any]] = field(default=None, metadata={"json": "shippingMethods"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -785,11 +1330,33 @@ class CartOfferInput:
 
 
 @dataclass
+class CartOfferOutput:
+    """Part of the `CartOfferOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class OfferVerifyInput:
     """Input of the `offer.verify` tool contract."""
     TOOL: ClassVar[str] = "offer.verify"
     payload_base64: str = field(metadata={"json": "payloadBase64"})
     signature: str = field(metadata={"json": "signature"})
+
+
+@dataclass
+class OfferVerifyOutput:
+    """Part of the `OfferVerifyOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -823,10 +1390,32 @@ class CheckoutContinueInput:
 
 
 @dataclass
+class CheckoutContinueOutput:
+    """Part of the `CheckoutContinueOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCustomerAddressesInput:
     """Input of the `merchant.customer.addresses` tool contract."""
     TOOL: ClassVar[str] = "merchant.customer.addresses"
     id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantCustomerAddressesOutput:
+    """Part of the `MerchantCustomerAddressesOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -842,12 +1431,34 @@ class MerchantCustomerAddressSaveInput:
 
 
 @dataclass
+class MerchantCustomerAddressSaveOutput:
+    """Part of the `MerchantCustomerAddressSaveOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCustomerAddressDeleteInput:
     """Input of the `merchant.customer.address.delete` tool contract."""
     TOOL: ClassVar[str] = "merchant.customer.address.delete"
     address_id: str = field(metadata={"json": "addressId"})
     id: str = field(metadata={"json": "id"})
     revision: int = field(metadata={"json": "revision"})
+
+
+@dataclass
+class MerchantCustomerAddressDeleteOutput:
+    """Part of the `MerchantCustomerAddressDeleteOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -866,10 +1477,32 @@ class MerchantCustomersInput:
 
 
 @dataclass
+class MerchantCustomersOutput:
+    """Part of the `MerchantCustomersOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCustomerInput:
     """Input of the `merchant.customer` tool contract."""
     TOOL: ClassVar[str] = "merchant.customer"
     id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantCustomerOutput:
+    """Part of the `MerchantCustomerOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -878,6 +1511,17 @@ class MerchantCustomerSaveInput:
     TOOL: ClassVar[str] = "merchant.customer.save"
     customer: Any = field(metadata={"json": "customer"})
     id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantCustomerSaveOutput:
+    """Part of the `MerchantCustomerSaveOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -890,11 +1534,34 @@ class MerchantCustomerLookupInput:
 
 
 @dataclass
+class MerchantCustomerLookupOutput:
+    """Part of the `MerchantCustomerLookupOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class AccountOrdersInput:
     """Input of the `account.orders` tool contract."""
     TOOL: ClassVar[str] = "account.orders"
     after: Optional[str] = field(default=None, metadata={"json": "after"})
     query: Optional[str] = field(default=None, metadata={"json": "query"})
+
+
+@dataclass
+class AccountOrdersOutput:
+    """Part of the `AccountOrdersOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -908,6 +1575,18 @@ class AccountReorderInput:
 
 
 @dataclass
+class AccountReorderOutput:
+    """Part of the `AccountReorderOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class AccountProfileInput:
     """Input of the `account.profile` tool contract."""
     TOOL: ClassVar[str] = "account.profile"
@@ -915,10 +1594,32 @@ class AccountProfileInput:
 
 
 @dataclass
+class AccountProfileOutput:
+    """Part of the `AccountProfileOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCustomerCreationInput:
     """Input of the `merchant.customer.creation` tool contract."""
     TOOL: ClassVar[str] = "merchant.customer.creation"
     pass
+
+
+@dataclass
+class MerchantCustomerCreationOutput:
+    """Part of the `MerchantCustomerCreationOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -935,10 +1636,32 @@ class MerchantCustomerCreateInput:
 
 
 @dataclass
+class MerchantCustomerCreateOutput:
+    """Part of the `MerchantCustomerCreateOutput` tool contract."""
+    addresses: Optional[list[Any]] = field(default=None, metadata={"json": "addresses"})
+    customers: Optional[list[Any]] = field(default=None, metadata={"json": "customers"})
+    email: Optional[str] = field(default=None, metadata={"json": "email"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCompanyInput:
     """Input of the `merchant.company` tool contract."""
     TOOL: ClassVar[str] = "merchant.company"
     channel_id: Optional[str] = field(default=None, metadata={"json": "channelId"})
+
+
+@dataclass
+class MerchantCompanyOutput:
+    """Part of the `MerchantCompanyOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -952,10 +1675,32 @@ class MerchantCompanySaveInput:
 
 
 @dataclass
+class MerchantCompanySaveOutput:
+    """Part of the `MerchantCompanySaveOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantWorkflowInput:
     """Input of the `merchant.workflow` tool contract."""
     TOOL: ClassVar[str] = "merchant.workflow"
     pass
+
+
+@dataclass
+class MerchantWorkflowOutput:
+    """Part of the `MerchantWorkflowOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -967,10 +1712,33 @@ class MerchantWorkflowSaveInput:
 
 
 @dataclass
+class MerchantWorkflowSaveOutput:
+    """Part of the `MerchantWorkflowSaveOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantOrderInput:
     """Input of the `merchant.order` tool contract."""
     TOOL: ClassVar[str] = "merchant.order"
     id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantOrderOutput:
+    """Part of the `MerchantOrderOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -989,6 +1757,18 @@ class MerchantOrderTransitionInput:
 
 
 @dataclass
+class MerchantOrderTransitionOutput:
+    """Part of the `MerchantOrderTransitionOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantOrderNoteInput:
     """Input of the `merchant.order.note` tool contract."""
     TOOL: ClassVar[str] = "merchant.order.note"
@@ -998,10 +1778,34 @@ class MerchantOrderNoteInput:
 
 
 @dataclass
+class MerchantOrderNoteOutput:
+    """Part of the `MerchantOrderNoteOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantReceiptsInput:
     """Input of the `merchant.receipts` tool contract."""
     TOOL: ClassVar[str] = "merchant.receipts"
     id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantReceiptsOutput:
+    """Part of the `MerchantReceiptsOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1015,6 +1819,18 @@ class MerchantReceiptCreateInput:
     revision: int = field(metadata={"json": "revision"})
     delivery_index: Optional[int] = field(default=None, metadata={"json": "deliveryIndex"})
     reference_id: Optional[str] = field(default=None, metadata={"json": "referenceId"})
+
+
+@dataclass
+class MerchantReceiptCreateOutput:
+    """Part of the `MerchantReceiptCreateOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1037,11 +1853,35 @@ class MerchantOrdersInput:
 
 
 @dataclass
+class MerchantOrdersOutput:
+    """Part of the `MerchantOrdersOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantOrderContextInput:
     """Input of the `merchant.order.context` tool contract."""
     TOOL: ClassVar[str] = "merchant.order.context"
     channel_id: str = field(metadata={"json": "channelId"})
     locale: Optional[str] = field(default=None, metadata={"json": "locale"})
+
+
+@dataclass
+class MerchantOrderContextOutput:
+    """Part of the `MerchantOrderContextOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1065,6 +1905,18 @@ class MerchantOrderReviewInput:
 
 
 @dataclass
+class MerchantOrderReviewOutput:
+    """Part of the `MerchantOrderReviewOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantOrderCompleteInput:
     """Input of the `merchant.order.complete` tool contract."""
     TOOL: ClassVar[str] = "merchant.order.complete"
@@ -1082,10 +1934,34 @@ class MerchantOrderCompleteInput:
 
 
 @dataclass
+class MerchantOrderCompleteOutput:
+    """Part of the `MerchantOrderCompleteOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    orders: Optional[list[Any]] = field(default=None, metadata={"json": "orders"})
+    receipts: Optional[list[Any]] = field(default=None, metadata={"json": "receipts"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CheckoutPaymentMethodsInput:
     """Input of the `checkout.payment.methods` tool contract."""
     TOOL: ClassVar[str] = "checkout.payment.methods"
     pass
+
+
+@dataclass
+class CheckoutPaymentMethodsOutput:
+    """Part of the `CheckoutPaymentMethodsOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
+    settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1098,6 +1974,18 @@ class CheckoutPaymentMethodRevokeInput:
 
 
 @dataclass
+class CheckoutPaymentMethodRevokeOutput:
+    """Part of the `CheckoutPaymentMethodRevokeOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
+    settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CheckoutPaymentInstructionsInput:
     """Input of the `checkout.payment.instructions` tool contract."""
     TOOL: ClassVar[str] = "checkout.payment.instructions"
@@ -1105,10 +1993,34 @@ class CheckoutPaymentInstructionsInput:
 
 
 @dataclass
+class CheckoutPaymentInstructionsOutput:
+    """Part of the `CheckoutPaymentInstructionsOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
+    settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantPaymentInstructionsInput:
     """Input of the `merchant.payment.instructions` tool contract."""
     TOOL: ClassVar[str] = "merchant.payment.instructions"
     id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantPaymentInstructionsOutput:
+    """Part of the `MerchantPaymentInstructionsOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
+    settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1125,6 +2037,18 @@ class MerchantPaymentInput:
 
 
 @dataclass
+class MerchantPaymentOutput:
+    """Part of the `MerchantPaymentOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
+    settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantPaymentDetailsInput:
     """Input of the `merchant.payment.details` tool contract."""
     TOOL: ClassVar[str] = "merchant.payment.details"
@@ -1132,10 +2056,34 @@ class MerchantPaymentDetailsInput:
 
 
 @dataclass
+class MerchantPaymentDetailsOutput:
+    """Part of the `MerchantPaymentDetailsOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
+    settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantPaymentProvidersInput:
     """Input of the `merchant.payment.providers` tool contract."""
     TOOL: ClassVar[str] = "merchant.payment.providers"
     pass
+
+
+@dataclass
+class MerchantPaymentProvidersOutput:
+    """Part of the `MerchantPaymentProvidersOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
+    settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1152,6 +2100,18 @@ class MerchantPaymentOnboardingInput:
 
 
 @dataclass
+class MerchantPaymentOnboardingOutput:
+    """Part of the `MerchantPaymentOnboardingOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    methods: Optional[list[Any]] = field(default=None, metadata={"json": "methods"})
+    providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
+    settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class AutomationCatalogInput:
     """Input of the `automation.catalog` tool contract."""
     TOOL: ClassVar[str] = "automation.catalog"
@@ -1159,10 +2119,34 @@ class AutomationCatalogInput:
 
 
 @dataclass
+class AutomationCatalogOutput:
+    """Part of the `AutomationCatalogOutput` tool contract."""
+    flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
+    valid: Optional[bool] = field(default=None, metadata={"json": "valid"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class AutomationListInput:
     """Input of the `automation.list` tool contract."""
     TOOL: ClassVar[str] = "automation.list"
     pass
+
+
+@dataclass
+class AutomationListOutput:
+    """Part of the `AutomationListOutput` tool contract."""
+    flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
+    valid: Optional[bool] = field(default=None, metadata={"json": "valid"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1177,11 +2161,35 @@ class AutomationSaveInput:
 
 
 @dataclass
+class AutomationSaveOutput:
+    """Part of the `AutomationSaveOutput` tool contract."""
+    flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
+    valid: Optional[bool] = field(default=None, metadata={"json": "valid"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class AutomationDependenciesInput:
     """Input of the `automation.dependencies` tool contract."""
     TOOL: ClassVar[str] = "automation.dependencies"
     id: str = field(metadata={"json": "id"})
     kind: Literal["rules", "flows", "promotions", "channels"] = field(metadata={"json": "kind"})
+
+
+@dataclass
+class AutomationDependenciesOutput:
+    """Part of the `AutomationDependenciesOutput` tool contract."""
+    flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
+    valid: Optional[bool] = field(default=None, metadata={"json": "valid"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1194,6 +2202,18 @@ class AutomationDeleteInput:
 
 
 @dataclass
+class AutomationDeleteOutput:
+    """Part of the `AutomationDeleteOutput` tool contract."""
+    flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
+    valid: Optional[bool] = field(default=None, metadata={"json": "valid"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class AutomationPreviewInput:
     """Input of the `automation.preview` tool contract."""
     TOOL: ClassVar[str] = "automation.preview"
@@ -1201,10 +2221,34 @@ class AutomationPreviewInput:
 
 
 @dataclass
+class AutomationPreviewOutput:
+    """Part of the `AutomationPreviewOutput` tool contract."""
+    flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
+    valid: Optional[bool] = field(default=None, metadata={"json": "valid"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class AutomationImportInput:
     """Input of the `automation.import` tool contract."""
     TOOL: ClassVar[str] = "automation.import"
     condition: Any = field(metadata={"json": "condition"})
+
+
+@dataclass
+class AutomationImportOutput:
+    """Part of the `AutomationImportOutput` tool contract."""
+    flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
+    valid: Optional[bool] = field(default=None, metadata={"json": "valid"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1216,6 +2260,18 @@ class AutomationCompareHistoryInput:
     limit: int = field(metadata={"json": "limit"})
     revision: int = field(metadata={"json": "revision"})
     rule_id: str = field(metadata={"json": "ruleId"})
+
+
+@dataclass
+class AutomationCompareHistoryOutput:
+    """Part of the `AutomationCompareHistoryOutput` tool contract."""
+    flows: Optional[list[Any]] = field(default=None, metadata={"json": "flows"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    rules: Optional[list[Any]] = field(default=None, metadata={"json": "rules"})
+    valid: Optional[bool] = field(default=None, metadata={"json": "valid"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1262,6 +2318,18 @@ class B2bCompanyCreateInput:
 
 
 @dataclass
+class B2bCompanyCreateOutput:
+    """Part of the `B2bCompanyCreateOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bSettingsSaveInputLinesItem:
     """Part of the `B2bSettingsSaveInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1285,6 +2353,18 @@ class B2bSettingsSaveInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bSettingsSaveOutput:
+    """Part of the `B2bSettingsSaveOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1314,6 +2394,18 @@ class B2bConfigurationInput:
 
 
 @dataclass
+class B2bConfigurationOutput:
+    """Part of the `B2bConfigurationOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bRequisitionImportInputLinesItem:
     """Part of the `B2bRequisitionImportInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1337,6 +2429,18 @@ class B2bRequisitionImportInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bRequisitionImportOutput:
+    """Part of the `B2bRequisitionImportOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1366,6 +2470,18 @@ class B2bUnitOrdersInput:
 
 
 @dataclass
+class B2bUnitOrdersOutput:
+    """Part of the `B2bUnitOrdersOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bCatalogSaveInputLinesItem:
     """Part of the `B2bCatalogSaveInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1389,6 +2505,18 @@ class B2bCatalogSaveInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bCatalogSaveOutput:
+    """Part of the `B2bCatalogSaveOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1418,6 +2546,18 @@ class B2bQuotesInput:
 
 
 @dataclass
+class B2bQuotesOutput:
+    """Part of the `B2bQuotesOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bQuoteGetInputLinesItem:
     """Part of the `B2bQuoteGetInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1441,6 +2581,18 @@ class B2bQuoteGetInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bQuoteGetOutput:
+    """Part of the `B2bQuoteGetOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1470,6 +2622,18 @@ class B2bQuoteCurrentInput:
 
 
 @dataclass
+class B2bQuoteCurrentOutput:
+    """Part of the `B2bQuoteCurrentOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bQuotesMerchantInputLinesItem:
     """Part of the `B2bQuotesMerchantInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1493,6 +2657,18 @@ class B2bQuotesMerchantInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bQuotesMerchantOutput:
+    """Part of the `B2bQuotesMerchantOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1522,6 +2698,18 @@ class B2bQuoteRequestInput:
 
 
 @dataclass
+class B2bQuoteRequestOutput:
+    """Part of the `B2bQuoteRequestOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bQuoteOfferInputLinesItem:
     """Part of the `B2bQuoteOfferInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1548,6 +2736,18 @@ class B2bQuoteOfferInput:
 
 
 @dataclass
+class B2bQuoteOfferOutput:
+    """Part of the `B2bQuoteOfferOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bQuoteTransitionInput:
     """Input of the `b2b.quote.transition` tool contract."""
     TOOL: ClassVar[str] = "b2b.quote.transition"
@@ -1555,6 +2755,18 @@ class B2bQuoteTransitionInput:
     id: str = field(metadata={"json": "id"})
     revision: int = field(metadata={"json": "revision"})
     message: Optional[str] = field(default=None, metadata={"json": "message"})
+
+
+@dataclass
+class B2bQuoteTransitionOutput:
+    """Part of the `B2bQuoteTransitionOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1584,6 +2796,18 @@ class B2bQuoteMessageInput:
 
 
 @dataclass
+class B2bQuoteMessageOutput:
+    """Part of the `B2bQuoteMessageOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bQuoteRejectInputLinesItem:
     """Part of the `B2bQuoteRejectInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1607,6 +2831,18 @@ class B2bQuoteRejectInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bQuoteRejectOutput:
+    """Part of the `B2bQuoteRejectOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1636,6 +2872,18 @@ class B2bQuoteAcceptInput:
 
 
 @dataclass
+class B2bQuoteAcceptOutput:
+    """Part of the `B2bQuoteAcceptOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bQuoteReleaseInputLinesItem:
     """Part of the `B2bQuoteReleaseInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1659,6 +2907,18 @@ class B2bQuoteReleaseInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bQuoteReleaseOutput:
+    """Part of the `B2bQuoteReleaseOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1688,6 +2948,18 @@ class B2bListsInput:
 
 
 @dataclass
+class B2bListsOutput:
+    """Part of the `B2bListsOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bListSaveInputLinesItem:
     """Part of the `B2bListSaveInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1711,6 +2983,18 @@ class B2bListSaveInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bListSaveOutput:
+    """Part of the `B2bListSaveOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1740,6 +3024,18 @@ class B2bListDeleteInput:
 
 
 @dataclass
+class B2bListDeleteOutput:
+    """Part of the `B2bListDeleteOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bListApplyInputLinesItem:
     """Part of the `B2bListApplyInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1763,6 +3059,18 @@ class B2bListApplyInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bListApplyOutput:
+    """Part of the `B2bListApplyOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1792,6 +3100,18 @@ class B2bQuickOrderInput:
 
 
 @dataclass
+class B2bQuickOrderOutput:
+    """Part of the `B2bQuickOrderOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bCompaniesInputLinesItem:
     """Part of the `B2bCompaniesInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1815,6 +3135,18 @@ class B2bCompaniesInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bCompaniesOutput:
+    """Part of the `B2bCompaniesOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1844,6 +3176,18 @@ class B2bCompanyInput:
 
 
 @dataclass
+class B2bCompanyOutput:
+    """Part of the `B2bCompanyOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bCompanySaveInputLinesItem:
     """Part of the `B2bCompanySaveInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1867,6 +3211,18 @@ class B2bCompanySaveInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bCompanySaveOutput:
+    """Part of the `B2bCompanySaveOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1896,6 +3252,18 @@ class B2bUnitSaveInput:
 
 
 @dataclass
+class B2bUnitSaveOutput:
+    """Part of the `B2bUnitSaveOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bMemberSaveInputLinesItem:
     """Part of the `B2bMemberSaveInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1919,6 +3287,18 @@ class B2bMemberSaveInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bMemberSaveOutput:
+    """Part of the `B2bMemberSaveOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -1948,6 +3328,18 @@ class B2bContextsInput:
 
 
 @dataclass
+class B2bContextsOutput:
+    """Part of the `B2bContextsOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bSelectInputLinesItem:
     """Part of the `B2bSelectInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -1971,6 +3363,18 @@ class B2bSelectInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bSelectOutput:
+    """Part of the `B2bSelectOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2000,6 +3404,18 @@ class B2bApprovalRequestInput:
 
 
 @dataclass
+class B2bApprovalRequestOutput:
+    """Part of the `B2bApprovalRequestOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class B2bApprovalsInputLinesItem:
     """Part of the `B2bApprovalsInputLinesItem` tool contract."""
     quantity: int = field(metadata={"json": "quantity"})
@@ -2023,6 +3439,18 @@ class B2bApprovalsInput:
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     state: Optional[Literal["approved", "rejected"]] = field(default=None, metadata={"json": "state"})
     unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+
+
+@dataclass
+class B2bApprovalsOutput:
+    """Part of the `B2bApprovalsOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2052,12 +3480,36 @@ class B2bApprovalDecideInput:
 
 
 @dataclass
+class B2bApprovalDecideOutput:
+    """Part of the `B2bApprovalDecideOutput` tool contract."""
+    company_id: Optional[str] = field(default=None, metadata={"json": "companyId"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    unit_id: Optional[str] = field(default=None, metadata={"json": "unitId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class PosCustomersInput:
     """Input of the `pos.customers` tool contract."""
     TOOL: ClassVar[str] = "pos.customers"
     channel_id: str = field(metadata={"json": "channelId"})
     barcode: Optional[str] = field(default=None, metadata={"json": "barcode"})
     query: Optional[str] = field(default=None, metadata={"json": "query"})
+
+
+@dataclass
+class PosCustomersOutput:
+    """Part of the `PosCustomersOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2071,6 +3523,18 @@ class PosCustomerInput:
 
 
 @dataclass
+class PosCustomerOutput:
+    """Part of the `PosCustomerOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class PosDiscountInput:
     """Input of the `pos.discount` tool contract."""
     TOOL: ClassVar[str] = "pos.discount"
@@ -2078,6 +3542,18 @@ class PosDiscountInput:
     channel_id: str = field(metadata={"json": "channelId"})
     discount: Any = field(metadata={"json": "discount"})
     revision: int = field(metadata={"json": "revision"})
+
+
+@dataclass
+class PosDiscountOutput:
+    """Part of the `PosDiscountOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2090,10 +3566,34 @@ class PosReceiptInput:
 
 
 @dataclass
+class PosReceiptOutput:
+    """Part of the `PosReceiptOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class PosChannelsInput:
     """Input of the `pos.channels` tool contract."""
     TOOL: ClassVar[str] = "pos.channels"
     pass
+
+
+@dataclass
+class PosChannelsOutput:
+    """Part of the `PosChannelsOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2105,12 +3605,36 @@ class PosPaymentInput:
 
 
 @dataclass
+class PosPaymentOutput:
+    """Part of the `PosPaymentOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class PosReconcileInput:
     """Input of the `pos.reconcile` tool contract."""
     TOOL: ClassVar[str] = "pos.reconcile"
     cart_token: str = field(metadata={"json": "cartToken"})
     channel_id: str = field(metadata={"json": "channelId"})
     request_key: str = field(metadata={"json": "requestKey"})
+
+
+@dataclass
+class PosReconcileOutput:
+    """Part of the `PosReconcileOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2125,10 +3649,34 @@ class PosCatalogInput:
 
 
 @dataclass
+class PosCatalogOutput:
+    """Part of the `PosCatalogOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class PosContextInput:
     """Input of the `pos.context` tool contract."""
     TOOL: ClassVar[str] = "pos.context"
     channel_id: str = field(metadata={"json": "channelId"})
+
+
+@dataclass
+class PosContextOutput:
+    """Part of the `PosContextOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2142,6 +3690,18 @@ class PosDetailInput:
 
 
 @dataclass
+class PosDetailOutput:
+    """Part of the `PosDetailOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class PosCurrencyInput:
     """Input of the `pos.currency` tool contract."""
     TOOL: ClassVar[str] = "pos.currency"
@@ -2149,6 +3709,18 @@ class PosCurrencyInput:
     channel_id: str = field(metadata={"json": "channelId"})
     currency: str = field(metadata={"json": "currency"})
     revision: int = field(metadata={"json": "revision"})
+
+
+@dataclass
+class PosCurrencyOutput:
+    """Part of the `PosCurrencyOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2162,10 +3734,34 @@ class PosCouponsInput:
 
 
 @dataclass
+class PosCouponsOutput:
+    """Part of the `PosCouponsOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class PosCreateInput:
     """Input of the `pos.create` tool contract."""
     TOOL: ClassVar[str] = "pos.create"
     channel_id: str = field(metadata={"json": "channelId"})
+
+
+@dataclass
+class PosCreateOutput:
+    """Part of the `PosCreateOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2174,6 +3770,18 @@ class PosCartInput:
     TOOL: ClassVar[str] = "pos.cart"
     cart_token: str = field(metadata={"json": "cartToken"})
     channel_id: str = field(metadata={"json": "channelId"})
+
+
+@dataclass
+class PosCartOutput:
+    """Part of the `PosCartOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2194,6 +3802,18 @@ class PosReplaceInput:
 
 
 @dataclass
+class PosReplaceOutput:
+    """Part of the `PosReplaceOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class PosSelectInput:
     """Input of the `pos.select` tool contract."""
     TOOL: ClassVar[str] = "pos.select"
@@ -2201,6 +3821,18 @@ class PosSelectInput:
     channel_id: str = field(metadata={"json": "channelId"})
     checkout: Any = field(metadata={"json": "checkout"})
     revision: int = field(metadata={"json": "revision"})
+
+
+@dataclass
+class PosSelectOutput:
+    """Part of the `PosSelectOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2212,6 +3844,18 @@ class PosAcceptInput:
     digital_immediate: bool = field(metadata={"json": "digitalImmediate"})
     policy_version: str = field(metadata={"json": "policyVersion"})
     terms: bool = field(metadata={"json": "terms"})
+
+
+@dataclass
+class PosAcceptOutput:
+    """Part of the `PosAcceptOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2227,6 +3871,18 @@ class PosCompleteInput:
 
 
 @dataclass
+class PosCompleteOutput:
+    """Part of the `PosCompleteOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class PosHeldInput:
     """Input of the `pos.held` tool contract."""
     TOOL: ClassVar[str] = "pos.held"
@@ -2234,10 +3890,34 @@ class PosHeldInput:
 
 
 @dataclass
+class PosHeldOutput:
+    """Part of the `PosHeldOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class PosSalesInput:
     """Input of the `pos.sales` tool contract."""
     TOOL: ClassVar[str] = "pos.sales"
     channel_id: str = field(metadata={"json": "channelId"})
+
+
+@dataclass
+class PosSalesOutput:
+    """Part of the `PosSalesOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    register_id: Optional[str] = field(default=None, metadata={"json": "registerId"})
+    session_id: Optional[str] = field(default=None, metadata={"json": "sessionId"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    total_minor: Optional[int] = field(default=None, metadata={"json": "totalMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2250,10 +3930,34 @@ class DeveloperArchiveInput:
 
 
 @dataclass
+class DeveloperArchiveOutput:
+    """Part of the `DeveloperArchiveOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class DeveloperBuildsInput:
     """Input of the `developer.builds` tool contract."""
     TOOL: ClassVar[str] = "developer.builds"
     pass
+
+
+@dataclass
+class DeveloperBuildsOutput:
+    """Part of the `DeveloperBuildsOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2267,12 +3971,36 @@ class DeveloperImportInput:
 
 
 @dataclass
+class DeveloperImportOutput:
+    """Part of the `DeveloperImportOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class DeveloperStageInput:
     """Input of the `developer.stage` tool contract."""
     TOOL: ClassVar[str] = "developer.stage"
     approve: bool = field(metadata={"json": "approve"})
     build_id: str = field(metadata={"json": "buildId"})
     digest: str = field(metadata={"json": "digest"})
+
+
+@dataclass
+class DeveloperStageOutput:
+    """Part of the `DeveloperStageOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2304,6 +4032,18 @@ class DeveloperTaskInput:
 
 
 @dataclass
+class DeveloperTaskOutput:
+    """Part of the `DeveloperTaskOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantAppsSearchInput:
     """Input of the `merchant.apps.search` tool contract."""
     TOOL: ClassVar[str] = "merchant.apps.search"
@@ -2313,12 +4053,34 @@ class MerchantAppsSearchInput:
 
 
 @dataclass
+class MerchantAppsSearchOutput:
+    """Part of the `MerchantAppsSearchOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantAppsReadInput:
     """Input of the `merchant.apps.read` tool contract."""
     TOOL: ClassVar[str] = "merchant.apps.read"
     action: str = field(metadata={"json": "action"})
     app: str = field(metadata={"json": "app"})
     arguments: Any = field(metadata={"json": "arguments"})
+
+
+@dataclass
+class MerchantAppsReadOutput:
+    """Part of the `MerchantAppsReadOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2334,6 +4096,17 @@ class MerchantAppHistoryInput:
 
 
 @dataclass
+class MerchantAppHistoryOutput:
+    """Part of the `MerchantAppHistoryOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantAppRestoreInput:
     """Input of the `merchant.app.restore` tool contract."""
     TOOL: ClassVar[str] = "merchant.app.restore"
@@ -2346,10 +4119,33 @@ class MerchantAppRestoreInput:
 
 
 @dataclass
+class MerchantAppRestoreOutput:
+    """Part of the `MerchantAppRestoreOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeGraphInput:
     """Input of the `knowledge.graph` tool contract."""
     TOOL: ClassVar[str] = "knowledge.graph"
     pass
+
+
+@dataclass
+class KnowledgeGraphOutput:
+    """Part of the `KnowledgeGraphOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2360,6 +4156,18 @@ class KnowledgeSearchInput:
 
 
 @dataclass
+class KnowledgeSearchOutput:
+    """Part of the `KnowledgeSearchOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeExternalInput:
     """Input of the `knowledge.external` tool contract."""
     TOOL: ClassVar[str] = "knowledge.external"
@@ -2367,10 +4175,34 @@ class KnowledgeExternalInput:
 
 
 @dataclass
+class KnowledgeExternalOutput:
+    """Part of the `KnowledgeExternalOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeProductInput:
     """Input of the `knowledge.product` tool contract."""
     TOOL: ClassVar[str] = "knowledge.product"
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+
+
+@dataclass
+class KnowledgeProductOutput:
+    """Part of the `KnowledgeProductOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2384,6 +4216,18 @@ class KnowledgeWorkspaceInput:
 
 
 @dataclass
+class KnowledgeWorkspaceOutput:
+    """Part of the `KnowledgeWorkspaceOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgePreviewInput:
     """Input of the `knowledge.preview` tool contract."""
     TOOL: ClassVar[str] = "knowledge.preview"
@@ -2393,10 +4237,34 @@ class KnowledgePreviewInput:
 
 
 @dataclass
+class KnowledgePreviewOutput:
+    """Part of the `KnowledgePreviewOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeSourceDetailInput:
     """Input of the `knowledge.source.detail` tool contract."""
     TOOL: ClassVar[str] = "knowledge.source.detail"
     id: Optional[str] = field(default=None, metadata={"json": "id"})
+
+
+@dataclass
+class KnowledgeSourceDetailOutput:
+    """Part of the `KnowledgeSourceDetailOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2421,6 +4289,18 @@ class KnowledgeSourceCreateInput:
 
 
 @dataclass
+class KnowledgeSourceCreateOutput:
+    """Part of the `KnowledgeSourceCreateOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeSourceEditInputTranslationsValue:
     """Part of the `KnowledgeSourceEditInputTranslationsValue` tool contract."""
     content: Optional[Optional[str]] = field(default=None, metadata={"json": "content"})
@@ -2442,6 +4322,18 @@ class KnowledgeSourceEditInput:
 
 
 @dataclass
+class KnowledgeSourceEditOutput:
+    """Part of the `KnowledgeSourceEditOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeSourceVisibilityInput:
     """Input of the `knowledge.source.visibility` tool contract."""
     TOOL: ClassVar[str] = "knowledge.source.visibility"
@@ -2449,6 +4341,18 @@ class KnowledgeSourceVisibilityInput:
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     visibility: Optional[Literal["private", "public"]] = field(default=None, metadata={"json": "visibility"})
+
+
+@dataclass
+class KnowledgeSourceVisibilityOutput:
+    """Part of the `KnowledgeSourceVisibilityOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2462,10 +4366,33 @@ class KnowledgeSourceArchiveInput:
 
 
 @dataclass
+class KnowledgeSourceArchiveOutput:
+    """Part of the `KnowledgeSourceArchiveOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantPlanInput:
     """Input of the `merchant.plan` tool contract."""
     TOOL: ClassVar[str] = "merchant.plan"
     instruction: str = field(metadata={"json": "instruction"})
+
+
+@dataclass
+class MerchantPlanOutput:
+    """Part of the `MerchantPlanOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2474,6 +4401,17 @@ class MerchantApplyInput:
     TOOL: ClassVar[str] = "merchant.apply"
     approve: bool = field(metadata={"json": "approve"})
     task_id: str = field(metadata={"json": "task_id"})
+
+
+@dataclass
+class MerchantApplyOutput:
+    """Part of the `MerchantApplyOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2511,6 +4449,18 @@ class MerchantRunCreateInput:
 
 
 @dataclass
+class MerchantRunCreateOutput:
+    """Part of the `MerchantRunCreateOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantRunStatusInputInference:
     """Part of the `MerchantRunStatusInputInference` tool contract."""
     provider: Literal["platform", "ollama", "openai", "anthropic"] = field(metadata={"json": "provider"})
@@ -2542,6 +4492,18 @@ class MerchantRunStatusInput:
     request_id: Optional[str] = field(default=None, metadata={"json": "requestId"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     workspace_context: Optional[MerchantRunStatusInputWorkspaceContext] = field(default=None, metadata={"json": "workspaceContext"})
+
+
+@dataclass
+class MerchantRunStatusOutput:
+    """Part of the `MerchantRunStatusOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2579,6 +4541,18 @@ class MerchantRunExplainInput:
 
 
 @dataclass
+class MerchantRunExplainOutput:
+    """Part of the `MerchantRunExplainOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantRunCancelInputInference:
     """Part of the `MerchantRunCancelInputInference` tool contract."""
     provider: Literal["platform", "ollama", "openai", "anthropic"] = field(metadata={"json": "provider"})
@@ -2610,6 +4584,18 @@ class MerchantRunCancelInput:
     instruction: Optional[str] = field(default=None, metadata={"json": "instruction"})
     request_id: Optional[str] = field(default=None, metadata={"json": "requestId"})
     workspace_context: Optional[MerchantRunCancelInputWorkspaceContext] = field(default=None, metadata={"json": "workspaceContext"})
+
+
+@dataclass
+class MerchantRunCancelOutput:
+    """Part of the `MerchantRunCancelOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2647,6 +4633,18 @@ class MerchantRunResumeInput:
 
 
 @dataclass
+class MerchantRunResumeOutput:
+    """Part of the `MerchantRunResumeOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantScenarioCreateInputInference:
     """Part of the `MerchantScenarioCreateInputInference` tool contract."""
     provider: Literal["platform", "ollama", "openai", "anthropic"] = field(metadata={"json": "provider"})
@@ -2677,10 +4675,34 @@ class MerchantScenarioCreateInput:
 
 
 @dataclass
+class MerchantScenarioCreateOutput:
+    """Part of the `MerchantScenarioCreateOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantScenarioStatusInput:
     """Input of the `merchant.scenario.status` tool contract."""
     TOOL: ClassVar[str] = "merchant.scenario.status"
     id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantScenarioStatusOutput:
+    """Part of the `MerchantScenarioStatusOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2691,10 +4713,34 @@ class MerchantScenarioListInput:
 
 
 @dataclass
+class MerchantScenarioListOutput:
+    """Part of the `MerchantScenarioListOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantScenarioReadinessInput:
     """Input of the `merchant.scenario.readiness` tool contract."""
     TOOL: ClassVar[str] = "merchant.scenario.readiness"
     pass
+
+
+@dataclass
+class MerchantScenarioReadinessOutput:
+    """Part of the `MerchantScenarioReadinessOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2706,10 +4752,34 @@ class MerchantScenarioStockInput:
 
 
 @dataclass
+class MerchantScenarioStockOutput:
+    """Part of the `MerchantScenarioStockOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantScenarioAttacksInput:
     """Input of the `merchant.scenario.attacks` tool contract."""
     TOOL: ClassVar[str] = "merchant.scenario.attacks"
     pass
+
+
+@dataclass
+class MerchantScenarioAttacksOutput:
+    """Part of the `MerchantScenarioAttacksOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2720,10 +4790,34 @@ class MerchantScenarioProbeInput:
 
 
 @dataclass
+class MerchantScenarioProbeOutput:
+    """Part of the `MerchantScenarioProbeOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantAgentsStatusInput:
     """Input of the `merchant.agents.status` tool contract."""
     TOOL: ClassVar[str] = "merchant.agents.status"
     pass
+
+
+@dataclass
+class MerchantAgentsStatusOutput:
+    """Part of the `MerchantAgentsStatusOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2736,11 +4830,35 @@ class MerchantAgentsControlInput:
 
 
 @dataclass
+class MerchantAgentsControlOutput:
+    """Part of the `MerchantAgentsControlOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    run_id: Optional[str] = field(default=None, metadata={"json": "runId"})
+    runs: Optional[list[Any]] = field(default=None, metadata={"json": "runs"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeBehaviorInput:
     """Input of the `knowledge.behavior` tool contract."""
     TOOL: ClassVar[str] = "knowledge.behavior"
     days: Optional[int] = field(default=None, metadata={"json": "days"})
     sales_channel_id: Optional[str] = field(default=None, metadata={"json": "salesChannelId"})
+
+
+@dataclass
+class KnowledgeBehaviorOutput:
+    """Part of the `KnowledgeBehaviorOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2751,10 +4869,34 @@ class KnowledgeBehaviorJourneyInput:
 
 
 @dataclass
+class KnowledgeBehaviorJourneyOutput:
+    """Part of the `KnowledgeBehaviorJourneyOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeExperimentsInput:
     """Input of the `knowledge.experiments` tool contract."""
     TOOL: ClassVar[str] = "knowledge.experiments"
     pass
+
+
+@dataclass
+class KnowledgeExperimentsOutput:
+    """Part of the `KnowledgeExperimentsOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2763,6 +4905,18 @@ class KnowledgeExperimentCreateInput:
     TOOL: ClassVar[str] = "knowledge.experiment.create"
     approve: Optional[bool] = field(default=None, metadata={"json": "approve"})
     design: Optional[Any] = field(default=None, metadata={"json": "design"})
+
+
+@dataclass
+class KnowledgeExperimentCreateOutput:
+    """Part of the `KnowledgeExperimentCreateOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2775,12 +4929,36 @@ class KnowledgeExperimentStartInput:
 
 
 @dataclass
+class KnowledgeExperimentStartOutput:
+    """Part of the `KnowledgeExperimentStartOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeExperimentStopInput:
     """Input of the `knowledge.experiment.stop` tool contract."""
     TOOL: ClassVar[str] = "knowledge.experiment.stop"
     approve: Optional[bool] = field(default=None, metadata={"json": "approve"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+
+
+@dataclass
+class KnowledgeExperimentStopOutput:
+    """Part of the `KnowledgeExperimentStopOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2793,10 +4971,34 @@ class KnowledgeExperimentFinishInput:
 
 
 @dataclass
+class KnowledgeExperimentFinishOutput:
+    """Part of the `KnowledgeExperimentFinishOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeExperimentSuggestInput:
     """Input of the `knowledge.experiment.suggest` tool contract."""
     TOOL: ClassVar[str] = "knowledge.experiment.suggest"
     pass
+
+
+@dataclass
+class KnowledgeExperimentSuggestOutput:
+    """Part of the `KnowledgeExperimentSuggestOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2807,10 +5009,34 @@ class KnowledgeExperimentReportInput:
 
 
 @dataclass
+class KnowledgeExperimentReportOutput:
+    """Part of the `KnowledgeExperimentReportOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeAutonomyApplyInput:
     """Input of the `knowledge.autonomy.apply` tool contract."""
     TOOL: ClassVar[str] = "knowledge.autonomy.apply"
     task_id: Optional[str] = field(default=None, metadata={"json": "taskId"})
+
+
+@dataclass
+class KnowledgeAutonomyApplyOutput:
+    """Part of the `KnowledgeAutonomyApplyOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2822,6 +5048,18 @@ class KnowledgeAutonomyRevertInput:
 
 
 @dataclass
+class KnowledgeAutonomyRevertOutput:
+    """Part of the `KnowledgeAutonomyRevertOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeAutonomyStatusInput:
     """Input of the `knowledge.autonomy.status` tool contract."""
     TOOL: ClassVar[str] = "knowledge.autonomy.status"
@@ -2829,10 +5067,34 @@ class KnowledgeAutonomyStatusInput:
 
 
 @dataclass
+class KnowledgeAutonomyStatusOutput:
+    """Part of the `KnowledgeAutonomyStatusOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeClaimsInput:
     """Input of the `knowledge.claims` tool contract."""
     TOOL: ClassVar[str] = "knowledge.claims"
     product_id: Optional[str] = field(default=None, metadata={"json": "productId"})
+
+
+@dataclass
+class KnowledgeClaimsOutput:
+    """Part of the `KnowledgeClaimsOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2850,6 +5112,18 @@ class KnowledgeClaimProposeInput:
 
 
 @dataclass
+class KnowledgeClaimProposeOutput:
+    """Part of the `KnowledgeClaimProposeOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeClaimReviewInput:
     """Input of the `knowledge.claim.review` tool contract."""
     TOOL: ClassVar[str] = "knowledge.claim.review"
@@ -2860,6 +5134,18 @@ class KnowledgeClaimReviewInput:
 
 
 @dataclass
+class KnowledgeClaimReviewOutput:
+    """Part of the `KnowledgeClaimReviewOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class KnowledgeExtractInput:
     """Input of the `knowledge.extract` tool contract."""
     TOOL: ClassVar[str] = "knowledge.extract"
@@ -2867,6 +5153,18 @@ class KnowledgeExtractInput:
     locale: Optional[str] = field(default=None, metadata={"json": "locale"})
     product_id: Optional[str] = field(default=None, metadata={"json": "productId"})
     source_id: Optional[str] = field(default=None, metadata={"json": "sourceId"})
+
+
+@dataclass
+class KnowledgeExtractOutput:
+    """Part of the `KnowledgeExtractOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2885,6 +5183,18 @@ class KnowledgeCompileInput:
 
 
 @dataclass
+class KnowledgeCompileOutput:
+    """Part of the `KnowledgeCompileOutput` tool contract."""
+    claims: Optional[list[Any]] = field(default=None, metadata={"json": "claims"})
+    documents: Optional[list[Any]] = field(default=None, metadata={"json": "documents"})
+    experiments: Optional[list[Any]] = field(default=None, metadata={"json": "experiments"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantHistoryInput:
     """Input of the `merchant.history` tool contract."""
     TOOL: ClassVar[str] = "merchant.history"
@@ -2894,12 +5204,34 @@ class MerchantHistoryInput:
 
 
 @dataclass
+class MerchantHistoryOutput:
+    """Part of the `MerchantHistoryOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantHistoryVersionInput:
     """Input of the `merchant.history.version` tool contract."""
     TOOL: ClassVar[str] = "merchant.history.version"
     entity: Literal["role", "product", "category", "customer", "order", "settings", "company", "companyChannel", "checkoutChannel", "rule", "flow", "promotion", "channel", "source", "b2bCompany", "b2bUnit", "b2bQuote", "b2bList", "b2bApproval"] = field(metadata={"json": "entity"})
     id: str = field(metadata={"json": "id"})
     version: int = field(metadata={"json": "version"})
+
+
+@dataclass
+class MerchantHistoryVersionOutput:
+    """Part of the `MerchantHistoryVersionOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2915,12 +5247,34 @@ class MerchantHistoryRestoreInput:
 
 
 @dataclass
+class MerchantHistoryRestoreOutput:
+    """Part of the `MerchantHistoryRestoreOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantGridPlanInput:
     """Input of the `merchant.grid.plan` tool contract."""
     TOOL: ClassVar[str] = "merchant.grid.plan"
     entity: Literal["orders", "products", "customers"] = field(metadata={"json": "entity"})
     instruction: str = field(metadata={"json": "instruction"})
     locale: str = field(metadata={"json": "locale"})
+
+
+@dataclass
+class MerchantGridPlanOutput:
+    """Part of the `MerchantGridPlanOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2935,6 +5289,17 @@ class MerchantSiteTaskInput:
 
 
 @dataclass
+class MerchantSiteTaskOutput:
+    """Part of the `MerchantSiteTaskOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantSiteProposeInput:
     """Input of the `merchant.site.propose` tool contract."""
     TOOL: ClassVar[str] = "merchant.site.propose"
@@ -2944,6 +5309,17 @@ class MerchantSiteProposeInput:
     revision: int = field(metadata={"json": "revision"})
     selected: Optional[str] = field(default=None, metadata={"json": "selected"})
     summary: Optional[str] = field(default=None, metadata={"json": "summary"})
+
+
+@dataclass
+class MerchantSiteProposeOutput:
+    """Part of the `MerchantSiteProposeOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2962,11 +5338,33 @@ class MerchantSitePlanInput:
 
 
 @dataclass
+class MerchantSitePlanOutput:
+    """Part of the `MerchantSitePlanOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantSiteApplyInput:
     """Input of the `merchant.site.apply` tool contract."""
     TOOL: ClassVar[str] = "merchant.site.apply"
     approve: bool = field(metadata={"json": "approve"})
     task_id: str = field(metadata={"json": "taskId"})
+
+
+@dataclass
+class MerchantSiteApplyOutput:
+    """Part of the `MerchantSiteApplyOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -2981,6 +5379,17 @@ class MerchantSiteEditInput:
     mode: Optional[Literal["edit", "create"]] = field(default=None, metadata={"json": "mode"})
     selection: Optional[list[str]] = field(default=None, metadata={"json": "selection"})
     variants: Optional[int] = field(default=None, metadata={"json": "variants"})
+
+
+@dataclass
+class MerchantSiteEditOutput:
+    """Part of the `MerchantSiteEditOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -3003,6 +5412,17 @@ class MerchantSiteCommandsInput:
 
 
 @dataclass
+class MerchantSiteCommandsOutput:
+    """Part of the `MerchantSiteCommandsOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantReportsReadInput:
     """Input of the `merchant.reports.read` tool contract."""
     TOOL: ClassVar[str] = "merchant.reports.read"
@@ -3018,10 +5438,32 @@ class MerchantReportsReadInput:
 
 
 @dataclass
+class MerchantReportsReadOutput:
+    """Part of the `MerchantReportsReadOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class StudioWorkspaceWorkReadInput:
     """Input of the `studio.workspace.work.read` tool contract."""
     TOOL: ClassVar[str] = "studio.workspace.work.read"
     pass
+
+
+@dataclass
+class StudioWorkspaceWorkReadOutput:
+    """Part of the `StudioWorkspaceWorkReadOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -3032,11 +5474,33 @@ class StudioWorkspaceReadInput:
 
 
 @dataclass
+class StudioWorkspaceReadOutput:
+    """Part of the `StudioWorkspaceReadOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class StudioWorkspaceSaveInput:
     """Input of the `studio.workspace.save` tool contract."""
     TOOL: ClassVar[str] = "studio.workspace.save"
     data: Any = field(metadata={"json": "data"})
     revision: int = field(metadata={"json": "revision"})
+
+
+@dataclass
+class StudioWorkspaceSaveOutput:
+    """Part of the `StudioWorkspaceSaveOutput` tool contract."""
+    document: Optional[Any] = field(default=None, metadata={"json": "document"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -3073,6 +5537,17 @@ class MerchantImportInspectInput:
 
 
 @dataclass
+class MerchantImportInspectOutput:
+    """Part of the `MerchantImportInspectOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantImportRecordInputOptions:
     """Part of the `MerchantImportRecordInputOptions` tool contract."""
     acknowledged_warnings: Optional[list[str]] = field(default=None, metadata={"json": "acknowledgedWarnings"})
@@ -3104,6 +5579,17 @@ class MerchantImportRecordInput:
     options: MerchantImportRecordInputOptions = field(metadata={"json": "options"})
     record: MerchantImportRecordInputRecord = field(metadata={"json": "record"})
     asset_chunks: Optional[list[str]] = field(default=None, metadata={"json": "assetChunks"})
+
+
+@dataclass
+class MerchantImportRecordOutput:
+    """Part of the `MerchantImportRecordOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -3225,6 +5711,17 @@ class MerchantCustomTypesInput:
 
 
 @dataclass
+class MerchantCustomTypesOutput:
+    """Part of the `MerchantCustomTypesOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCustomTypeSaveInput:
     """Input of the `merchant.custom.type.save` tool contract."""
     TOOL: ClassVar[str] = "merchant.custom.type.save"
@@ -3234,11 +5731,33 @@ class MerchantCustomTypeSaveInput:
 
 
 @dataclass
+class MerchantCustomTypeSaveOutput:
+    """Part of the `MerchantCustomTypeSaveOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantCustomValuesInput:
     """Input of the `merchant.custom.values` tool contract."""
     TOOL: ClassVar[str] = "merchant.custom.values"
     id: str = field(metadata={"json": "id"})
     resource: Literal["product", "variant", "category", "customer", "cart", "order"] = field(metadata={"json": "resource"})
+
+
+@dataclass
+class MerchantCustomValuesOutput:
+    """Part of the `MerchantCustomValuesOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -3251,6 +5770,17 @@ class MerchantCustomValuesSetInput:
     fields_: Optional[Any] = field(default=None, metadata={"json": "fields"})
     line_item: Optional[str] = field(default=None, metadata={"json": "lineItem"})
     revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+
+
+@dataclass
+class MerchantCustomValuesSetOutput:
+    """Part of the `MerchantCustomValuesSetOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
@@ -3270,6 +5800,17 @@ class MerchantCustomSearchInput:
     type_: str = field(metadata={"json": "type"})
     after: Optional[str] = field(default=None, metadata={"json": "after"})
     limit: Optional[int] = field(default=None, metadata={"json": "limit"})
+
+
+@dataclass
+class MerchantCustomSearchOutput:
+    """Part of the `MerchantCustomSearchOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass

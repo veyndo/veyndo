@@ -2195,6 +2195,26 @@
         "required": [],
         "type": "object"
       },
+      "PrivacyPolicyOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PrivacyConsentInput": {
         "additionalProperties": false,
         "properties": {
@@ -2212,6 +2232,26 @@
           "choices",
           "policyVersion"
         ],
+        "type": "object"
+      },
+      "PrivacyConsentOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "LegalAcceptInput": {
@@ -2232,6 +2272,26 @@
           "policyVersion",
           "terms"
         ],
+        "type": "object"
+      },
+      "LegalAcceptOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "LegalRequestInput": {
@@ -2266,10 +2326,50 @@
         ],
         "type": "object"
       },
+      "LegalRequestOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantLegalRequestsInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantLegalRequestsOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantLegalReviewInput": {
@@ -2296,6 +2396,26 @@
         ],
         "type": "object"
       },
+      "MerchantLegalReviewOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCommerceDependenciesInput": {
         "additionalProperties": false,
         "properties": {
@@ -2316,6 +2436,27 @@
         ],
         "type": "object"
       },
+      "MerchantCommerceDependenciesOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCommerceReadInput": {
         "additionalProperties": false,
         "properties": {
@@ -2334,6 +2475,27 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "MerchantCommerceReadOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCommerceSaveInput": {
@@ -2358,6 +2520,27 @@
           "revision",
           "data"
         ],
+        "type": "object"
+      },
+      "MerchantCommerceSaveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       }
     },
@@ -2414,6 +2597,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PrivacyPolicyOutput"
       }
     },
     {
@@ -2445,6 +2631,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PrivacyConsentOutput"
       }
     },
     {
@@ -2476,6 +2665,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/LegalAcceptOutput"
       }
     },
     {
@@ -2509,6 +2701,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/LegalRequestOutput"
       }
     },
     {
@@ -2542,6 +2737,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantLegalRequestsOutput"
       }
     },
     {
@@ -2579,6 +2777,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantLegalReviewOutput"
       }
     },
     {
@@ -2611,6 +2812,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCommerceDependenciesOutput"
       }
     },
     {
@@ -2643,6 +2847,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCommerceReadOutput"
       }
     },
     {
@@ -2677,6 +2884,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCommerceSaveOutput"
       }
     }
   ],

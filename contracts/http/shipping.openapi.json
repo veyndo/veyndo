@@ -164,6 +164,30 @@
           "requestKey"
         ],
         "type": "object"
+      },
+      "MerchantDeliverySplitOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "parameters": {
@@ -226,6 +250,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantDeliverySplitOutput"
       }
     }
   ],

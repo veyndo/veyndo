@@ -1,5 +1,6 @@
 //! Domain-independent module contracts and deterministic dependency traversal.
 mod edit;
+pub mod lifecycle;
 pub mod local;
 pub mod module;
 pub mod plan;

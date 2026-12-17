@@ -213,6 +213,29 @@
         ],
         "type": "object"
       },
+      "PosCustomersOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosCustomerInput": {
         "additionalProperties": false,
         "properties": {
@@ -241,6 +264,29 @@
           "revision",
           "customerId"
         ],
+        "type": "object"
+      },
+      "PosCustomerOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosDiscountInput": {
@@ -304,6 +350,29 @@
         ],
         "type": "object"
       },
+      "PosDiscountOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosReceiptInput": {
         "additionalProperties": false,
         "properties": {
@@ -325,10 +394,56 @@
         ],
         "type": "object"
       },
+      "PosReceiptOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosChannelsInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "PosChannelsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosPaymentInput": {
@@ -347,6 +462,29 @@
           "channelId",
           "cartToken"
         ],
+        "type": "object"
+      },
+      "PosPaymentOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosReconcileInput": {
@@ -371,6 +509,29 @@
           "cartToken",
           "requestKey"
         ],
+        "type": "object"
+      },
+      "PosReconcileOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosCatalogInput": {
@@ -402,6 +563,29 @@
         ],
         "type": "object"
       },
+      "PosCatalogOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosContextInput": {
         "additionalProperties": false,
         "properties": {
@@ -413,6 +597,29 @@
         "required": [
           "channelId"
         ],
+        "type": "object"
+      },
+      "PosContextOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosDetailInput": {
@@ -437,6 +644,29 @@
           "channelId",
           "productId"
         ],
+        "type": "object"
+      },
+      "PosDetailOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosCurrencyInput": {
@@ -464,6 +694,29 @@
           "revision",
           "currency"
         ],
+        "type": "object"
+      },
+      "PosCurrencyOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosCouponsInput": {
@@ -497,6 +750,29 @@
         ],
         "type": "object"
       },
+      "PosCouponsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -508,6 +784,29 @@
         "required": [
           "channelId"
         ],
+        "type": "object"
+      },
+      "PosCreateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosCartInput": {
@@ -526,6 +825,29 @@
           "channelId",
           "cartToken"
         ],
+        "type": "object"
+      },
+      "PosCartOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosReplaceInput": {
@@ -572,6 +894,29 @@
         ],
         "type": "object"
       },
+      "PosReplaceOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosSelectInput": {
         "additionalProperties": false,
         "properties": {
@@ -596,6 +941,29 @@
           "revision",
           "checkout"
         ],
+        "type": "object"
+      },
+      "PosSelectOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosAcceptInput": {
@@ -626,6 +994,29 @@
           "digitalImmediate",
           "policyVersion"
         ],
+        "type": "object"
+      },
+      "PosAcceptOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosCompleteInput": {
@@ -665,6 +1056,29 @@
         ],
         "type": "object"
       },
+      "PosCompleteOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosHeldInput": {
         "additionalProperties": false,
         "properties": {
@@ -678,6 +1092,29 @@
         ],
         "type": "object"
       },
+      "PosHeldOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosSalesInput": {
         "additionalProperties": false,
         "properties": {
@@ -689,6 +1126,29 @@
         "required": [
           "channelId"
         ],
+        "type": "object"
+      },
+      "PosSalesOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       }
     },
@@ -747,6 +1207,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCustomersOutput"
       }
     },
     {
@@ -782,6 +1245,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCustomerOutput"
       }
     },
     {
@@ -816,6 +1282,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosDiscountOutput"
       }
     },
     {
@@ -849,6 +1318,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosReceiptOutput"
       }
     },
     {
@@ -881,6 +1353,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosChannelsOutput"
       }
     },
     {
@@ -914,6 +1389,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosPaymentOutput"
       }
     },
     {
@@ -952,6 +1430,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosReconcileOutput"
       }
     },
     {
@@ -984,6 +1465,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCatalogOutput"
       }
     },
     {
@@ -1016,6 +1500,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosContextOutput"
       }
     },
     {
@@ -1048,6 +1535,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosDetailOutput"
       }
     },
     {
@@ -1083,6 +1573,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCurrencyOutput"
       }
     },
     {
@@ -1117,6 +1610,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCouponsOutput"
       }
     },
     {
@@ -1149,6 +1645,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCreateOutput"
       }
     },
     {
@@ -1183,6 +1682,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCartOutput"
       }
     },
     {
@@ -1217,6 +1719,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosReplaceOutput"
       }
     },
     {
@@ -1252,6 +1757,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosSelectOutput"
       }
     },
     {
@@ -1287,6 +1795,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosAcceptOutput"
       }
     },
     {
@@ -1326,6 +1837,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCompleteOutput"
       }
     },
     {
@@ -1358,6 +1872,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosHeldOutput"
       }
     },
     {
@@ -1391,6 +1908,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosSalesOutput"
       }
     }
   ],

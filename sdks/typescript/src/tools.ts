@@ -17,6 +17,16 @@ export interface TeamRolesInput {
   "revision"?: number;
 }
 
+/** Output of `team.roles`. */
+export interface TeamRolesOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
+}
+
 /** Input of `team.role.save`. */
 export interface TeamRoleSaveInputData {
   "active": boolean;
@@ -30,6 +40,16 @@ export interface TeamRoleSaveInput {
   "data"?: TeamRoleSaveInputData;
   "id"?: string;
   "revision"?: number;
+}
+
+/** Output of `team.role.save`. */
+export interface TeamRoleSaveOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
 }
 
 /** Input of `team.role.dependencies`. */
@@ -47,6 +67,16 @@ export interface TeamRoleDependenciesInput {
   "revision"?: number;
 }
 
+/** Output of `team.role.dependencies`. */
+export interface TeamRoleDependenciesOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
+}
+
 /** Input of `team.role.delete`. */
 export interface TeamRoleDeleteInputData {
   "active": boolean;
@@ -62,8 +92,28 @@ export interface TeamRoleDeleteInput {
   "revision"?: number;
 }
 
+/** Output of `team.role.delete`. */
+export interface TeamRoleDeleteOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
+}
+
 /** Input of `privacy.policy`. */
 export interface PrivacyPolicyInput {
+}
+
+/** Output of `privacy.policy`. */
+export interface PrivacyPolicyOutput {
+  "accepted"?: boolean;
+  "id"?: string;
+  "requests"?: Array<JsonValue>;
+  "status"?: string;
+  "version"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `privacy.consent`. */
@@ -72,11 +122,31 @@ export interface PrivacyConsentInput {
   "policyVersion": string;
 }
 
+/** Output of `privacy.consent`. */
+export interface PrivacyConsentOutput {
+  "accepted"?: boolean;
+  "id"?: string;
+  "requests"?: Array<JsonValue>;
+  "status"?: string;
+  "version"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `legal.accept`. */
 export interface LegalAcceptInput {
   "digitalImmediate": boolean;
   "policyVersion": string;
   "terms": boolean;
+}
+
+/** Output of `legal.accept`. */
+export interface LegalAcceptOutput {
+  "accepted"?: boolean;
+  "id"?: string;
+  "requests"?: Array<JsonValue>;
+  "status"?: string;
+  "version"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `legal.request`. */
@@ -89,8 +159,28 @@ export interface LegalRequestInput {
   "requestKey": string;
 }
 
+/** Output of `legal.request`. */
+export interface LegalRequestOutput {
+  "accepted"?: boolean;
+  "id"?: string;
+  "requests"?: Array<JsonValue>;
+  "status"?: string;
+  "version"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.legal.requests`. */
 export interface MerchantLegalRequestsInput {
+}
+
+/** Output of `merchant.legal.requests`. */
+export interface MerchantLegalRequestsOutput {
+  "accepted"?: boolean;
+  "id"?: string;
+  "requests"?: Array<JsonValue>;
+  "status"?: string;
+  "version"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.legal.review`. */
@@ -101,10 +191,30 @@ export interface MerchantLegalReviewInput {
   "state": string;
 }
 
+/** Output of `merchant.legal.review`. */
+export interface MerchantLegalReviewOutput {
+  "accepted"?: boolean;
+  "id"?: string;
+  "requests"?: Array<JsonValue>;
+  "status"?: string;
+  "version"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.commerce.dependencies`. */
 export interface MerchantCommerceDependenciesInput {
   "area": "shipping" | "payments";
   "methodId": string;
+}
+
+/** Output of `merchant.commerce.dependencies`. */
+export interface MerchantCommerceDependenciesOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.commerce.read`. */
@@ -112,6 +222,16 @@ export interface MerchantCommerceReadInput {
   "afterProductId"?: string;
   "area"?: "aiPolicy";
   "channelId"?: string;
+}
+
+/** Output of `merchant.commerce.read`. */
+export interface MerchantCommerceReadOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.commerce.save`. */
@@ -122,13 +242,43 @@ export interface MerchantCommerceSaveInput {
   "revision": number;
 }
 
+/** Output of `merchant.commerce.save`. */
+export interface MerchantCommerceSaveOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.media.list`. */
 export interface MerchantMediaListInput {
   "productId": string;
 }
 
+/** Output of `merchant.media.list`. */
+export interface MerchantMediaListOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.media.provider`. */
 export interface MerchantMediaProviderInput {
+}
+
+/** Output of `merchant.media.provider`. */
+export interface MerchantMediaProviderOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.media.create`. */
@@ -140,9 +290,29 @@ export interface MerchantMediaCreateInput {
   "sourceId"?: string | null;
 }
 
+/** Output of `merchant.media.create`. */
+export interface MerchantMediaCreateOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.media.detail`. */
 export interface MerchantMediaDetailInput {
   "id": string;
+}
+
+/** Output of `merchant.media.detail`. */
+export interface MerchantMediaDetailOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.media.apply`. */
@@ -151,8 +321,28 @@ export interface MerchantMediaApplyInput {
   "revision": number;
 }
 
+/** Output of `merchant.media.apply`. */
+export interface MerchantMediaApplyOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.translations.list`. */
 export interface MerchantTranslationsListInput {
+}
+
+/** Output of `merchant.translations.list`. */
+export interface MerchantTranslationsListOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.translations.create`. */
@@ -169,10 +359,30 @@ export interface MerchantTranslationsCreateInput {
   "targetLocale": string;
 }
 
+/** Output of `merchant.translations.create`. */
+export interface MerchantTranslationsCreateOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.translations.detail`. */
 export interface MerchantTranslationsDetailInput {
   "cursor"?: string;
   "id": string;
+}
+
+/** Output of `merchant.translations.detail`. */
+export interface MerchantTranslationsDetailOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.translations.control`. */
@@ -181,10 +391,30 @@ export interface MerchantTranslationsControlInput {
   "id": string;
 }
 
+/** Output of `merchant.translations.control`. */
+export interface MerchantTranslationsControlOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.translations.apply`. */
 export interface MerchantTranslationsApplyInput {
   "id": string;
   "productId"?: string;
+}
+
+/** Output of `merchant.translations.apply`. */
+export interface MerchantTranslationsApplyOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.products`. */
@@ -202,9 +432,29 @@ export interface MerchantProductsInput {
   "sort"?: "id" | "name" | "number" | "price" | "stock";
 }
 
+/** Output of `merchant.products`. */
+export interface MerchantProductsOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.product.create`. */
 export interface MerchantProductCreateInput {
   "product": JsonValue;
+}
+
+/** Output of `merchant.product.create`. */
+export interface MerchantProductCreateOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.categories`. */
@@ -220,6 +470,16 @@ export interface MerchantCategoriesInput {
   "pathOf"?: string;
   /** Categories whose name contains this text in any content language */
   "search"?: string;
+}
+
+/** Output of `merchant.categories`. */
+export interface MerchantCategoriesOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.category.create`. */
@@ -246,6 +506,16 @@ export interface MerchantCategoryCreateInput {
   "category": MerchantCategoryCreateInputCategory;
 }
 
+/** Output of `merchant.category.create`. */
+export interface MerchantCategoryCreateOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.category.save`. */
 export interface MerchantCategorySaveInputCategoryData {
   "active": boolean;
@@ -270,9 +540,29 @@ export interface MerchantCategorySaveInput {
   "id": string;
 }
 
+/** Output of `merchant.category.save`. */
+export interface MerchantCategorySaveOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.product.content`. */
 export interface MerchantProductContentInput {
   "id": string;
+}
+
+/** Output of `merchant.product.content`. */
+export interface MerchantProductContentOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.product.save`. */
@@ -281,9 +571,29 @@ export interface MerchantProductSaveInput {
   "product": JsonValue;
 }
 
+/** Output of `merchant.product.save`. */
+export interface MerchantProductSaveOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.product.assets`. */
 export interface MerchantProductAssetsInput {
   "id": string;
+}
+
+/** Output of `merchant.product.assets`. */
+export interface MerchantProductAssetsOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.asset.publish`. */
@@ -291,6 +601,16 @@ export interface MerchantAssetPublishInput {
   "digest": string;
   "id": string;
   "public": boolean;
+}
+
+/** Output of `merchant.asset.publish`. */
+export interface MerchantAssetPublishOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `catalog.search`. */
@@ -304,11 +624,31 @@ export interface CatalogSearchInput {
   "search"?: string;
 }
 
+/** Output of `catalog.search`. */
+export interface CatalogSearchOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `catalog.detail`. */
 export interface CatalogDetailInput {
   "after"?: string;
   "limit"?: number;
   "productId": string;
+}
+
+/** Output of `catalog.detail`. */
+export interface CatalogDetailOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.media.caption`. */
@@ -320,9 +660,29 @@ export interface MerchantMediaCaptionInput {
   "locale": string;
 }
 
+/** Output of `merchant.media.caption`. */
+export interface MerchantMediaCaptionOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `catalog.facts`. */
 export interface CatalogFactsInput {
   "productId"?: string;
+}
+
+/** Output of `catalog.facts`. */
+export interface CatalogFactsOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `catalog.lookup`. */
@@ -334,8 +694,28 @@ export interface CatalogLookupInput {
   "productId": string;
 }
 
+/** Output of `catalog.lookup`. */
+export interface CatalogLookupOutput {
+  "categories"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "products"?: Array<JsonValue>;
+  "revision"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.catalog.context`. */
 export interface MerchantCatalogContextInput {
+}
+
+/** Output of `merchant.catalog.context`. */
+export interface MerchantCatalogContextOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.catalog.prepare`. */
@@ -351,6 +731,16 @@ export interface MerchantCatalogPrepareInput {
   "mode": "csv" | "url" | "demo" | "shopify_csv" | "shop_mcp";
   "shopDomain"?: string;
   "source": string;
+}
+
+/** Output of `merchant.catalog.prepare`. */
+export interface MerchantCatalogPrepareOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.catalog.save`. */
@@ -382,8 +772,29 @@ export interface MerchantCatalogSaveInput {
   "taxRate": number;
 }
 
+/** Output of `merchant.catalog.save`. */
+export interface MerchantCatalogSaveOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `currency.list`. */
 export interface CurrencyListInput {
+}
+
+/** Output of `currency.list`. */
+export interface CurrencyListOutput {
+  "base"?: string;
+  "currencies"?: Array<JsonValue>;
+  "jobId"?: string;
+  "jobs"?: Array<JsonValue>;
+  "selected"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `currency.select`. */
@@ -392,9 +803,31 @@ export interface CurrencySelectInput {
   "revision": number;
 }
 
+/** Output of `currency.select`. */
+export interface CurrencySelectOutput {
+  "base"?: string;
+  "currencies"?: Array<JsonValue>;
+  "jobId"?: string;
+  "jobs"?: Array<JsonValue>;
+  "selected"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.currencies.refresh`. */
 export interface MerchantCurrenciesRefreshInput {
   "revision": number;
+}
+
+/** Output of `merchant.currencies.refresh`. */
+export interface MerchantCurrenciesRefreshOutput {
+  "base"?: string;
+  "currencies"?: Array<JsonValue>;
+  "jobId"?: string;
+  "jobs"?: Array<JsonValue>;
+  "selected"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.currencies.generate`. */
@@ -404,8 +837,30 @@ export interface MerchantCurrenciesGenerateInput {
   "revision": number;
 }
 
+/** Output of `merchant.currencies.generate`. */
+export interface MerchantCurrenciesGenerateOutput {
+  "base"?: string;
+  "currencies"?: Array<JsonValue>;
+  "jobId"?: string;
+  "jobs"?: Array<JsonValue>;
+  "selected"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.currencies.jobs`. */
 export interface MerchantCurrenciesJobsInput {
+}
+
+/** Output of `merchant.currencies.jobs`. */
+export interface MerchantCurrenciesJobsOutput {
+  "base"?: string;
+  "currencies"?: Array<JsonValue>;
+  "jobId"?: string;
+  "jobs"?: Array<JsonValue>;
+  "selected"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.currencies.job`. */
@@ -413,8 +868,29 @@ export interface MerchantCurrenciesJobInput {
   "id": string;
 }
 
+/** Output of `merchant.currencies.job`. */
+export interface MerchantCurrenciesJobOutput {
+  "base"?: string;
+  "currencies"?: Array<JsonValue>;
+  "jobId"?: string;
+  "jobs"?: Array<JsonValue>;
+  "selected"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.customer.groups`. */
 export interface MerchantCustomerGroupsInput {
+}
+
+/** Output of `merchant.customer.groups`. */
+export interface MerchantCustomerGroupsOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.delivery.split`. */
@@ -432,10 +908,30 @@ export interface MerchantDeliverySplitInput {
   "revision": number;
 }
 
+/** Output of `merchant.delivery.split`. */
+export interface MerchantDeliverySplitOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `checkout.options`. */
 export interface CheckoutOptionsInput {
   /** The cart token from cart.create, when the client cannot send the sw-context-token header */
   "cartToken"?: string;
+}
+
+/** Output of `checkout.options`. */
+export interface CheckoutOptionsOutput {
+  "countries"?: Array<JsonValue>;
+  "currencies"?: Array<JsonValue>;
+  "paymentMethods"?: Array<JsonValue>;
+  "shippingMethods"?: Array<JsonValue>;
+  [key: string]: unknown;
 }
 
 /** Input of `checkout.select`. */
@@ -646,10 +1142,30 @@ export interface CartOfferInput {
   "cartToken"?: string;
 }
 
+/** Output of `cart.offer`. */
+export interface CartOfferOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `offer.verify`. */
 export interface OfferVerifyInput {
   "payloadBase64": string;
   "signature": string;
+}
+
+/** Output of `offer.verify`. */
+export interface OfferVerifyOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `checkout.complete`. */
@@ -679,9 +1195,29 @@ export interface CheckoutContinueInput {
   "cartToken"?: string;
 }
 
+/** Output of `checkout.continue`. */
+export interface CheckoutContinueOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.customer.addresses`. */
 export interface MerchantCustomerAddressesInput {
   "id": string;
+}
+
+/** Output of `merchant.customer.addresses`. */
+export interface MerchantCustomerAddressesOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.customer.address.save`. */
@@ -694,11 +1230,31 @@ export interface MerchantCustomerAddressSaveInput {
   "revision"?: number;
 }
 
+/** Output of `merchant.customer.address.save`. */
+export interface MerchantCustomerAddressSaveOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.customer.address.delete`. */
 export interface MerchantCustomerAddressDeleteInput {
   "addressId": string;
   "id": string;
   "revision": number;
+}
+
+/** Output of `merchant.customer.address.delete`. */
+export interface MerchantCustomerAddressDeleteOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.customers`. */
@@ -714,15 +1270,45 @@ export interface MerchantCustomersInput {
   "sort"?: "email" | "name" | "created" | "number";
 }
 
+/** Output of `merchant.customers`. */
+export interface MerchantCustomersOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.customer`. */
 export interface MerchantCustomerInput {
   "id": string;
+}
+
+/** Output of `merchant.customer`. */
+export interface MerchantCustomerOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.customer.save`. */
 export interface MerchantCustomerSaveInput {
   "customer": JsonValue;
   "id": string;
+}
+
+/** Output of `merchant.customer.save`. */
+export interface MerchantCustomerSaveOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.customer.lookup`. */
@@ -732,11 +1318,32 @@ export interface MerchantCustomerLookupInput {
   "query"?: string;
 }
 
+/** Output of `merchant.customer.lookup`. */
+export interface MerchantCustomerLookupOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
+}
+
 /** Input of `account.orders`. */
 export interface AccountOrdersInput {
   "after"?: string;
   /** Only orders with an item whose name contains this text */
   "query"?: string;
+}
+
+/** Output of `account.orders`. */
+export interface AccountOrdersOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `account.reorder`. */
@@ -748,12 +1355,43 @@ export interface AccountReorderInput {
   "quantity"?: number;
 }
 
+/** Output of `account.reorder`. */
+export interface AccountReorderOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `account.profile`. */
 export interface AccountProfileInput {
 }
 
+/** Output of `account.profile`. */
+export interface AccountProfileOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.customer.creation`. */
 export interface MerchantCustomerCreationInput {
+}
+
+/** Output of `merchant.customer.creation`. */
+export interface MerchantCustomerCreationOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.customer.create`. */
@@ -767,9 +1405,29 @@ export interface MerchantCustomerCreateInput {
   "shippingAddress"?: JsonValue | null;
 }
 
+/** Output of `merchant.customer.create`. */
+export interface MerchantCustomerCreateOutput {
+  "addresses"?: Array<JsonValue>;
+  "customers"?: Array<JsonValue>;
+  "email"?: string;
+  "id"?: string;
+  "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.company`. */
 export interface MerchantCompanyInput {
   "channelId"?: string;
+}
+
+/** Output of `merchant.company`. */
+export interface MerchantCompanyOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.company.save`. */
@@ -780,8 +1438,28 @@ export interface MerchantCompanySaveInput {
   "revision": number;
 }
 
+/** Output of `merchant.company.save`. */
+export interface MerchantCompanySaveOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.workflow`. */
 export interface MerchantWorkflowInput {
+}
+
+/** Output of `merchant.workflow`. */
+export interface MerchantWorkflowOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.workflow.save`. */
@@ -790,9 +1468,30 @@ export interface MerchantWorkflowSaveInput {
   "revision": number;
 }
 
+/** Output of `merchant.workflow.save`. */
+export interface MerchantWorkflowSaveOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.order`. */
 export interface MerchantOrderInput {
   "id": string;
+}
+
+/** Output of `merchant.order`. */
+export interface MerchantOrderOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.order.transition`. */
@@ -808,6 +1507,17 @@ export interface MerchantOrderTransitionInput {
   "trackingUrl"?: string;
 }
 
+/** Output of `merchant.order.transition`. */
+export interface MerchantOrderTransitionOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.order.note`. */
 export interface MerchantOrderNoteInput {
   "id": string;
@@ -815,9 +1525,31 @@ export interface MerchantOrderNoteInput {
   "text": string;
 }
 
+/** Output of `merchant.order.note`. */
+export interface MerchantOrderNoteOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.receipts`. */
 export interface MerchantReceiptsInput {
   "id": string;
+}
+
+/** Output of `merchant.receipts`. */
+export interface MerchantReceiptsOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.receipt.create`. */
@@ -829,6 +1561,17 @@ export interface MerchantReceiptCreateInput {
   "referenceId"?: string;
   "requestKey": string;
   "revision": number;
+}
+
+/** Output of `merchant.receipt.create`. */
+export interface MerchantReceiptCreateOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.orders`. */
@@ -848,10 +1591,32 @@ export interface MerchantOrdersInput {
   "to"?: string;
 }
 
+/** Output of `merchant.orders`. */
+export interface MerchantOrdersOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.order.context`. */
 export interface MerchantOrderContextInput {
   "channelId": string;
   "locale"?: string;
+}
+
+/** Output of `merchant.order.context`. */
+export interface MerchantOrderContextOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.order.review`. */
@@ -871,6 +1636,17 @@ export interface MerchantOrderReviewInput {
   "locale": string;
 }
 
+/** Output of `merchant.order.review`. */
+export interface MerchantOrderReviewOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.order.complete`. */
 export interface MerchantOrderCompleteInput {
   "approve": boolean;
@@ -886,8 +1662,30 @@ export interface MerchantOrderCompleteInput {
   "totalMinor": string;
 }
 
+/** Output of `merchant.order.complete`. */
+export interface MerchantOrderCompleteOutput {
+  "id"?: string;
+  "orderNumber"?: string;
+  "orders"?: Array<JsonValue>;
+  "receipts"?: Array<JsonValue>;
+  "revision"?: number;
+  "state"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `checkout.payment.methods`. */
 export interface CheckoutPaymentMethodsInput {
+}
+
+/** Output of `checkout.payment.methods`. */
+export interface CheckoutPaymentMethodsOutput {
+  "id"?: string;
+  "methods"?: Array<JsonValue>;
+  "providers"?: Array<JsonValue>;
+  "settlement"?: JsonValue;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `checkout.payment.method.revoke`. */
@@ -897,14 +1695,47 @@ export interface CheckoutPaymentMethodRevokeInput {
   "requestKey": string;
 }
 
+/** Output of `checkout.payment.method.revoke`. */
+export interface CheckoutPaymentMethodRevokeOutput {
+  "id"?: string;
+  "methods"?: Array<JsonValue>;
+  "providers"?: Array<JsonValue>;
+  "settlement"?: JsonValue;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `checkout.payment.instructions`. */
 export interface CheckoutPaymentInstructionsInput {
   "id": string;
 }
 
+/** Output of `checkout.payment.instructions`. */
+export interface CheckoutPaymentInstructionsOutput {
+  "id"?: string;
+  "methods"?: Array<JsonValue>;
+  "providers"?: Array<JsonValue>;
+  "settlement"?: JsonValue;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.payment.instructions`. */
 export interface MerchantPaymentInstructionsInput {
   "id": string;
+}
+
+/** Output of `merchant.payment.instructions`. */
+export interface MerchantPaymentInstructionsOutput {
+  "id"?: string;
+  "methods"?: Array<JsonValue>;
+  "providers"?: Array<JsonValue>;
+  "settlement"?: JsonValue;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.payment`. */
@@ -918,13 +1749,46 @@ export interface MerchantPaymentInput {
   "requestKey": string;
 }
 
+/** Output of `merchant.payment`. */
+export interface MerchantPaymentOutput {
+  "id"?: string;
+  "methods"?: Array<JsonValue>;
+  "providers"?: Array<JsonValue>;
+  "settlement"?: JsonValue;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.payment.details`. */
 export interface MerchantPaymentDetailsInput {
   "id": string;
 }
 
+/** Output of `merchant.payment.details`. */
+export interface MerchantPaymentDetailsOutput {
+  "id"?: string;
+  "methods"?: Array<JsonValue>;
+  "providers"?: Array<JsonValue>;
+  "settlement"?: JsonValue;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.payment.providers`. */
 export interface MerchantPaymentProvidersInput {
+}
+
+/** Output of `merchant.payment.providers`. */
+export interface MerchantPaymentProvidersOutput {
+  "id"?: string;
+  "methods"?: Array<JsonValue>;
+  "providers"?: Array<JsonValue>;
+  "settlement"?: JsonValue;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.payment.onboarding`. */
@@ -938,12 +1802,45 @@ export interface MerchantPaymentOnboardingInput {
   "requestKey"?: string;
 }
 
+/** Output of `merchant.payment.onboarding`. */
+export interface MerchantPaymentOnboardingOutput {
+  "id"?: string;
+  "methods"?: Array<JsonValue>;
+  "providers"?: Array<JsonValue>;
+  "settlement"?: JsonValue;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `automation.catalog`. */
 export interface AutomationCatalogInput {
 }
 
+/** Output of `automation.catalog`. */
+export interface AutomationCatalogOutput {
+  "flows"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "rules"?: Array<JsonValue>;
+  "valid"?: boolean;
+  [key: string]: unknown;
+}
+
 /** Input of `automation.list`. */
 export interface AutomationListInput {
+}
+
+/** Output of `automation.list`. */
+export interface AutomationListOutput {
+  "flows"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "rules"?: Array<JsonValue>;
+  "valid"?: boolean;
+  [key: string]: unknown;
 }
 
 /** Input of `automation.save`. */
@@ -955,10 +1852,32 @@ export interface AutomationSaveInput {
   "validateOnly"?: boolean;
 }
 
+/** Output of `automation.save`. */
+export interface AutomationSaveOutput {
+  "flows"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "rules"?: Array<JsonValue>;
+  "valid"?: boolean;
+  [key: string]: unknown;
+}
+
 /** Input of `automation.dependencies`. */
 export interface AutomationDependenciesInput {
   "id": string;
   "kind": "rules" | "flows" | "promotions" | "channels";
+}
+
+/** Output of `automation.dependencies`. */
+export interface AutomationDependenciesOutput {
+  "flows"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "rules"?: Array<JsonValue>;
+  "valid"?: boolean;
+  [key: string]: unknown;
 }
 
 /** Input of `automation.delete`. */
@@ -968,14 +1887,47 @@ export interface AutomationDeleteInput {
   "revision": number;
 }
 
+/** Output of `automation.delete`. */
+export interface AutomationDeleteOutput {
+  "flows"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "rules"?: Array<JsonValue>;
+  "valid"?: boolean;
+  [key: string]: unknown;
+}
+
 /** Input of `automation.preview`. */
 export interface AutomationPreviewInput {
   "condition": JsonValue;
 }
 
+/** Output of `automation.preview`. */
+export interface AutomationPreviewOutput {
+  "flows"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "rules"?: Array<JsonValue>;
+  "valid"?: boolean;
+  [key: string]: unknown;
+}
+
 /** Input of `automation.import`. */
 export interface AutomationImportInput {
   "condition": JsonValue;
+}
+
+/** Output of `automation.import`. */
+export interface AutomationImportOutput {
+  "flows"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "rules"?: Array<JsonValue>;
+  "valid"?: boolean;
+  [key: string]: unknown;
 }
 
 /** Input of `automation.compare_history`. */
@@ -985,6 +1937,17 @@ export interface AutomationCompareHistoryInput {
   "limit": number;
   "revision": number;
   "ruleId": string;
+}
+
+/** Output of `automation.compare_history`. */
+export interface AutomationCompareHistoryOutput {
+  "flows"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "rules"?: Array<JsonValue>;
+  "valid"?: boolean;
+  [key: string]: unknown;
 }
 
 /** Input of `automation.validate_flow`. */
@@ -1024,6 +1987,17 @@ export interface B2bCompanyCreateInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.company.create`. */
+export interface B2bCompanyCreateOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.settings.save`. */
 export interface B2bSettingsSaveInputLinesItem {
   "quantity": number;
@@ -1045,6 +2019,17 @@ export interface B2bSettingsSaveInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.settings.save`. */
+export interface B2bSettingsSaveOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.configuration`. */
@@ -1070,6 +2055,17 @@ export interface B2bConfigurationInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.configuration`. */
+export interface B2bConfigurationOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.requisition.import`. */
 export interface B2bRequisitionImportInputLinesItem {
   "quantity": number;
@@ -1091,6 +2087,17 @@ export interface B2bRequisitionImportInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.requisition.import`. */
+export interface B2bRequisitionImportOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.unit.orders`. */
@@ -1116,6 +2123,17 @@ export interface B2bUnitOrdersInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.unit.orders`. */
+export interface B2bUnitOrdersOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.catalog.save`. */
 export interface B2bCatalogSaveInputLinesItem {
   "quantity": number;
@@ -1137,6 +2155,17 @@ export interface B2bCatalogSaveInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.catalog.save`. */
+export interface B2bCatalogSaveOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.quotes`. */
@@ -1162,6 +2191,17 @@ export interface B2bQuotesInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quotes`. */
+export interface B2bQuotesOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.quote.get`. */
 export interface B2bQuoteGetInputLinesItem {
   "quantity": number;
@@ -1183,6 +2223,17 @@ export interface B2bQuoteGetInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.quote.get`. */
+export interface B2bQuoteGetOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.quote.current`. */
@@ -1208,6 +2259,17 @@ export interface B2bQuoteCurrentInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quote.current`. */
+export interface B2bQuoteCurrentOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.quotes.merchant`. */
 export interface B2bQuotesMerchantInputLinesItem {
   "quantity": number;
@@ -1229,6 +2291,17 @@ export interface B2bQuotesMerchantInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.quotes.merchant`. */
+export interface B2bQuotesMerchantOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.quote.request`. */
@@ -1254,6 +2327,17 @@ export interface B2bQuoteRequestInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quote.request`. */
+export interface B2bQuoteRequestOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.quote.offer`. */
 export interface B2bQuoteOfferInputLinesItem {
   "quantity": number;
@@ -1277,12 +2361,34 @@ export interface B2bQuoteOfferInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quote.offer`. */
+export interface B2bQuoteOfferOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.quote.transition`. */
 export interface B2bQuoteTransitionInput {
   "action": string;
   "id": string;
   "message"?: string;
   "revision": number;
+}
+
+/** Output of `b2b.quote.transition`. */
+export interface B2bQuoteTransitionOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.quote.message`. */
@@ -1308,6 +2414,17 @@ export interface B2bQuoteMessageInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quote.message`. */
+export interface B2bQuoteMessageOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.quote.reject`. */
 export interface B2bQuoteRejectInputLinesItem {
   "quantity": number;
@@ -1329,6 +2446,17 @@ export interface B2bQuoteRejectInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.quote.reject`. */
+export interface B2bQuoteRejectOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.quote.accept`. */
@@ -1354,6 +2482,17 @@ export interface B2bQuoteAcceptInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quote.accept`. */
+export interface B2bQuoteAcceptOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.quote.release`. */
 export interface B2bQuoteReleaseInputLinesItem {
   "quantity": number;
@@ -1375,6 +2514,17 @@ export interface B2bQuoteReleaseInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.quote.release`. */
+export interface B2bQuoteReleaseOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.lists`. */
@@ -1400,6 +2550,17 @@ export interface B2bListsInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.lists`. */
+export interface B2bListsOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.list.save`. */
 export interface B2bListSaveInputLinesItem {
   "quantity": number;
@@ -1421,6 +2582,17 @@ export interface B2bListSaveInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.list.save`. */
+export interface B2bListSaveOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.list.delete`. */
@@ -1446,6 +2618,17 @@ export interface B2bListDeleteInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.list.delete`. */
+export interface B2bListDeleteOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.list.apply`. */
 export interface B2bListApplyInputLinesItem {
   "quantity": number;
@@ -1467,6 +2650,17 @@ export interface B2bListApplyInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.list.apply`. */
+export interface B2bListApplyOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.quick-order`. */
@@ -1492,6 +2686,17 @@ export interface B2bQuickOrderInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.quick-order`. */
+export interface B2bQuickOrderOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.companies`. */
 export interface B2bCompaniesInputLinesItem {
   "quantity": number;
@@ -1513,6 +2718,17 @@ export interface B2bCompaniesInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.companies`. */
+export interface B2bCompaniesOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.company`. */
@@ -1538,6 +2754,17 @@ export interface B2bCompanyInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.company`. */
+export interface B2bCompanyOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.company.save`. */
 export interface B2bCompanySaveInputLinesItem {
   "quantity": number;
@@ -1559,6 +2786,17 @@ export interface B2bCompanySaveInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.company.save`. */
+export interface B2bCompanySaveOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.unit.save`. */
@@ -1584,6 +2822,17 @@ export interface B2bUnitSaveInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.unit.save`. */
+export interface B2bUnitSaveOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.member.save`. */
 export interface B2bMemberSaveInputLinesItem {
   "quantity": number;
@@ -1605,6 +2854,17 @@ export interface B2bMemberSaveInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.member.save`. */
+export interface B2bMemberSaveOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.contexts`. */
@@ -1630,6 +2890,17 @@ export interface B2bContextsInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.contexts`. */
+export interface B2bContextsOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.select`. */
 export interface B2bSelectInputLinesItem {
   "quantity": number;
@@ -1651,6 +2922,17 @@ export interface B2bSelectInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.select`. */
+export interface B2bSelectOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.approval.request`. */
@@ -1676,6 +2958,17 @@ export interface B2bApprovalRequestInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.approval.request`. */
+export interface B2bApprovalRequestOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `b2b.approvals`. */
 export interface B2bApprovalsInputLinesItem {
   "quantity": number;
@@ -1697,6 +2990,17 @@ export interface B2bApprovalsInput {
   "revision"?: number;
   "state"?: "approved" | "rejected";
   "unitId"?: string;
+}
+
+/** Output of `b2b.approvals`. */
+export interface B2bApprovalsOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `b2b.approval.decide`. */
@@ -1722,11 +3026,33 @@ export interface B2bApprovalDecideInput {
   "unitId"?: string;
 }
 
+/** Output of `b2b.approval.decide`. */
+export interface B2bApprovalDecideOutput {
+  "companyId"?: string;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  "unitId"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.customers`. */
 export interface PosCustomersInput {
   "barcode"?: string;
   "channelId": string;
   "query"?: string;
+}
+
+/** Output of `pos.customers`. */
+export interface PosCustomersOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.customer`. */
@@ -1737,12 +3063,34 @@ export interface PosCustomerInput {
   "revision": number;
 }
 
+/** Output of `pos.customer`. */
+export interface PosCustomerOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.discount`. */
 export interface PosDiscountInput {
   "cartToken": string;
   "channelId": string;
   "discount": JsonValue;
   "revision": number;
+}
+
+/** Output of `pos.discount`. */
+export interface PosDiscountOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.receipt`. */
@@ -1752,8 +3100,30 @@ export interface PosReceiptInput {
   "receiptId": string;
 }
 
+/** Output of `pos.receipt`. */
+export interface PosReceiptOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.channels`. */
 export interface PosChannelsInput {
+}
+
+/** Output of `pos.channels`. */
+export interface PosChannelsOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.payment`. */
@@ -1762,11 +3132,33 @@ export interface PosPaymentInput {
   "channelId": string;
 }
 
+/** Output of `pos.payment`. */
+export interface PosPaymentOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.reconcile`. */
 export interface PosReconcileInput {
   "cartToken": string;
   "channelId": string;
   "requestKey": string;
+}
+
+/** Output of `pos.reconcile`. */
+export interface PosReconcileOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.catalog`. */
@@ -1778,9 +3170,31 @@ export interface PosCatalogInput {
   "query"?: string;
 }
 
+/** Output of `pos.catalog`. */
+export interface PosCatalogOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.context`. */
 export interface PosContextInput {
   "channelId": string;
+}
+
+/** Output of `pos.context`. */
+export interface PosContextOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.detail`. */
@@ -1791,12 +3205,34 @@ export interface PosDetailInput {
   "productId": string;
 }
 
+/** Output of `pos.detail`. */
+export interface PosDetailOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.currency`. */
 export interface PosCurrencyInput {
   "cartToken": string;
   "channelId": string;
   "currency": string;
   "revision": number;
+}
+
+/** Output of `pos.currency`. */
+export interface PosCurrencyOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.coupons`. */
@@ -1807,15 +3243,48 @@ export interface PosCouponsInput {
   "revision": number;
 }
 
+/** Output of `pos.coupons`. */
+export interface PosCouponsOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.create`. */
 export interface PosCreateInput {
   "channelId": string;
+}
+
+/** Output of `pos.create`. */
+export interface PosCreateOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.cart`. */
 export interface PosCartInput {
   "cartToken": string;
   "channelId": string;
+}
+
+/** Output of `pos.cart`. */
+export interface PosCartOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.replace`. */
@@ -1832,12 +3301,34 @@ export interface PosReplaceInput {
   "revision": number;
 }
 
+/** Output of `pos.replace`. */
+export interface PosReplaceOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.select`. */
 export interface PosSelectInput {
   "cartToken": string;
   "channelId": string;
   "checkout": JsonValue;
   "revision": number;
+}
+
+/** Output of `pos.select`. */
+export interface PosSelectOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.accept`. */
@@ -1847,6 +3338,17 @@ export interface PosAcceptInput {
   "digitalImmediate": boolean;
   "policyVersion": string;
   "terms": boolean;
+}
+
+/** Output of `pos.accept`. */
+export interface PosAcceptOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `pos.complete`. */
@@ -1859,14 +3361,47 @@ export interface PosCompleteInput {
   "totalMinor": string;
 }
 
+/** Output of `pos.complete`. */
+export interface PosCompleteOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.held`. */
 export interface PosHeldInput {
   "channelId": string;
 }
 
+/** Output of `pos.held`. */
+export interface PosHeldOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
+}
+
 /** Input of `pos.sales`. */
 export interface PosSalesInput {
   "channelId": string;
+}
+
+/** Output of `pos.sales`. */
+export interface PosSalesOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "registerId"?: string;
+  "sessionId"?: string;
+  "status"?: string;
+  "totalMinor"?: number;
+  [key: string]: unknown;
 }
 
 /** Input of `developer.archive`. */
@@ -1876,8 +3411,30 @@ export interface DeveloperArchiveInput {
   "archived": boolean;
 }
 
+/** Output of `developer.archive`. */
+export interface DeveloperArchiveOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `developer.builds`. */
 export interface DeveloperBuildsInput {
+}
+
+/** Output of `developer.builds`. */
+export interface DeveloperBuildsOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `developer.import`. */
@@ -1888,11 +3445,33 @@ export interface DeveloperImportInput {
   "summary": JsonValue;
 }
 
+/** Output of `developer.import`. */
+export interface DeveloperImportOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `developer.stage`. */
 export interface DeveloperStageInput {
   "approve": boolean;
   "buildId": string;
   "digest": string;
+}
+
+/** Output of `developer.stage`. */
+export interface DeveloperStageOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `developer.task`. */
@@ -1919,6 +3498,17 @@ export interface DeveloperTaskInput {
   "references"?: DeveloperTaskInputReferences;
 }
 
+/** Output of `developer.task`. */
+export interface DeveloperTaskOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.apps.search`. */
 export interface MerchantAppsSearchInput {
   "after"?: string;
@@ -1926,11 +3516,31 @@ export interface MerchantAppsSearchInput {
   "query"?: string;
 }
 
+/** Output of `merchant.apps.search`. */
+export interface MerchantAppsSearchOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.apps.read`. */
 export interface MerchantAppsReadInput {
   "action": string;
   "app": string;
   "arguments": JsonValue;
+}
+
+/** Output of `merchant.apps.read`. */
+export interface MerchantAppsReadOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.app.history`. */
@@ -1943,6 +3553,16 @@ export interface MerchantAppHistoryInput {
   "version"?: number;
 }
 
+/** Output of `merchant.app.history`. */
+export interface MerchantAppHistoryOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.app.restore`. */
 export interface MerchantAppRestoreInput {
   "app": string;
@@ -1953,8 +3573,29 @@ export interface MerchantAppRestoreInput {
   "version": number;
 }
 
+/** Output of `merchant.app.restore`. */
+export interface MerchantAppRestoreOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.graph`. */
 export interface KnowledgeGraphInput {
+}
+
+/** Output of `knowledge.graph`. */
+export interface KnowledgeGraphOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.search`. */
@@ -1962,14 +3603,47 @@ export interface KnowledgeSearchInput {
   "query"?: string;
 }
 
+/** Output of `knowledge.search`. */
+export interface KnowledgeSearchOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.external`. */
 export interface KnowledgeExternalInput {
   "query"?: string;
 }
 
+/** Output of `knowledge.external`. */
+export interface KnowledgeExternalOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.product`. */
 export interface KnowledgeProductInput {
   "id"?: string;
+}
+
+/** Output of `knowledge.product`. */
+export interface KnowledgeProductOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.workspace`. */
@@ -1980,6 +3654,17 @@ export interface KnowledgeWorkspaceInput {
   "query"?: string;
 }
 
+/** Output of `knowledge.workspace`. */
+export interface KnowledgeWorkspaceOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.preview`. */
 export interface KnowledgePreviewInput {
   "audience"?: "customer" | "merchant";
@@ -1987,9 +3672,31 @@ export interface KnowledgePreviewInput {
   "query"?: string;
 }
 
+/** Output of `knowledge.preview`. */
+export interface KnowledgePreviewOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.source.detail`. */
 export interface KnowledgeSourceDetailInput {
   "id"?: string;
+}
+
+/** Output of `knowledge.source.detail`. */
+export interface KnowledgeSourceDetailOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.source.create`. */
@@ -2010,6 +3717,17 @@ export interface KnowledgeSourceCreateInput {
   "translations"?: { [key: string]: KnowledgeSourceCreateInputTranslationsValue };
 }
 
+/** Output of `knowledge.source.create`. */
+export interface KnowledgeSourceCreateOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.source.edit`. */
 export interface KnowledgeSourceEditInputTranslationsValue {
   "content"?: string | null;
@@ -2028,12 +3746,34 @@ export interface KnowledgeSourceEditInput {
   "translations"?: { [key: string]: KnowledgeSourceEditInputTranslationsValue };
 }
 
+/** Output of `knowledge.source.edit`. */
+export interface KnowledgeSourceEditOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.source.visibility`. */
 export interface KnowledgeSourceVisibilityInput {
   "approve"?: boolean;
   "id"?: string;
   "revision"?: number;
   "visibility"?: "private" | "public";
+}
+
+/** Output of `knowledge.source.visibility`. */
+export interface KnowledgeSourceVisibilityOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.source.archive`. */
@@ -2044,15 +3784,46 @@ export interface KnowledgeSourceArchiveInput {
   "revision"?: number;
 }
 
+/** Output of `knowledge.source.archive`. */
+export interface KnowledgeSourceArchiveOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.plan`. */
 export interface MerchantPlanInput {
   "instruction": string;
+}
+
+/** Output of `merchant.plan`. */
+export interface MerchantPlanOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.apply`. */
 export interface MerchantApplyInput {
   "approve": boolean;
   "task_id": string;
+}
+
+/** Output of `merchant.apply`. */
+export interface MerchantApplyOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.run.create`. */
@@ -2084,6 +3855,17 @@ export interface MerchantRunCreateInput {
   "workspaceContext"?: MerchantRunCreateInputWorkspaceContext;
 }
 
+/** Output of `merchant.run.create`. */
+export interface MerchantRunCreateOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.run.status`. */
 export interface MerchantRunStatusInputInference {
   "model"?: string | null;
@@ -2111,6 +3893,17 @@ export interface MerchantRunStatusInput {
   "requestId"?: string;
   "revision"?: number;
   "workspaceContext"?: MerchantRunStatusInputWorkspaceContext;
+}
+
+/** Output of `merchant.run.status`. */
+export interface MerchantRunStatusOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.run.explain`. */
@@ -2142,6 +3935,17 @@ export interface MerchantRunExplainInput {
   "workspaceContext"?: MerchantRunExplainInputWorkspaceContext;
 }
 
+/** Output of `merchant.run.explain`. */
+export interface MerchantRunExplainOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.run.cancel`. */
 export interface MerchantRunCancelInputInference {
   "model"?: string | null;
@@ -2169,6 +3973,17 @@ export interface MerchantRunCancelInput {
   "requestId"?: string;
   "revision": number;
   "workspaceContext"?: MerchantRunCancelInputWorkspaceContext;
+}
+
+/** Output of `merchant.run.cancel`. */
+export interface MerchantRunCancelOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.run.resume`. */
@@ -2200,6 +4015,17 @@ export interface MerchantRunResumeInput {
   "workspaceContext"?: MerchantRunResumeInputWorkspaceContext;
 }
 
+/** Output of `merchant.run.resume`. */
+export interface MerchantRunResumeOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.scenario.create`. */
 export interface MerchantScenarioCreateInputInference {
   "model"?: string | null;
@@ -2226,17 +4052,61 @@ export interface MerchantScenarioCreateInput {
   "title": string;
 }
 
+/** Output of `merchant.scenario.create`. */
+export interface MerchantScenarioCreateOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.scenario.status`. */
 export interface MerchantScenarioStatusInput {
   "id": string;
+}
+
+/** Output of `merchant.scenario.status`. */
+export interface MerchantScenarioStatusOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.scenario.list`. */
 export interface MerchantScenarioListInput {
 }
 
+/** Output of `merchant.scenario.list`. */
+export interface MerchantScenarioListOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.scenario.readiness`. */
 export interface MerchantScenarioReadinessInput {
+}
+
+/** Output of `merchant.scenario.readiness`. */
+export interface MerchantScenarioReadinessOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.scenario.stock`. */
@@ -2245,16 +4115,60 @@ export interface MerchantScenarioStockInput {
   "quantity": number;
 }
 
+/** Output of `merchant.scenario.stock`. */
+export interface MerchantScenarioStockOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.scenario.attacks`. */
 export interface MerchantScenarioAttacksInput {
+}
+
+/** Output of `merchant.scenario.attacks`. */
+export interface MerchantScenarioAttacksOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.scenario.probe`. */
 export interface MerchantScenarioProbeInput {
 }
 
+/** Output of `merchant.scenario.probe`. */
+export interface MerchantScenarioProbeOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.agents.status`. */
 export interface MerchantAgentsStatusInput {
+}
+
+/** Output of `merchant.agents.status`. */
+export interface MerchantAgentsStatusOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.agents.control`. */
@@ -2264,10 +4178,32 @@ export interface MerchantAgentsControlInput {
   "stopped": boolean;
 }
 
+/** Output of `merchant.agents.control`. */
+export interface MerchantAgentsControlOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "runId"?: string;
+  "runs"?: Array<JsonValue>;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.behavior`. */
 export interface KnowledgeBehaviorInput {
   "days"?: number;
   "salesChannelId"?: string;
+}
+
+/** Output of `knowledge.behavior`. */
+export interface KnowledgeBehaviorOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.behavior.journey`. */
@@ -2275,14 +4211,47 @@ export interface KnowledgeBehaviorJourneyInput {
   "session"?: string;
 }
 
+/** Output of `knowledge.behavior.journey`. */
+export interface KnowledgeBehaviorJourneyOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.experiments`. */
 export interface KnowledgeExperimentsInput {
+}
+
+/** Output of `knowledge.experiments`. */
+export interface KnowledgeExperimentsOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.experiment.create`. */
 export interface KnowledgeExperimentCreateInput {
   "approve"?: boolean;
   "design"?: JsonValue;
+}
+
+/** Output of `knowledge.experiment.create`. */
+export interface KnowledgeExperimentCreateOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.experiment.start`. */
@@ -2292,11 +4261,33 @@ export interface KnowledgeExperimentStartInput {
   "revision"?: number;
 }
 
+/** Output of `knowledge.experiment.start`. */
+export interface KnowledgeExperimentStartOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.experiment.stop`. */
 export interface KnowledgeExperimentStopInput {
   "approve"?: boolean;
   "id"?: string;
   "revision"?: number;
+}
+
+/** Output of `knowledge.experiment.stop`. */
+export interface KnowledgeExperimentStopOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.experiment.finish`. */
@@ -2306,8 +4297,30 @@ export interface KnowledgeExperimentFinishInput {
   "revision"?: number;
 }
 
+/** Output of `knowledge.experiment.finish`. */
+export interface KnowledgeExperimentFinishOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.experiment.suggest`. */
 export interface KnowledgeExperimentSuggestInput {
+}
+
+/** Output of `knowledge.experiment.suggest`. */
+export interface KnowledgeExperimentSuggestOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.experiment.report`. */
@@ -2315,9 +4328,31 @@ export interface KnowledgeExperimentReportInput {
   "id"?: string;
 }
 
+/** Output of `knowledge.experiment.report`. */
+export interface KnowledgeExperimentReportOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.autonomy.apply`. */
 export interface KnowledgeAutonomyApplyInput {
   "taskId"?: string;
+}
+
+/** Output of `knowledge.autonomy.apply`. */
+export interface KnowledgeAutonomyApplyOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.autonomy.revert`. */
@@ -2326,13 +4361,46 @@ export interface KnowledgeAutonomyRevertInput {
   "productId"?: string;
 }
 
+/** Output of `knowledge.autonomy.revert`. */
+export interface KnowledgeAutonomyRevertOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.autonomy.status`. */
 export interface KnowledgeAutonomyStatusInput {
+}
+
+/** Output of `knowledge.autonomy.status`. */
+export interface KnowledgeAutonomyStatusOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.claims`. */
 export interface KnowledgeClaimsInput {
   "productId"?: string;
+}
+
+/** Output of `knowledge.claims`. */
+export interface KnowledgeClaimsOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.claim.propose`. */
@@ -2347,6 +4415,17 @@ export interface KnowledgeClaimProposeInput {
   "text"?: string;
 }
 
+/** Output of `knowledge.claim.propose`. */
+export interface KnowledgeClaimProposeOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.claim.review`. */
 export interface KnowledgeClaimReviewInput {
   "approve"?: boolean;
@@ -2355,12 +4434,34 @@ export interface KnowledgeClaimReviewInput {
   "state"?: "evidenced" | "confirmed" | "rejected";
 }
 
+/** Output of `knowledge.claim.review`. */
+export interface KnowledgeClaimReviewOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `knowledge.extract`. */
 export interface KnowledgeExtractInput {
   "inference"?: JsonValue;
   "locale"?: string;
   "productId"?: string;
   "sourceId"?: string;
+}
+
+/** Output of `knowledge.extract`. */
+export interface KnowledgeExtractOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `knowledge.compile`. */
@@ -2375,6 +4476,17 @@ export interface KnowledgeCompileInput {
   "productId"?: string;
 }
 
+/** Output of `knowledge.compile`. */
+export interface KnowledgeCompileOutput {
+  "claims"?: Array<JsonValue>;
+  "documents"?: Array<JsonValue>;
+  "experiments"?: Array<JsonValue>;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.history`. */
 export interface MerchantHistoryInput {
   "before"?: number;
@@ -2382,11 +4494,31 @@ export interface MerchantHistoryInput {
   "id": string;
 }
 
+/** Output of `merchant.history`. */
+export interface MerchantHistoryOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.history.version`. */
 export interface MerchantHistoryVersionInput {
   "entity": "role" | "product" | "category" | "customer" | "order" | "settings" | "company" | "companyChannel" | "checkoutChannel" | "rule" | "flow" | "promotion" | "channel" | "source" | "b2bCompany" | "b2bUnit" | "b2bQuote" | "b2bList" | "b2bApproval";
   "id": string;
   "version": number;
+}
+
+/** Output of `merchant.history.version`. */
+export interface MerchantHistoryVersionOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.history.restore`. */
@@ -2399,11 +4531,31 @@ export interface MerchantHistoryRestoreInput {
   "version": number;
 }
 
+/** Output of `merchant.history.restore`. */
+export interface MerchantHistoryRestoreOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.grid.plan`. */
 export interface MerchantGridPlanInput {
   "entity": "orders" | "products" | "customers";
   "instruction": string;
   "locale": string;
+}
+
+/** Output of `merchant.grid.plan`. */
+export interface MerchantGridPlanOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.site.task`. */
@@ -2415,6 +4567,16 @@ export interface MerchantSiteTaskInput {
   "selected"?: string;
 }
 
+/** Output of `merchant.site.task`. */
+export interface MerchantSiteTaskOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.site.propose`. */
 export interface MerchantSiteProposeInput {
   "fields": JsonValue;
@@ -2423,6 +4585,16 @@ export interface MerchantSiteProposeInput {
   "revision": number;
   "selected"?: string;
   "summary"?: string;
+}
+
+/** Output of `merchant.site.propose`. */
+export interface MerchantSiteProposeOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.site.plan`. */
@@ -2438,10 +4610,30 @@ export interface MerchantSitePlanInput {
   "urls"?: Array<string>;
 }
 
+/** Output of `merchant.site.plan`. */
+export interface MerchantSitePlanOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.site.apply`. */
 export interface MerchantSiteApplyInput {
   "approve": boolean;
   "taskId": string;
+}
+
+/** Output of `merchant.site.apply`. */
+export interface MerchantSiteApplyOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.site.edit`. */
@@ -2454,6 +4646,16 @@ export interface MerchantSiteEditInput {
   "revision": number;
   "selection"?: Array<string>;
   "variants"?: number;
+}
+
+/** Output of `merchant.site.edit`. */
+export interface MerchantSiteEditOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.site.commands`. */
@@ -2472,6 +4674,16 @@ export interface MerchantSiteCommandsInput {
   "taskId"?: string;
 }
 
+/** Output of `merchant.site.commands`. */
+export interface MerchantSiteCommandsOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.reports.read`. */
 export interface MerchantReportsReadInput {
   "channel"?: string | null;
@@ -2485,18 +4697,58 @@ export interface MerchantReportsReadInput {
   "to"?: string | null;
 }
 
+/** Output of `merchant.reports.read`. */
+export interface MerchantReportsReadOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `studio.workspace.work.read`. */
 export interface StudioWorkspaceWorkReadInput {
+}
+
+/** Output of `studio.workspace.work.read`. */
+export interface StudioWorkspaceWorkReadOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `studio.workspace.read`. */
 export interface StudioWorkspaceReadInput {
 }
 
+/** Output of `studio.workspace.read`. */
+export interface StudioWorkspaceReadOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `studio.workspace.save`. */
 export interface StudioWorkspaceSaveInput {
   "data": JsonValue;
   "revision": number;
+}
+
+/** Output of `studio.workspace.save`. */
+export interface StudioWorkspaceSaveOutput {
+  "document"?: JsonValue;
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.import.inspect`. */
@@ -2529,6 +4781,16 @@ export interface MerchantImportInspectInput {
   "record": MerchantImportInspectInputRecord;
 }
 
+/** Output of `merchant.import.inspect`. */
+export interface MerchantImportInspectOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.import.record`. */
 export interface MerchantImportRecordInputOptions {
   "acknowledgedWarnings"?: Array<string>;
@@ -2557,6 +4819,16 @@ export interface MerchantImportRecordInput {
   "assetChunks"?: Array<string>;
   "options": MerchantImportRecordInputOptions;
   "record": MerchantImportRecordInputRecord;
+}
+
+/** Output of `merchant.import.record`. */
+export interface MerchantImportRecordOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.operations.list`. */
@@ -2662,6 +4934,16 @@ export interface MerchantCustomTypesInput {
   "resource"?: "product" | "variant" | "category" | "customer" | "cart" | "order" | "line-item";
 }
 
+/** Output of `merchant.custom.types`. */
+export interface MerchantCustomTypesOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.custom.type.save`. */
 export interface MerchantCustomTypeSaveInput {
   "definition": JsonValue;
@@ -2669,10 +4951,30 @@ export interface MerchantCustomTypeSaveInput {
   "revision"?: number;
 }
 
+/** Output of `merchant.custom.type.save`. */
+export interface MerchantCustomTypeSaveOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.custom.values`. */
 export interface MerchantCustomValuesInput {
   "id": string;
   "resource": "product" | "variant" | "category" | "customer" | "cart" | "order";
+}
+
+/** Output of `merchant.custom.values`. */
+export interface MerchantCustomValuesOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.custom.values.set`. */
@@ -2683,6 +4985,16 @@ export interface MerchantCustomValuesSetInput {
   "resource": "product" | "variant" | "category" | "customer" | "cart" | "order";
   "revision"?: number;
   "type": string | null;
+}
+
+/** Output of `merchant.custom.values.set`. */
+export interface MerchantCustomValuesSetOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.custom.search`. */
@@ -2699,6 +5011,16 @@ export interface MerchantCustomSearchInput {
   "limit"?: number;
   "resource": "product" | "variant" | "category" | "customer" | "cart" | "order";
   "type": string;
+}
+
+/** Output of `merchant.custom.search`. */
+export interface MerchantCustomSearchOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
 }
 
 /** Input of `merchant.project.resolve`. */
@@ -3086,14 +5408,233 @@ export interface ToolInputs {
 
 /** Tool name -> declared output type (tools without a declared output return any JSON). */
 export interface ToolOutputs {
+  "team.roles": TeamRolesOutput;
+  "team.role.save": TeamRoleSaveOutput;
+  "team.role.dependencies": TeamRoleDependenciesOutput;
+  "team.role.delete": TeamRoleDeleteOutput;
+  "privacy.policy": PrivacyPolicyOutput;
+  "privacy.consent": PrivacyConsentOutput;
+  "legal.accept": LegalAcceptOutput;
+  "legal.request": LegalRequestOutput;
+  "merchant.legal.requests": MerchantLegalRequestsOutput;
+  "merchant.legal.review": MerchantLegalReviewOutput;
+  "merchant.commerce.dependencies": MerchantCommerceDependenciesOutput;
+  "merchant.commerce.read": MerchantCommerceReadOutput;
+  "merchant.commerce.save": MerchantCommerceSaveOutput;
+  "merchant.media.list": MerchantMediaListOutput;
+  "merchant.media.provider": MerchantMediaProviderOutput;
+  "merchant.media.create": MerchantMediaCreateOutput;
+  "merchant.media.detail": MerchantMediaDetailOutput;
+  "merchant.media.apply": MerchantMediaApplyOutput;
+  "merchant.translations.list": MerchantTranslationsListOutput;
+  "merchant.translations.create": MerchantTranslationsCreateOutput;
+  "merchant.translations.detail": MerchantTranslationsDetailOutput;
+  "merchant.translations.control": MerchantTranslationsControlOutput;
+  "merchant.translations.apply": MerchantTranslationsApplyOutput;
+  "merchant.products": MerchantProductsOutput;
+  "merchant.product.create": MerchantProductCreateOutput;
+  "merchant.categories": MerchantCategoriesOutput;
+  "merchant.category.create": MerchantCategoryCreateOutput;
+  "merchant.category.save": MerchantCategorySaveOutput;
+  "merchant.product.content": MerchantProductContentOutput;
+  "merchant.product.save": MerchantProductSaveOutput;
+  "merchant.product.assets": MerchantProductAssetsOutput;
+  "merchant.asset.publish": MerchantAssetPublishOutput;
+  "catalog.search": CatalogSearchOutput;
+  "catalog.detail": CatalogDetailOutput;
+  "merchant.media.caption": MerchantMediaCaptionOutput;
+  "catalog.facts": CatalogFactsOutput;
+  "catalog.lookup": CatalogLookupOutput;
+  "merchant.catalog.context": MerchantCatalogContextOutput;
+  "merchant.catalog.prepare": MerchantCatalogPrepareOutput;
+  "merchant.catalog.save": MerchantCatalogSaveOutput;
+  "currency.list": CurrencyListOutput;
+  "currency.select": CurrencySelectOutput;
+  "merchant.currencies.refresh": MerchantCurrenciesRefreshOutput;
+  "merchant.currencies.generate": MerchantCurrenciesGenerateOutput;
+  "merchant.currencies.jobs": MerchantCurrenciesJobsOutput;
+  "merchant.currencies.job": MerchantCurrenciesJobOutput;
+  "merchant.customer.groups": MerchantCustomerGroupsOutput;
+  "merchant.delivery.split": MerchantDeliverySplitOutput;
+  "checkout.options": CheckoutOptionsOutput;
   "checkout.select": CheckoutSelectOutput;
   "cart.create": CartCreateOutput;
   "cart.replace": CartReplaceOutput;
   "cart.quote": CartQuoteOutput;
+  "cart.offer": CartOfferOutput;
+  "offer.verify": OfferVerifyOutput;
   "checkout.complete": CheckoutCompleteOutput;
+  "checkout.continue": CheckoutContinueOutput;
+  "merchant.customer.addresses": MerchantCustomerAddressesOutput;
+  "merchant.customer.address.save": MerchantCustomerAddressSaveOutput;
+  "merchant.customer.address.delete": MerchantCustomerAddressDeleteOutput;
+  "merchant.customers": MerchantCustomersOutput;
+  "merchant.customer": MerchantCustomerOutput;
+  "merchant.customer.save": MerchantCustomerSaveOutput;
+  "merchant.customer.lookup": MerchantCustomerLookupOutput;
+  "account.orders": AccountOrdersOutput;
+  "account.reorder": AccountReorderOutput;
+  "account.profile": AccountProfileOutput;
+  "merchant.customer.creation": MerchantCustomerCreationOutput;
+  "merchant.customer.create": MerchantCustomerCreateOutput;
+  "merchant.company": MerchantCompanyOutput;
+  "merchant.company.save": MerchantCompanySaveOutput;
+  "merchant.workflow": MerchantWorkflowOutput;
+  "merchant.workflow.save": MerchantWorkflowSaveOutput;
+  "merchant.order": MerchantOrderOutput;
+  "merchant.order.transition": MerchantOrderTransitionOutput;
+  "merchant.order.note": MerchantOrderNoteOutput;
+  "merchant.receipts": MerchantReceiptsOutput;
+  "merchant.receipt.create": MerchantReceiptCreateOutput;
+  "merchant.orders": MerchantOrdersOutput;
+  "merchant.order.context": MerchantOrderContextOutput;
+  "merchant.order.review": MerchantOrderReviewOutput;
+  "merchant.order.complete": MerchantOrderCompleteOutput;
+  "checkout.payment.methods": CheckoutPaymentMethodsOutput;
+  "checkout.payment.method.revoke": CheckoutPaymentMethodRevokeOutput;
+  "checkout.payment.instructions": CheckoutPaymentInstructionsOutput;
+  "merchant.payment.instructions": MerchantPaymentInstructionsOutput;
+  "merchant.payment": MerchantPaymentOutput;
+  "merchant.payment.details": MerchantPaymentDetailsOutput;
+  "merchant.payment.providers": MerchantPaymentProvidersOutput;
+  "merchant.payment.onboarding": MerchantPaymentOnboardingOutput;
+  "automation.catalog": AutomationCatalogOutput;
+  "automation.list": AutomationListOutput;
+  "automation.save": AutomationSaveOutput;
+  "automation.dependencies": AutomationDependenciesOutput;
+  "automation.delete": AutomationDeleteOutput;
+  "automation.preview": AutomationPreviewOutput;
+  "automation.import": AutomationImportOutput;
+  "automation.compare_history": AutomationCompareHistoryOutput;
   "automation.validate_flow": AutomationValidateFlowOutput;
+  "b2b.company.create": B2bCompanyCreateOutput;
+  "b2b.settings.save": B2bSettingsSaveOutput;
+  "b2b.configuration": B2bConfigurationOutput;
+  "b2b.requisition.import": B2bRequisitionImportOutput;
+  "b2b.unit.orders": B2bUnitOrdersOutput;
+  "b2b.catalog.save": B2bCatalogSaveOutput;
+  "b2b.quotes": B2bQuotesOutput;
+  "b2b.quote.get": B2bQuoteGetOutput;
+  "b2b.quote.current": B2bQuoteCurrentOutput;
+  "b2b.quotes.merchant": B2bQuotesMerchantOutput;
+  "b2b.quote.request": B2bQuoteRequestOutput;
+  "b2b.quote.offer": B2bQuoteOfferOutput;
+  "b2b.quote.transition": B2bQuoteTransitionOutput;
+  "b2b.quote.message": B2bQuoteMessageOutput;
+  "b2b.quote.reject": B2bQuoteRejectOutput;
+  "b2b.quote.accept": B2bQuoteAcceptOutput;
+  "b2b.quote.release": B2bQuoteReleaseOutput;
+  "b2b.lists": B2bListsOutput;
+  "b2b.list.save": B2bListSaveOutput;
+  "b2b.list.delete": B2bListDeleteOutput;
+  "b2b.list.apply": B2bListApplyOutput;
+  "b2b.quick-order": B2bQuickOrderOutput;
+  "b2b.companies": B2bCompaniesOutput;
+  "b2b.company": B2bCompanyOutput;
+  "b2b.company.save": B2bCompanySaveOutput;
+  "b2b.unit.save": B2bUnitSaveOutput;
+  "b2b.member.save": B2bMemberSaveOutput;
+  "b2b.contexts": B2bContextsOutput;
+  "b2b.select": B2bSelectOutput;
+  "b2b.approval.request": B2bApprovalRequestOutput;
+  "b2b.approvals": B2bApprovalsOutput;
+  "b2b.approval.decide": B2bApprovalDecideOutput;
+  "pos.customers": PosCustomersOutput;
+  "pos.customer": PosCustomerOutput;
+  "pos.discount": PosDiscountOutput;
+  "pos.receipt": PosReceiptOutput;
+  "pos.channels": PosChannelsOutput;
+  "pos.payment": PosPaymentOutput;
+  "pos.reconcile": PosReconcileOutput;
+  "pos.catalog": PosCatalogOutput;
+  "pos.context": PosContextOutput;
+  "pos.detail": PosDetailOutput;
+  "pos.currency": PosCurrencyOutput;
+  "pos.coupons": PosCouponsOutput;
+  "pos.create": PosCreateOutput;
+  "pos.cart": PosCartOutput;
+  "pos.replace": PosReplaceOutput;
+  "pos.select": PosSelectOutput;
+  "pos.accept": PosAcceptOutput;
+  "pos.complete": PosCompleteOutput;
+  "pos.held": PosHeldOutput;
+  "pos.sales": PosSalesOutput;
+  "developer.archive": DeveloperArchiveOutput;
+  "developer.builds": DeveloperBuildsOutput;
+  "developer.import": DeveloperImportOutput;
+  "developer.stage": DeveloperStageOutput;
+  "developer.task": DeveloperTaskOutput;
+  "merchant.apps.search": MerchantAppsSearchOutput;
+  "merchant.apps.read": MerchantAppsReadOutput;
+  "merchant.app.history": MerchantAppHistoryOutput;
+  "merchant.app.restore": MerchantAppRestoreOutput;
+  "knowledge.graph": KnowledgeGraphOutput;
+  "knowledge.search": KnowledgeSearchOutput;
+  "knowledge.external": KnowledgeExternalOutput;
+  "knowledge.product": KnowledgeProductOutput;
+  "knowledge.workspace": KnowledgeWorkspaceOutput;
+  "knowledge.preview": KnowledgePreviewOutput;
+  "knowledge.source.detail": KnowledgeSourceDetailOutput;
+  "knowledge.source.create": KnowledgeSourceCreateOutput;
+  "knowledge.source.edit": KnowledgeSourceEditOutput;
+  "knowledge.source.visibility": KnowledgeSourceVisibilityOutput;
+  "knowledge.source.archive": KnowledgeSourceArchiveOutput;
+  "merchant.plan": MerchantPlanOutput;
+  "merchant.apply": MerchantApplyOutput;
+  "merchant.run.create": MerchantRunCreateOutput;
+  "merchant.run.status": MerchantRunStatusOutput;
+  "merchant.run.explain": MerchantRunExplainOutput;
+  "merchant.run.cancel": MerchantRunCancelOutput;
+  "merchant.run.resume": MerchantRunResumeOutput;
+  "merchant.scenario.create": MerchantScenarioCreateOutput;
+  "merchant.scenario.status": MerchantScenarioStatusOutput;
+  "merchant.scenario.list": MerchantScenarioListOutput;
+  "merchant.scenario.readiness": MerchantScenarioReadinessOutput;
+  "merchant.scenario.stock": MerchantScenarioStockOutput;
+  "merchant.scenario.attacks": MerchantScenarioAttacksOutput;
+  "merchant.scenario.probe": MerchantScenarioProbeOutput;
+  "merchant.agents.status": MerchantAgentsStatusOutput;
+  "merchant.agents.control": MerchantAgentsControlOutput;
+  "knowledge.behavior": KnowledgeBehaviorOutput;
+  "knowledge.behavior.journey": KnowledgeBehaviorJourneyOutput;
+  "knowledge.experiments": KnowledgeExperimentsOutput;
+  "knowledge.experiment.create": KnowledgeExperimentCreateOutput;
+  "knowledge.experiment.start": KnowledgeExperimentStartOutput;
+  "knowledge.experiment.stop": KnowledgeExperimentStopOutput;
+  "knowledge.experiment.finish": KnowledgeExperimentFinishOutput;
+  "knowledge.experiment.suggest": KnowledgeExperimentSuggestOutput;
+  "knowledge.experiment.report": KnowledgeExperimentReportOutput;
+  "knowledge.autonomy.apply": KnowledgeAutonomyApplyOutput;
+  "knowledge.autonomy.revert": KnowledgeAutonomyRevertOutput;
+  "knowledge.autonomy.status": KnowledgeAutonomyStatusOutput;
+  "knowledge.claims": KnowledgeClaimsOutput;
+  "knowledge.claim.propose": KnowledgeClaimProposeOutput;
+  "knowledge.claim.review": KnowledgeClaimReviewOutput;
+  "knowledge.extract": KnowledgeExtractOutput;
+  "knowledge.compile": KnowledgeCompileOutput;
+  "merchant.history": MerchantHistoryOutput;
+  "merchant.history.version": MerchantHistoryVersionOutput;
+  "merchant.history.restore": MerchantHistoryRestoreOutput;
+  "merchant.grid.plan": MerchantGridPlanOutput;
+  "merchant.site.task": MerchantSiteTaskOutput;
+  "merchant.site.propose": MerchantSiteProposeOutput;
+  "merchant.site.plan": MerchantSitePlanOutput;
+  "merchant.site.apply": MerchantSiteApplyOutput;
+  "merchant.site.edit": MerchantSiteEditOutput;
+  "merchant.site.commands": MerchantSiteCommandsOutput;
+  "merchant.reports.read": MerchantReportsReadOutput;
+  "studio.workspace.work.read": StudioWorkspaceWorkReadOutput;
+  "studio.workspace.read": StudioWorkspaceReadOutput;
+  "studio.workspace.save": StudioWorkspaceSaveOutput;
+  "merchant.import.inspect": MerchantImportInspectOutput;
+  "merchant.import.record": MerchantImportRecordOutput;
   "merchant.operations.list": MerchantOperationsListOutput;
   "merchant.operations.check": MerchantOperationsCheckOutput;
+  "merchant.custom.types": MerchantCustomTypesOutput;
+  "merchant.custom.type.save": MerchantCustomTypeSaveOutput;
+  "merchant.custom.values": MerchantCustomValuesOutput;
+  "merchant.custom.values.set": MerchantCustomValuesSetOutput;
+  "merchant.custom.search": MerchantCustomSearchOutput;
   "merchant.project.resolve": MerchantProjectResolveOutput;
 }
 

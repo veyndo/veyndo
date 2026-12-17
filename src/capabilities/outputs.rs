@@ -8,9 +8,60 @@ pub(super) fn schema(name: &str) -> Option<Value> {
     match name {
         "cart.create" | "cart.quote" | "cart.replace" | "checkout.select" => Some(cart()),
         "checkout.complete" => Some(checkout_complete()),
+        "checkout.options" => Some(checkout_options()),
         planner::LIST => Some(list()),
         planner::CHECK => Some(check()),
-        _ => None,
+        n if n.starts_with("b2b.") => Some(b2b_result()),
+        n if n.starts_with("pos.") => Some(pos_result()),
+        n if n.starts_with("currency.") || n.starts_with("merchant.currencies.") => {
+            Some(currency_result())
+        }
+        n if n.starts_with("privacy.")
+            || n.starts_with("legal.")
+            || n.starts_with("merchant.legal.") =>
+        {
+            Some(legal_result())
+        }
+        n if n.starts_with("knowledge.") => Some(knowledge_result()),
+        n if n.starts_with("automation.") => Some(automation_result()),
+        n if n.starts_with("catalog.")
+            || n.starts_with("merchant.product")
+            || n.starts_with("merchant.categor") =>
+        {
+            Some(catalog_result())
+        }
+        n if n.starts_with("merchant.order")
+            || n.starts_with("merchant.delivery")
+            || n.starts_with("merchant.receipt")
+            || n.starts_with("account.orders")
+            || n.starts_with("account.reorder") =>
+        {
+            Some(order_result())
+        }
+        n if n.starts_with("checkout.payment") || n.starts_with("merchant.payment") => {
+            Some(payment_result())
+        }
+        n if n.starts_with("merchant.customer")
+            || n.starts_with("account.")
+            || n.starts_with("team.") =>
+        {
+            Some(party_result())
+        }
+        n if n.starts_with("merchant.run.")
+            || n.starts_with("merchant.scenario.")
+            || n.starts_with("merchant.agents.")
+            || n.starts_with("developer.") =>
+        {
+            Some(run_result())
+        }
+        n if n.starts_with("studio.")
+            || n.starts_with("merchant.site.")
+            || n.starts_with("merchant.grid.")
+            || n.starts_with("merchant.reports.") =>
+        {
+            Some(workspace_result())
+        }
+        _ => Some(domain_result()),
     }
 }
 
@@ -45,6 +96,106 @@ fn checkout_complete() -> Value {
         "approvalRequired":{"type":"boolean"},
         "approvalId":{"type":"string"},
         "status":{"type":"string"}
+    }})
+}
+
+fn checkout_options() -> Value {
+    json!({"type":"object","properties":{
+        "shippingMethods":{"type":"array","items":{"type":"object"}},
+        "paymentMethods":{"type":"array","items":{"type":"object"}},
+        "countries":{"type":"array","items":{"type":"object"}},
+        "currencies":{"type":"array","items":{"type":"object"}}
+    }})
+}
+
+fn b2b_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"status":{"type":"string"},"revision":{"type":"integer","minimum":0},
+        "companyId":{"type":"string"},"unitId":{"type":"string"},"items":{"type":"array"}
+    }})
+}
+
+fn pos_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"status":{"type":"string"},"registerId":{"type":"string"},
+        "sessionId":{"type":"string"},"totalMinor":{"type":"integer"},"items":{"type":"array"}
+    }})
+}
+
+fn currency_result() -> Value {
+    json!({"type":"object","properties":{
+        "currencies":{"type":"array"},"selected":{"type":"string"},"base":{"type":"string"},
+        "jobId":{"type":"string"},"status":{"type":"string"},"jobs":{"type":"array"}
+    }})
+}
+
+fn legal_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"status":{"type":"string"},"version":{"type":"string"},
+        "requests":{"type":"array"},"accepted":{"type":"boolean"}
+    }})
+}
+
+fn knowledge_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"status":{"type":"string"},"items":{"type":"array"},
+        "documents":{"type":"array"},"claims":{"type":"array"},"experiments":{"type":"array"}
+    }})
+}
+
+fn automation_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"revision":{"type":"integer","minimum":0},"valid":{"type":"boolean"},
+        "items":{"type":"array"},"flows":{"type":"array"},"rules":{"type":"array"}
+    }})
+}
+
+fn catalog_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"revision":{"type":"integer","minimum":0},
+        "products":{"type":"array"},"categories":{"type":"array"},"items":{"type":"array"}
+    }})
+}
+
+fn order_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"orderNumber":{"type":"string"},"state":{"type":"string"},
+        "revision":{"type":"integer","minimum":0},"orders":{"type":"array"},"receipts":{"type":"array"}
+    }})
+}
+
+fn payment_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"state":{"type":"string"},"status":{"type":"string"},
+        "methods":{"type":"array"},"providers":{"type":"array"},"settlement":{"type":"object"}
+    }})
+}
+
+fn party_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"email":{"type":"string"},"roles":{"type":"array"},
+        "customers":{"type":"array"},"addresses":{"type":"array"}
+    }})
+}
+
+fn run_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"runId":{"type":"string"},"status":{"type":"string"},
+        "state":{"type":"string"},"runs":{"type":"array"},"items":{"type":"array"}
+    }})
+}
+
+fn workspace_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"revision":{"type":"integer","minimum":0},"status":{"type":"string"},
+        "document":{"type":"object"},"items":{"type":"array"}
+    }})
+}
+
+fn domain_result() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},"status":{"type":"string"},"revision":{"type":"integer","minimum":0},
+        "ok":{"type":"boolean"},"items":{"type":"array"}
     }})
 }
 

@@ -25248,6 +25248,29 @@
         "required": [],
         "type": "object"
       },
+      "CurrencyListOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CurrencySelectInput": {
         "additionalProperties": false,
         "properties": {
@@ -25264,6 +25287,29 @@
         ],
         "type": "object"
       },
+      "CurrencySelectOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCurrenciesRefreshInput": {
         "additionalProperties": false,
         "properties": {
@@ -25274,6 +25320,29 @@
         "required": [
           "revision"
         ],
+        "type": "object"
+      },
+      "MerchantCurrenciesRefreshOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCurrenciesGenerateInput": {
@@ -25295,10 +25364,56 @@
         ],
         "type": "object"
       },
+      "MerchantCurrenciesGenerateOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCurrenciesJobsInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantCurrenciesJobsOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCurrenciesJobInput": {
@@ -25313,10 +25428,53 @@
         ],
         "type": "object"
       },
+      "MerchantCurrenciesJobOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PrivacyPolicyInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "PrivacyPolicyOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "PrivacyConsentInput": {
@@ -25338,6 +25496,26 @@
         ],
         "type": "object"
       },
+      "PrivacyConsentOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "LegalAcceptInput": {
         "additionalProperties": false,
         "properties": {
@@ -25356,6 +25534,26 @@
           "policyVersion",
           "terms"
         ],
+        "type": "object"
+      },
+      "LegalAcceptOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "LegalRequestInput": {
@@ -25390,10 +25588,50 @@
         ],
         "type": "object"
       },
+      "LegalRequestOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantLegalRequestsInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantLegalRequestsOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantLegalReviewInput": {
@@ -25418,6 +25656,26 @@
           "revision",
           "state"
         ],
+        "type": "object"
+      },
+      "MerchantLegalReviewOutput": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantHistoryInput": {
@@ -25462,6 +25720,27 @@
         ],
         "type": "object"
       },
+      "MerchantHistoryOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantHistoryVersionInput": {
         "additionalProperties": false,
         "properties": {
@@ -25504,6 +25783,27 @@
           "id",
           "version"
         ],
+        "type": "object"
+      },
+      "MerchantHistoryVersionOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantHistoryRestoreInput": {
@@ -25568,9 +25868,50 @@
         ],
         "type": "object"
       },
+      "MerchantHistoryRestoreOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomerGroupsInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "MerchantCustomerGroupsOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MerchantMediaListInput": {
@@ -25583,6 +25924,27 @@
         "required": [
           "productId"
         ],
+        "type": "object"
+      },
+      "MerchantMediaListOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCommerceDependenciesInput": {
@@ -25605,10 +25967,52 @@
         ],
         "type": "object"
       },
+      "MerchantCommerceDependenciesOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantMediaProviderInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantMediaProviderOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantMediaCreateInput": {
@@ -25648,6 +26052,27 @@
         ],
         "type": "object"
       },
+      "MerchantMediaCreateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantMediaDetailInput": {
         "additionalProperties": false,
         "properties": {
@@ -25658,6 +26083,27 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantMediaDetailOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantMediaApplyInput": {
@@ -25677,6 +26123,27 @@
         ],
         "type": "object"
       },
+      "MerchantMediaApplyOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCompanyInput": {
         "additionalProperties": false,
         "properties": {
@@ -25685,6 +26152,27 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "MerchantCompanyOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCompanySaveInput": {
@@ -25711,6 +26199,27 @@
         ],
         "type": "object"
       },
+      "MerchantCompanySaveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCommerceReadInput": {
         "additionalProperties": false,
         "properties": {
@@ -25729,6 +26238,27 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "MerchantCommerceReadOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCommerceSaveInput": {
@@ -25755,10 +26285,52 @@
         ],
         "type": "object"
       },
+      "MerchantCommerceSaveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantTranslationsListInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantTranslationsListOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantTranslationsCreateInput": {
@@ -25808,6 +26380,27 @@
         ],
         "type": "object"
       },
+      "MerchantTranslationsCreateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantTranslationsDetailInput": {
         "additionalProperties": false,
         "properties": {
@@ -25821,6 +26414,27 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantTranslationsDetailOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantTranslationsControlInput": {
@@ -25843,6 +26457,27 @@
         ],
         "type": "object"
       },
+      "MerchantTranslationsControlOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantTranslationsApplyInput": {
         "additionalProperties": false,
         "properties": {
@@ -25856,6 +26491,27 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantTranslationsApplyOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantProductsInput": {
@@ -25915,6 +26571,27 @@
         "required": [],
         "type": "object"
       },
+      "MerchantProductsOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "MerchantProductCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -25925,6 +26602,27 @@
         "required": [
           "product"
         ],
+        "type": "object"
+      },
+      "MerchantProductCreateOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "MerchantCategoriesInput": {
@@ -25959,6 +26657,27 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "MerchantCategoriesOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "MerchantCategoryCreateInput": {
@@ -26024,6 +26743,27 @@
         "required": [
           "category"
         ],
+        "type": "object"
+      },
+      "MerchantCategoryCreateOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "MerchantCategorySaveInput": {
@@ -26093,16 +26833,85 @@
         ],
         "type": "object"
       },
+      "MerchantCategorySaveOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "AutomationCatalogInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
         "type": "object"
       },
+      "AutomationCatalogOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "AutomationListInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "AutomationListOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "AutomationSaveInput": {
@@ -26139,6 +26948,30 @@
         ],
         "type": "object"
       },
+      "AutomationSaveOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "AutomationDependenciesInput": {
         "additionalProperties": false,
         "properties": {
@@ -26159,6 +26992,30 @@
           "kind",
           "id"
         ],
+        "type": "object"
+      },
+      "AutomationDependenciesOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "AutomationDeleteInput": {
@@ -26188,6 +27045,30 @@
         ],
         "type": "object"
       },
+      "AutomationDeleteOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "AutomationPreviewInput": {
         "additionalProperties": false,
         "properties": {
@@ -26198,6 +27079,30 @@
         "required": [
           "condition"
         ],
+        "type": "object"
+      },
+      "AutomationPreviewOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "AutomationImportInput": {
@@ -26212,10 +27117,55 @@
         ],
         "type": "object"
       },
+      "AutomationImportOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "MerchantWorkflowInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantWorkflowOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantWorkflowSaveInput": {
@@ -26234,6 +27184,27 @@
         ],
         "type": "object"
       },
+      "MerchantWorkflowSaveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantProductContentInput": {
         "additionalProperties": false,
         "properties": {
@@ -26244,6 +27215,27 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantProductContentOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "MerchantProductSaveInput": {
@@ -26262,6 +27254,27 @@
         ],
         "type": "object"
       },
+      "MerchantProductSaveOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "MerchantProductAssetsInput": {
         "additionalProperties": false,
         "properties": {
@@ -26272,6 +27285,27 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantProductAssetsOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "MerchantAssetPublishInput": {
@@ -26294,6 +27328,27 @@
         ],
         "type": "object"
       },
+      "MerchantAssetPublishOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomerAddressesInput": {
         "additionalProperties": false,
         "properties": {
@@ -26304,6 +27359,26 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantCustomerAddressesOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomerAddressSaveInput": {
@@ -26334,6 +27409,26 @@
         ],
         "type": "object"
       },
+      "MerchantCustomerAddressSaveOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomerAddressDeleteInput": {
         "additionalProperties": false,
         "properties": {
@@ -26352,6 +27447,26 @@
           "addressId",
           "revision"
         ],
+        "type": "object"
+      },
+      "MerchantCustomerAddressDeleteOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomersInput": {
@@ -26403,6 +27518,26 @@
         "required": [],
         "type": "object"
       },
+      "MerchantCustomersOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomerInput": {
         "additionalProperties": false,
         "properties": {
@@ -26413,6 +27548,26 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantCustomerOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomerSaveInput": {
@@ -26431,6 +27586,26 @@
         ],
         "type": "object"
       },
+      "MerchantCustomerSaveOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MerchantOrderInput": {
         "additionalProperties": false,
         "properties": {
@@ -26441,6 +27616,30 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantOrderOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantOrderTransitionInput": {
@@ -26489,6 +27688,30 @@
         ],
         "type": "object"
       },
+      "MerchantOrderTransitionOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantOrderNoteInput": {
         "additionalProperties": false,
         "properties": {
@@ -26508,6 +27731,30 @@
           "revision",
           "text"
         ],
+        "type": "object"
+      },
+      "MerchantOrderNoteOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantDeliverySplitInput": {
@@ -26561,6 +27808,30 @@
         ],
         "type": "object"
       },
+      "MerchantDeliverySplitOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantReceiptsInput": {
         "additionalProperties": false,
         "properties": {
@@ -26571,6 +27842,30 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantReceiptsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantReceiptCreateInput": {
@@ -26619,6 +27914,30 @@
         ],
         "type": "object"
       },
+      "MerchantReceiptCreateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomTypesInput": {
         "additionalProperties": false,
         "properties": {
@@ -26636,6 +27955,27 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "MerchantCustomTypesOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomTypeSaveInput": {
@@ -26656,6 +27996,27 @@
         "required": [
           "definition"
         ],
+        "type": "object"
+      },
+      "MerchantCustomTypeSaveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomValuesInput": {
@@ -26681,6 +28042,27 @@
           "resource",
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantCustomValuesOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomValuesSetInput": {
@@ -26725,6 +28107,27 @@
           "id",
           "type"
         ],
+        "type": "object"
+      },
+      "MerchantCustomValuesSetOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomSearchInput": {
@@ -26779,6 +28182,27 @@
         ],
         "type": "object"
       },
+      "MerchantCustomSearchOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DeveloperArchiveInput": {
         "additionalProperties": false,
         "properties": {
@@ -26799,10 +28223,56 @@
         ],
         "type": "object"
       },
+      "DeveloperArchiveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DeveloperBuildsInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "DeveloperBuildsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "DeveloperImportInput": {
@@ -26829,6 +28299,29 @@
         ],
         "type": "object"
       },
+      "DeveloperImportOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DeveloperStageInput": {
         "additionalProperties": false,
         "properties": {
@@ -26847,6 +28340,29 @@
           "digest",
           "approve"
         ],
+        "type": "object"
+      },
+      "DeveloperStageOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "DeveloperTaskInput": {
@@ -26922,6 +28438,29 @@
         ],
         "type": "object"
       },
+      "DeveloperTaskOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CatalogSearchInput": {
         "additionalProperties": false,
         "properties": {
@@ -26963,6 +28502,27 @@
         "required": [],
         "type": "object"
       },
+      "CatalogSearchOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "CatalogDetailInput": {
         "additionalProperties": false,
         "properties": {
@@ -26984,6 +28544,27 @@
         ],
         "type": "object"
       },
+      "CatalogDetailOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "CheckoutOptionsInput": {
         "additionalProperties": false,
         "properties": {
@@ -26994,6 +28575,35 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "CheckoutOptionsOutput": {
+        "properties": {
+          "countries": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "currencies": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "paymentMethods": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "shippingMethods": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "CheckoutSelectInput": {
@@ -27156,6 +28766,29 @@
         "required": [],
         "type": "object"
       },
+      "KnowledgeGraphOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeSearchInput": {
         "additionalProperties": false,
         "properties": {
@@ -27164,6 +28797,29 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "KnowledgeSearchOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "KnowledgeExternalInput": {
@@ -27176,10 +28832,56 @@
         "required": [],
         "type": "object"
       },
+      "KnowledgeExternalOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeProductInput": {
         "additionalProperties": false,
         "properties": {
           "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeProductOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
             "type": "string"
           }
         },
@@ -27199,6 +28901,29 @@
           },
           "query": {
             "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeWorkspaceOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
             "type": "string"
           }
         },
@@ -27225,10 +28950,56 @@
         },
         "type": "object"
       },
+      "KnowledgePreviewOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeSourceDetailInput": {
         "additionalProperties": false,
         "properties": {
           "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeSourceDetailOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
             "type": "string"
           }
         },
@@ -27300,6 +29071,29 @@
         },
         "type": "object"
       },
+      "KnowledgeSourceCreateOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeSourceEditInput": {
         "additionalProperties": false,
         "properties": {
@@ -27366,6 +29160,29 @@
         },
         "type": "object"
       },
+      "KnowledgeSourceEditOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeSourceVisibilityInput": {
         "additionalProperties": false,
         "properties": {
@@ -27389,6 +29206,29 @@
         },
         "type": "object"
       },
+      "KnowledgeSourceVisibilityOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeSourceArchiveInput": {
         "additionalProperties": false,
         "properties": {
@@ -27404,6 +29244,29 @@
           "revision": {
             "minimum": 1,
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeSourceArchiveOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -27752,6 +29615,27 @@
         "required": [],
         "type": "object"
       },
+      "CartOfferOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OfferVerifyInput": {
         "additionalProperties": false,
         "properties": {
@@ -27768,6 +29652,27 @@
           "payloadBase64",
           "signature"
         ],
+        "type": "object"
+      },
+      "OfferVerifyOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "CheckoutCompleteInput": {
@@ -27834,6 +29739,27 @@
         ],
         "type": "object"
       },
+      "MerchantPlanOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantApplyInput": {
         "additionalProperties": false,
         "properties": {
@@ -27848,6 +29774,27 @@
           "task_id",
           "approve"
         ],
+        "type": "object"
+      },
+      "MerchantApplyOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantOrdersInput": {
@@ -27918,6 +29865,30 @@
         "required": [],
         "type": "object"
       },
+      "MerchantOrdersOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantMediaCaptionInput": {
         "additionalProperties": false,
         "properties": {
@@ -27948,6 +29919,27 @@
           "locale",
           "context"
         ],
+        "type": "object"
+      },
+      "MerchantMediaCaptionOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantRunCreateInput": {
@@ -28067,6 +30059,29 @@
         ],
         "type": "object"
       },
+      "MerchantRunCreateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantRunStatusInput": {
         "additionalProperties": false,
         "properties": {
@@ -28184,6 +30199,29 @@
         ],
         "type": "object"
       },
+      "MerchantRunStatusOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantRunExplainInput": {
         "additionalProperties": false,
         "properties": {
@@ -28299,6 +30337,29 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantRunExplainOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantRunCancelInput": {
@@ -28420,6 +30481,29 @@
         ],
         "type": "object"
       },
+      "MerchantRunCancelOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantRunResumeInput": {
         "additionalProperties": false,
         "properties": {
@@ -28539,6 +30623,29 @@
         ],
         "type": "object"
       },
+      "MerchantRunResumeOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantScenarioCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -28644,6 +30751,29 @@
         ],
         "type": "object"
       },
+      "MerchantScenarioCreateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantScenarioStatusInput": {
         "additionalProperties": false,
         "properties": {
@@ -28658,14 +30788,83 @@
         ],
         "type": "object"
       },
+      "MerchantScenarioStatusOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantScenarioListInput": {
         "additionalProperties": false,
         "properties": {},
         "type": "object"
       },
+      "MerchantScenarioListOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantScenarioReadinessInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "MerchantScenarioReadinessOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantScenarioStockInput": {
@@ -28686,14 +30885,83 @@
         ],
         "type": "object"
       },
+      "MerchantScenarioStockOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantScenarioAttacksInput": {
         "additionalProperties": false,
         "properties": {},
         "type": "object"
       },
+      "MerchantScenarioAttacksOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantScenarioProbeInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "MerchantScenarioProbeOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantAppsSearchInput": {
@@ -28714,6 +30982,27 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "MerchantAppsSearchOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantAppsReadInput": {
@@ -28738,9 +31027,53 @@
         ],
         "type": "object"
       },
+      "MerchantAppsReadOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantAgentsStatusInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "MerchantAgentsStatusOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantAgentsControlInput": {
@@ -28765,6 +31098,29 @@
           "revision",
           "approve"
         ],
+        "type": "object"
+      },
+      "MerchantAgentsControlOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantGridPlanInput": {
@@ -28795,6 +31151,27 @@
         ],
         "type": "object"
       },
+      "MerchantGridPlanOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomerLookupInput": {
         "additionalProperties": false,
         "properties": {
@@ -28812,6 +31189,26 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "MerchantCustomerLookupOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "TeamRolesInput": {
@@ -28887,6 +31284,26 @@
           "revision": {
             "minimum": 0,
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TeamRolesOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
           }
         },
         "type": "object"
@@ -28968,6 +31385,26 @@
         },
         "type": "object"
       },
+      "TeamRoleSaveOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "TeamRoleDependenciesInput": {
         "additionalProperties": false,
         "properties": {
@@ -29041,6 +31478,26 @@
           "revision": {
             "minimum": 0,
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TeamRoleDependenciesOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
           }
         },
         "type": "object"
@@ -29122,6 +31579,26 @@
         },
         "type": "object"
       },
+      "TeamRoleDeleteOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeBehaviorInput": {
         "additionalProperties": false,
         "properties": {
@@ -29131,6 +31608,29 @@
             "type": "integer"
           },
           "salesChannelId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeBehaviorOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
             "type": "string"
           }
         },
@@ -29147,9 +31647,55 @@
         },
         "type": "object"
       },
+      "KnowledgeBehaviorJourneyOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeExperimentsInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "KnowledgeExperimentsOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "KnowledgeExperimentCreateInput": {
@@ -29160,6 +31706,29 @@
           },
           "design": {
             "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeExperimentCreateOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -29179,6 +31748,29 @@
         },
         "type": "object"
       },
+      "KnowledgeExperimentStartOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeExperimentStopInput": {
         "additionalProperties": false,
         "properties": {
@@ -29190,6 +31782,29 @@
           },
           "revision": {
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeExperimentStopOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -29209,15 +31824,84 @@
         },
         "type": "object"
       },
+      "KnowledgeExperimentFinishOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeExperimentSuggestInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "KnowledgeExperimentSuggestOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "KnowledgeExperimentReportInput": {
         "additionalProperties": false,
         "properties": {
           "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeExperimentReportOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
             "type": "string"
           }
         },
@@ -29232,10 +31916,54 @@
         },
         "type": "object"
       },
+      "CatalogFactsOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeAutonomyApplyInput": {
         "additionalProperties": false,
         "properties": {
           "taskId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeAutonomyApplyOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
             "type": "string"
           }
         },
@@ -29254,15 +31982,84 @@
         },
         "type": "object"
       },
+      "KnowledgeAutonomyRevertOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeAutonomyStatusInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "KnowledgeAutonomyStatusOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "KnowledgeClaimsInput": {
         "additionalProperties": false,
         "properties": {
           "productId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeClaimsOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
             "type": "string"
           }
         },
@@ -29318,6 +32115,29 @@
         },
         "type": "object"
       },
+      "KnowledgeClaimProposeOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeClaimReviewInput": {
         "additionalProperties": false,
         "properties": {
@@ -29341,6 +32161,29 @@
         },
         "type": "object"
       },
+      "KnowledgeClaimReviewOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KnowledgeExtractInput": {
         "additionalProperties": false,
         "properties": {
@@ -29354,6 +32197,29 @@
             "type": "string"
           },
           "sourceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KnowledgeExtractOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
             "type": "string"
           }
         },
@@ -29388,10 +32254,56 @@
         },
         "type": "object"
       },
+      "KnowledgeCompileOutput": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CheckoutPaymentMethodsInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "CheckoutPaymentMethodsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "CheckoutPaymentMethodRevokeInput": {
@@ -29414,6 +32326,29 @@
         ],
         "type": "object"
       },
+      "CheckoutPaymentMethodRevokeOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CheckoutPaymentInstructionsInput": {
         "additionalProperties": false,
         "properties": {
@@ -29426,6 +32361,29 @@
         ],
         "type": "object"
       },
+      "CheckoutPaymentInstructionsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantPaymentInstructionsInput": {
         "additionalProperties": false,
         "properties": {
@@ -29436,6 +32394,29 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantPaymentInstructionsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantPaymentInput": {
@@ -29480,6 +32461,29 @@
         ],
         "type": "object"
       },
+      "MerchantPaymentOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantPaymentDetailsInput": {
         "additionalProperties": false,
         "properties": {
@@ -29492,10 +32496,56 @@
         ],
         "type": "object"
       },
+      "MerchantPaymentDetailsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantPaymentProvidersInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantPaymentProvidersOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantPaymentOnboardingInput": {
@@ -29537,6 +32587,29 @@
         "required": [],
         "type": "object"
       },
+      "MerchantPaymentOnboardingOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CatalogLookupInput": {
         "additionalProperties": false,
         "properties": {
@@ -29565,12 +32638,54 @@
         ],
         "type": "object"
       },
+      "CatalogLookupOutput": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "CheckoutContinueInput": {
         "additionalProperties": false,
         "properties": {
           "cartToken": {
             "description": "The cart token from cart.create, when the client cannot send the sw-context-token header",
             "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CheckoutContinueOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
             "type": "string"
           }
         },
@@ -29586,6 +32701,30 @@
           "query": {
             "description": "Only orders with an item whose name contains this text",
             "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AccountOrdersOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
             "type": "string"
           }
         },
@@ -29619,9 +32758,53 @@
         ],
         "type": "object"
       },
+      "AccountReorderOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AccountProfileInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "AccountProfileOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MerchantAppHistoryInput": {
@@ -29651,6 +32834,27 @@
           "entity",
           "id"
         ],
+        "type": "object"
+      },
+      "MerchantAppHistoryOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantAppRestoreInput": {
@@ -29685,6 +32889,27 @@
         ],
         "type": "object"
       },
+      "MerchantAppRestoreOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantSiteTaskInput": {
         "additionalProperties": false,
         "properties": {
@@ -29714,6 +32939,27 @@
           "revision",
           "instruction"
         ],
+        "type": "object"
+      },
+      "MerchantSiteTaskOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantSiteProposeInput": {
@@ -29746,6 +32992,27 @@
           "fields",
           "instruction"
         ],
+        "type": "object"
+      },
+      "MerchantSiteProposeOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantSitePlanInput": {
@@ -29796,6 +33063,27 @@
         ],
         "type": "object"
       },
+      "MerchantSitePlanOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantSiteApplyInput": {
         "additionalProperties": false,
         "properties": {
@@ -29810,6 +33098,27 @@
           "taskId",
           "approve"
         ],
+        "type": "object"
+      },
+      "MerchantSiteApplyOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantSiteEditInput": {
@@ -29864,6 +33173,27 @@
           "revision",
           "instruction"
         ],
+        "type": "object"
+      },
+      "MerchantSiteEditOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantSiteCommandsInput": {
@@ -30688,6 +34018,27 @@
         ],
         "type": "object"
       },
+      "MerchantSiteCommandsOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantReportsReadInput": {
         "additionalProperties": false,
         "properties": {
@@ -30766,16 +34117,79 @@
         },
         "type": "object"
       },
+      "MerchantReportsReadOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "StudioWorkspaceWorkReadInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
         "type": "object"
       },
+      "StudioWorkspaceWorkReadOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "StudioWorkspaceReadInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "StudioWorkspaceReadOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "StudioWorkspaceSaveInput": {
@@ -30793,6 +34207,27 @@
           "revision",
           "data"
         ],
+        "type": "object"
+      },
+      "StudioWorkspaceSaveOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantImportInspectInput": {
@@ -30910,6 +34345,27 @@
           "record",
           "options"
         ],
+        "type": "object"
+      },
+      "MerchantImportInspectOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantImportRecordInput": {
@@ -31037,10 +34493,51 @@
         ],
         "type": "object"
       },
+      "MerchantImportRecordOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomerCreationInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantCustomerCreationOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "MerchantCustomerCreateInput": {
@@ -31086,6 +34583,26 @@
         ],
         "type": "object"
       },
+      "MerchantCustomerCreateOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MerchantOrderContextInput": {
         "additionalProperties": false,
         "properties": {
@@ -31099,6 +34616,30 @@
         "required": [
           "channelId"
         ],
+        "type": "object"
+      },
+      "MerchantOrderContextOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantOrderReviewInput": {
@@ -31158,6 +34699,30 @@
         ],
         "type": "object"
       },
+      "MerchantOrderReviewOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantOrderCompleteInput": {
         "additionalProperties": false,
         "properties": {
@@ -31213,10 +34778,55 @@
         ],
         "type": "object"
       },
+      "MerchantOrderCompleteOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCatalogContextInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantCatalogContextOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCatalogPrepareInput": {
@@ -31276,6 +34886,27 @@
           "source",
           "count"
         ],
+        "type": "object"
+      },
+      "MerchantCatalogPrepareOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCatalogSaveInput": {
@@ -31376,6 +35007,27 @@
         ],
         "type": "object"
       },
+      "MerchantCatalogSaveOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PosCustomersInput": {
         "additionalProperties": false,
         "properties": {
@@ -31395,6 +35047,29 @@
         "required": [
           "channelId"
         ],
+        "type": "object"
+      },
+      "PosCustomersOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosCustomerInput": {
@@ -31425,6 +35100,29 @@
           "revision",
           "customerId"
         ],
+        "type": "object"
+      },
+      "PosCustomerOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosDiscountInput": {
@@ -31488,6 +35186,29 @@
         ],
         "type": "object"
       },
+      "PosDiscountOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosReceiptInput": {
         "additionalProperties": false,
         "properties": {
@@ -31509,10 +35230,56 @@
         ],
         "type": "object"
       },
+      "PosReceiptOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosChannelsInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "PosChannelsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosPaymentInput": {
@@ -31531,6 +35298,29 @@
           "channelId",
           "cartToken"
         ],
+        "type": "object"
+      },
+      "PosPaymentOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosReconcileInput": {
@@ -31555,6 +35345,29 @@
           "cartToken",
           "requestKey"
         ],
+        "type": "object"
+      },
+      "PosReconcileOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosCatalogInput": {
@@ -31586,6 +35399,29 @@
         ],
         "type": "object"
       },
+      "PosCatalogOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosContextInput": {
         "additionalProperties": false,
         "properties": {
@@ -31597,6 +35433,29 @@
         "required": [
           "channelId"
         ],
+        "type": "object"
+      },
+      "PosContextOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosDetailInput": {
@@ -31621,6 +35480,29 @@
           "channelId",
           "productId"
         ],
+        "type": "object"
+      },
+      "PosDetailOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosCurrencyInput": {
@@ -31648,6 +35530,29 @@
           "revision",
           "currency"
         ],
+        "type": "object"
+      },
+      "PosCurrencyOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosCouponsInput": {
@@ -31681,6 +35586,29 @@
         ],
         "type": "object"
       },
+      "PosCouponsOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -31692,6 +35620,29 @@
         "required": [
           "channelId"
         ],
+        "type": "object"
+      },
+      "PosCreateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosCartInput": {
@@ -31710,6 +35661,29 @@
           "channelId",
           "cartToken"
         ],
+        "type": "object"
+      },
+      "PosCartOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosReplaceInput": {
@@ -31756,6 +35730,29 @@
         ],
         "type": "object"
       },
+      "PosReplaceOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosSelectInput": {
         "additionalProperties": false,
         "properties": {
@@ -31780,6 +35777,29 @@
           "revision",
           "checkout"
         ],
+        "type": "object"
+      },
+      "PosSelectOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosAcceptInput": {
@@ -31810,6 +35830,29 @@
           "digitalImmediate",
           "policyVersion"
         ],
+        "type": "object"
+      },
+      "PosAcceptOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PosCompleteInput": {
@@ -31849,6 +35892,29 @@
         ],
         "type": "object"
       },
+      "PosCompleteOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosHeldInput": {
         "additionalProperties": false,
         "properties": {
@@ -31862,6 +35928,29 @@
         ],
         "type": "object"
       },
+      "PosHeldOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PosSalesInput": {
         "additionalProperties": false,
         "properties": {
@@ -31873,6 +35962,29 @@
         "required": [
           "channelId"
         ],
+        "type": "object"
+      },
+      "PosSalesOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "B2bCompanyCreateInput": {
@@ -31953,6 +36065,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bCompanyCreateOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -32041,6 +36177,30 @@
         },
         "type": "object"
       },
+      "B2bSettingsSaveOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bConfigurationInput": {
         "additionalProperties": false,
         "properties": {
@@ -32119,6 +36279,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bConfigurationOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -32207,6 +36391,30 @@
         },
         "type": "object"
       },
+      "B2bRequisitionImportOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bUnitOrdersInput": {
         "additionalProperties": false,
         "properties": {
@@ -32285,6 +36493,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bUnitOrdersOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -32373,6 +36605,30 @@
         },
         "type": "object"
       },
+      "B2bCatalogSaveOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bQuotesInput": {
         "additionalProperties": false,
         "properties": {
@@ -32451,6 +36707,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bQuotesOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -32539,6 +36819,30 @@
         },
         "type": "object"
       },
+      "B2bQuoteGetOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bQuoteCurrentInput": {
         "additionalProperties": false,
         "properties": {
@@ -32617,6 +36921,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bQuoteCurrentOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -32705,6 +37033,30 @@
         },
         "type": "object"
       },
+      "B2bQuotesMerchantOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bQuoteRequestInput": {
         "additionalProperties": false,
         "properties": {
@@ -32783,6 +37135,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bQuoteRequestOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -32871,6 +37247,30 @@
         },
         "type": "object"
       },
+      "B2bQuoteOfferOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bQuoteTransitionInput": {
         "additionalProperties": false,
         "properties": {
@@ -32896,6 +37296,30 @@
           "revision",
           "action"
         ],
+        "type": "object"
+      },
+      "B2bQuoteTransitionOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "B2bQuoteMessageInput": {
@@ -32976,6 +37400,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bQuoteMessageOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -33064,6 +37512,30 @@
         },
         "type": "object"
       },
+      "B2bQuoteRejectOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bQuoteAcceptInput": {
         "additionalProperties": false,
         "properties": {
@@ -33142,6 +37614,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bQuoteAcceptOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -33230,6 +37726,30 @@
         },
         "type": "object"
       },
+      "B2bQuoteReleaseOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bListsInput": {
         "additionalProperties": false,
         "properties": {
@@ -33308,6 +37828,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bListsOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -33396,6 +37940,30 @@
         },
         "type": "object"
       },
+      "B2bListSaveOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bListDeleteInput": {
         "additionalProperties": false,
         "properties": {
@@ -33474,6 +38042,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bListDeleteOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -33562,6 +38154,30 @@
         },
         "type": "object"
       },
+      "B2bListApplyOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bQuickOrderInput": {
         "additionalProperties": false,
         "properties": {
@@ -33640,6 +38256,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bQuickOrderOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -33728,6 +38368,30 @@
         },
         "type": "object"
       },
+      "B2bCompaniesOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bCompanyInput": {
         "additionalProperties": false,
         "properties": {
@@ -33806,6 +38470,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bCompanyOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -33894,6 +38582,30 @@
         },
         "type": "object"
       },
+      "B2bCompanySaveOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bUnitSaveInput": {
         "additionalProperties": false,
         "properties": {
@@ -33972,6 +38684,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bUnitSaveOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -34060,6 +38796,30 @@
         },
         "type": "object"
       },
+      "B2bMemberSaveOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bContextsInput": {
         "additionalProperties": false,
         "properties": {
@@ -34138,6 +38898,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bContextsOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -34226,6 +39010,30 @@
         },
         "type": "object"
       },
+      "B2bSelectOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bApprovalRequestInput": {
         "additionalProperties": false,
         "properties": {
@@ -34304,6 +39112,30 @@
           },
           "unitId": {
             "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "B2bApprovalRequestOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
             "type": "string"
           }
         },
@@ -34392,6 +39224,30 @@
         },
         "type": "object"
       },
+      "B2bApprovalsOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "B2bApprovalDecideInput": {
         "additionalProperties": false,
         "properties": {
@@ -34475,6 +39331,30 @@
         },
         "type": "object"
       },
+      "B2bApprovalDecideOutput": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AutomationCompareHistoryInput": {
         "additionalProperties": false,
         "properties": {
@@ -34506,6 +39386,30 @@
           "condition",
           "limit"
         ],
+        "type": "object"
+      },
+      "AutomationCompareHistoryOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "AutomationValidateFlowInput": {
@@ -35608,6 +40512,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CurrencyListOutput"
       }
     },
     {
@@ -35639,6 +40546,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CurrencySelectOutput"
       }
     },
     {
@@ -35673,6 +40583,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesRefreshOutput"
       }
     },
     {
@@ -35708,6 +40621,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesGenerateOutput"
       }
     },
     {
@@ -35740,6 +40656,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesJobsOutput"
       }
     },
     {
@@ -35774,6 +40693,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesJobOutput"
       }
     },
     {
@@ -35804,6 +40726,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PrivacyPolicyOutput"
       }
     },
     {
@@ -35835,6 +40760,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PrivacyConsentOutput"
       }
     },
     {
@@ -35866,6 +40794,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/LegalAcceptOutput"
       }
     },
     {
@@ -35899,6 +40830,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/LegalRequestOutput"
       }
     },
     {
@@ -35932,6 +40866,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantLegalRequestsOutput"
       }
     },
     {
@@ -35969,6 +40906,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantLegalReviewOutput"
       }
     },
     {
@@ -36001,6 +40941,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantHistoryOutput"
       }
     },
     {
@@ -36033,6 +40976,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantHistoryVersionOutput"
       }
     },
     {
@@ -36074,6 +41020,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantHistoryRestoreOutput"
       }
     },
     {
@@ -36107,6 +41056,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerGroupsOutput"
       }
     },
     {
@@ -36139,6 +41091,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaListOutput"
       }
     },
     {
@@ -36171,6 +41126,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCommerceDependenciesOutput"
       }
     },
     {
@@ -36203,6 +41161,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaProviderOutput"
       }
     },
     {
@@ -36239,6 +41200,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaCreateOutput"
       }
     },
     {
@@ -36273,6 +41237,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaDetailOutput"
       }
     },
     {
@@ -36310,6 +41277,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaApplyOutput"
       }
     },
     {
@@ -36342,6 +41312,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCompanyOutput"
       }
     },
     {
@@ -36376,6 +41349,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCompanySaveOutput"
       }
     },
     {
@@ -36408,6 +41384,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCommerceReadOutput"
       }
     },
     {
@@ -36442,6 +41421,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCommerceSaveOutput"
       }
     },
     {
@@ -36475,6 +41457,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantTranslationsListOutput"
       }
     },
     {
@@ -36511,6 +41496,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantTranslationsCreateOutput"
       }
     },
     {
@@ -36546,6 +41534,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantTranslationsDetailOutput"
       }
     },
     {
@@ -36582,6 +41573,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantTranslationsControlOutput"
       }
     },
     {
@@ -36621,6 +41615,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantTranslationsApplyOutput"
       }
     },
     {
@@ -36653,6 +41650,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductsOutput"
       }
     },
     {
@@ -36690,6 +41690,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductCreateOutput"
       }
     },
     {
@@ -36722,6 +41725,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCategoriesOutput"
       }
     },
     {
@@ -36757,6 +41763,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCategoryCreateOutput"
       }
     },
     {
@@ -36791,6 +41800,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCategorySaveOutput"
       }
     },
     {
@@ -36824,6 +41836,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationCatalogOutput"
       }
     },
     {
@@ -36856,6 +41871,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationListOutput"
       }
     },
     {
@@ -36892,6 +41910,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationSaveOutput"
       }
     },
     {
@@ -36924,6 +41945,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationDependenciesOutput"
       }
     },
     {
@@ -36958,6 +41982,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationDeleteOutput"
       }
     },
     {
@@ -36991,6 +42018,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationPreviewOutput"
       }
     },
     {
@@ -37023,6 +42053,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationImportOutput"
       }
     },
     {
@@ -37056,6 +42089,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantWorkflowOutput"
       }
     },
     {
@@ -37089,6 +42125,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantWorkflowSaveOutput"
       }
     },
     {
@@ -37121,6 +42160,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductContentOutput"
       }
     },
     {
@@ -37159,6 +42201,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductSaveOutput"
       }
     },
     {
@@ -37192,6 +42237,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProductAssetsOutput"
       }
     },
     {
@@ -37227,6 +42275,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAssetPublishOutput"
       }
     },
     {
@@ -37260,6 +42311,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerAddressesOutput"
       }
     },
     {
@@ -37293,6 +42347,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerAddressSaveOutput"
       }
     },
     {
@@ -37328,6 +42385,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerAddressDeleteOutput"
       }
     },
     {
@@ -37361,6 +42421,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomersOutput"
       }
     },
     {
@@ -37395,6 +42458,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerOutput"
       }
     },
     {
@@ -37432,6 +42498,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerSaveOutput"
       }
     },
     {
@@ -37467,6 +42536,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderOutput"
       }
     },
     {
@@ -37506,6 +42578,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderTransitionOutput"
       }
     },
     {
@@ -37541,6 +42616,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderNoteOutput"
       }
     },
     {
@@ -37578,6 +42656,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantDeliverySplitOutput"
       }
     },
     {
@@ -37612,6 +42693,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantReceiptsOutput"
       }
     },
     {
@@ -37650,6 +42734,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantReceiptCreateOutput"
       }
     },
     {
@@ -37680,6 +42767,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomTypesOutput"
       }
     },
     {
@@ -37717,6 +42807,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomTypeSaveOutput"
       }
     },
     {
@@ -37751,6 +42844,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomValuesOutput"
       }
     },
     {
@@ -37787,6 +42883,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomValuesSetOutput"
       }
     },
     {
@@ -37821,6 +42920,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomSearchOutput"
       }
     },
     {
@@ -37853,6 +42955,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/DeveloperArchiveOutput"
       }
     },
     {
@@ -37885,6 +42990,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/DeveloperBuildsOutput"
       }
     },
     {
@@ -37917,6 +43025,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/DeveloperImportOutput"
       }
     },
     {
@@ -37953,6 +43064,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/DeveloperStageOutput"
       }
     },
     {
@@ -37985,6 +43099,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/DeveloperTaskOutput"
       }
     },
     {
@@ -38015,6 +43132,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CatalogSearchOutput"
       }
     },
     {
@@ -38046,6 +43166,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CatalogDetailOutput"
       }
     },
     {
@@ -38077,6 +43200,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CheckoutOptionsOutput"
       }
     },
     {
@@ -38145,6 +43271,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeGraphOutput"
       }
     },
     {
@@ -38178,6 +43307,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeSearchOutput"
       }
     },
     {
@@ -38212,6 +43344,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeExternalOutput"
       }
     },
     {
@@ -38245,6 +43380,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeProductOutput"
       }
     },
     {
@@ -38277,6 +43415,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeWorkspaceOutput"
       }
     },
     {
@@ -38309,6 +43450,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgePreviewOutput"
       }
     },
     {
@@ -38341,6 +43485,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeSourceDetailOutput"
       }
     },
     {
@@ -38377,6 +43524,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeSourceCreateOutput"
       }
     },
     {
@@ -38415,6 +43565,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeSourceEditOutput"
       }
     },
     {
@@ -38453,6 +43606,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeSourceVisibilityOutput"
       }
     },
     {
@@ -38490,6 +43646,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeSourceArchiveOutput"
       }
     },
     {
@@ -38625,6 +43784,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartOfferOutput"
       }
     },
     {
@@ -38657,6 +43819,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/OfferVerifyOutput"
       }
     },
     {
@@ -38738,6 +43903,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantPlanOutput"
       }
     },
     {
@@ -38781,6 +43949,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantApplyOutput"
       }
     },
     {
@@ -38815,6 +43986,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrdersOutput"
       }
     },
     {
@@ -38849,6 +44023,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantMediaCaptionOutput"
       }
     },
     {
@@ -38889,6 +44066,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunCreateOutput"
       }
     },
     {
@@ -38926,6 +44106,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunStatusOutput"
       }
     },
     {
@@ -38963,6 +44146,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunExplainOutput"
       }
     },
     {
@@ -39002,6 +44188,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunCancelOutput"
       }
     },
     {
@@ -39042,6 +44231,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantRunResumeOutput"
       }
     },
     {
@@ -39089,6 +44281,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioCreateOutput"
       }
     },
     {
@@ -39132,6 +44327,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioStatusOutput"
       }
     },
     {
@@ -39172,6 +44370,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioListOutput"
       }
     },
     {
@@ -39213,6 +44414,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioReadinessOutput"
       }
     },
     {
@@ -39255,6 +44459,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioStockOutput"
       }
     },
     {
@@ -39297,6 +44504,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioAttacksOutput"
       }
     },
     {
@@ -39343,6 +44553,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantScenarioProbeOutput"
       }
     },
     {
@@ -39375,6 +44588,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAppsSearchOutput"
       }
     },
     {
@@ -39411,6 +44627,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAppsReadOutput"
       }
     },
     {
@@ -39446,6 +44665,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAgentsStatusOutput"
       }
     },
     {
@@ -39485,6 +44707,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAgentsControlOutput"
       }
     },
     {
@@ -39522,6 +44747,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantGridPlanOutput"
       }
     },
     {
@@ -39555,6 +44783,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerLookupOutput"
       }
     },
     {
@@ -39587,6 +44818,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/TeamRolesOutput"
       }
     },
     {
@@ -39619,6 +44853,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/TeamRoleSaveOutput"
       }
     },
     {
@@ -39651,6 +44888,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/TeamRoleDependenciesOutput"
       }
     },
     {
@@ -39685,6 +44925,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/TeamRoleDeleteOutput"
       }
     },
     {
@@ -39718,6 +44961,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeBehaviorOutput"
       }
     },
     {
@@ -39751,6 +44997,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeBehaviorJourneyOutput"
       }
     },
     {
@@ -39783,6 +45032,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeExperimentsOutput"
       }
     },
     {
@@ -39817,6 +45069,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeExperimentCreateOutput"
       }
     },
     {
@@ -39855,6 +45110,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeExperimentStartOutput"
       }
     },
     {
@@ -39891,6 +45149,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeExperimentStopOutput"
       }
     },
     {
@@ -39927,6 +45188,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeExperimentFinishOutput"
       }
     },
     {
@@ -39960,6 +45224,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeExperimentSuggestOutput"
       }
     },
     {
@@ -39995,6 +45262,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeExperimentReportOutput"
       }
     },
     {
@@ -40025,6 +45295,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CatalogFactsOutput"
       }
     },
     {
@@ -40065,6 +45338,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeAutonomyApplyOutput"
       }
     },
     {
@@ -40104,6 +45380,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeAutonomyRevertOutput"
       }
     },
     {
@@ -40137,6 +45416,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeAutonomyStatusOutput"
       }
     },
     {
@@ -40170,6 +45452,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeClaimsOutput"
       }
     },
     {
@@ -40203,6 +45488,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeClaimProposeOutput"
       }
     },
     {
@@ -40240,6 +45528,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeClaimReviewOutput"
       }
     },
     {
@@ -40277,6 +45568,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeExtractOutput"
       }
     },
     {
@@ -40314,6 +45608,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/KnowledgeCompileOutput"
       }
     },
     {
@@ -40344,6 +45641,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CheckoutPaymentMethodsOutput"
       }
     },
     {
@@ -40380,6 +45680,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CheckoutPaymentMethodRevokeOutput"
       }
     },
     {
@@ -40411,6 +45714,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CheckoutPaymentInstructionsOutput"
       }
     },
     {
@@ -40446,6 +45752,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantPaymentInstructionsOutput"
       }
     },
     {
@@ -40485,6 +45794,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantPaymentOutput"
       }
     },
     {
@@ -40518,6 +45830,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantPaymentDetailsOutput"
       }
     },
     {
@@ -40551,6 +45866,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantPaymentProvidersOutput"
       }
     },
     {
@@ -40589,6 +45907,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantPaymentOnboardingOutput"
       }
     },
     {
@@ -40620,6 +45941,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CatalogLookupOutput"
       }
     },
     {
@@ -40652,6 +45976,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CheckoutContinueOutput"
       }
     },
     {
@@ -40683,6 +46010,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AccountOrdersOutput"
       }
     },
     {
@@ -40717,6 +46047,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/AccountReorderOutput"
       }
     },
     {
@@ -40747,6 +46080,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AccountProfileOutput"
       }
     },
     {
@@ -40781,6 +46117,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAppHistoryOutput"
       }
     },
     {
@@ -40818,6 +46157,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantAppRestoreOutput"
       }
     },
     {
@@ -40852,6 +46194,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantSiteTaskOutput"
       }
     },
     {
@@ -40888,6 +46233,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantSiteProposeOutput"
       }
     },
     {
@@ -40924,6 +46272,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantSitePlanOutput"
       }
     },
     {
@@ -40962,6 +46313,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantSiteApplyOutput"
       }
     },
     {
@@ -40998,6 +46352,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantSiteEditOutput"
       }
     },
     {
@@ -41034,6 +46391,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantSiteCommandsOutput"
       }
     },
     {
@@ -41067,6 +46427,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantReportsReadOutput"
       }
     },
     {
@@ -41101,6 +46464,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceWorkReadOutput"
       }
     },
     {
@@ -41133,6 +46499,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceReadOutput"
       }
     },
     {
@@ -41167,6 +46536,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceSaveOutput"
       }
     },
     {
@@ -41202,6 +46574,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantImportInspectOutput"
       }
     },
     {
@@ -41241,6 +46616,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantImportRecordOutput"
       }
     },
     {
@@ -41275,6 +46653,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerCreationOutput"
       }
     },
     {
@@ -41312,6 +46693,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerCreateOutput"
       }
     },
     {
@@ -41349,6 +46733,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderContextOutput"
       }
     },
     {
@@ -41388,6 +46775,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderReviewOutput"
       }
     },
     {
@@ -41429,6 +46819,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantOrderCompleteOutput"
       }
     },
     {
@@ -41462,6 +46855,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCatalogContextOutput"
       }
     },
     {
@@ -41499,6 +46895,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCatalogPrepareOutput"
       }
     },
     {
@@ -41536,6 +46935,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCatalogSaveOutput"
       }
     },
     {
@@ -41568,6 +46970,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCustomersOutput"
       }
     },
     {
@@ -41603,6 +47008,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCustomerOutput"
       }
     },
     {
@@ -41637,6 +47045,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosDiscountOutput"
       }
     },
     {
@@ -41670,6 +47081,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosReceiptOutput"
       }
     },
     {
@@ -41702,6 +47116,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosChannelsOutput"
       }
     },
     {
@@ -41735,6 +47152,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosPaymentOutput"
       }
     },
     {
@@ -41773,6 +47193,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosReconcileOutput"
       }
     },
     {
@@ -41805,6 +47228,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCatalogOutput"
       }
     },
     {
@@ -41837,6 +47263,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosContextOutput"
       }
     },
     {
@@ -41869,6 +47298,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosDetailOutput"
       }
     },
     {
@@ -41904,6 +47336,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCurrencyOutput"
       }
     },
     {
@@ -41938,6 +47373,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCouponsOutput"
       }
     },
     {
@@ -41970,6 +47408,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCreateOutput"
       }
     },
     {
@@ -42004,6 +47445,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCartOutput"
       }
     },
     {
@@ -42038,6 +47482,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosReplaceOutput"
       }
     },
     {
@@ -42073,6 +47520,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosSelectOutput"
       }
     },
     {
@@ -42108,6 +47558,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosAcceptOutput"
       }
     },
     {
@@ -42147,6 +47600,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosCompleteOutput"
       }
     },
     {
@@ -42179,6 +47635,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosHeldOutput"
       }
     },
     {
@@ -42212,6 +47671,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/PosSalesOutput"
       }
     },
     {
@@ -42247,6 +47709,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bCompanyCreateOutput"
       }
     },
     {
@@ -42279,6 +47744,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bSettingsSaveOutput"
       }
     },
     {
@@ -42312,6 +47780,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bConfigurationOutput"
       }
     },
     {
@@ -42345,6 +47816,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bRequisitionImportOutput"
       }
     },
     {
@@ -42376,6 +47850,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bUnitOrdersOutput"
       }
     },
     {
@@ -42411,6 +47888,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bCatalogSaveOutput"
       }
     },
     {
@@ -42441,6 +47921,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuotesOutput"
       }
     },
     {
@@ -42472,6 +47955,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteGetOutput"
       }
     },
     {
@@ -42503,6 +47989,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteCurrentOutput"
       }
     },
     {
@@ -42536,6 +48025,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuotesMerchantOutput"
       }
     },
     {
@@ -42570,6 +48062,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteRequestOutput"
       }
     },
     {
@@ -42606,6 +48101,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteOfferOutput"
       }
     },
     {
@@ -42642,6 +48140,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteTransitionOutput"
       }
     },
     {
@@ -42676,6 +48177,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteMessageOutput"
       }
     },
     {
@@ -42710,6 +48214,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteRejectOutput"
       }
     },
     {
@@ -42746,6 +48253,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteAcceptOutput"
       }
     },
     {
@@ -42780,6 +48290,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuoteReleaseOutput"
       }
     },
     {
@@ -42810,6 +48323,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bListsOutput"
       }
     },
     {
@@ -42842,6 +48358,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bListSaveOutput"
       }
     },
     {
@@ -42876,6 +48395,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bListDeleteOutput"
       }
     },
     {
@@ -42909,6 +48431,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bListApplyOutput"
       }
     },
     {
@@ -42940,6 +48465,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bQuickOrderOutput"
       }
     },
     {
@@ -42972,6 +48500,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bCompaniesOutput"
       }
     },
     {
@@ -43005,6 +48536,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bCompanyOutput"
       }
     },
     {
@@ -43041,6 +48575,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bCompanySaveOutput"
       }
     },
     {
@@ -43077,6 +48614,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bUnitSaveOutput"
       }
     },
     {
@@ -43114,6 +48654,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bMemberSaveOutput"
       }
     },
     {
@@ -43144,6 +48687,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bContextsOutput"
       }
     },
     {
@@ -43177,6 +48723,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bSelectOutput"
       }
     },
     {
@@ -43212,6 +48761,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bApprovalRequestOutput"
       }
     },
     {
@@ -43243,6 +48795,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bApprovalsOutput"
       }
     },
     {
@@ -43279,6 +48834,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/B2bApprovalDecideOutput"
       }
     },
     {
@@ -43319,6 +48877,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationCompareHistoryOutput"
       }
     },
     {

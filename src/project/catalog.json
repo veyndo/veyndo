@@ -15,7 +15,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "6b049ca83b0877cb5753053107fffb55d4b1e894b793c2aa4c46bbefa59375b1",
+    "contractHash": "553b3e062d7d9926cb13b76581ea5427da54a3f3b4bb148afcb192460dcddd10",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
@@ -41,34 +41,34 @@
     ],
     "operations": {
       "developer.archive": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "developer.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "71c5985dc15b61b091e7290aa328b89a48318414edc3d793ebc361e173fb2624"
+        "schemaHash": "40df5914f1d333fc653f7b2834fddfef9ee7d7caa21d2a951dcfabc8afdb9b69"
       },
       "developer.builds": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "developer.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "9b7f1885dacd17b4ab23353ce1143e441264d9914278d8b41ae9dfabe58fbf9f"
       },
       "developer.import": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "developer.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "26caa819aaae1ec7687ebbd00435a47a363126ab16c563ac02e1312d0587cbdf"
+        "schemaHash": "34adccbf36e4ab4a56c17f9860c7e37778b3a0276dd501f38e743837f52a3c15"
       },
       "developer.stage": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "developer.manage"
         ],
@@ -76,29 +76,29 @@
           "developer.import"
         ],
         "requiresApproval": false,
-        "schemaHash": "6f3cb89919d1c045459d06da6cff33b814263bc0fb3bd31cb3e58eb92cc001d1"
+        "schemaHash": "22d5da398dd60154126295944ce9d94db1f2a49b6e9a6c337d770d8fad3bfcaa"
       },
       "developer.task": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "developer.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "0f58fb48661d9f13d23b3fd4897d7dc840af1b69e2dc43f28558f9ba13691a26"
+        "schemaHash": "0b885f0d0357ad5ea6da79f763b897ae14259627b0878462feef83c7edd8fd0a"
       },
       "merchant.app.history": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "apps.read",
           "catalog.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "8577c27afb475691edf14b6ab0b255f6d7c7773e0743c5afc0bbe29631b1726d"
+        "schemaHash": "d142de4251fd92678e506f6b7bc9520ad3e3cfa8239c0f916b568ef068659c61"
       },
       "merchant.app.restore": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read",
           "apps.manage"
@@ -107,10 +107,10 @@
           "merchant.app.history"
         ],
         "requiresApproval": false,
-        "schemaHash": "0b2af1276ec7bf3e38d10cc21d4bca0177f44d9a356fb9c30d44244b2ea8fc22"
+        "schemaHash": "1b1599002294bb76c4b6ccd004ea9f35170e808cfec22ff22fe63059dcd0f094"
       },
       "merchant.apps.read": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "apps.read"
         ],
@@ -118,16 +118,16 @@
           "merchant.apps.search"
         ],
         "requiresApproval": false,
-        "schemaHash": "33379531511cab30d2e1f2aae2e2c5c353fc1dce79c6d571cc644d49290d6592"
+        "schemaHash": "d989607ba927b5b0925c3f861355ded790ce07215d5b2396fc2be82724ac4e8b"
       },
       "merchant.apps.search": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "apps.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "66d368db0667a59c915a5f56b30996d0dc3dc2d66903c05d5d5062d5a61f5bc6"
+        "schemaHash": "eeea0b6dd1d692ff391e5d5ce4fd4659db34adf44078e3e8129f07b5827a48d5"
       }
     },
     "ports": [
@@ -289,7 +289,7 @@
       "pricing": "required",
       "shop": "required"
     },
-    "contractHash": "7d904f8ce5ec3488160b386db1cce329c0511484aac34eb9bff13f6219c7bf50",
+    "contractHash": "955b76bfc02a45d45d2180a1a1a5a3b3ff52fff2a252c1b63b62f8f4ec0ed4d3",
     "events": [
       "b2b.approval_decided.v1.json",
       "b2b.approval_requested.v1.json",
@@ -308,68 +308,68 @@
     ],
     "operations": {
       "b2b.approval.decide": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "b2b.approval.request"
         ],
         "requiresApproval": true,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.approval.request": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "b2b.quote.get"
         ],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.approvals": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.catalog.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.companies": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.company": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.company.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.company.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.manage"
         ],
@@ -377,58 +377,58 @@
           "b2b.company"
         ],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.configuration": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.contexts": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.list.apply": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "b2b.lists"
         ],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.list.delete": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "b2b.lists"
         ],
         "requiresApproval": true,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.list.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.lists": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.member.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.manage"
         ],
@@ -436,49 +436,49 @@
           "b2b.company"
         ],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.quick-order": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.quote.accept": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "b2b.quote.offer"
         ],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.quote.current": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.quote.get": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.quote.message": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "b2b.quote.request"
         ],
         "requiresApproval": true,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.quote.offer": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.manage"
         ],
@@ -486,35 +486,35 @@
           "b2b.quote.request"
         ],
         "requiresApproval": true,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.quote.reject": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "b2b.quote.request"
         ],
         "requiresApproval": true,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.quote.release": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "b2b.quote.accept"
         ],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.quote.request": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.quote.transition": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.manage"
         ],
@@ -522,60 +522,60 @@
           "b2b.quote.accept"
         ],
         "requiresApproval": true,
-        "schemaHash": "e41a3b7723be33f1fac95a52acf09a890ed9f23432ac3aaefce931e1b592eb97"
+        "schemaHash": "64f908b19066b82b68f1523130bf1f8cff1ddce4d3277c0503e48083434e479a"
       },
       "b2b.quotes": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.quotes.merchant": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.requisition.import": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.select": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "b2b.contexts"
         ],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.settings.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "settings.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.unit.orders": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       },
       "b2b.unit.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "b2b.manage"
         ],
@@ -583,7 +583,7 @@
           "b2b.company"
         ],
         "requiresApproval": false,
-        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+        "schemaHash": "4a5171f61a1617bbfd0e74c61209aec7ac0a2d30d19dd0011b6f22ebce8943a2"
       }
     },
     "ports": [
@@ -627,7 +627,7 @@
       "identity": "required",
       "pricing": "optional"
     },
-    "contractHash": "7ec47a44edf58580c8da9f492672e5794aa57678871671f75c30bede357bd0bd",
+    "contractHash": "71ee8af29b24abc31fecb8e27ae5a9c1b3277ce552634ba1e911a29fcca6d1b8",
     "events": [
       "category.custom_fields_changed.v1.json",
       "migration.record.imported.v1.json",
@@ -650,63 +650,63 @@
     ],
     "operations": {
       "catalog.detail": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "1846428b895f517971c8c9f01c3efd3b65a55d4e536efef672f0e55bab2a00ab"
+        "schemaHash": "6bdba1fe2c1af3ac8102e724cd25ba4d659fe16a9c78463213cf3f7198d28f24"
       },
       "catalog.facts": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "b1f50fde6413ba38fbeb9261c82c5975ecbabae192f37821b17a937f357ab7c1"
+        "schemaHash": "bda9f3ad5dd22f4e9bfe3fc5be85917cd254db8d8cee2ea614cb3182dce62bfe"
       },
       "catalog.lookup": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "ba9d5a3f66e92b7906d48d1e7b75f7dab3a5337d9096403f1d4451e64b829ce8"
+        "schemaHash": "35b1859e99419fab60d32fee50e7f715cd8bf1316b00e1d5d5e5f75246f6db1e"
       },
       "catalog.search": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "4afe31eaf2a2fbf6b8b8218334c97b6f4de017108d4c72b18702d8414ea2313f"
+        "schemaHash": "f916c1ccb776dd3b53cb440f51b32ee4f775ed37d72becfcaa19aa79f2a17f00"
       },
       "merchant.asset.publish": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write"
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "a098f762c066f43a1c57720f4337664381de89852c31e9e4f37e36e00a9dcb50"
+        "schemaHash": "0594667e48d6fc56b309898771aafa4af03a0cbcfc2158eef79b5fe82caddcf6"
       },
       "merchant.catalog.context": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "c1c4986295af07f424af9693c714118b88f991f00c1c3632337f0de4ba529abc"
       },
       "merchant.catalog.prepare": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read",
           "catalog.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "17756562647275871c70069b82a8ac013d853a94dc7f9802798fc48b3e859efa"
+        "schemaHash": "592d4a63075a7a3d2e8fa19e443b2c86d6a1eb114c04b55221fd718074cf48da"
       },
       "merchant.catalog.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read",
           "catalog.write"
@@ -715,37 +715,37 @@
           "merchant.catalog.prepare"
         ],
         "requiresApproval": false,
-        "schemaHash": "8e7ac915fbc427b9f32c4648a161c6c297156db1848fb8ddb2a1c1ec021fefbf"
+        "schemaHash": "a8865cc6077e110ff77dd5e531c7519cc44b6c1b6d20ae90335b7cc45a82bd42"
       },
       "merchant.categories": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "2349c6ed2f0727a6330034835089a128a9df0a52d8371afa7355a7121adacad1"
+        "schemaHash": "2d8d2209ba44c23eff6f26dd5aff5fa03fb6cf9f245be27c410ffb25b183f3d7"
       },
       "merchant.category.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "bb005054b412dce7131452792d5c885eee4f86a8c97abd7d596122b2696e2e38"
+        "schemaHash": "129170d3020fb0f03ccbf865c22251b1c0af3a985587d40b25384446b877abb0"
       },
       "merchant.category.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "42d9da106aff7f46f46ac42e1d81fd5f5e200940db299af4ce73564e0cb17ff1"
+        "schemaHash": "44ae5c0216b512aeaad03f5ed738a08ccff91c9d040ef6b06460b362be525842"
       },
       "merchant.media.apply": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write"
         ],
@@ -753,28 +753,28 @@
           "merchant.media.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "3f68aa06e4726185ef690b0a8de173c391cb8947c1275d2594026b5742e51772"
+        "schemaHash": "01ef1fefc2e645b9332715c1383bde6b2c1317b715d555a23cec4ace5ec0d70b"
       },
       "merchant.media.caption": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "0daf4a63bcd898ba04fc36e012c804cc1629414a9336dca891c19f57e55c337b"
+        "schemaHash": "a4da4f2a96687a2b9d9cbdaec1e4616e9df4ce27176cde3d65232b91c794582c"
       },
       "merchant.media.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "0d5f8d68ea13745f2ccedb1ed216679e9bb46c97aa1d3c88784cd39013f34631"
+        "schemaHash": "ab6182b2725b7bc0d4bf4db83628febadc254e39f620222a2c2e8b9d21ddd50c"
       },
       "merchant.media.detail": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
@@ -782,55 +782,55 @@
           "merchant.media.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+        "schemaHash": "509843cc3237aba2def31860c678d420e3c21dafead705bcbb5b804450b6d9d7"
       },
       "merchant.media.list": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "00ed5a9f0b6e310cbc1b638186971f45205dce472e60e635293c37fe3a7aaaf8"
+        "schemaHash": "8758ec1751b93dc6b3736cd064173de0cf0cdedbde5e113b42b1960e59ebbd6e"
       },
       "merchant.media.provider": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "c1c4986295af07f424af9693c714118b88f991f00c1c3632337f0de4ba529abc"
       },
       "merchant.product.assets": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+        "schemaHash": "8ae0a2f0708c20adc9ff6b6e562f8704b2ab183d69e69b07a415907ab8915916"
       },
       "merchant.product.content": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+        "schemaHash": "8ae0a2f0708c20adc9ff6b6e562f8704b2ab183d69e69b07a415907ab8915916"
       },
       "merchant.product.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "b3318b44466d9f021a33e1ea2a096fa5ed33ab46dc3aa5362fa02fe51c0a93ea"
+        "schemaHash": "65db77dc996238abf6538db78c4bc72b6f5367c6469eef4ff1581da3f29c5cc9"
       },
       "merchant.product.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write"
         ],
@@ -838,19 +838,19 @@
           "merchant.product.content"
         ],
         "requiresApproval": false,
-        "schemaHash": "dd0af225316c3546d302034963a5231d41dfe63ccdb88f6a977a353de669d82c"
+        "schemaHash": "0345d955fbe9140ef69cf7c6a0f3360cc5f096cc155861f370be87a203110bfe"
       },
       "merchant.products": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "321d83ccb0f2ffc1ccd0db6301f8640f1f59f1963ab1f9463ad72246d51cdae6"
+        "schemaHash": "79de7c5ecccffddf3292aaca6b78e317ea5a132e68023b839c4af3f4a9582464"
       },
       "merchant.translations.apply": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write"
         ],
@@ -858,10 +858,10 @@
           "merchant.translations.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "40a89845d5f6567db938d9c3bf45c582b2b4f94168b2c5ee300c240f5d57a43b"
+        "schemaHash": "1002f5f46578587b2985dc1c90a5297edfab138ccbe13bea04fcc9566ed343f7"
       },
       "merchant.translations.control": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write"
         ],
@@ -869,19 +869,19 @@
           "merchant.translations.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "6f4880da3978a881e007f1547e416c0c3be2f850d0290e8dd4e051dda156359e"
+        "schemaHash": "d0c482334f0c064745667db27d8945e71444fb25c2a8ca8786dc1ccb74e292a8"
       },
       "merchant.translations.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "695c646bd627dc7255adfadb47a77dc8086b61dbe38bb34645bc2124a925c1b6"
+        "schemaHash": "e38cec418e9f8fd6f0c531a1da0f172b32a6829dba5e368b73634a3646001eb2"
       },
       "merchant.translations.detail": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
@@ -889,16 +889,16 @@
           "merchant.translations.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "1188a47893c058c8ff20f6811fa911b7ce1750ee872d980d3838bbafce2c955c"
+        "schemaHash": "4f48960b7f8504126cfd80865555c46dc9295943acec765540d6c3931d0f89c9"
       },
       "merchant.translations.list": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "c1c4986295af07f424af9693c714118b88f991f00c1c3632337f0de4ba529abc"
       }
     },
     "ports": [
@@ -1025,7 +1025,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "81436b3327ab497f10a372c51af2c8060288f08ce43e4c4abeba98e407ae8648",
+    "contractHash": "adefd526b30689db035afe96e48a4a591aabecf26183bbb06c6822c7ef897f4d",
     "events": [
       "cart.custom_fields_changed.v1.json",
       "order.placed.v1.json"
@@ -1046,13 +1046,13 @@
         "schemaHash": "6f382bb3a0b55c5b98677b4180a599b511b024bbba7e453eb7cb7a9f7327a867"
       },
       "cart.offer": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "cart.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "ba6d6c1ab181e2eb506cd1a5d78a5e41bf71eecb5314a75b4e97153116b43422"
+        "schemaHash": "8d1180262444329950d1fcedad81aeb79ff566fbbeb626c60ccd9f63dfb2d988"
       },
       "cart.quote": {
         "hasOutput": true,
@@ -1083,20 +1083,20 @@
         "schemaHash": "0ac77937a391d66e1f227caeb0460af3c2145f712034e20a3d6e03209f0c892f"
       },
       "checkout.continue": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "cart.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "f23ee72a8c8a1b5f0d526d1eea4ea0e9d716bebcb86fa726d1787b0c317a9c7d"
+        "schemaHash": "40da60b50a3964925bef311640586708efaec521b263eb8c8872a7722bdd7b95"
       },
       "checkout.options": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "ba6d6c1ab181e2eb506cd1a5d78a5e41bf71eecb5314a75b4e97153116b43422"
+        "schemaHash": "dc04bcc8958ad87d2b30bb07fa67d4610663eb3ad0f37d942e64903a792a14e5"
       },
       "checkout.select": {
         "hasOutput": true,
@@ -1108,13 +1108,13 @@
         "schemaHash": "5a0703892ec779d04c8a4753e4562a233264fb1af3090b7e307ddb90b48f3e9e"
       },
       "offer.verify": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "cart.offer"
         ],
         "requiresApproval": false,
-        "schemaHash": "d46e3d6ee9bb015d2d42b904ec11614b2cdefea0e1a93305771210709f6b1a90"
+        "schemaHash": "3653c237699a1e465d039b09f6e64be13638b508744a54a35b94b67a8aca9f8e"
       }
     },
     "ports": [
@@ -1260,7 +1260,7 @@
       "pricing": "optional",
       "shop": "required"
     },
-    "contractHash": "533041adbf10cc1003fb0440cb38e9cd52c619a4daf9f9ef909f013ed6754143",
+    "contractHash": "71fb2d7bb3ea5135fa0c9b79adfcfeae1a4a67af5527c907c366031d8736b753",
     "events": [
       "customer.address_changed.v1.json",
       "customer.address_deleted.v1.json",
@@ -1278,41 +1278,41 @@
     ],
     "operations": {
       "account.orders": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "b30d1c8d3991046b1e34f525c4bec19bf35251ef5e30e169cb04bf424d47138e"
+        "schemaHash": "f257643d3464a51d980a5d6c033671ec2e9089135f5a2aa11c458ef6d5f44f99"
       },
       "account.profile": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+        "schemaHash": "805f2a8ddb389c1a51eef4619e38706fc1d338bdb9a8cfeb29ec87a808066981"
       },
       "account.reorder": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "cart.create",
           "account.orders"
         ],
         "requiresApproval": false,
-        "schemaHash": "bb3bf4f0514f06a6d681248c6c83b0dc426e0e984f4f3da1ffa4c5a2f65d3de0"
+        "schemaHash": "c8f21e1e36f8d687fafa19b876b4378a791e68bb5e421cd4ce4b15e58903dd20"
       },
       "merchant.customer": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.read",
           "customers.pii"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+        "schemaHash": "7a3421d7c50b9e6a0a5bf017ae2e56b3cb4be3f6b11c6e42474e23a5de6972fd"
       },
       "merchant.customer.address.delete": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.pii",
           "customers.write"
@@ -1321,30 +1321,30 @@
           "merchant.customer.addresses"
         ],
         "requiresApproval": true,
-        "schemaHash": "440492ebca16db66a612611cb9163aea6b5a57472fdb78ecfaf7baf3b0f65988"
+        "schemaHash": "d52b092ebab8edf94ae27b073b8cc5a47f284ec70fbc6c0e7518d94736e03b14"
       },
       "merchant.customer.address.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.pii",
           "customers.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "a69e93355619f99f308be6bd7454e4eba8848f64534d98c0c507f7b4632c8ca2"
+        "schemaHash": "ad4097458e902f4a0a911990c1430044df4bddf08cd0f3bafe8b5b7b88734dcb"
       },
       "merchant.customer.addresses": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.read",
           "customers.pii"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+        "schemaHash": "7a3421d7c50b9e6a0a5bf017ae2e56b3cb4be3f6b11c6e42474e23a5de6972fd"
       },
       "merchant.customer.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.pii",
           "customers.write"
@@ -1353,30 +1353,30 @@
           "merchant.customer.creation"
         ],
         "requiresApproval": true,
-        "schemaHash": "0c28c5320d376e4d6f3b7e466b4277188d0d40672d151fdf9b086e89fa7c099d"
+        "schemaHash": "b798ea56a152a7fc397b4b5be88f240af537fac65dfaf123f6888a02dc3b6ba4"
       },
       "merchant.customer.creation": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.pii",
           "customers.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "acd18264de45bcabedcc2ff4287869309905e26bdbd17633c4f78823e4b43ce3"
       },
       "merchant.customer.lookup": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.read",
           "customers.pii"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "2e99d17ea2ca036bc5b07a97daac424a6d60ccd906677065e2ee7416a9f0657b"
+        "schemaHash": "a811af0a50b687b4a1bda9b46267f92901af6c768ac5c2857dd46f45eed2eed0"
       },
       "merchant.customer.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.pii",
           "customers.write"
@@ -1385,17 +1385,17 @@
           "merchant.customer"
         ],
         "requiresApproval": false,
-        "schemaHash": "f1a37f567db5f211db9f52a70e984a074ad05ee68be709700be0df131cb1cf08"
+        "schemaHash": "b0da57b1f818da49da7757e7c5689cd78456f2f6e81e03bfa168da6775644bb6"
       },
       "merchant.customers": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.read",
           "customers.pii"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "167f37e28e7418e2dae2daf5c2217bc66fb28736b08ffc71cdd6c67bf2f74f52"
+        "schemaHash": "efa4ab2f29ea91a489902e600b8eb5ece1f97ca0b7bfa2d98fc161361e5050cc"
       }
     },
     "ports": [
@@ -1477,47 +1477,47 @@
       "shop": "host",
       "studio": "host"
     },
-    "contractHash": "6b535d90271f956413d81ccf346cf97f3d17243dfba5795c6d3ef93719ee974b",
+    "contractHash": "4d0fe29420ce868d091ad72d3c0fcfe6e4800ea092a5f965a5970e6a2802bc85",
     "events": [],
     "id": "host.composition",
     "migrations": [],
     "operations": {
       "merchant.custom.search": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "ed63df9242f8baee2534ca1cbd9b37f51c4a70dfe7a86ddeff013b4dd0517973"
+        "schemaHash": "a3f829ff399bdb145bc8a0d575b4210dae7cbf380c97ea9fcb1bcb497a75798f"
       },
       "merchant.custom.type.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "developer.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "8ab1523556c948f5a6d842e92df2d28cb69fb554e2ff5534be1fd01b449fd43f"
+        "schemaHash": "482679bc1478a791a739e8f8f294260d02ba9134c98f9f8301c72930ef60730b"
       },
       "merchant.custom.types": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "9d37023a1f15cd504bbe66133d4b9fed50430acbace51631b25813f0a2576e36"
+        "schemaHash": "0de022b4388d3ffce3a9602f4d2efb9542939ee5a7fdf954e349f55efc487de0"
       },
       "merchant.custom.values": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "02894b362f39f353adc4008fa83722e9c8de4fbd5f28936846d9c84b4e38b516"
+        "schemaHash": "de07f3e1b5aea7253662b17154eeb8af904fb68ccb3114bd611c1f6f9bcb6954"
       },
       "merchant.custom.values.set": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "0ac234e4f0a59ef302d7d7e8e3aeb21241d73948e4ee4e727e6186e727330175"
+        "schemaHash": "7cf027a5ac5cc019cbb78425986ec2cef5ffb2f4ab866187069aae2106c1173c"
       },
       "merchant.project.resolve": {
         "hasOutput": true,
@@ -1541,7 +1541,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "96da935087ce31bd30bce4f12baf1875dff671a7e8226f87905fcee5be9dc631",
+    "sourceHash": "0aa43f6a3d757108df16aa585e741d47958cbe2a0899904cf376f57ebe3100d2",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1557,7 +1557,7 @@
       "core": "required",
       "inference": "optional"
     },
-    "contractHash": "c52bfafcd8f97deecbe1bafc3f838f1e9f33f0c0ea5bc83aeb6db936479c6f1c",
+    "contractHash": "f9e0ced564047f930d715ed33a9e3d1155e0434502b9f5dab54d98d7a5446f24",
     "events": [
       "account.security.updated.v1.json",
       "membership.updated.v1.json",
@@ -1575,7 +1575,7 @@
     ],
     "operations": {
       "team.role.delete": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "team.manage"
         ],
@@ -1583,34 +1583,34 @@
           "team.role.dependencies"
         ],
         "requiresApproval": true,
-        "schemaHash": "cdaa83696d45a09e7675b59ab52dab07ea073b9d1736a4990a70793bd826043e"
+        "schemaHash": "814f2affd62dc7e52125ffa53eda09fc643ddde8617c271ad6c03d1111c3bc54"
       },
       "team.role.dependencies": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "team.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "cdaa83696d45a09e7675b59ab52dab07ea073b9d1736a4990a70793bd826043e"
+        "schemaHash": "814f2affd62dc7e52125ffa53eda09fc643ddde8617c271ad6c03d1111c3bc54"
       },
       "team.role.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "team.manage"
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "cdaa83696d45a09e7675b59ab52dab07ea073b9d1736a4990a70793bd826043e"
+        "schemaHash": "814f2affd62dc7e52125ffa53eda09fc643ddde8617c271ad6c03d1111c3bc54"
       },
       "team.roles": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "team.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "cdaa83696d45a09e7675b59ab52dab07ea073b9d1736a4990a70793bd826043e"
+        "schemaHash": "814f2affd62dc7e52125ffa53eda09fc643ddde8617c271ad6c03d1111c3bc54"
       }
     },
     "ports": [
@@ -1727,7 +1727,7 @@
       "pricing": "projection",
       "shop": "required"
     },
-    "contractHash": "458d802c9196b0be2b7813b515287428ca2250a02af0559866706a80f5d8d774",
+    "contractHash": "01823e639e9b03d2fbd484a5566ca315de620f63ea3e8d4c81ee024548be366c",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -1752,7 +1752,7 @@
     ],
     "operations": {
       "knowledge.autonomy.apply": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write",
           "settings.write",
@@ -1762,10 +1762,10 @@
           "knowledge.autonomy.status"
         ],
         "requiresApproval": true,
-        "schemaHash": "e9741280c8dcd5062cc765e417acdd74b2e53ca4ff0594b354962e0ddd9b2fba"
+        "schemaHash": "f20637b8eeb72c7cc8a545a8cf486275879f1bbb30be3d0a2a8bb04a36215bb9"
       },
       "knowledge.autonomy.revert": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write",
           "settings.write",
@@ -1775,47 +1775,47 @@
           "knowledge.autonomy.apply"
         ],
         "requiresApproval": false,
-        "schemaHash": "f9d0302774bbd71d82d2eb0cc95efa7178a8e989971a1afaf7f4591e8de60e59"
+        "schemaHash": "705f4df6ece341a990c135cadef55349ac22351a98c0568a721dc65c61b25c80"
       },
       "knowledge.autonomy.status": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+        "schemaHash": "2ff44e19e49e367901403f63f9ed7f7fb3c027da3d3f58726dbf764931741976"
       },
       "knowledge.behavior": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "0090c4c1a17bbbe4ceef5263f40a1c2a9bd670dc6b829212330e458bf32087ac"
+        "schemaHash": "63373f9ef3753e477c634c9c9027ce7884b340fa3b436c8fa4685bc2ac8575ff"
       },
       "knowledge.behavior.journey": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.pii"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "8eea8958083b8ecb2765123e2da6e2e8354139f26109dfa82d65bd8108cc2762"
+        "schemaHash": "ccc04595109775ff80b107aea007ed80ac3a15970c201de42498fe69b40c5b18"
       },
       "knowledge.claim.propose": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.write",
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "54db538fe0bc3cd5cbca6c8310772fcb28a5dbb68d5c76d9fa4102766677cdab"
+        "schemaHash": "8396844462da4af61228fde1e4bcfc1e99de9cf22593830d18d8bfcfabe44dcf"
       },
       "knowledge.claim.review": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.write",
           "knowledge.read"
@@ -1824,19 +1824,19 @@
           "knowledge.claim.propose"
         ],
         "requiresApproval": false,
-        "schemaHash": "216799528233de8de41541ef052f52bd499fc047818e7765413fbe8c3e3e1f68"
+        "schemaHash": "44efc7633b0c6e3534de6a4208082a3cc692e1544735927170a6a3ba7bdfd207"
       },
       "knowledge.claims": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "b1f50fde6413ba38fbeb9261c82c5975ecbabae192f37821b17a937f357ab7c1"
+        "schemaHash": "f48ff42bbb7a8af5a55702a315fa2b11c966137ba99d06950f6feebaa036ea72"
       },
       "knowledge.compile": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
@@ -1844,19 +1844,19 @@
           "knowledge.claim.review"
         ],
         "requiresApproval": false,
-        "schemaHash": "3bcf06f94b4aaf13e6e484646cfd0c4c99dda6e126c8c6d8b7beabe1e8f0a46d"
+        "schemaHash": "8eea8953ca869745cff4c8948de0272c6b7bdfb886b413215eb4a01e246f9f3a"
       },
       "knowledge.experiment.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "d3014582bb4dbb27e58a99f1488122e8aaab3a273a9f3feccc51b88c5c4cd99d"
+        "schemaHash": "86d917c5ddb2ccabdda8cba5f91ea1078795b6c0ae823e170f15cc275d2e0e0d"
       },
       "knowledge.experiment.finish": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
@@ -1864,10 +1864,10 @@
           "knowledge.experiment.start"
         ],
         "requiresApproval": true,
-        "schemaHash": "91cf9f0c49bbec039aa837ba95d34dd049c1c0b418e258ef1b0d5c5c8d90c513"
+        "schemaHash": "9018613af38b690d510920b12585f927f13e4c5540267e76edfda52b9edf19b2"
       },
       "knowledge.experiment.report": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
@@ -1875,10 +1875,10 @@
           "knowledge.experiment.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "a95460e626d844efe2cdc21672bb20f9d1432e6754b106ad254c2a706d281a41"
+        "schemaHash": "9184bbeca921d4ec8d644d6c0d86def67798c3d01840885366c0a6dd5bb8138e"
       },
       "knowledge.experiment.start": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
@@ -1886,10 +1886,10 @@
           "knowledge.experiment.create"
         ],
         "requiresApproval": true,
-        "schemaHash": "91cf9f0c49bbec039aa837ba95d34dd049c1c0b418e258ef1b0d5c5c8d90c513"
+        "schemaHash": "9018613af38b690d510920b12585f927f13e4c5540267e76edfda52b9edf19b2"
       },
       "knowledge.experiment.stop": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
@@ -1897,37 +1897,37 @@
           "knowledge.experiment.start"
         ],
         "requiresApproval": true,
-        "schemaHash": "91cf9f0c49bbec039aa837ba95d34dd049c1c0b418e258ef1b0d5c5c8d90c513"
+        "schemaHash": "9018613af38b690d510920b12585f927f13e4c5540267e76edfda52b9edf19b2"
       },
       "knowledge.experiment.suggest": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+        "schemaHash": "2ff44e19e49e367901403f63f9ed7f7fb3c027da3d3f58726dbf764931741976"
       },
       "knowledge.experiments": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+        "schemaHash": "2ff44e19e49e367901403f63f9ed7f7fb3c027da3d3f58726dbf764931741976"
       },
       "knowledge.external": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "6192012fb0a4208360914d9c396177e813366674210331ddb3b89d7f8df03a7c"
+        "schemaHash": "020d560a8a32ed18570e0577593507d0dd942c27bde4756f283771b1a0787922"
       },
       "knowledge.extract": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.write",
           "knowledge.read"
@@ -1936,46 +1936,46 @@
           "knowledge.source.detail"
         ],
         "requiresApproval": false,
-        "schemaHash": "087b8990ca141caeca46e16b90eaea11999d9314a0b1db314c6c3541e5a50a54"
+        "schemaHash": "bd28402dbf293a588f56e7dcafa8f6f0b3445d36a822e8e2a59768877a415974"
       },
       "knowledge.graph": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "3c3795bc837ef37883877419f7886807fee78fa55223acfe475751b1cf7773e8"
       },
       "knowledge.preview": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "e791ab62b2740ef148d2e7d0c82319f68dcb7a9351d6da8dbf064f94b67439cb"
+        "schemaHash": "f8cf8a6f841194e0df2937f7f6f3ce7437b138111beb58942776592456fd2171"
       },
       "knowledge.product": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "a95460e626d844efe2cdc21672bb20f9d1432e6754b106ad254c2a706d281a41"
+        "schemaHash": "9184bbeca921d4ec8d644d6c0d86def67798c3d01840885366c0a6dd5bb8138e"
       },
       "knowledge.search": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "6192012fb0a4208360914d9c396177e813366674210331ddb3b89d7f8df03a7c"
+        "schemaHash": "020d560a8a32ed18570e0577593507d0dd942c27bde4756f283771b1a0787922"
       },
       "knowledge.source.archive": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.write",
           "knowledge.read"
@@ -1984,29 +1984,29 @@
           "knowledge.source.detail"
         ],
         "requiresApproval": false,
-        "schemaHash": "521247f619882292c9be4c7fc825c79d44b207cc5dccece31fdd2e6cd4e1c3d0"
+        "schemaHash": "7b660c7eaf4f2abbad4c46b6c490a702f47328b71fcd600db558114f64b91f6a"
       },
       "knowledge.source.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.write",
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "f885df6ad82857d048df9b01339991150602d45d73f8a36db0f19912157e32fb"
+        "schemaHash": "b5d26fc47bb3570fe4fa1d08dc66e61a1889307eb6fa0660acf7ce7f34b7f972"
       },
       "knowledge.source.detail": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "a95460e626d844efe2cdc21672bb20f9d1432e6754b106ad254c2a706d281a41"
+        "schemaHash": "9184bbeca921d4ec8d644d6c0d86def67798c3d01840885366c0a6dd5bb8138e"
       },
       "knowledge.source.edit": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.write",
           "knowledge.read"
@@ -2015,10 +2015,10 @@
           "knowledge.source.detail"
         ],
         "requiresApproval": false,
-        "schemaHash": "f885df6ad82857d048df9b01339991150602d45d73f8a36db0f19912157e32fb"
+        "schemaHash": "b5d26fc47bb3570fe4fa1d08dc66e61a1889307eb6fa0660acf7ce7f34b7f972"
       },
       "knowledge.source.visibility": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.write",
           "knowledge.read"
@@ -2027,19 +2027,19 @@
           "knowledge.source.detail"
         ],
         "requiresApproval": false,
-        "schemaHash": "4a64816800f888fad5312dbaf171029b3685d246fc523cacea1a458248928fcb"
+        "schemaHash": "ccc854e27993acb1d9a3ceec49ce3eca9fc6e3594feac521b06385c1a4f996f3"
       },
       "knowledge.workspace": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "knowledge.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "18bf72a4a79fbccf43f5b6fa19a20699cc50ced8dd2c68c32dfbeb03c9ad0261"
+        "schemaHash": "5c38d532567845c48552863dfeaa067bf844ca2ecb1fc08081faf2e1c90112f5"
       },
       "merchant.agents.control": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "ai.manage"
         ],
@@ -2047,19 +2047,19 @@
           "merchant.agents.status"
         ],
         "requiresApproval": false,
-        "schemaHash": "3f4c71e33a0ab6d3593babf142bb908b9a3142958b6cf02955a25574696c7411"
+        "schemaHash": "84fd9998a33e76b78a2bf03106e3f7e0c550d3ae903c37b25219a172742bfec3"
       },
       "merchant.agents.status": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "ai.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+        "schemaHash": "48bba06704b9fa19048f7861980b59f71b12352f0102fe189fcc8267a7c601f3"
       },
       "merchant.apply": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "catalog.read",
@@ -2071,10 +2071,10 @@
           "merchant.plan"
         ],
         "requiresApproval": true,
-        "schemaHash": "01f36e70f25c9e57ea8970f72e8d8cf023adfef7f4dcf63043d33653b5195319"
+        "schemaHash": "f93ca33a2fa4be12405863d5c7a0e694acc3dba973ebe5b0c358bb08cb215d95"
       },
       "merchant.plan": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "catalog.read",
@@ -2083,10 +2083,10 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d4969e8d71b498cc96ed34b7a3ee940964dd990f6bc244b0971941702393a85b"
+        "schemaHash": "1016292b7a282656cda46837d495dc3bb6b6fef3c3b498be50c48c8a926bae17"
       },
       "merchant.run.cancel": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "catalog.read",
@@ -2097,10 +2097,10 @@
           "merchant.run.create"
         ],
         "requiresApproval": true,
-        "schemaHash": "704e48161ca225aadf5f69063d264f931794d981429ccff3aa637917a1d398fa"
+        "schemaHash": "b282468c65cc59fc0522026d18587f6d64f7a68c420d9ad77cc8c6b7049cf150"
       },
       "merchant.run.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "catalog.read",
@@ -2109,10 +2109,10 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "cf526923ece08b3425c1455ea47f5df98d82b0146875512b7d3571935b50e6f9"
+        "schemaHash": "f1f9e7e0d5f02098f4108c41bd7d7694b5e61c0598bc1663944fd50b2da533ff"
       },
       "merchant.run.explain": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "catalog.read",
@@ -2123,10 +2123,10 @@
           "merchant.run.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "3fe1ae87f483b72d70d71ed038d44cc3f4d8b3fc91a82a7d5ad061407e1c04b5"
+        "schemaHash": "0e03213cc8980bbd38593e32a4e2166af3eb5fd263da345c2487923bf49a7691"
       },
       "merchant.run.resume": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "catalog.read",
@@ -2137,10 +2137,10 @@
           "merchant.run.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "704e48161ca225aadf5f69063d264f931794d981429ccff3aa637917a1d398fa"
+        "schemaHash": "b282468c65cc59fc0522026d18587f6d64f7a68c420d9ad77cc8c6b7049cf150"
       },
       "merchant.run.status": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "catalog.read",
@@ -2151,10 +2151,10 @@
           "merchant.run.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "3fe1ae87f483b72d70d71ed038d44cc3f4d8b3fc91a82a7d5ad061407e1c04b5"
+        "schemaHash": "0e03213cc8980bbd38593e32a4e2166af3eb5fd263da345c2487923bf49a7691"
       },
       "merchant.scenario.attacks": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -2168,10 +2168,10 @@
           "merchant.scenario.probe"
         ],
         "requiresApproval": false,
-        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+        "schemaHash": "48bba06704b9fa19048f7861980b59f71b12352f0102fe189fcc8267a7c601f3"
       },
       "merchant.scenario.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -2185,10 +2185,10 @@
           "merchant.scenario.readiness"
         ],
         "requiresApproval": false,
-        "schemaHash": "710743b36377cdbf484df55dbc152234a415934812a0e161042fd2d24736b913"
+        "schemaHash": "ffbd7c097bc7071df34a415b9d603b0f8208f226b7783652838b19cc40a03527"
       },
       "merchant.scenario.list": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -2200,10 +2200,10 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+        "schemaHash": "48bba06704b9fa19048f7861980b59f71b12352f0102fe189fcc8267a7c601f3"
       },
       "merchant.scenario.probe": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -2217,10 +2217,10 @@
           "merchant.scenario.readiness"
         ],
         "requiresApproval": false,
-        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+        "schemaHash": "48bba06704b9fa19048f7861980b59f71b12352f0102fe189fcc8267a7c601f3"
       },
       "merchant.scenario.readiness": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -2232,10 +2232,10 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+        "schemaHash": "48bba06704b9fa19048f7861980b59f71b12352f0102fe189fcc8267a7c601f3"
       },
       "merchant.scenario.status": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -2249,10 +2249,10 @@
           "merchant.scenario.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "b2137537238738ab570cd77d9ac79eb9ed7332efbf66f80fcb7f822dccf64c2e"
+        "schemaHash": "ad9a299a5d2c77dbf87c7adb8f9eba3bb0fabe26d889a2eb96ffaaae8dbe2d8c"
       },
       "merchant.scenario.stock": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -2266,7 +2266,7 @@
           "merchant.scenario.readiness"
         ],
         "requiresApproval": false,
-        "schemaHash": "c69a4ee42476501210b04319e31ef3f6fea43701fdd3590dfa133552011bca33"
+        "schemaHash": "621f99fd0a0869a960d9c05f51ccf8f2d3ae69ea86063329000155c8d9d787c4"
       }
     },
     "ports": [
@@ -2426,7 +2426,7 @@
       "pricing": "optional",
       "shop": "required"
     },
-    "contractHash": "6eb4b19c6c53cf101d18f8f1c89c0d68be944becf18e70ff092e38a70bc5762f",
+    "contractHash": "9988b019e618e34b3a0bf3349d2274986149227f3a3074a6dc56274639744c85",
     "events": [],
     "id": "marketing.rules",
     "migrations": [
@@ -2434,16 +2434,16 @@
     ],
     "operations": {
       "automation.catalog": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "automation.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "f93c075551ec0f9cfc8edd2316a88d5594fce7638c95017d9e7d89bc16247d29"
       },
       "automation.compare_history": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "automation.read",
           "b2b.read",
@@ -2456,10 +2456,10 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d7256fb1390658a69b35eefd47544719d1e17bcda40bf0568c0f1741b863d6f5"
+        "schemaHash": "ad1228f73e63313a2629b5dffa3d732df687777ed65aba469e86b17fc81627f6"
       },
       "automation.delete": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "automation.manage"
         ],
@@ -2467,52 +2467,52 @@
           "automation.dependencies"
         ],
         "requiresApproval": true,
-        "schemaHash": "bfdaf06263bfd7a3473e2c683b0c819c0be1b62abc27bc9b12198b5ef300007a"
+        "schemaHash": "0d50ba7b84af3377595080f28890b99df378365297653ec63c05355ff2a52d71"
       },
       "automation.dependencies": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "automation.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "970f996c10e18944a777a60086a6740dc243946a30eebcab7949f80270c0f8b4"
+        "schemaHash": "8ff6f5fb6228292402bae9daff4d461a7b910d951be49caa0e4f059bd3acdbe0"
       },
       "automation.import": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "automation.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "50d1a85545540d47cd7c963970ee865006d1bee65b8eb34b3f9dccdfe88eb22d"
+        "schemaHash": "6925766c178438e8a1b3aedbf699b49be1116bf19ae5e55070404745e5eb1c2d"
       },
       "automation.list": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "automation.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "f93c075551ec0f9cfc8edd2316a88d5594fce7638c95017d9e7d89bc16247d29"
       },
       "automation.preview": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "automation.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "50d1a85545540d47cd7c963970ee865006d1bee65b8eb34b3f9dccdfe88eb22d"
+        "schemaHash": "6925766c178438e8a1b3aedbf699b49be1116bf19ae5e55070404745e5eb1c2d"
       },
       "automation.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "automation.manage"
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "db8150378bf0e03af380b5b6e7b799c9a458fb57328234c2e5a0349b5b05a82c"
+        "schemaHash": "c98a2c281490f9e31d470443f098125ba6291aa7c59af3a599f2dccfac8dd8c2"
       },
       "automation.validate_flow": {
         "hasOutput": true,
@@ -2581,7 +2581,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "0007c21d0bf708ff890db300f1203b41f4772dea85eb3167abfa144a2a747876",
+    "contractHash": "21e0c8521878114702e6eefd28296cd42e51edc16d48223b59c55904ff0a3b93",
     "events": [
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
@@ -2602,35 +2602,35 @@
     ],
     "operations": {
       "merchant.company": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "settings.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "6c93a5be40336c7493cbd47896ee0322c64ca197a0faaebd5daebab19c1a9aae"
+        "schemaHash": "ed7a7a6ee5ebe8a63982bb9842d7d742580ebc246c62628e1b6935e8846d107b"
       },
       "merchant.company.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "settings.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "00034c63c64da97555a3cbb637bde1ae464c20178f9e32710cfb3ffd1db12b96"
+        "schemaHash": "5572926cb0754e00692f2612629e4e20a958f89d8528874c3f8f69ceee16fa94"
       },
       "merchant.order": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "orders.read",
           "customers.pii"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+        "schemaHash": "d9bfe0fe9dc2229a7a203f9fd782641050413b71593bb9c98d9567250afd40a4"
       },
       "merchant.order.complete": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read",
           "orders.write",
@@ -2641,10 +2641,10 @@
           "merchant.order.review"
         ],
         "requiresApproval": true,
-        "schemaHash": "cd144411b81231003a6d73c801db6b893b335874674c44b05141e22bdfdb95ca"
+        "schemaHash": "c1c74b5ecf068b1c5c518033a113825be6fb86de003bd8821c90036c47865922"
       },
       "merchant.order.context": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read",
           "orders.write",
@@ -2653,10 +2653,10 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "62be074a90464c4e634a01b26f2a07498a108ad0729d487347b447af7dfc075d"
+        "schemaHash": "c618bdd6f7039819f938c819260a67a8f51335e92dffaf9c0c3e61d03f7e982f"
       },
       "merchant.order.note": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "orders.write",
           "customers.pii"
@@ -2665,10 +2665,10 @@
           "merchant.order"
         ],
         "requiresApproval": true,
-        "schemaHash": "6a7631031e2d6d3f83a9e59d8be2c3215a1a1da5e9eb2af9688025ffdba8d123"
+        "schemaHash": "a7d261149594ff12f4b10c4bc3a9318cf8c85b3051ddb4d6142b8aa42923636d"
       },
       "merchant.order.review": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read",
           "orders.write",
@@ -2679,10 +2679,10 @@
           "merchant.order.context"
         ],
         "requiresApproval": false,
-        "schemaHash": "7320a8cb993e733797b5f25f1f73b29080cf3c6e47bb855f2431b49dad9323cc"
+        "schemaHash": "4aa1f480ac18a9b423313456bba598e38d0437d8945df7a1f1b4ff656c1fc1a1"
       },
       "merchant.order.transition": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "orders.write",
           "customers.pii"
@@ -2691,20 +2691,20 @@
           "merchant.order"
         ],
         "requiresApproval": true,
-        "schemaHash": "30ea2bd1653323dc2fccbcc4a031e1d13e57d674c18841baed479a83f5863708"
+        "schemaHash": "54f020cc4ba7e3162d94d04c8e4a39c932eda29585297428a1101fd2828fcb77"
       },
       "merchant.orders": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "orders.read",
           "customers.pii"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "bca991b78162c2ce79b703ce55c063f0897b4871e3f64e164f3fbccbbd705c16"
+        "schemaHash": "e9e5a8204b36bff716bc08a64c24dd172a10d9dd06ac6c6af0a26fe9205a3f6f"
       },
       "merchant.receipt.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.pii",
           "documents.create"
@@ -2713,35 +2713,35 @@
           "merchant.order"
         ],
         "requiresApproval": true,
-        "schemaHash": "48a7e700f4f0425c03f25ae382fc656bf842a9bebab219d8dc74ca92418c677b"
+        "schemaHash": "61622261636177e75eaeb1e3ec531fad8aab6d869cd31a1f1343634a0003d13e"
       },
       "merchant.receipts": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.pii",
           "documents.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+        "schemaHash": "d9bfe0fe9dc2229a7a203f9fd782641050413b71593bb9c98d9567250afd40a4"
       },
       "merchant.workflow": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "orders.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "c1c4986295af07f424af9693c714118b88f991f00c1c3632337f0de4ba529abc"
       },
       "merchant.workflow.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "settings.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "7b094167173e8b60cb24a06fe214350148bba7c3ccc121188ca17832ab150bea"
+        "schemaHash": "dcc8daf1a77f95888cb327d9e62e81d7f68d74ff6c719035334728b97589a23f"
       }
     },
     "ports": [
@@ -2817,7 +2817,7 @@
       "pricing": "required",
       "shop": "required"
     },
-    "contractHash": "877b1999ef32c0ffe5e2baf42b981665ccb8c0b638c52998239509d18998d9f7",
+    "contractHash": "29e971893923b1689d408348d2c0a6eca00312e996940e49f04a04f229de66c6",
     "events": [
       "payment.captured.v1.json",
       "payment.dispute.created.v1.json",
@@ -2851,30 +2851,30 @@
     ],
     "operations": {
       "checkout.payment.instructions": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+        "schemaHash": "4cadaac48e381fe8b6068f117b6f5c27a0a6fb12e105f21a6764319d8c59552d"
       },
       "checkout.payment.method.revoke": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "checkout.payment.methods"
         ],
         "requiresApproval": true,
-        "schemaHash": "d037bd1c4209e8d71c28893004eab3b297a102bfa9cfe273efae119c9669f296"
+        "schemaHash": "76af020d8afe1b90a843bf0c434b91610f033c3f78a6741be62143f63390b4f2"
       },
       "checkout.payment.methods": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "f935bbd1349f07607ee1601d24016d227e26e6837ca3608a411a6d9670cb46b0"
       },
       "merchant.payment": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "payments.manage"
         ],
@@ -2882,19 +2882,19 @@
           "merchant.payment.details"
         ],
         "requiresApproval": true,
-        "schemaHash": "38d61a16db25bba8285557e67c785dba93d1ac3461ce6a49200072ddf15702f2"
+        "schemaHash": "cfdd92bfae62ece9345fdea7aca0d6fdd5bd5b9d52ab7c871c8344bd589890ae"
       },
       "merchant.payment.details": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "payments.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+        "schemaHash": "4cadaac48e381fe8b6068f117b6f5c27a0a6fb12e105f21a6764319d8c59552d"
       },
       "merchant.payment.instructions": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "orders.read",
           "customers.pii",
@@ -2902,10 +2902,10 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+        "schemaHash": "4cadaac48e381fe8b6068f117b6f5c27a0a6fb12e105f21a6764319d8c59552d"
       },
       "merchant.payment.onboarding": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "payments.manage"
         ],
@@ -2913,16 +2913,16 @@
           "merchant.payment.providers"
         ],
         "requiresApproval": true,
-        "schemaHash": "35ad029552e209ba60beda25b3566628ad452a3a99c9bd0f8e62660f9e42293e"
+        "schemaHash": "d91ae4fc313f6a80aeaf338699291c0b85e1060a784a47113b014a87fa28985d"
       },
       "merchant.payment.providers": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "payments.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "f935bbd1349f07607ee1601d24016d227e26e6837ca3608a411a6d9670cb46b0"
       }
     },
     "ports": [
@@ -3021,7 +3021,7 @@
       "pricing": "optional",
       "shop": "required"
     },
-    "contractHash": "68d957bc842f271c5ab45bd3c46704fcaaa84a68146ee3635ebc37d71f1170f2",
+    "contractHash": "157ecceb7aabe0175065df486cf23ec099fc2a025f0efa23ead06e9f52b6e688",
     "events": [
       "payment.state_changed.v1.json",
       "pos.customer_selected.v1.json",
@@ -3033,7 +3033,7 @@
     "migrations": [],
     "operations": {
       "pos.accept": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
@@ -3041,10 +3041,10 @@
           "pos.create"
         ],
         "requiresApproval": true,
-        "schemaHash": "ec9c171c31b9e81884fc51089ed1c910368566d59c587e6aeacc4e05aec3eb13"
+        "schemaHash": "ebc187ac2822adbb08c33f810bf8131fdc6b8e3e54c160fe2f42a4669bd90539"
       },
       "pos.cart": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
@@ -3052,28 +3052,28 @@
           "pos.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "d9b0dc421cec53ded075ddf7b9c167a98e3c22c74b28f7764dadf28d86b99f08"
+        "schemaHash": "91e8dfadfceeb10445deb89ed354b553af007f648bdef91e75689c619231091c"
       },
       "pos.catalog": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "78894829b3da31636346301fcb2fdde8bcdbd77535497e2952358f1ed94dc234"
+        "schemaHash": "3606799cb5bd1fe6210f3c404fbc0a78ae648343ead4d30c4a21e9d202c4f097"
       },
       "pos.channels": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "3ad0003b659af0d1b7afbe05b9b1f4f2eec6ea854025740d7ab3ddf4e1f33f4a"
       },
       "pos.complete": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
@@ -3081,19 +3081,19 @@
           "pos.select"
         ],
         "requiresApproval": true,
-        "schemaHash": "1dcd652a9cc3eedd2e7a4014d7f81e811e25b6fe3d82ebd45ae9aab6b90c045f"
+        "schemaHash": "7699208971718ff3326112eab5bb9043e37efb25869f25b12ae4551af5fe6b66"
       },
       "pos.context": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c030a6087b31ded1da6cef20bc2f4245b0277446d33709266e976a9a114190da"
+        "schemaHash": "079237434c13394b5ab29881a9f9d9a220d60e9662de7930796b7ff4dc484411"
       },
       "pos.coupons": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
@@ -3101,19 +3101,19 @@
           "pos.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "47b484b959d7f0dd914c0e5d09385a2b798235b78cee5f9397055b3840bdef57"
+        "schemaHash": "8f289cfcab0763ac952d402246f6a7b36659065cf78fcc5b041283c449e5a4c0"
       },
       "pos.create": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c030a6087b31ded1da6cef20bc2f4245b0277446d33709266e976a9a114190da"
+        "schemaHash": "079237434c13394b5ab29881a9f9d9a220d60e9662de7930796b7ff4dc484411"
       },
       "pos.currency": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
@@ -3121,10 +3121,10 @@
           "pos.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "1ff9da0ac456ec185f2b080e0466abab33147380936e6416de5f2c8d317ece9f"
+        "schemaHash": "443e91f2ff1a30f7911ae825abc9fcf2724f9296197d5471eb747b682888d7c8"
       },
       "pos.customer": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
@@ -3132,28 +3132,28 @@
           "pos.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "9d457c086c8e1075b152a07d8a1cb9dc6b9fd5759875331580f0347778a6ba66"
+        "schemaHash": "c7e977c1e29ae70600373fd970cfb94bdb2a0a4925670e82f19ab021ac7c8c25"
       },
       "pos.customers": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "e1fbf069f173d50819f083c1aef8f9e9c10a51f6e52ae0245ec61cd686addfbd"
+        "schemaHash": "19fdb336fec0d75940a0c3cbf476b3ada35ce3bbdff16cbb9569da627675d6bf"
       },
       "pos.detail": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "6b2cb37c632874668f78ed78a1644d0bcdff209766b172dfa25794534d4870e1"
+        "schemaHash": "3f29bee43cdced147b93b871f3fd3aeaf13192376e58abc0f7ea9cd2e16b470f"
       },
       "pos.discount": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
@@ -3161,37 +3161,37 @@
           "pos.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "4aa0f8db079e07cc08ece2e75c8c558ddcc86b9fb4db58fdc0e97187ea76be37"
+        "schemaHash": "204a17087cdf7fd0ad37006dbf8cbfb3d98cf4602a939fa1135ae7055dd1e073"
       },
       "pos.held": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c030a6087b31ded1da6cef20bc2f4245b0277446d33709266e976a9a114190da"
+        "schemaHash": "079237434c13394b5ab29881a9f9d9a220d60e9662de7930796b7ff4dc484411"
       },
       "pos.payment": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "d9b0dc421cec53ded075ddf7b9c167a98e3c22c74b28f7764dadf28d86b99f08"
+        "schemaHash": "91e8dfadfceeb10445deb89ed354b553af007f648bdef91e75689c619231091c"
       },
       "pos.receipt": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "bbb7f15d1f34c19ffb17ff4d692da4452381564f442c9ec0681409b7630df909"
+        "schemaHash": "59e5351dd90fb7b4c5ce8095e56b20ef4597e7d3009bfd0dd1fe36ea42a06f61"
       },
       "pos.reconcile": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
@@ -3199,10 +3199,10 @@
           "pos.payment"
         ],
         "requiresApproval": false,
-        "schemaHash": "af751e21af34cbc63b923301bd371d66856f35b1d04b20062c2e0df885cdfe59"
+        "schemaHash": "953c551b6614efaf4f94e1a6ca49d3d4d6edebb6bf0dc46d157b05b21aadb71f"
       },
       "pos.replace": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
@@ -3210,19 +3210,19 @@
           "pos.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "d80c672fedfda5c975d37a4c19b75fcdc719fb3bf3adad170b24cfcc11b00c7b"
+        "schemaHash": "663707c8f5ad3049e19f04415ead623ccf33872c55240398dda52b1c3648c920"
       },
       "pos.sales": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c030a6087b31ded1da6cef20bc2f4245b0277446d33709266e976a9a114190da"
+        "schemaHash": "079237434c13394b5ab29881a9f9d9a220d60e9662de7930796b7ff4dc484411"
       },
       "pos.select": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "pos.use"
         ],
@@ -3230,7 +3230,7 @@
           "pos.create"
         ],
         "requiresApproval": false,
-        "schemaHash": "30b9e5e00a6d2f0c19736ea32fad6ce3c45a6d797bc97f9cbdc31c0b05833182"
+        "schemaHash": "c391fc8e28e515a633520a4c60fb3b05953b621513b1820b7b5afde2bf2cb2cb"
       }
     },
     "ports": [
@@ -3258,7 +3258,7 @@
       "core": "required",
       "identity": "optional"
     },
-    "contractHash": "81e8f960fb490dfe1a0dfd2b519167ff327b3790bc16e8de8cdd3bc0f0e8dc3d",
+    "contractHash": "b07854262ad71223370db060b1b0ac12b99633ae01ab34e886672a8a8d5f20cc",
     "events": [],
     "id": "pricing.quote",
     "migrations": [
@@ -3266,30 +3266,30 @@
     ],
     "operations": {
       "currency.list": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "d92bdd7ca0b86ec58a01a0f3129c0e581c54041d59174572f7e7256531f1e7da"
       },
       "currency.select": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "88aee2e5ef677bc73f4cb330cdf244438f4bf5294bd703315cac903f123c808f"
+        "schemaHash": "34c368635c61a4a11d9aec6d755cf35629256006c004d5d11517caced7737c2a"
       },
       "merchant.currencies.generate": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "a4651e0d5cca94e7abcd6d3d6b4e703be4ea9a1a5e7638b4fa364b840ba08aa1"
+        "schemaHash": "70751f4055333440b3d3ac15a251d5531ce7a02bb36ac5ab92b83d6405187af2"
       },
       "merchant.currencies.job": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
@@ -3297,34 +3297,34 @@
           "merchant.currencies.generate"
         ],
         "requiresApproval": false,
-        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+        "schemaHash": "331f278801dd375d6e3a87155c957ba467e2088ec1033c6acc55201041357a2b"
       },
       "merchant.currencies.jobs": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "catalog.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "d92bdd7ca0b86ec58a01a0f3129c0e581c54041d59174572f7e7256531f1e7da"
       },
       "merchant.currencies.refresh": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "settings.write"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c2a71803b661773f4cd30005c44ae6b96bcb90f834137dd89777467bba60ac31"
+        "schemaHash": "6d21f773024d9acb20550cff48f77fd99704eb25fdce2ccf679bb63e66e2148a"
       },
       "merchant.customer.groups": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+        "schemaHash": "805f2a8ddb389c1a51eef4619e38706fc1d338bdb9a8cfeb29ec87a808066981"
       }
     },
     "ports": [
@@ -3418,7 +3418,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "f41fdb9978c539e555bae2de97414f714d68cad7e05749a09f0e764e7fbb23f4",
+    "sourceHash": "185237e9830129d9538adad4bc5f4fd4d3479780ac2fa64f31aef9bb22d4db92",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -3434,13 +3434,13 @@
       "pricing": "required",
       "shop": "projection"
     },
-    "contractHash": "b9cd3d0de9c9529fe7e4233cc313c739b32eb62ce81e820a8eab115373558ac3",
+    "contractHash": "2635848ba29ddc3a720d271377ec51537dfa48857cee173b0f9f2b3e16b4138b",
     "events": [],
     "id": "shipping.delivery",
     "migrations": [],
     "operations": {
       "merchant.delivery.split": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "orders.write",
           "customers.pii"
@@ -3449,7 +3449,7 @@
           "merchant.order"
         ],
         "requiresApproval": true,
-        "schemaHash": "bc4e1c84445514f188e5c85973f7ed27739fd562a6ef489f1025033451686879"
+        "schemaHash": "cb582d5433f63a9832d3df14c1d912616024c20c81cec7a7b790ce9e4beb01b9"
       }
     },
     "ports": [
@@ -3476,7 +3476,7 @@
       "pricing": "optional",
       "shipping": "optional"
     },
-    "contractHash": "23c3e1558f626c765886840fea14a0b9049722a460c58078c188371a71fb4168",
+    "contractHash": "07e8ccb4e0304580c9800d18efa37256906fed90f1aa12a88f0394a0ab50e19f",
     "events": [
       "cache.invalidate.v1.json",
       "commerce.configured.v1.json",
@@ -3489,57 +3489,57 @@
     ],
     "operations": {
       "legal.accept": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "b58e2a9ce24c922153c7aefa61954fa81d40c8b0e3ef9767e9f80788bd75a9bd"
+        "schemaHash": "083b46fd88a0563740d23db5c56f785bde580d1c37097969d413200d971c5e55"
       },
       "legal.request": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "844a671e113e3bd54da7434dffbc2c33c12860183ac27800606d4ca6753c9b8b"
+        "schemaHash": "c2a92eacbce69c414fc591e6b155c6f4673ff42aaaba8fe96cf8f4c5e2374089"
       },
       "merchant.commerce.dependencies": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "settings.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "8a6c3a97dfc14d6c7cfc9e6a4a91142a117e1dd3567329389d2b6a140298e823"
+        "schemaHash": "7443566658d506234bd76b1c0ce6f2df3273543c65a3aceffc5a920003097690"
       },
       "merchant.commerce.read": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "settings.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "b645a0c0e2549e0ba061149947b6a0ccfc5e7724bfe54282ee07cca67d567c85"
+        "schemaHash": "9ab29d2cd372a0990e16f9f1d7b74a51b7a88eb7f2a6f41980db178385b6b492"
       },
       "merchant.commerce.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "settings.write"
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "00034c63c64da97555a3cbb637bde1ae464c20178f9e32710cfb3ffd1db12b96"
+        "schemaHash": "5572926cb0754e00692f2612629e4e20a958f89d8528874c3f8f69ceee16fa94"
       },
       "merchant.legal.requests": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "c1b60bf4a477de38ea3fcb5dba6621c06c385b71157effcf009241b73d244722"
       },
       "merchant.legal.review": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "customers.write"
         ],
@@ -3547,21 +3547,21 @@
           "merchant.legal.requests"
         ],
         "requiresApproval": true,
-        "schemaHash": "67a247c22458bafb0a84789e4bdb0b0aa49db0bac1ccba1b672616e0f661b387"
+        "schemaHash": "98879298b0e70b37678577cd7219de511de4405bd14023edf0801ba6364735ea"
       },
       "privacy.consent": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "76c6a56336738cda41ea3782fa9298d34563efc0889b248781135d2d6eae9ba7"
+        "schemaHash": "afb7f6980e461a4bc093ff4a48446cbd727439984361163b742839a380736c93"
       },
       "privacy.policy": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "c1b60bf4a477de38ea3fcb5dba6621c06c385b71157effcf009241b73d244722"
       }
     },
     "ports": [
@@ -3658,7 +3658,7 @@
       "pricing": "projection",
       "shop": "required"
     },
-    "contractHash": "96a2d245383b77634e5237927f0f99ccbdfd7693e84971734e4118e965b20e05",
+    "contractHash": "3d87042a092db6f59d2e6546ad44083d1359aa9412133ae70242bb637d473a25",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -3679,26 +3679,26 @@
     ],
     "operations": {
       "merchant.grid.plan": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "catalog.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "9f2b54ac53a7a69ac2df46e512ed16c36ae1d5edc517dd87928ee4b677eea4c0"
+        "schemaHash": "da483a86449d65f60a61b3e7802fc5429c7205cafe8f4b7f53d3aec45df3005d"
       },
       "merchant.history": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "automation.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "acb8fca44b8178924a9bdce313d2fe7e41e65a233d78cce4657d879e8dcb82b4"
+        "schemaHash": "ee8b21f58b41444c7515094f476c872c0c9de76e740c176bd46165534bcebbb8"
       },
       "merchant.history.restore": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "automation.read",
           "automation.manage"
@@ -3707,28 +3707,28 @@
           "merchant.history.version"
         ],
         "requiresApproval": false,
-        "schemaHash": "2f04e857506a793b75d4d2b6194f0a9fd2df967ad66ba4a529d118d48e1c4a8c"
+        "schemaHash": "b68fb74f5e843c02769fe48ef962406eda95ece7a57fd25b95298f04c7158e2c"
       },
       "merchant.history.version": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "automation.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "1c5810d4699e86b548aab42cbe6e5fc197118075dc4f112196713c93950d3e6c"
+        "schemaHash": "d54b3c39eac8b334b5e0c22aded9cca977c65c91487674d3039a2600a3b675ce"
       },
       "merchant.import.inspect": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "apps.manage"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "76b530c821272685c9d982cd12266aaf71ac113dadcccd85c9fdb8dc564a7ffc"
+        "schemaHash": "5975fb61d0cc57bfce88920529e480c10d4069e5d3a3410895bcdaa51a3bb3b1"
       },
       "merchant.import.record": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "apps.manage"
         ],
@@ -3736,19 +3736,19 @@
           "merchant.import.inspect"
         ],
         "requiresApproval": true,
-        "schemaHash": "797d6b7636d9ed5ab920ae1ac1cfdac7958f3106e959f07a65fbb7d82719a27a"
+        "schemaHash": "359a846762b8f48c701b3f5529236a9142d699fc174bf8a35334eb1d0c340b29"
       },
       "merchant.reports.read": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "overview.read"
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "bb95e87fa746d1538233829a87b36ac7b793d39484f22c661ea62633534070e0"
+        "schemaHash": "81beea4d39eeb1479d50bd31cc54d3e755bf98e1f955960fc486d9545f21ef1a"
       },
       "merchant.site.apply": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -3758,10 +3758,10 @@
           "merchant.site.plan"
         ],
         "requiresApproval": false,
-        "schemaHash": "283830d417260cbb68fd421a2d80f54551563c76b8fbd1fec17df769eb7160b4"
+        "schemaHash": "0830aed5d4e4f8b040c783049e7d1fbafe1abe3e83d156588a38be9faf404a35"
       },
       "merchant.site.commands": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -3769,10 +3769,10 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "ee6ab9eb9b8f9369350e4cd8d0651df102c89ea2a6bc69ab6ce3c38cd00b0484"
+        "schemaHash": "3a6202ac6a142f08ebb2e62aea37332326d955ad9c3aaf52902b5ea22f496da0"
       },
       "merchant.site.edit": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -3780,10 +3780,10 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "a6faa4398a256fd7ebf349ef1130390b141dd1972909fefc2c79433ee271c8a6"
+        "schemaHash": "9636d3c36052643773d08ff4fd5ea89d538910fecbb81cfdee424bd6cb1394f6"
       },
       "merchant.site.plan": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -3791,10 +3791,10 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "bd1436e9956af5bda82bcb4b91d84bec81dbd08a9141b7374334af84fac1fbea"
+        "schemaHash": "35d98cf055b25b79ad6c9f724349eb28ab3f1b0643753635f9e0b6f2f23b9fec"
       },
       "merchant.site.propose": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -3804,10 +3804,10 @@
           "merchant.site.task"
         ],
         "requiresApproval": false,
-        "schemaHash": "5c115d77757d0eae79f37f62cd1a5e9b0ba517fb6d2ac68c530efad077c8d094"
+        "schemaHash": "605e63d5febbd5fc6f94102d433fc0033b9fbf03c50d0aef5a2bb3c67d07589d"
       },
       "merchant.site.task": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [
           "assistant.use",
           "channels.read",
@@ -3815,30 +3815,30 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "84553ab88021844dee798d96bf73e36423b230328f07aa5e88c642c7456be3d4"
+        "schemaHash": "879031b1e4ac68e3ed18cfab29ac4e78ea858ff428c08003a42cb3fa658e23b1"
       },
       "studio.workspace.read": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "281404d6a4ab30d858d1a01a63989902021ca4474d99ec4186a0390622ef7ade"
       },
       "studio.workspace.save": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "studio.workspace.read"
         ],
         "requiresApproval": false,
-        "schemaHash": "560e3d557caf619e8b8f5ffaff825d2360d36c9c259ca228a2337754d3f28b1d"
+        "schemaHash": "13a994048ee83ff9ae9aea7d98b30e78616858e967a11375174cdcd1052bcc95"
       },
       "studio.workspace.work.read": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+        "schemaHash": "281404d6a4ab30d858d1a01a63989902021ca4474d99ec4186a0390622ef7ade"
       }
     },
     "ports": [

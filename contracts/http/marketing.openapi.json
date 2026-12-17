@@ -836,10 +836,58 @@
         "required": [],
         "type": "object"
       },
+      "AutomationCatalogOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "AutomationListInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "AutomationListOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "AutomationSaveInput": {
@@ -876,6 +924,30 @@
         ],
         "type": "object"
       },
+      "AutomationSaveOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "AutomationDependenciesInput": {
         "additionalProperties": false,
         "properties": {
@@ -896,6 +968,30 @@
           "kind",
           "id"
         ],
+        "type": "object"
+      },
+      "AutomationDependenciesOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "AutomationDeleteInput": {
@@ -925,6 +1021,30 @@
         ],
         "type": "object"
       },
+      "AutomationDeleteOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "AutomationPreviewInput": {
         "additionalProperties": false,
         "properties": {
@@ -937,6 +1057,30 @@
         ],
         "type": "object"
       },
+      "AutomationPreviewOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "AutomationImportInput": {
         "additionalProperties": false,
         "properties": {
@@ -947,6 +1091,30 @@
         "required": [
           "condition"
         ],
+        "type": "object"
+      },
+      "AutomationImportOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "AutomationCompareHistoryInput": {
@@ -980,6 +1148,30 @@
           "condition",
           "limit"
         ],
+        "type": "object"
+      },
+      "AutomationCompareHistoryOutput": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "AutomationValidateFlowInput": {
@@ -1087,6 +1279,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationCatalogOutput"
       }
     },
     {
@@ -1119,6 +1314,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationListOutput"
       }
     },
     {
@@ -1155,6 +1353,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationSaveOutput"
       }
     },
     {
@@ -1187,6 +1388,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationDependenciesOutput"
       }
     },
     {
@@ -1221,6 +1425,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationDeleteOutput"
       }
     },
     {
@@ -1254,6 +1461,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationPreviewOutput"
       }
     },
     {
@@ -1286,6 +1496,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationImportOutput"
       }
     },
     {
@@ -1326,6 +1539,9 @@
         },
         "risk": "medium",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/AutomationCompareHistoryOutput"
       }
     },
     {

@@ -2,7 +2,7 @@
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**16 von 100 Paketen** · 1 von 6 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
+**23 von 100 Paketen** · 2 von 6 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
@@ -23,13 +23,13 @@ Ein eigener Build ohne Fachkomponenten startet aus einem geprüften leeren Proje
 Vom leeren Prozess über ein einzelnes zustandsbehaftetes Modul bis zum heutigen Shop wird derselbe öffentliche `CapabilityModule`-Vertrag genutzt. Entkopplung erfolgt in fünf Kompositions-Ringen statt über 20 isolierte Baseline-Text-Splits; `core` besitzt keine direkten Lese- oder Schreibzugriffe auf Fachmodultabellen. Neue modulare Installationen nutzen modulare Schemagrenzen, bestehende Voll-Baselines bleiben kompatibel. `B02`, `B06` und `B08` bestehen neben `D02` (Warenverkauf) eine Zweitverbraucher-Gegenprobe (zeitgebundene Ressource) sowie ein minimales Fremd-App-Referenzszenario mit eigenen Nutzer- und Objekt-IDs ohne `catalog` und `customers`. Concurrency-, Lock- und Migrationsprüfungen laufen gegen echtes PostgreSQL.
 
 - [x] N04 · Die erste Fähigkeit unabhängig installieren · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
-- [ ] A04 · Modulgrenzen physisch durchsetzen
-- [ ] A05 · Optionale Abhängigkeiten über Ports auflösen
-- [ ] A06 · Datenhoheit und Wechsel der Version verankern
-- [ ] A07 · Alle öffentlichen Operationen typisieren
-- [ ] A08 · Ausführung und Wirkungen vereinheitlichen
-- [ ] A09 · Module aktualisieren und stilllegen
-- [ ] A10 · Grenzen im laufenden System durchsetzen
+- [x] A04 · Modulgrenzen physisch durchsetzen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
+- [x] A05 · Optionale Abhängigkeiten über Ports auflösen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
+- [x] A06 · Datenhoheit und Wechsel der Version verankern · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
+- [x] A07 · Alle öffentlichen Operationen typisieren · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
+- [x] A08 · Ausführung und Wirkungen vereinheitlichen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
+- [x] A09 · Module aktualisieren und stilllegen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
+- [x] A10 · Grenzen im laufenden System durchsetzen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [x] B01 · Parteien, Rollen und Geltungsbereich trennen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [x] B02 · Ein Angebot an ein fremdes Objekt hängen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [x] B04 · Preisregeln kombinieren · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
@@ -39,7 +39,7 @@ Vom leeren Prozess über ein einzelnes zustandsbehaftetes Modul bis zum heutigen
 - [x] B08 · Verpflichtungen ausführen und abschließen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [x] D01 · Profile definieren und aktivieren · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [x] D02 · Warenverkauf als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
-- [ ] Gesamtabnahme P0.2
+- [x] Gesamtabnahme P0.2 · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 
 ## P0.3 · Freie und rekursive Komposition
 

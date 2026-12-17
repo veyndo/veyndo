@@ -17515,6 +17515,1616 @@
           }
         },
         "x-veyndo-operation-outputs": {
+          "currency.list": {
+            "properties": {
+              "base": {
+                "type": "string"
+              },
+              "currencies": {
+                "type": "array"
+              },
+              "jobId": {
+                "type": "string"
+              },
+              "jobs": {
+                "type": "array"
+              },
+              "selected": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "currency.select": {
+            "properties": {
+              "base": {
+                "type": "string"
+              },
+              "currencies": {
+                "type": "array"
+              },
+              "jobId": {
+                "type": "string"
+              },
+              "jobs": {
+                "type": "array"
+              },
+              "selected": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.currencies.refresh": {
+            "properties": {
+              "base": {
+                "type": "string"
+              },
+              "currencies": {
+                "type": "array"
+              },
+              "jobId": {
+                "type": "string"
+              },
+              "jobs": {
+                "type": "array"
+              },
+              "selected": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.currencies.generate": {
+            "properties": {
+              "base": {
+                "type": "string"
+              },
+              "currencies": {
+                "type": "array"
+              },
+              "jobId": {
+                "type": "string"
+              },
+              "jobs": {
+                "type": "array"
+              },
+              "selected": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.currencies.jobs": {
+            "properties": {
+              "base": {
+                "type": "string"
+              },
+              "currencies": {
+                "type": "array"
+              },
+              "jobId": {
+                "type": "string"
+              },
+              "jobs": {
+                "type": "array"
+              },
+              "selected": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.currencies.job": {
+            "properties": {
+              "base": {
+                "type": "string"
+              },
+              "currencies": {
+                "type": "array"
+              },
+              "jobId": {
+                "type": "string"
+              },
+              "jobs": {
+                "type": "array"
+              },
+              "selected": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "privacy.policy": {
+            "properties": {
+              "accepted": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "requests": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "privacy.consent": {
+            "properties": {
+              "accepted": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "requests": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "legal.accept": {
+            "properties": {
+              "accepted": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "requests": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "legal.request": {
+            "properties": {
+              "accepted": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "requests": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.legal.requests": {
+            "properties": {
+              "accepted": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "requests": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.legal.review": {
+            "properties": {
+              "accepted": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "requests": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.history": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.history.version": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.history.restore": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.customer.groups": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.media.list": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.commerce.dependencies": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.media.provider": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.media.create": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.media.detail": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.media.apply": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.company": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.company.save": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.commerce.read": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.commerce.save": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.translations.list": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.translations.create": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.translations.detail": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.translations.control": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.translations.apply": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.products": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.product.create": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.categories": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.category.create": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.category.save": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "automation.catalog": {
+            "properties": {
+              "flows": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "rules": {
+                "type": "array"
+              },
+              "valid": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "automation.list": {
+            "properties": {
+              "flows": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "rules": {
+                "type": "array"
+              },
+              "valid": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "automation.save": {
+            "properties": {
+              "flows": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "rules": {
+                "type": "array"
+              },
+              "valid": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "automation.dependencies": {
+            "properties": {
+              "flows": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "rules": {
+                "type": "array"
+              },
+              "valid": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "automation.delete": {
+            "properties": {
+              "flows": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "rules": {
+                "type": "array"
+              },
+              "valid": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "automation.preview": {
+            "properties": {
+              "flows": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "rules": {
+                "type": "array"
+              },
+              "valid": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "automation.import": {
+            "properties": {
+              "flows": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "rules": {
+                "type": "array"
+              },
+              "valid": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.workflow": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.workflow.save": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.product.content": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.product.save": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.product.assets": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.asset.publish": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.customer.addresses": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.customer.address.save": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.customer.address.delete": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.customers": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.customer": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.customer.save": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.order": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.order.transition": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.order.note": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.delivery.split": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.receipts": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.receipt.create": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.custom.types": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.custom.type.save": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.custom.values": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.custom.values.set": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.custom.search": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "developer.archive": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "developer.builds": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "developer.import": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "developer.stage": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "developer.task": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "catalog.search": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "catalog.detail": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "checkout.options": {
+            "properties": {
+              "countries": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "currencies": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "paymentMethods": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "shippingMethods": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
           "checkout.select": {
             "properties": {
               "id": {
@@ -17604,6 +19214,259 @@
               "lineItems",
               "price"
             ],
+            "type": "object"
+          },
+          "knowledge.graph": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.search": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.external": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.product": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.workspace": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.preview": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.source.detail": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.source.create": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.source.edit": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.source.visibility": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.source.archive": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "cart.create": {
@@ -17879,6 +19742,48 @@
             ],
             "type": "object"
           },
+          "cart.offer": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "offer.verify": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
           "checkout.complete": {
             "properties": {
               "approvalId": {
@@ -17910,6 +19815,3005 @@
               },
               "status": {
                 "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.plan": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.apply": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.orders": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.media.caption": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.run.create": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.run.status": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.run.explain": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.run.cancel": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.run.resume": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.create": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.status": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.list": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.readiness": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.stock": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.attacks": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.scenario.probe": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.apps.search": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.apps.read": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.agents.status": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.agents.control": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.grid.plan": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.customer.lookup": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "team.roles": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "team.role.save": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "team.role.dependencies": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "team.role.delete": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.behavior": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.behavior.journey": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.experiments": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.experiment.create": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.experiment.start": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.experiment.stop": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.experiment.finish": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.experiment.suggest": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.experiment.report": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "catalog.facts": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.autonomy.apply": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.autonomy.revert": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.autonomy.status": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.claims": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.claim.propose": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.claim.review": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.extract": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "knowledge.compile": {
+            "properties": {
+              "claims": {
+                "type": "array"
+              },
+              "documents": {
+                "type": "array"
+              },
+              "experiments": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "checkout.payment.methods": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "methods": {
+                "type": "array"
+              },
+              "providers": {
+                "type": "array"
+              },
+              "settlement": {
+                "type": "object"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "checkout.payment.method.revoke": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "methods": {
+                "type": "array"
+              },
+              "providers": {
+                "type": "array"
+              },
+              "settlement": {
+                "type": "object"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "checkout.payment.instructions": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "methods": {
+                "type": "array"
+              },
+              "providers": {
+                "type": "array"
+              },
+              "settlement": {
+                "type": "object"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.payment.instructions": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "methods": {
+                "type": "array"
+              },
+              "providers": {
+                "type": "array"
+              },
+              "settlement": {
+                "type": "object"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.payment": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "methods": {
+                "type": "array"
+              },
+              "providers": {
+                "type": "array"
+              },
+              "settlement": {
+                "type": "object"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.payment.details": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "methods": {
+                "type": "array"
+              },
+              "providers": {
+                "type": "array"
+              },
+              "settlement": {
+                "type": "object"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.payment.providers": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "methods": {
+                "type": "array"
+              },
+              "providers": {
+                "type": "array"
+              },
+              "settlement": {
+                "type": "object"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.payment.onboarding": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "methods": {
+                "type": "array"
+              },
+              "providers": {
+                "type": "array"
+              },
+              "settlement": {
+                "type": "object"
+              },
+              "state": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "catalog.lookup": {
+            "properties": {
+              "categories": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "products": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "checkout.continue": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "account.orders": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "account.reorder": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "account.profile": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.app.history": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.app.restore": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.site.task": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.site.propose": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.site.plan": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.site.apply": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.site.edit": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.site.commands": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.reports.read": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "studio.workspace.work.read": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "studio.workspace.read": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "studio.workspace.save": {
+            "properties": {
+              "document": {
+                "type": "object"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.import.inspect": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.import.record": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.customer.creation": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.customer.create": {
+            "properties": {
+              "addresses": {
+                "type": "array"
+              },
+              "customers": {
+                "type": "array"
+              },
+              "email": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.order.context": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.order.review": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.order.complete": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "orderNumber": {
+                "type": "string"
+              },
+              "orders": {
+                "type": "array"
+              },
+              "receipts": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.catalog.context": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.catalog.prepare": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.catalog.save": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "pos.customers": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.customer": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.discount": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.receipt": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.channels": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.payment": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.reconcile": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.catalog": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.context": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.detail": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.currency": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.coupons": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.create": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.cart": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.replace": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.select": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.accept": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.complete": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.held": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "pos.sales": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "registerId": {
+                "type": "string"
+              },
+              "sessionId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "totalMinor": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.company.create": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.settings.save": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.configuration": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.requisition.import": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.unit.orders": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.catalog.save": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quotes": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quote.get": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quote.current": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quotes.merchant": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quote.request": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quote.offer": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quote.transition": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quote.message": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quote.reject": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quote.accept": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quote.release": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.lists": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.list.save": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.list.delete": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.list.apply": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.quick-order": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.companies": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.company": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.company.save": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.unit.save": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.member.save": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.contexts": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.select": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.approval.request": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.approvals": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "b2b.approval.decide": {
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unitId": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "automation.compare_history": {
+            "properties": {
+              "flows": {
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "rules": {
+                "type": "array"
+              },
+              "valid": {
+                "type": "boolean"
               }
             },
             "type": "object"

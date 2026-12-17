@@ -414,6 +414,29 @@
         "required": [],
         "type": "object"
       },
+      "CurrencyListOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CurrencySelectInput": {
         "additionalProperties": false,
         "properties": {
@@ -430,6 +453,29 @@
         ],
         "type": "object"
       },
+      "CurrencySelectOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCurrenciesRefreshInput": {
         "additionalProperties": false,
         "properties": {
@@ -440,6 +486,29 @@
         "required": [
           "revision"
         ],
+        "type": "object"
+      },
+      "MerchantCurrenciesRefreshOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCurrenciesGenerateInput": {
@@ -461,10 +530,56 @@
         ],
         "type": "object"
       },
+      "MerchantCurrenciesGenerateOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCurrenciesJobsInput": {
         "additionalProperties": false,
         "properties": {},
         "required": [],
+        "type": "object"
+      },
+      "MerchantCurrenciesJobsOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "MerchantCurrenciesJobInput": {
@@ -479,9 +594,52 @@
         ],
         "type": "object"
       },
+      "MerchantCurrenciesJobOutput": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MerchantCustomerGroupsInput": {
         "additionalProperties": false,
         "properties": {},
+        "type": "object"
+      },
+      "MerchantCustomerGroupsOutput": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
         "type": "object"
       }
     },
@@ -538,6 +696,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CurrencyListOutput"
       }
     },
     {
@@ -569,6 +730,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CurrencySelectOutput"
       }
     },
     {
@@ -603,6 +767,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesRefreshOutput"
       }
     },
     {
@@ -638,6 +805,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesGenerateOutput"
       }
     },
     {
@@ -670,6 +840,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesJobsOutput"
       }
     },
     {
@@ -704,6 +877,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCurrenciesJobOutput"
       }
     },
     {
@@ -737,6 +913,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantCustomerGroupsOutput"
       }
     }
   ],

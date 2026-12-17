@@ -30,6 +30,29 @@
         "type": "object"
       },
       "name": "currency.list",
+      "outputSchema": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -79,6 +102,29 @@
         "type": "object"
       },
       "name": "currency.select",
+      "outputSchema": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -127,6 +173,29 @@
         "type": "object"
       },
       "name": "merchant.currencies.refresh",
+      "outputSchema": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -183,6 +252,29 @@
         "type": "object"
       },
       "name": "merchant.currencies.generate",
+      "outputSchema": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -223,6 +315,29 @@
         "type": "object"
       },
       "name": "merchant.currencies.jobs",
+      "outputSchema": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -271,6 +386,29 @@
         "type": "object"
       },
       "name": "merchant.currencies.job",
+      "outputSchema": {
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "currencies": {
+            "type": "array"
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array"
+          },
+          "selected": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -309,6 +447,26 @@
         "type": "object"
       },
       "name": "privacy.policy",
+      "outputSchema": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -361,6 +519,26 @@
         "type": "object"
       },
       "name": "privacy.consent",
+      "outputSchema": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -414,6 +592,26 @@
         "type": "object"
       },
       "name": "legal.accept",
+      "outputSchema": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -481,6 +679,26 @@
         "type": "object"
       },
       "name": "legal.request",
+      "outputSchema": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -522,6 +740,26 @@
         "type": "object"
       },
       "name": "merchant.legal.requests",
+      "outputSchema": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -585,6 +823,26 @@
         "type": "object"
       },
       "name": "merchant.legal.review",
+      "outputSchema": {
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requests": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -661,6 +919,27 @@
         "type": "object"
       },
       "name": "merchant.history",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -739,6 +1018,27 @@
         "type": "object"
       },
       "name": "merchant.history.version",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -844,6 +1144,27 @@
         "type": "object"
       },
       "name": "merchant.history.restore",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -884,6 +1205,26 @@
         "type": "object"
       },
       "name": "merchant.customer.groups",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -930,6 +1271,27 @@
         "type": "object"
       },
       "name": "merchant.media.list",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -984,6 +1346,27 @@
         "type": "object"
       },
       "name": "merchant.commerce.dependencies",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1024,6 +1407,27 @@
         "type": "object"
       },
       "name": "merchant.media.provider",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1099,6 +1503,27 @@
         "type": "object"
       },
       "name": "merchant.media.create",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -1147,6 +1572,27 @@
         "type": "object"
       },
       "name": "merchant.media.detail",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1203,6 +1649,27 @@
         "type": "object"
       },
       "name": "merchant.media.apply",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -1247,6 +1714,27 @@
         "type": "object"
       },
       "name": "merchant.company",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1307,6 +1795,27 @@
         "type": "object"
       },
       "name": "merchant.company.save",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -1361,6 +1870,27 @@
         "type": "object"
       },
       "name": "merchant.commerce.read",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1421,6 +1951,27 @@
         "type": "object"
       },
       "name": "merchant.commerce.save",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -1462,6 +2013,27 @@
         "type": "object"
       },
       "name": "merchant.translations.list",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1547,6 +2119,27 @@
         "type": "object"
       },
       "name": "merchant.translations.create",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1599,6 +2192,27 @@
         "type": "object"
       },
       "name": "merchant.translations.detail",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1657,6 +2271,27 @@
         "type": "object"
       },
       "name": "merchant.translations.control",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1713,6 +2348,27 @@
         "type": "object"
       },
       "name": "merchant.translations.apply",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1804,6 +2460,27 @@
         "type": "object"
       },
       "name": "merchant.products",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1855,6 +2532,27 @@
         "type": "object"
       },
       "name": "merchant.product.create",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -1923,6 +2621,27 @@
         "type": "object"
       },
       "name": "merchant.categories",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2025,6 +2744,27 @@
         "type": "object"
       },
       "name": "merchant.category.create",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2128,6 +2868,27 @@
         "type": "object"
       },
       "name": "merchant.category.save",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -2169,6 +2930,30 @@
         "type": "object"
       },
       "name": "automation.catalog",
+      "outputSchema": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2209,6 +2994,30 @@
         "type": "object"
       },
       "name": "automation.list",
+      "outputSchema": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2281,6 +3090,30 @@
         "type": "object"
       },
       "name": "automation.save",
+      "outputSchema": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -2337,6 +3170,30 @@
         "type": "object"
       },
       "name": "automation.dependencies",
+      "outputSchema": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2400,6 +3257,30 @@
         "type": "object"
       },
       "name": "automation.delete",
+      "outputSchema": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -2447,6 +3328,30 @@
         "type": "object"
       },
       "name": "automation.preview",
+      "outputSchema": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2493,6 +3398,30 @@
         "type": "object"
       },
       "name": "automation.import",
+      "outputSchema": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2534,6 +3463,27 @@
         "type": "object"
       },
       "name": "merchant.workflow",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2585,6 +3535,27 @@
         "type": "object"
       },
       "name": "merchant.workflow.save",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -2631,6 +3602,27 @@
         "type": "object"
       },
       "name": "merchant.product.content",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2687,6 +3679,27 @@
         "type": "object"
       },
       "name": "merchant.product.save",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2734,6 +3747,27 @@
         "type": "object"
       },
       "name": "merchant.product.assets",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2791,6 +3825,27 @@
         "type": "object"
       },
       "name": "merchant.asset.publish",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2838,6 +3893,26 @@
         "type": "object"
       },
       "name": "merchant.customer.addresses",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2901,6 +3976,26 @@
         "type": "object"
       },
       "name": "merchant.customer.address.save",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -2958,6 +4053,26 @@
         "type": "object"
       },
       "name": "merchant.customer.address.delete",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -3042,6 +4157,26 @@
         "type": "object"
       },
       "name": "merchant.customers",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3090,6 +4225,26 @@
         "type": "object"
       },
       "name": "merchant.customer",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3145,6 +4300,26 @@
         "type": "object"
       },
       "name": "merchant.customer.save",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3194,6 +4369,30 @@
         "type": "object"
       },
       "name": "merchant.order",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3281,6 +4480,30 @@
         "type": "object"
       },
       "name": "merchant.order.transition",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -3339,6 +4562,30 @@
         "type": "object"
       },
       "name": "merchant.order.note",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -3429,6 +4676,30 @@
         "type": "object"
       },
       "name": "merchant.delivery.split",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -3477,6 +4748,30 @@
         "type": "object"
       },
       "name": "merchant.receipts",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3563,6 +4858,30 @@
         "type": "object"
       },
       "name": "merchant.receipt.create",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -3614,6 +4933,27 @@
         "type": "object"
       },
       "name": "merchant.custom.types",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3673,6 +5013,27 @@
         "type": "object"
       },
       "name": "merchant.custom.type.save",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3734,6 +5095,27 @@
         "type": "object"
       },
       "name": "merchant.custom.values",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3816,6 +5198,27 @@
         "type": "object"
       },
       "name": "merchant.custom.values.set",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3904,6 +5307,27 @@
         "type": "object"
       },
       "name": "merchant.custom.search",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -3958,6 +5382,29 @@
         "type": "object"
       },
       "name": "developer.archive",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -3998,6 +5445,29 @@
         "type": "object"
       },
       "name": "developer.builds",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4056,6 +5526,29 @@
         "type": "object"
       },
       "name": "developer.import",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4114,6 +5607,29 @@
         "type": "object"
       },
       "name": "developer.stage",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -4221,6 +5737,29 @@
         "type": "object"
       },
       "name": "developer.task",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4294,6 +5833,27 @@
         "type": "object"
       },
       "name": "catalog.search",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4348,6 +5908,27 @@
         "type": "object"
       },
       "name": "catalog.detail",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4393,6 +5974,35 @@
         "type": "object"
       },
       "name": "checkout.options",
+      "outputSchema": {
+        "properties": {
+          "countries": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "currencies": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "paymentMethods": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "shippingMethods": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4622,6 +6232,29 @@
         "type": "object"
       },
       "name": "knowledge.graph",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4667,6 +6300,29 @@
         "type": "object"
       },
       "name": "knowledge.search",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4713,6 +6369,29 @@
         "type": "object"
       },
       "name": "knowledge.external",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4757,6 +6436,29 @@
         "type": "object"
       },
       "name": "knowledge.product",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4810,6 +6512,29 @@
         "type": "object"
       },
       "name": "knowledge.workspace",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4865,6 +6590,29 @@
         "type": "object"
       },
       "name": "knowledge.preview",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -4908,6 +6656,29 @@
         "type": "object"
       },
       "name": "knowledge.source.detail",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5012,6 +6783,29 @@
         "type": "object"
       },
       "name": "knowledge.source.create",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5118,6 +6912,29 @@
         "type": "object"
       },
       "name": "knowledge.source.edit",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5181,6 +6998,29 @@
         "type": "object"
       },
       "name": "knowledge.source.visibility",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5239,6 +7079,29 @@
         "type": "object"
       },
       "name": "knowledge.source.archive",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5717,6 +7580,27 @@
         "type": "object"
       },
       "name": "cart.offer",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5769,6 +7653,27 @@
         "type": "object"
       },
       "name": "offer.verify",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5915,6 +7820,27 @@
         "type": "object"
       },
       "name": "merchant.plan",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5976,6 +7902,27 @@
         "type": "object"
       },
       "name": "merchant.apply",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -6080,6 +8027,30 @@
         "type": "object"
       },
       "name": "merchant.orders",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6148,6 +8119,27 @@
         "type": "object"
       },
       "name": "merchant.media.caption",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6307,6 +8299,29 @@
         "type": "object"
       },
       "name": "merchant.run.create",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6463,6 +8478,29 @@
         "type": "object"
       },
       "name": "merchant.run.status",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6619,6 +8657,29 @@
         "type": "object"
       },
       "name": "merchant.run.explain",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -6779,6 +8840,29 @@
         "type": "object"
       },
       "name": "merchant.run.cancel",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -6940,6 +9024,29 @@
         "type": "object"
       },
       "name": "merchant.run.resume",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -7094,6 +9201,29 @@
         "type": "object"
       },
       "name": "merchant.scenario.create",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7153,6 +9283,29 @@
         "type": "object"
       },
       "name": "merchant.scenario.status",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7200,6 +9353,29 @@
         "type": "object"
       },
       "name": "merchant.scenario.list",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7248,6 +9424,29 @@
         "type": "object"
       },
       "name": "merchant.scenario.readiness",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7310,6 +9509,29 @@
         "type": "object"
       },
       "name": "merchant.scenario.stock",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -7359,6 +9581,29 @@
         "type": "object"
       },
       "name": "merchant.scenario.attacks",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7412,6 +9657,29 @@
         "type": "object"
       },
       "name": "merchant.scenario.probe",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7466,6 +9734,27 @@
         "type": "object"
       },
       "name": "merchant.apps.search",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7526,6 +9815,27 @@
         "type": "object"
       },
       "name": "merchant.apps.read",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7568,6 +9878,29 @@
         "type": "object"
       },
       "name": "merchant.agents.status",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7633,6 +9966,29 @@
         "type": "object"
       },
       "name": "merchant.agents.control",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -7700,6 +10056,27 @@
         "type": "object"
       },
       "name": "merchant.grid.plan",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7754,6 +10131,26 @@
         "type": "object"
       },
       "name": "merchant.customer.lookup",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7865,6 +10262,26 @@
         "type": "object"
       },
       "name": "team.roles",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -7976,6 +10393,26 @@
         "type": "object"
       },
       "name": "team.role.save",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8087,6 +10524,26 @@
         "type": "object"
       },
       "name": "team.role.dependencies",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8200,6 +10657,26 @@
         "type": "object"
       },
       "name": "team.role.delete",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8249,6 +10726,29 @@
         "type": "object"
       },
       "name": "knowledge.behavior",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8295,6 +10795,29 @@
         "type": "object"
       },
       "name": "knowledge.behavior.journey",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8334,6 +10857,29 @@
         "type": "object"
       },
       "name": "knowledge.experiments",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8382,6 +10928,29 @@
         "type": "object"
       },
       "name": "knowledge.experiment.create",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8437,6 +11006,29 @@
         "type": "object"
       },
       "name": "knowledge.experiment.start",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8490,6 +11082,29 @@
         "type": "object"
       },
       "name": "knowledge.experiment.stop",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8543,6 +11158,29 @@
         "type": "object"
       },
       "name": "knowledge.experiment.finish",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8583,6 +11221,29 @@
         "type": "object"
       },
       "name": "knowledge.experiment.suggest",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8629,6 +11290,29 @@
         "type": "object"
       },
       "name": "knowledge.experiment.report",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8670,6 +11354,27 @@
         "type": "object"
       },
       "name": "catalog.facts",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8721,6 +11426,29 @@
         "type": "object"
       },
       "name": "knowledge.autonomy.apply",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8775,6 +11503,29 @@
         "type": "object"
       },
       "name": "knowledge.autonomy.revert",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8815,6 +11566,29 @@
         "type": "object"
       },
       "name": "knowledge.autonomy.status",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8859,6 +11633,29 @@
         "type": "object"
       },
       "name": "knowledge.claims",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -8944,6 +11741,29 @@
         "type": "object"
       },
       "name": "knowledge.claim.propose",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9006,6 +11826,29 @@
         "type": "object"
       },
       "name": "knowledge.claim.review",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9063,6 +11906,29 @@
         "type": "object"
       },
       "name": "knowledge.extract",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9131,6 +11997,29 @@
         "type": "object"
       },
       "name": "knowledge.compile",
+      "outputSchema": {
+        "properties": {
+          "claims": {
+            "type": "array"
+          },
+          "documents": {
+            "type": "array"
+          },
+          "experiments": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9169,6 +12058,29 @@
         "type": "object"
       },
       "name": "checkout.payment.methods",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9227,6 +12139,29 @@
         "type": "object"
       },
       "name": "checkout.payment.method.revoke",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -9272,6 +12207,29 @@
         "type": "object"
       },
       "name": "checkout.payment.instructions",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9321,6 +12279,29 @@
         "type": "object"
       },
       "name": "merchant.payment.instructions",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9404,6 +12385,29 @@
         "type": "object"
       },
       "name": "merchant.payment",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -9451,6 +12455,29 @@
         "type": "object"
       },
       "name": "merchant.payment.details",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9492,6 +12519,29 @@
         "type": "object"
       },
       "name": "merchant.payment.providers",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9571,6 +12621,29 @@
         "type": "object"
       },
       "name": "merchant.payment.onboarding",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array"
+          },
+          "providers": {
+            "type": "array"
+          },
+          "settlement": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9632,6 +12705,27 @@
         "type": "object"
       },
       "name": "catalog.lookup",
+      "outputSchema": {
+        "properties": {
+          "categories": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "products": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9677,6 +12771,27 @@
         "type": "object"
       },
       "name": "checkout.continue",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9725,6 +12840,30 @@
         "type": "object"
       },
       "name": "account.orders",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9789,6 +12928,30 @@
         "type": "object"
       },
       "name": "account.reorder",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9826,6 +12989,26 @@
         "type": "object"
       },
       "name": "account.profile",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9891,6 +13074,27 @@
         "type": "object"
       },
       "name": "merchant.app.history",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -9962,6 +13166,27 @@
         "type": "object"
       },
       "name": "merchant.app.restore",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -10029,6 +13254,27 @@
         "type": "object"
       },
       "name": "merchant.site.task",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -10099,6 +13345,27 @@
         "type": "object"
       },
       "name": "merchant.site.propose",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -10185,6 +13452,27 @@
         "type": "object"
       },
       "name": "merchant.site.plan",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -10241,6 +13529,27 @@
         "type": "object"
       },
       "name": "merchant.site.apply",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -10333,6 +13642,27 @@
         "type": "object"
       },
       "name": "merchant.site.edit",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -11193,6 +14523,27 @@
         "type": "object"
       },
       "name": "merchant.site.commands",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -11306,6 +14657,27 @@
         "type": "object"
       },
       "name": "merchant.reports.read",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11348,6 +14720,27 @@
         "type": "object"
       },
       "name": "studio.workspace.work.read",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11388,6 +14781,27 @@
         "type": "object"
       },
       "name": "studio.workspace.read",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11441,6 +14855,27 @@
         "type": "object"
       },
       "name": "studio.workspace.save",
+      "outputSchema": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -11595,6 +15030,27 @@
         "type": "object"
       },
       "name": "merchant.import.inspect",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11761,6 +15217,27 @@
         "type": "object"
       },
       "name": "merchant.import.record",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": true,
@@ -11803,6 +15280,26 @@
         "type": "object"
       },
       "name": "merchant.customer.creation",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11885,6 +15382,26 @@
         "type": "object"
       },
       "name": "merchant.customer.create",
+      "outputSchema": {
+        "properties": {
+          "addresses": {
+            "type": "array"
+          },
+          "customers": {
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -11939,6 +15456,30 @@
         "type": "object"
       },
       "name": "merchant.order.context",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12037,6 +15578,30 @@
         "type": "object"
       },
       "name": "merchant.order.review",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12135,6 +15700,30 @@
         "type": "object"
       },
       "name": "merchant.order.complete",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "array"
+          },
+          "receipts": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -12176,6 +15765,27 @@
         "type": "object"
       },
       "name": "merchant.catalog.context",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12274,6 +15884,27 @@
         "type": "object"
       },
       "name": "merchant.catalog.prepare",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12411,6 +16042,27 @@
         "type": "object"
       },
       "name": "merchant.catalog.save",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": true,
@@ -12466,6 +16118,29 @@
         "type": "object"
       },
       "name": "pos.customers",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12533,6 +16208,29 @@
         "type": "object"
       },
       "name": "pos.customer",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -12630,6 +16328,29 @@
         "type": "object"
       },
       "name": "pos.discount",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -12686,6 +16407,29 @@
         "type": "object"
       },
       "name": "pos.receipt",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12726,6 +16470,29 @@
         "type": "object"
       },
       "name": "pos.channels",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12779,6 +16546,29 @@
         "type": "object"
       },
       "name": "pos.payment",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12843,6 +16633,29 @@
         "type": "object"
       },
       "name": "pos.reconcile",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12906,6 +16719,29 @@
         "type": "object"
       },
       "name": "pos.catalog",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -12953,6 +16789,29 @@
         "type": "object"
       },
       "name": "pos.context",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13011,6 +16870,29 @@
         "type": "object"
       },
       "name": "pos.detail",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13075,6 +16957,29 @@
         "type": "object"
       },
       "name": "pos.currency",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -13142,6 +17047,29 @@
         "type": "object"
       },
       "name": "pos.coupons",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -13189,6 +17117,29 @@
         "type": "object"
       },
       "name": "pos.create",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13243,6 +17194,29 @@
         "type": "object"
       },
       "name": "pos.cart",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13323,6 +17297,29 @@
         "type": "object"
       },
       "name": "pos.replace",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -13386,6 +17383,29 @@
         "type": "object"
       },
       "name": "pos.select",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -13453,6 +17473,29 @@
         "type": "object"
       },
       "name": "pos.accept",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13531,6 +17574,29 @@
         "type": "object"
       },
       "name": "pos.complete",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -13578,6 +17644,29 @@
         "type": "object"
       },
       "name": "pos.held",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13626,6 +17715,29 @@
         "type": "object"
       },
       "name": "pos.sales",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "registerId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "totalMinor": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13746,6 +17858,30 @@
         "type": "object"
       },
       "name": "b2b.company.create",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13863,6 +17999,30 @@
         "type": "object"
       },
       "name": "b2b.settings.save",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -13981,6 +18141,30 @@
         "type": "object"
       },
       "name": "b2b.configuration",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14099,6 +18283,30 @@
         "type": "object"
       },
       "name": "b2b.requisition.import",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14215,6 +18423,30 @@
         "type": "object"
       },
       "name": "b2b.unit.orders",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14335,6 +18567,30 @@
         "type": "object"
       },
       "name": "b2b.catalog.save",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14450,6 +18706,30 @@
         "type": "object"
       },
       "name": "b2b.quotes",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14566,6 +18846,30 @@
         "type": "object"
       },
       "name": "b2b.quote.get",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14682,6 +18986,30 @@
         "type": "object"
       },
       "name": "b2b.quote.current",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14800,6 +19128,30 @@
         "type": "object"
       },
       "name": "b2b.quotes.merchant",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -14919,6 +19271,30 @@
         "type": "object"
       },
       "name": "b2b.quote.request",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15040,6 +19416,30 @@
         "type": "object"
       },
       "name": "b2b.quote.offer",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15105,6 +19505,30 @@
         "type": "object"
       },
       "name": "b2b.quote.transition",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -15224,6 +19648,30 @@
         "type": "object"
       },
       "name": "b2b.quote.message",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15343,6 +19791,30 @@
         "type": "object"
       },
       "name": "b2b.quote.reject",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15464,6 +19936,30 @@
         "type": "object"
       },
       "name": "b2b.quote.accept",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15583,6 +20079,30 @@
         "type": "object"
       },
       "name": "b2b.quote.release",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15698,6 +20218,30 @@
         "type": "object"
       },
       "name": "b2b.lists",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15815,6 +20359,30 @@
         "type": "object"
       },
       "name": "b2b.list.save",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -15934,6 +20502,30 @@
         "type": "object"
       },
       "name": "b2b.list.delete",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16052,6 +20644,30 @@
         "type": "object"
       },
       "name": "b2b.list.apply",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16168,6 +20784,30 @@
         "type": "object"
       },
       "name": "b2b.quick-order",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16285,6 +20925,30 @@
         "type": "object"
       },
       "name": "b2b.companies",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16403,6 +21067,30 @@
         "type": "object"
       },
       "name": "b2b.company",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16524,6 +21212,30 @@
         "type": "object"
       },
       "name": "b2b.company.save",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16645,6 +21357,30 @@
         "type": "object"
       },
       "name": "b2b.unit.save",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16767,6 +21503,30 @@
         "type": "object"
       },
       "name": "b2b.member.save",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -16882,6 +21642,30 @@
         "type": "object"
       },
       "name": "b2b.contexts",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -17000,6 +21784,30 @@
         "type": "object"
       },
       "name": "b2b.select",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -17120,6 +21928,30 @@
         "type": "object"
       },
       "name": "b2b.approval.request",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -17236,6 +22068,30 @@
         "type": "object"
       },
       "name": "b2b.approvals",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -17357,6 +22213,30 @@
         "type": "object"
       },
       "name": "b2b.approval.decide",
+      "outputSchema": {
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -17432,6 +22312,30 @@
         "type": "object"
       },
       "name": "automation.compare_history",
+      "outputSchema": {
+        "properties": {
+          "flows": {
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rules": {
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
