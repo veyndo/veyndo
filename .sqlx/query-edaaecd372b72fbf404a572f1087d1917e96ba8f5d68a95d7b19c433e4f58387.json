@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.tenant AS \"tenant!\", o.id AS \"id!\"\n           FROM orders o\n           JOIN unnest($1::text[], $2::text[]) AS p(tenant, id)\n             ON o.tenant = p.tenant AND o.id = p.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "edaaecd372b72fbf404a572f1087d1917e96ba8f5d68a95d7b19c433e4f58387"
+}

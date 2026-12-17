@@ -77,6 +77,7 @@ pub async fn configure(a: &State, h: &RequestContext, id: &str, v: &Value) -> Re
         checked.data.items.push(Item {
             id: product.into(),
             quantity: 1,
+            offer: None,
         });
     }
     validate_configurations(&mut tx, &checked, &modules).await?;

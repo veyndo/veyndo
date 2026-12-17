@@ -232,6 +232,7 @@ pub(crate) async fn catalog_view(
         preview.data.items = vec![Item {
             id: p.id.clone(),
             quantity: p.min_purchase,
+            offer: None,
         }];
         // This preview contains one item. Searching the entire catalog for each
         // preview would turn catalog hydration into quadratic work.

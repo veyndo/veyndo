@@ -3,7 +3,7 @@ pub use veyndo_kernel::verified_kernel;
 pub mod domain;
 pub use domain::validation::ValidationError;
 pub use domain::{
-    cart, catalog, customer, decimal, discount, external_order, money, pricing, quote,
+    cart, catalog, customer, decimal, discount, external_order, money, offer, pricing, quote,
 };
 #[cfg(feature = "service")]
 mod conversions;

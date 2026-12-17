@@ -130,6 +130,7 @@ fn cart_port_replaces_lines_only_at_the_expected_revision() {
     let lines = vec![Item {
         id: "b".into(),
         quantity: 2,
+        offer: None,
     }];
     let stale = ready(carts.replace(&request, lines.clone(), Some(0)));
     assert!(

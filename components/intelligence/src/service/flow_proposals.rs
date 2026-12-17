@@ -65,7 +65,7 @@ pub async fn persist(
         if !(1..=100).contains(&limit) {
             return Err(bad("Invalid template limit"));
         }
-        let count = store::flow_proposals_today(&mut *tx, t, job).await?;
+        let count = store::flow_proposals_today(&mut tx, t, job).await?;
         if count >= limit as i64 {
             return Err(Error(
                 StatusCode::TOO_MANY_REQUESTS,

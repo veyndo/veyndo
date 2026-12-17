@@ -133,6 +133,7 @@ pub(crate) async fn add_items(
             items.push(Item {
                 id: id.into(),
                 quantity: qty as u32,
+                offer: None,
             });
         }
     }

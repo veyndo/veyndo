@@ -100,3 +100,27 @@ pub async fn receipt_identity(
             .await?,
     )
 }
+
+/// Subset of `(tenant, order_id)` pairs that currently exist in `orders`.
+pub async fn existing_pairs(
+    conn: &mut PgConnection,
+    tenants: &[String],
+    ids: &[String],
+) -> Result<Vec<(String, String)>> {
+    if tenants.is_empty() || ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(sqlx::query!(
+        r#"SELECT o.tenant AS "tenant!", o.id AS "id!"
+           FROM orders o
+           JOIN unnest($1::text[], $2::text[]) AS p(tenant, id)
+             ON o.tenant = p.tenant AND o.id = p.id"#,
+        tenants,
+        ids
+    )
+    .fetch_all(conn)
+    .await?
+    .into_iter()
+    .map(|r| (r.tenant, r.id))
+    .collect())
+}

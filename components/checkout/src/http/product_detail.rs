@@ -71,6 +71,7 @@ fn preview_cart(
         items: vec![Item {
             id: id.into(),
             quantity: qty,
+            offer: None,
         }],
         group: group.into(),
         email: None,

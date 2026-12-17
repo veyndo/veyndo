@@ -27,6 +27,7 @@ mod tests {
         Item {
             id: id.into(),
             quantity,
+            offer: None,
         }
     }
 

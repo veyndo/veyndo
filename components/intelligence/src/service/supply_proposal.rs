@@ -52,6 +52,7 @@ async fn offer(a: &State, carts: &dyn Carts, buyer: &str, link: &supply::Link) -
             vec![Item {
                 id: link.supplier_product_id.clone(),
                 quantity,
+                offer: None,
             }],
             Some(revision),
         )

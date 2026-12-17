@@ -64,6 +64,7 @@ pub(crate) fn ucp_items(v: &Value) -> Result<Vec<Item>> {
         items.push(Item {
             id: line.item.id.ok_or(bad("item.id required"))?,
             quantity: q as u32,
+            offer: None,
         });
     }
     validate_items(&items)?;

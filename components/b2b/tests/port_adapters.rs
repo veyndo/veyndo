@@ -156,6 +156,7 @@ fn procurement_ports_answer_without_the_server() {
     let lines = vec![Item {
         id: "ring".into(),
         quantity: 1,
+        offer: None,
     }];
     assert!(ready(gateway.lists().apply(&request, lines.clone(), 2, &[])).is_err());
     assert_eq!(

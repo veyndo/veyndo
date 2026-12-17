@@ -1,7 +1,11 @@
 //! Bind typed, in-process calculations to the same module graph and verified locks as applications.
 //! These functions accept caller-owned data only. There is no tenant context, database, external
 //! effect, dynamic code loading or forwarding to a server operation on this path.
-use crate::{Catalog, Check, Module, OperationRef, plan};
+use crate::{
+    Catalog, Check, Module, OperationRef,
+    module::{CapabilityModule, CompositionRing, register as register_module},
+    plan,
+};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -90,7 +94,28 @@ impl Registry {
             source_hash: source_hash.into(),
             package: None,
         };
-        catalog.insert(name.into(), module);
+        struct LocalModule<'a> {
+            name: &'a str,
+            descriptor: Module,
+        }
+        impl CapabilityModule for LocalModule<'_> {
+            fn name(&self) -> &str {
+                self.name
+            }
+            fn ring(&self) -> CompositionRing {
+                CompositionRing::Primitives
+            }
+            fn descriptor(&self) -> Module {
+                self.descriptor.clone()
+            }
+        }
+        register_module(
+            catalog,
+            &LocalModule {
+                name,
+                descriptor: module,
+            },
+        )?;
         let execute = Box::new(move |input| {
             let input = serde_json::from_value(input).map_err(|e| format!("{name}: {e}"))?;
             serde_json::to_value(calculate(input)?).map_err(|e| e.to_string())

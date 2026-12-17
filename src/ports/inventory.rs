@@ -22,7 +22,15 @@ impl Stock for Inventory {
         items: &'a [Item],
     ) -> PortFuture<'a, ()> {
         Box::pin(async move {
-            let lines = InventoryLines::new(items.iter().map(|i| (i.id.as_str(), i.quantity)))?;
+            let stock_items: Vec<_> = items
+                .iter()
+                .filter(|i| i.requires_stock_reservation())
+                .map(|i| (i.id.as_str(), i.quantity))
+                .collect();
+            if stock_items.is_empty() {
+                return Ok(());
+            }
+            let lines = InventoryLines::new(stock_items.into_iter())?;
             reservations::allocate(conn, tenant, &lines, order).await?;
             reservations::consume(conn, tenant, &lines).await
         })
