@@ -217,18 +217,12 @@ def fresh_installations(env, directory, profiles, locks, suffix):
 
 def orphaned_company_cart(owner):
     """Simulate a persisted context after company data is gone, on a fresh fixture only."""
-    from testing.database import psql
-    from urllib.parse import urlsplit
     shop = owner['x-tenant']
     public = {'x-tenant': shop}
     cart = request(public, '/store-api/checkout/cart', {'session': uuid.uuid4().hex})
     shopper = {**public, 'sw-context-token': cart['token']}
-    command = psql(os.environ.get('TEST_DB_CONTAINER', 'veyndo-postgres-1'),
-                   urlsplit(os.environ['DATABASE_URL']).username or 'commerce',
-                   os.environ['TEST_DATABASE'], '-XqAt', '-v', 'ON_ERROR_STOP=1',
-                   '-v', 'shop='+shop, '-v', 'token='+cart['token'])
     def query(statement):
-        return subprocess.check_output(command, input=statement, text=True).strip()
+        return database(statement, '-v', 'shop='+shop, '-v', 'token='+cart['token'])
     predicate = " WHERE tenant=:'shop' AND token=:'token'"
     revision = query("""UPDATE carts SET data=jsonb_set(data,'{b2b}',
         '{"unitId":"missing","customerId":"missing"}'::jsonb)""" + predicate + ' RETURNING revision;')
@@ -258,6 +252,63 @@ def web_bundle(directory, lock):
             assert response.read() == (dist / path[1:]).read_bytes(), path
     assert (dist / 'mcp/storefront-parts.js').stat().st_size
     print('PASS packaged UI and HTTP assets for', len(manifest['studio']), 'Studio extensions')
+
+
+def database(statement, *variables):
+    from testing.database import psql
+    from urllib.parse import urlsplit
+    command = psql(os.environ.get('TEST_DB_CONTAINER', 'veyndo-postgres-1'),
+                   urlsplit(os.environ['DATABASE_URL']).username or 'commerce',
+                   os.environ['TEST_DATABASE'], '-XqAt', '-v', 'ON_ERROR_STOP=1', *variables)
+    return subprocess.check_output(command, input=statement, text=True).strip()
+
+
+def procurement_schema(installed):
+    """Check physical tables, enforced isolation, cross-component keys and actual ledger entries."""
+    tables = set(database("""SELECT relname FROM pg_class WHERE relnamespace='public'::regnamespace
+                            AND relkind='r' AND left(relname,4)='b2b_';""").splitlines())
+    expected = {'b2b_units', 'b2b_catalog', 'b2b_companies'}
+    if installed:
+        expected.update({'b2b_members', 'b2b_lists', 'b2b_quotes', 'b2b_approvals', 'b2b_budget_allocations'})
+    assert tables == expected, tables
+    assert database("""SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace
+                       AND relkind='r' AND left(relname,4)='b2b_' AND relrowsecurity AND relforcerowsecurity;""") == str(len(tables))
+    keys = database("""SELECT count(*) FROM pg_constraint WHERE contype='f' AND convalidated
+                    AND connamespace='public'::regnamespace AND conname IN
+                    ('b2b_approvals_tenant_cart_id_fkey','b2b_quotes_tenant_cart_id_fkey',
+                     'b2b_members_tenant_customer_id_fkey','b2b_budget_allocations_tenant_order_id_fkey');""")
+    assert keys == ('4' if installed else '0'), keys
+    canonical = database("""SELECT count(*) FROM commerce_migrations WHERE version IN
+        ('b2b/0001-baseline','customers/0001-baseline','orders/0001-baseline','checkout/0001-baseline');""")
+    assert canonical == ('4' if installed else '0'), canonical
+    if not installed:
+        assert database("SELECT count(*) FROM commerce_migrations WHERE version LIKE '%/without-procurement-v1';") == '4'
+    print('PASS procurement schema', len(tables), 'tables and', keys, 'cross-component keys')
+
+
+def enable_procurement(env, tenant):
+    """Fail the final ledger insert on the disposable fixture, then retry with the full binary."""
+    procurement_schema(False)
+    orders = "SET rac.system='on'; SELECT to_jsonb(o) FROM orders o WHERE tenant=:'shop' ORDER BY id;"
+    before = database(orders, '-v', 'shop=' + tenant)
+    assert len(before.splitlines()) >= 2
+    serve_only = {**env, 'BOOTSTRAP_MODE': 'serve', 'DATABASE_RUNTIME_URL': env['DATABASE_URL']}
+    early = subprocess.run([HOST], cwd=ROOT, env=serve_only, capture_output=True, timeout=30)
+    assert early.returncode and b'Schema not ready: b2b/0001-baseline' in early.stderr, early.stderr
+    migrate = {**env, 'BOOTSTRAP_MODE': 'migrate'}
+    database("""ALTER TABLE commerce_migrations ADD CONSTRAINT fixture_block_completion
+                CHECK (version <> 'checkout/0001-baseline');""")
+    try:
+        failed = subprocess.run([HOST], cwd=ROOT, env=migrate, capture_output=True, timeout=60)
+        assert failed.returncode and b'record complete baseline' in failed.stderr, failed.stderr
+        procurement_schema(False)
+        assert database(orders, '-v', 'shop=' + tenant) == before
+    finally:
+        database("ALTER TABLE commerce_migrations DROP CONSTRAINT fixture_block_completion;")
+    subprocess.run([HOST], cwd=ROOT, env=migrate, check=True)
+    procurement_schema(True)
+    assert database(orders, '-v', 'shop=' + tenant) == before
+    print('PASS procurement rollback and retry preserve existing orders')
 
 
 def packaged_server(bundle, omitted):
@@ -312,6 +363,7 @@ def packaged_server(bundle, omitted):
         (dist / 'index.html').write_text('wrong profile')
         refuse(b'Web assets disagree')
         print('PASS refused inconsistent project digest, Studio selection and web assets')
+    procurement_schema('b2b' not in omitted)
     profile = 'without-'+'-'.join(sorted(omitted)) if omitted else 'full'
     with artifact_path(profile+'.log').open('wb') as log:
         process = serve(env, 'http://'+address, log, binary=binary, project_lock=lock)
@@ -343,6 +395,8 @@ def packaged_server(bundle, omitted):
                 return
         finally:
             stop(process)
+        if 'b2b' in omitted:
+            enable_procurement(env, owner['x-tenant'])
         process = serve(env, 'http://'+address, log)
         try:
             if 'b2b' in omitted:

@@ -9945,10 +9945,15 @@
       "sha256": "3bb879e1729a9235e929d78190443912edb0c026e0f97234d8ecc58258caf328",
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
+    "src/migrations/selection.rs": {
+      "status": "unproved",
+      "sha256": "35bb7d22e63a8360fd5d7e964edea3e6643e037785d3901058699511bd8e84b1",
+      "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
+    },
     "src/migrations.rs": {
       "status": "unproved",
-      "sha256": "c6c25e5aae95bf27034f7cf9d58168dee319d9772a7e50511fd23cffa4ac2e92",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "6c8cca9f4a7f398b9e9d28b9550fb9c56d18303d19fc1d1226bb7a4785a6815a",
+      "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -10743,8 +10748,8 @@
   },
   "inputs": {
     ".github/workflows/verify.yml": {
-      "sha256": "ea7735761ceec48bca9c11dd9c61632df4634197e4821c1027e4f9b294db5d10",
-      "review": "Bind UCP negotiation routes to procurement in the project catalog, keeping SDK names stable. Reduced profile tests check route ownership, absence at HTTP and lock agreement with standard builds."
+      "sha256": "3aceb984339f33bd2f01311ca569868ac344e11f0d78ea37189a0e2842cd9c79",
+      "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
     },
     "Cargo.lock": {
       "sha256": "e95751bf8f7f6bb174489e662923604259faabd88d738523de37ac3b4aba1013",
@@ -11343,8 +11348,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "a62c2e497befad60ed8a4a344b8bb87a22da7eebb61363ac8c1700852c305bc4",
-      "review": "Review packaged web root and verified file inventory for project-selected Studio, checkout, storefront and MCP assets. Test physical profile builds, served entry files and refusal of mismatched assets."
+      "sha256": "8dc22275b374bbb6de00cd24a95135044cb76f32d8053673dfdad7048dfcefd4",
+      "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

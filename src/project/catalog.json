@@ -1541,7 +1541,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "434e9286227ac4d9783e58b8a0ab56fc6c1580ad430fbf4809554442441d4dd3",
+    "sourceHash": "3e3e117fb6cf06e28cb0fd1ae671f72bec09f6fc06b36c6113f5555d34e9518a",
     "studio": [],
     "surfaces": [],
     "tables": [

@@ -301,6 +301,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/mcp/transport.rs](../src/mcp/transport.rs) | MCP visibility and shared read-scope memoization, independent of internal planning tools. |
 | [src/mcp.rs](../src/mcp.rs) | Typed MCP schemas and JSON-RPC transport. |
 | [src/migrations/schema.rs](../src/migrations/schema.rs) | The ordered schema migrations: the cross-cutting foundation, one baseline per component, then the |
+| [src/migrations/selection.rs](../src/migrations/selection.rs) | Separate optional DDL from immutable baseline files. A reduced installation gets its own |
 | [src/migrations.rs](../src/migrations.rs) | Schema setup, separate from serving: applies the component baselines and then the forward |
 | [src/onx/inbound.rs](../src/onx/inbound.rs) | onX write tools: captured orders through the native paid-order intake, shipments and cancellations through the native order workflow, returns as Returns workspace cases. |
 | [src/onx/mapping.rs](../src/onx/mapping.rs) | Explicit onX 1.0.0 ⇄ native conversions without I/O: decimal money ⇄ minor units, addresses, lines, statuses and the fields Veyndo keeps but does not act on. |

@@ -15,6 +15,7 @@ use veyndo_core::hash;
 use veyndo_intelligence::knowledge;
 
 mod schema;
+mod selection;
 
 /// The first migration every database of the pre-baseline incremental release recorded.
 const PRE_BASELINE: &str = "001";
@@ -77,14 +78,45 @@ pub(crate) async fn apply(pool: &PgPool) {
         "This database was set up by the pre-baseline release; there is no upgrade path from it. Set up a new database"
     );
     let mut applied = Vec::with_capacity(schema::MIGRATIONS.len());
-    for (version, _) in schema::MIGRATIONS {
-        applied.push(
-            store::applied_checksum(pool, version)
+    let mut missing = Vec::new();
+    let mut purchasing = crate::project::process_includes("b2b");
+    for &(version, source) in schema::MIGRATIONS {
+        let mut current = store::applied_checksum(pool, version)
+            .await
+            .expect("migration status");
+        if let Some(part) = selection::PARTS.get(version) {
+            let reduced = store::applied_checksum(pool, &part.version)
                 .await
-                .expect("migration status"),
-        );
+                .expect("partial migration status");
+            if let Some(recorded) = reduced {
+                assert_eq!(
+                    recorded,
+                    hash(&part.shared),
+                    "Changed partial migration {version}"
+                );
+                if current.is_none() {
+                    // The slot is occupied for global ordering. Only the separate ledger
+                    // entry exists until completion commits the original checksum.
+                    missing.push((version, source));
+                    current = Some(hash(source));
+                } else {
+                    purchasing = true;
+                }
+            } else if current.is_some() {
+                purchasing = true;
+            }
+        }
+        applied.push(current);
     }
-    for (version, source) in pending(&applied) {
+    let pending = pending(&applied);
+    if purchasing {
+        selection::complete(pool, missing).await;
+    }
+    for (version, source) in pending {
+        let (version, source) = match selection::PARTS.get(version) {
+            Some(part) if !purchasing => (part.version.as_str(), part.shared.as_str()),
+            _ => (version, source),
+        };
         let checksum = hash(source);
         if let Some(steps) = steps(source) {
             // The one setup connection (holding the lock) runs every step, then records the migration.
@@ -171,6 +203,20 @@ pub(crate) async fn ready(db: &veyndo::scoped_pool::ScopedPool) {
         let current = store::applied_checksum(db, version)
             .await
             .expect("Run BOOTSTRAP_MODE=migrate before serving");
+        if current.is_none()
+            && !crate::project::process_includes("b2b")
+            && let Some(part) = selection::PARTS.get(version)
+        {
+            let reduced = store::applied_checksum(db, &part.version)
+                .await
+                .expect("partial migration status");
+            assert_eq!(
+                reduced,
+                Some(hash(&part.shared)),
+                "Schema not ready: {version}"
+            );
+            continue;
+        }
         assert!(
             current.as_deref() == Some(hash(source).as_str()),
             "Schema not ready: {version}; run BOOTSTRAP_MODE=migrate"

@@ -156,7 +156,7 @@ try:
                                stdout=subprocess.DEVNULL)
             run_checked([sys.executable, 'scripts/build_project.py', '--server',
                          str(project / 'veyndo.json'), str(bundle)], env)
-            subprocess.run([host], cwd=ROOT, env={**env, 'BOOTSTRAP_MODE': 'migrate'}, check=True)
+            subprocess.run([bundle / 'veyndo'], cwd=ROOT, env={**env, 'BOOTSTRAP_MODE': 'migrate'}, check=True)
             run_checked([sys.executable, 'scripts/project_runtime.py', option, str(bundle)], env)
         raise SystemExit(0)
     background = nullcontext(None)

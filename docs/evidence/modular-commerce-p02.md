@@ -90,7 +90,7 @@ Diese historische Messung stammt aus der Zeit vor dem Umbau der Beschaffung und 
 - [x] [Prozessauswahl](../../src/project/runtime.rs) begrenzt auch ungenannte und neu angelegte Mandanten. Ein widersprechender Mandantenstand scheitert vor dem Datenbankstart. Vor der ersten Anfrage prüft der Server für die betroffenen Shops bestehende Firmen und Kassen. Schon eine bestehende Firma oder Kasse verhindert die Deaktivierung.
 - [x] Ausgeschlossene Router werden im Prozess gar nicht eingebunden. Für verschiedene Mandanten im selben Prozess bleiben die Zugriffskontrollen aktiv. HTTP, MCP, UCP, Studio-Rechte, Ereignisauswahl und Shopoptionen berücksichtigen die Auswahl.
 - [x] `veyndo --project-check project.lock.json --runtime` zeigt nach der Vertragsprüfung, ob das Programm die Auswahl unterstützt. Die Ausgabe nennt fehlende Fähigkeiten in `missingCapabilities`. Der [Prozesstest](../../scripts/testing/host_process.py) installiert genau diese Auswahl nach und prüft das Ergebnis. `requiresApplicationChecks` kennzeichnet die weiterhin notwendigen Prüfungen in der Zielumgebung, etwa Datenbestand und laufende Verpflichtungen.
-- [ ] Die übrigen 20 Servermodule einzeln entkoppeln. Für die eingeschränkten Shopprofile ist die bisherige gemeinsame Datenbankstruktur erforderlich. Die Migrationen und Hintergrunddienste müssen noch vollständig aus der Auswahl entstehen.
+- [ ] Die übrigen 20 Servermodule einzeln entkoppeln. Drei Tabellen der Beschaffung sind noch mit anderen Modulen verbunden. Die Migrationen und Hintergrunddienste müssen noch vollständig aus der Auswahl entstehen.
 
 ### B2B und Kasse unabhängig bauen
 
@@ -103,7 +103,7 @@ Der [Projektbuild](../../scripts/build_project.py) löst die Auswahl mit dem Sta
 | retail | `procurement.approval` | 21 | 196 | 497 | 22 |
 | plain | beide | 20 | 176 | 495 | 21 |
 
-Die Zahlen stammen aus dem Modulkatalog. Die zwei UCP-Routen für Verhandlungen gehören beim Installieren zur Beschaffung. Ihr bisheriger SDK-Namensraum bleibt erhalten. Der Build ohne B2B bindet das Paket `veyndo-b2b` auch indirekt nicht ein. Die [Leseprüfungen](../../components/b2b/src/store/references.rs) bleiben im Server, um vorhandene Firmen sowie Verwendungen von Währungen und Versand- oder Zahlungsarten zu erkennen. Die bisherige Datenbankstruktur bleibt erforderlich.
+Die Zahlen stammen aus dem Modulkatalog. Die zwei UCP-Routen für Verhandlungen gehören beim Installieren zur Beschaffung. Ihr bisheriger SDK-Namensraum bleibt erhalten. Der Build ohne B2B bindet das Paket `veyndo-b2b` auch indirekt nicht ein. Die [Leseprüfungen](../../components/b2b/src/store/references.rs) bleiben im Server, um vorhandene Firmen sowie Verwendungen von Währungen und Versand- oder Zahlungsarten zu erkennen. Neue Installationen ohne B2B verwenden die unter A06 beschriebene reduzierte Datenbankstruktur.
 
 Das Buildskript erkennt optionale Komponenten an den gleichnamigen Cargo-Features, die ihre Paketabhängigkeit aktivieren. Der [Webbuild](../../frontend/scripts/project-build.mjs) liest die Studio-Erweiterungen aus derselben Sperrdatei wie der Server und prüft das Ergebnis in den tatsächlich erzeugten JavaScript-Dateien. Ohne B2B entfallen die Beschaffungsansicht im Studio, die B2B-Einstellungen, der Firmeneinkauf im Kundenkonto und die Freigabe im Checkout. Ohne Kasse entfällt die Kassenansicht. Gemeinsame Stile, Übersetzungen und API-Typen können weiterhin Einträge für diese Funktionen enthalten.
 
@@ -156,6 +156,24 @@ Mit der regulären isolierten Testumgebung prüft `python3 scripts/project_runti
 
 
 ## A06 · Bestehende Datenbanken bei Änderungen der Modulabhängigkeiten
+
+### Beschaffung nachinstallieren
+
+Bei einer neuen Datenbank bestimmt die Prozessauswahl, welche Tabellen entstehen. Im gemeinsamen Betrieb mehrerer Mandanten kann ein einzelner Shop das Schema des Prozesses nicht verkleinern. Die [Aufteilung](../../src/migrations/selection.rs) gilt ausschließlich für vier per SHA-256 geprüfte Fassungen der Baselines von Beschaffung, Kunden, Aufträgen und Checkout.
+
+| Zustand | B2B-Tabellen | Fremdschlüssel zu Kunden, Aufträgen und Warenkörben |
+| --- | ---: | ---: |
+| Neue Installation ohne Beschaffung | 3 | 0 |
+| Abbruch beim letzten Eintrag im Migrationsprotokoll | 3 | 0 |
+| Erfolgreiche Nachinstallation oder Vollprofil | 8 | 4 |
+
+Ohne Beschaffung entfallen Mitgliedschaften, Listen, Angebote, Freigaben und Budgetzuweisungen. Firmen und Einheiten bleiben wegen der Referenzen von Apps und der Prüfungen beim Löschen von Methoden und Währungen erhalten. Der Produktkatalog greift noch auf die Katalogzuordnungen zu. Das Entfernen eines Moduls löscht keine vorhandenen Tabellen.
+
+Der [Migrationslauf](../../src/migrations.rs) protokolliert jeden reduzierten Teil mit eigener Version und Prüfsumme. Beim Wechsel zum Vollprofil ergänzt er die zurückgestellten Anweisungen in der ursprünglichen Reihenfolge innerhalb einer Transaktion. Erst nach erfolgreichem Abschluss sind die vier vollständigen Einträge sichtbar. Die ursprünglichen Prüfsummen gelten unverändert. Eine ältere Vollversion benötigt vor dem Zugriff auf eine solche reduzierte Datenbank die Nachinstallation durch die neue Version.
+
+Der [Integrationstest](../../scripts/project_runtime.py) blockiert in der Testdatenbank den letzten Eintrag, kontrolliert den Rollback, wiederholt die Installation und vergleicht die vollständigen Bestellzeilen. Er prüft erzwungene Zeilensicherheit und die vier Fremdschlüssel. Mit PGlite bestanden der reduzierte Paketstart und die Auswahl über die Sperrdatei im Standardprogramm. Bei einzelnen Neustarts meldete PGlite einen fehlenden PostgreSQL-Portalnamen. Die Wiederholungen bestanden, beim Standardprogramm mit abgeschalteten Demodaten. Die Prüfung mit regulärem PostgreSQL steht aus.
+
+### Bisherige Daten und Reihenfolge
 
 - [x] Die [Prüfung der Käufersitzung](../../components/customers/src/store/buyer_sessions.rs) liegt beim Kundenmodul. Die SQL-Abfrage prüft Sitzung, aktives Konto und aktiven Live-Shop weiterhin gemeinsam im Mandantenkontext. Der Checkout greift nur noch für die Archivierung und Wiederherstellung abgeschlossener Warenkörbe direkt auf eine fremde Tabelle zu (`orders`). Über alle Module sinkt die Zahl der deklarierten Fremdzugriffe von 72 auf 70.
 
