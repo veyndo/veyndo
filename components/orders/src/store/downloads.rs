@@ -1,7 +1,7 @@
 //! The downloadable files of paid orders: a customer's list, and one file for its customer or its guest cart. Columns checked at compile time.
+use crate::ports::accounts;
 use serde_json::Value;
 use veyndo_core::{Result, State};
-use veyndo_customers::store::purchase_customers::id_by_email;
 
 /// A file of one of the customer's orders.
 pub struct OwnedDownload {
@@ -15,7 +15,7 @@ pub struct OwnedDownload {
 
 /// The files of the customer's orders, newest order first (at most 200).
 pub async fn owned(a: &State, tenant: &str, email: &str) -> Result<Vec<OwnedDownload>> {
-    let Some(customer) = id_by_email(&a.db, tenant, email).await? else {
+    let Some(customer) = accounts()?.id_by_email(a, tenant, email).await? else {
         return Ok(Vec::new());
     };
     Ok(sqlx::query_as!(
@@ -55,7 +55,7 @@ pub async fn file_object(
     cart_token: &str,
 ) -> Result<Option<DownloadObject>> {
     let customer = match email {
-        Some(email) => id_by_email(&a.db, tenant, email).await?,
+        Some(email) => accounts()?.id_by_email(a, tenant, email).await?,
         None => None,
     };
     Ok(sqlx::query_as!(
@@ -82,7 +82,7 @@ pub async fn file(
 ) -> Result<Option<DownloadFile>> {
     // The signed-in email resolves its tenant-owned stable account ID (`$2`); a guest has none.
     let customer = match email {
-        Some(email) => id_by_email(&a.db, tenant, email).await?,
+        Some(email) => accounts()?.id_by_email(a, tenant, email).await?,
         None => None,
     };
     Ok(sqlx::query_as!(

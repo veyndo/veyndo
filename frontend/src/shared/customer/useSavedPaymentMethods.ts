@@ -1,8 +1,8 @@
 /** Account-owned saved-method loading and revocation use the shared Store API and clear stale tenant/session data. */
 import { useEffect, useState } from "react";
-import { shopApi } from "../../../../../frontend/src/shared/api/shop-api";
-import { shopScope } from "../../../../../frontend/src/shared/api/shop-scope";
-import { customerSessionGeneration } from "../../../../../frontend/src/shared/api/customer-session";
+import { shopApi } from "../api/shop-api";
+import { shopScope } from "../api/shop-scope";
+import { customerSessionGeneration } from "../api/customer-session";
 export type SavedMethod = {
   id: string;
   provider: string;

@@ -383,6 +383,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/platform/shop_detail.rs](../src/platform/shop_detail.rs) | Operator shop dossier: registration, business identity, access roster, channels and measured HTTP activity. |
 | [src/platform/statements.rs](../src/platform/statements.rs) | Operator view of the slowest normalized SQL statements of the commerce database from `pg_stat_statements`, read-only, without parameter values; reports which part is missing when the extension does not collect. |
 | [src/port_contracts_tests.rs](../src/port_contracts_tests.rs) | The server's real port implementations against the contract sets of `veyndo-port-contracts`; the test adapters there pass the same sets. |
+| [src/ports/accounts.rs](../src/ports/accounts.rs) | Supply checkout and order account lookups from the same customer directory, preserving transaction locks. |
 | [src/ports/apps.rs](../src/ports/apps.rs) | The app platform's directory: customer existence (customers) and personal preview expiry (studio), owners the app crate may not depend on. |
 | [src/ports/b2b.rs](../src/ports/b2b.rs) | The server side of the B2B records port: carts of checkout, customer accounts, unit orders and product identity, each read or changed by its owner's store on procurement's connection. |
 | [src/ports/catalog.rs](../src/ports/catalog.rs) | The server's implementation of the catalog registries port (languages from the shop store, sales |
@@ -1162,6 +1163,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/checkout/src/http/product_detail.rs](../components/checkout/src/http/product_detail.rs) | Storefront product detail: family, context prices per quantity tier, gallery, properties, delivery window and review aggregates. |
 | [components/checkout/src/http.rs](../components/checkout/src/http.rs) | Checkout transports: sealed buyer grants and the relay to the private Checkout service. |
 | [components/checkout/src/lib.rs](../components/checkout/src/lib.rs) | Checkout component: tax lines and payment classification of a quote; the transaction follows. |
+| [components/checkout/src/ports/accounts.rs](../components/checkout/src/ports/accounts.rs) | Account facts needed by this component. Only requests with account context need an installed directory. |
 | [components/checkout/src/ports/fulfilment.rs](../components/checkout/src/ports/fulfilment.rs) | Pricing, recording and fulfilment ports. The checkout fixes transaction order and scope. |
 | [components/checkout/src/ports/payments.rs](../components/checkout/src/ports/payments.rs) | Payment operations required during checkout. They share the caller's transaction and never contact a PSP. |
 | [components/checkout/src/ports/procurement.rs](../components/checkout/src/ports/procurement.rs) | The checkout owns the transaction. An installed provider owns company policy and budget. |
@@ -1346,7 +1348,6 @@ This lists every checked-in source module in these roots, including files with n
 | [components/customers/src/types/events.rs](../components/customers/src/types/events.rs) | The outbox events the customers component publishes: typed payloads behind `contracts/events/`. |
 | [components/customers/src/types.rs](../components/customers/src/types.rs) | Records the customers component publishes to other components. |
 | [components/customers/tests/port_adapters.rs](../components/customers/tests/port_adapters.rs) | Test adapter for the customers port `SignIn`, so the customers mirror builds and tests without the server. |
-| [components/customers/ui/admin/customers/CustomerCreate.tsx](../components/customers/ui/admin/customers/CustomerCreate.tsx) | Native CRM creation with explicit address defaults, inline validation and unsaved-change recovery. |
 | [components/customers/ui/admin/customers/CustomerDirectory.tsx](../components/customers/ui/admin/customers/CustomerDirectory.tsx) | Registered and guest contacts share native directory filters and permission-aware grid controls. |
 | [components/customers/ui/admin/customers/CustomersManager.tsx](../components/customers/ui/admin/customers/CustomersManager.tsx) | CRM list and editable customer profile with linked order history. |
 | [components/customers/ui/admin/customers/CustomersRoute.tsx](../components/customers/ui/admin/customers/CustomersRoute.tsx) | Customers route: customer management with deep-linked customer entities. |
@@ -1378,7 +1379,6 @@ This lists every checked-in source module in these roots, including files with n
 | [components/customers/ui/storefront/account/agent-links.css](../components/customers/ui/storefront/account/agent-links.css) | Personal agents in the customer account: consent, link cards, limits and purchase approvals. |
 | [components/customers/ui/storefront/account/useAgentLinks.ts](../components/customers/ui/storefront/account/useAgentLinks.ts) | Account-owned personal-agent links: the pending consent request, the shopper's links and their purchases through the shared Store API, cleared when the customer session changes. |
 | [components/customers/ui/storefront/account/useCustomerAccount.ts](../components/customers/ui/storefront/account/useCustomerAccount.ts) | Tenant-scoped account loading and mutation lifecycle; expired sessions clear private data and reopen sign-in. |
-| [components/customers/ui/storefront/account/useSavedPaymentMethods.ts](../components/customers/ui/storefront/account/useSavedPaymentMethods.ts) | Account-owned saved-method loading and revocation use the shared Store API and clear stale tenant/session data. |
 | [components/identity/migrations/0001-baseline.sql](../components/identity/migrations/0001-baseline.sql) | Baseline schema of the identity component (Merchant accounts, memberships, sessions, roles and route policy): its tables, sequences, functions, |
 | [components/identity/migrations/0004-agent-identity.sql](../components/identity/migrations/0004-agent-identity.sql) | Agent identity (expand): public keys of shopping agents and AP2 mandate issuers a shop recognises, and the nonces of |
 | [components/identity/migrations/0013-oauth-clients.sql](../components/identity/migrations/0013-oauth-clients.sql) | OAuth 2.0 client credentials (expand, R5 extensibility). A machine client belongs to one shop |
@@ -1826,6 +1826,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/src/http/transitions.rs](../components/orders/src/http/transitions.rs) | Order transition transport: revision-checked order, payment and delivery state changes with idempotent replay. |
 | [components/orders/src/http.rs](../components/orders/src/http.rs) | HTTP handlers of the orders component; the server registers them with their route rights. |
 | [components/orders/src/lib.rs](../components/orders/src/lib.rs) | Orders component: the order state machine, derived fields, audited mutations and receipts. |
+| [components/orders/src/ports/accounts.rs](../components/orders/src/ports/accounts.rs) | Account facts needed by this component. Only requests with account context need an installed directory. |
 | [components/orders/src/ports.rs](../components/orders/src/ports.rs) | What the orders component needs from the server. |
 | [components/orders/src/service/order_totals.rs](../components/orders/src/service/order_totals.rs) | Keeps the overview's order totals incremental: folds pending deltas and advances per-shop rebuilds in bounded batches. |
 | [components/orders/src/service.rs](../components/orders/src/service.rs) | Background work of the orders component. |
@@ -2606,12 +2607,14 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/customer/AddressBook.tsx](../frontend/src/shared/customer/AddressBook.tsx) | Tenant-owned address cards, defaults and revision-aware CRUD shared by account and CRM. |
 | [frontend/src/shared/customer/AddressCard.tsx](../frontend/src/shared/customer/AddressCard.tsx) | Human-readable address used in order snapshots and address books. |
 | [frontend/src/shared/customer/AddressFields.tsx](../frontend/src/shared/customer/AddressFields.tsx) | Structured accessible address editor; no hidden JSON or storefront-only duplicate model. |
+| [frontend/src/shared/customer/CustomerCreate.tsx](../frontend/src/shared/customer/CustomerCreate.tsx) | Native CRM creation with explicit address defaults, inline validation and unsaved-change recovery. |
 | [frontend/src/shared/customer/CustomerFields.tsx](../frontend/src/shared/customer/CustomerFields.tsx) | Contact fields mirror the account API while access, identity and pricing remain separate. |
 | [frontend/src/shared/customer/CustomerPicker.tsx](../frontend/src/shared/customer/CustomerPicker.tsx) | Debounced, bounded native customer search with cancellation fencing and explicit selection. |
 | [frontend/src/shared/customer/GoogleAddressSearch.tsx](../frontend/src/shared/customer/GoogleAddressSearch.tsx) | Opt-in Places widget fills editable address fields, rejects unsupported destinations and ignores stale replies. |
 | [frontend/src/shared/customer/customer-picker.css](../frontend/src/shared/customer/customer-picker.css) | Shared bounded CRM search and selected identity; loaded independently of its B2B or order consumer. |
 | [frontend/src/shared/customer/customer-types.ts](../frontend/src/shared/customer/customer-types.ts) | Shared customer/address contracts; merchant and customer sessions use distinct request adapters. |
 | [frontend/src/shared/customer/google-address.ts](../frontend/src/shared/customer/google-address.ts) | Google Places adapter: lazy public browser key, bounded loader and international address mapping. |
+| [frontend/src/shared/customer/useSavedPaymentMethods.ts](../frontend/src/shared/customer/useSavedPaymentMethods.ts) | Account-owned saved-method loading and revocation use the shared Store API and clear stale tenant/session data. |
 | [frontend/src/shared/geography/CountryPicker.tsx](../frontend/src/shared/geography/CountryPicker.tsx) | Locale-aware world catalogue adapter for the shared searchable entity picker. |
 | [frontend/src/shared/geography/EntityPicker.tsx](../frontend/src/shared/geography/EntityPicker.tsx) | Accessible searchable country/region combobox; chips and group actions replace checkbox walls. |
 | [frontend/src/shared/geography/TranslationFields.tsx](../frontend/src/shared/geography/TranslationFields.tsx) | Shared single-language fields for configurable object content; per-field null restores main-language inheritance. |

@@ -1,6 +1,7 @@
 //! The checkout choices of a cart: country, methods, contact email and addresses, priced as a candidate and written at the reviewed revision.
 use crate::domain::quote_view::quote_view;
 use crate::ports::CartEdits;
+use crate::ports::accounts;
 use crate::ports::procurement::guard_conn;
 use crate::store::cart_load;
 use serde::Deserialize;
@@ -8,7 +9,6 @@ use serde_json::{Value, json};
 use veyndo_core::document::{Raw, lenient, view};
 use veyndo_core::shop_scope::{session_digest, tenant};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict};
-use veyndo_customers::service::{address_book, sessions};
 use veyndo_identity::domain::credentials::email as valid_email;
 use veyndo_shipping::domain::geography::validate_address;
 use veyndo_shop::service::read_cache::settings;
@@ -24,7 +24,9 @@ async fn saved_addresses(
     if requested.billing_address_id.is_none() && requested.shipping_address_id.is_none() {
         return Ok(());
     }
-    let email = sessions::identify(a, &tenant(h)?, &session_digest(h)?).await?;
+    let email = accounts()?
+        .identify(a, &tenant(h)?, &session_digest(h)?)
+        .await?;
     if c.data.customer_id.is_none() || c.data.email.as_deref() != Some(&email) {
         return Err(Error(
             StatusCode::FORBIDDEN,
@@ -33,10 +35,11 @@ async fn saved_addresses(
     }
     let mut tx = a.db.begin().await?;
     if let Some(id) = &requested.billing_address_id {
-        requested.billing_address = Some(address_book::get(&mut tx, &c.tenant, &email, id).await?);
+        requested.billing_address =
+            Some(accounts()?.address(&mut tx, &c.tenant, &email, id).await?);
     }
     if let Some(id) = &requested.shipping_address_id {
-        let address = address_book::get(&mut tx, &c.tenant, &email, id).await?;
+        let address = accounts()?.address(&mut tx, &c.tenant, &email, id).await?;
         requested.country = address.country.clone();
         requested.address = Some(address);
     }

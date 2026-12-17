@@ -1,7 +1,12 @@
 //! Orders of a buyer for the customers component: the account's totals and the newest guest order of an email.
+pub struct OrderTotals {
+    pub count: i64,
+    pub amount: f64,
+    pub last_order: Option<String>,
+}
+
 use serde_json::Value;
 use veyndo_core::{Result, State};
-use veyndo_customers::store::customers::OrderTotals;
 
 /// Orders bound to the account's stable ID; a guest order with the same email does not count.
 pub async fn account_totals(a: &State, t: &str, customer: Option<&str>) -> Result<OrderTotals> {

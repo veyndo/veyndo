@@ -331,7 +331,6 @@
       "uses": [
         "catalog",
         "core",
-        "customers",
         "identity",
         "marketing",
         "orders",
@@ -356,7 +355,8 @@
         "portBindings": {
           "b2b": "veyndo_checkout::ports::Procurement",
           "inventory": "veyndo_checkout::ports::Stock",
-          "payments": "veyndo_checkout::ports::PurchasePayments"
+          "payments": "veyndo_checkout::ports::PurchasePayments",
+          "customers": "veyndo_checkout::ports::BuyerAccounts"
         },
         "bindings": {
           "b2b": "optional",
@@ -449,7 +449,6 @@
       "uses": [
         "catalog",
         "core",
-        "customers",
         "identity",
         "pricing",
         "shipping",
@@ -470,7 +469,8 @@
         "version": "1.0.0",
         "portBindings": {
           "b2b": "veyndo_orders::ports::PurchaseBudgets",
-          "inventory": "veyndo_orders::ports::OrderReservations"
+          "inventory": "veyndo_orders::ports::OrderReservations",
+          "customers": "veyndo_orders::ports::OrderAccounts"
         },
         "bindings": {
           "b2b": "optional",

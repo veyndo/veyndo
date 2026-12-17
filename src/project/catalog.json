@@ -1022,7 +1022,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "bf2e2c6fe5c370fcef1ddbbb47fc6a19ee46fb35e524445450763f4e6c9aeb64",
+    "contractHash": "fa103612f46ad79bcea6c9db9170f3003ee28158a63befb97611a684591b7727",
     "events": [
       "cart.custom_fields_changed.v1.json",
       "order.placed.v1.json"
@@ -1116,6 +1116,7 @@
     },
     "ports": [
       "veyndo_checkout::ports::AssistedCheckout",
+      "veyndo_checkout::ports::BuyerAccounts",
       "veyndo_checkout::ports::BuyerSessions",
       "veyndo_checkout::ports::CartEdits",
       "veyndo_checkout::ports::CompanyPurchase",
@@ -1153,7 +1154,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "4ba59c73fc4900e4bbb7d0ee7fb982213506c851a28ae3d0e39ecd45cd523adf",
+    "sourceHash": "ea1ae364000e3c132c52a5266dde16e457709253c20b5cf93ede9db7cf3b1847",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1430,7 +1431,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "e9e2510ec6b1f2709bd3f2bc94c0de46af7dc87db437a1c54b56f7bf02904ff1",
+    "sourceHash": "f73f38f68cc01b2a31b80998a96478a079af75307cff94aacb378d7a6e6f87ac",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -1536,7 +1537,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "e6b16f7286fcf8472b5ffd21d3b3819c470a9dc81e368896f4be0d0c08a23a46",
+    "sourceHash": "416bd2e56e434c115f12c02fd37972b028a05494f7f951f271f8099786a819e4",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2577,7 +2578,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "4606883d9bfef420ebfd758ad93ce11d050dc909b6d7fabedf66b74210a293eb",
+    "contractHash": "325c1496d394620bd62d2caa5b26fcd1f9913aacc4475afc6195abaac1899888",
     "events": [
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
@@ -2741,6 +2742,7 @@
       }
     },
     "ports": [
+      "veyndo_orders::ports::OrderAccounts",
       "veyndo_orders::ports::OrderReservations",
       "veyndo_orders::ports::Payments",
       "veyndo_orders::ports::PurchaseBudgets"
@@ -2773,7 +2775,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "2b9badbcb8cc4d2a02366c4c39f61fd35a1230dfcfdf54c7c8a520664ea0b1a6",
+    "sourceHash": "36ff1c9d56e8651debe3301989c424f0e0d832709f8524ba748b016bd96537f2",
     "studio": [
       "components/orders/ui/admin/orders/studio-extension.ts"
     ],

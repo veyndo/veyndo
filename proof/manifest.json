@@ -2370,6 +2370,11 @@
       "sha256": "637759006928459f61cf3ca36218a89769213e16520e201884fd636bfad6e15f",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/checkout/src/ports/accounts.rs": {
+      "status": "unproved",
+      "sha256": "cde36a49d738a6d081982f8db57dfcb49b13d5e8355cfa76540c972f725327e1",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+    },
     "components/checkout/src/ports/fulfilment.rs": {
       "status": "unproved",
       "sha256": "d176e52290ea0faa235cd131cb05dcd14a51d4f24fda962a2c03997e313f2e23",
@@ -2387,8 +2392,8 @@
     },
     "components/checkout/src/ports.rs": {
       "status": "unproved",
-      "sha256": "d15ff38f033b4b916199b496faea9e9e11703416a8c9c52ee428dc8b750c0822",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "8360ab4226d60051fa15dcd112472392bc006d2dc10eb8ce3cae1b9c783b1cff",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/checkout/src/service/app_adjustments.rs": {
       "status": "unproved",
@@ -2442,8 +2447,8 @@
     },
     "components/checkout/src/store/admin_order.rs": {
       "status": "unproved",
-      "sha256": "a4dd5542d251a762e927d0ef13cd1ae0b0e10523adf69b834a2e48554e526a93",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "5652ebff4214697be08969704bd512123f216ef1ee112dbc0c1b4edf51156ee0",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/checkout/src/store/app_carts.rs": {
       "status": "unproved",
@@ -2462,8 +2467,8 @@
     },
     "components/checkout/src/store/cart_create.rs": {
       "status": "unproved",
-      "sha256": "695e078f5b1749261d25f98e5f301e3777aa81a52c3962508c13084ef8a8109b",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "8239f23c2922b7aefd0079b4c13272200322e7934f8555fb219d73d3671204e3",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/checkout/src/store/cart_edit.rs": {
       "status": "unproved",
@@ -2477,8 +2482,8 @@
     },
     "components/checkout/src/store/cart_selection.rs": {
       "status": "unproved",
-      "sha256": "e0cd01934e0d9b3def07e5511f11c666ec1ddbfb7fcc13c6b8efc3852b9c9ed8",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "135fc1f8ad288fec94c713a5b7293ca880647a206ca17d7c2a54fbce9f0dab98",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/checkout/src/store/cart_signals.rs": {
       "status": "unproved",
@@ -2502,8 +2507,8 @@
     },
     "components/checkout/src/store/customer_snapshot.rs": {
       "status": "unproved",
-      "sha256": "83b03ed5712571d114d1e5e82bec87b7a62f48a73e07768e3ccf2deb09c24813",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "4c5fbb4450591006b0bc97267774b272e7f14738f299d9f33dcaad5800febaa6",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/checkout/src/store/handoffs.rs": {
       "status": "unproved",
@@ -2557,8 +2562,8 @@
     },
     "components/checkout/src/store/selected_customer.rs": {
       "status": "unproved",
-      "sha256": "30bf2e86e776eeb792df045015d96d044259e8077c36bff79ffbe2ef6ad92144",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "501707d5a6a464524ddaa40cf4ca26cb473007e60c1390349d72ed09f9f14b29",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/checkout/src/store/session.rs": {
       "status": "unproved",
@@ -4492,8 +4497,8 @@
     },
     "components/orders/src/http/account_orders.rs": {
       "status": "unproved",
-      "sha256": "bbb115ed5c979a64fde3a8eaba0f0d9a882b9d9e833cef8082d08c08537b7a61",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "01bd7cd327eb35858b762a20b604f73da8761cbc23d5aa149dd8da19ec227938",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/orders/src/http/company.rs": {
       "status": "unproved",
@@ -4512,8 +4517,8 @@
     },
     "components/orders/src/http/downloads.rs": {
       "status": "reviewed-binding",
-      "sha256": "e3ddc9e14ebef63bf94c3bd07a3cf7b8f48e0d372aef6b3990662c6d46e0eb90",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "ace39c3286cd0797a5db8c4b1ca709c48f21e0d8f12fc8112d1e9237cbf3448f",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/orders/src/http/transitions.rs": {
       "status": "reviewed-binding",
@@ -4530,10 +4535,15 @@
       "sha256": "6a6799cc5d51e9826a310154d221669fd275db6c8a02258cbf1027e786db18f9",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
+    "components/orders/src/ports/accounts.rs": {
+      "status": "unproved",
+      "sha256": "a4fad8876b463eb4427d7ad9c46605935c9ac4da8fb475a1a4b18c49496727e7",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+    },
     "components/orders/src/ports.rs": {
       "status": "unproved",
-      "sha256": "28d64b72024c4a414e8cc0668b5b9d9008eec16252147d80444cc9e6f6b035d4",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "00bc96113dde63b08f420e39e23eb9837f6b3e9ff300b9533880743ee2c27b09",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/orders/src/service/order_totals.rs": {
       "status": "unproved",
@@ -4547,8 +4557,8 @@
     },
     "components/orders/src/store/account_orders.rs": {
       "status": "unproved",
-      "sha256": "e8214ce96ffca1957e1efc208b8189fc909be758fd8e4544be2e120cfc207321",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ca3e7cb346543c6f8774d558ca716195b4e2daabfed6ea9643c7a4296e135c52",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/orders/src/store/app_orders.rs": {
       "status": "unproved",
@@ -4587,13 +4597,13 @@
     },
     "components/orders/src/store/customer_orders.rs": {
       "status": "unproved",
-      "sha256": "7fde926253602f4f9b76bb70ae564324d13a10169b9f2f0f35de04bef3b55e40",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "bffdba2117cd985d21cd50b4509dc8bb8f07ea657f00e2d7100f011d61e5e738",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/orders/src/store/downloads.rs": {
       "status": "unproved",
-      "sha256": "27336518c3aa2c84f964e107a76b4f24ab9be187b56a801885477a6dda7ca3f5",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "e967011856cd6b181ec809ff883dc7eeede8fdb108c912a8376662c5fb033e0e",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/orders/src/store/exchange_reads.rs": {
       "status": "unproved",
@@ -4652,8 +4662,8 @@
     },
     "components/orders/src/store/redacted_reads.rs": {
       "status": "unproved",
-      "sha256": "2a1491b66444d4bb8503ecf400300056b7d682651b6150804b85b1a0b3673cc4",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "3dee989c6dd298dcf04397b09df2aea4b1800b0181714f260ee40d29a4d67ef6",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components/orders/src/store/references.rs": {
       "status": "unproved",
@@ -10335,6 +10345,11 @@
       "sha256": "64b267ca050ba8c82f06f3df05e1830643625e38bead08237ecdf9dd1904a7ce",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "src/ports/accounts.rs": {
+      "status": "unproved",
+      "sha256": "3b9a7452fadb1ae97707756c3cad7921cfb107ca97c5deef10393064caa37032",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+    },
     "src/ports/apps.rs": {
       "status": "unproved",
       "sha256": "1c4b196d24a846d559bbc642e6c8b0d7eafb68e5cea3ab76fc852cc6780bf50c",
@@ -10357,8 +10372,8 @@
     },
     "src/ports/customers.rs": {
       "status": "unproved",
-      "sha256": "cb81611c995d7117130c80f2ec3e796af0ab0cfd51747344bd9e4c559bc75e40",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "0b499a63a72e17eb4ae468326972df1849dea997b468cc803f5fede22060df17",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "src/ports/inference.rs": {
       "status": "unproved",
@@ -10407,8 +10422,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "5f8aa00354870c318033be0f489627109a48b4f1940c417dde77e1a0325f5886",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "fa20f038268e96727eeba77f4dea9b842070296ee9048fa6140fd5731ed3b2e3",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "src/pos/config.rs": {
       "status": "unproved",
@@ -10702,8 +10717,8 @@
       "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "cc7a28ce39f9c06154a2ec1e63e81c0ff8f021318ffd0d9c1d8250840ea44da1",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "fa1f839e31bab848025b5b105050080e86b9e167cc6e8dcab6308548dc005134",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "Cargo.toml": {
       "sha256": "1144cadd704488bcb29063da188c3eb63c11125af3b36a974f8c08827cacfdac",
@@ -10926,8 +10941,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "9e7756b1087baecc68b7aa6a197ba6fcdbbf049c7655547a7c8216b2fcb63185",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "0bfba51e9d3eee69cf732f411ad798d1623b94647f33550d245e430be0282c56",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11294,8 +11309,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "eb4a7b06ab2fe8bad1bd79f6365edb35a5f1b4491f3c0db7cefa76a066e192d7",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "c3cc12ae132a3314ad734e7a47196e74352809d4143fd5ef7cd1b0d2d0bd50b2",
+      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

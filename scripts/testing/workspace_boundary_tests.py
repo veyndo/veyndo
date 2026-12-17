@@ -38,6 +38,9 @@ def negative_controls(packages):
         for consumer in ('veyndo-checkout', 'veyndo-orders', 'veyndo-payments'):
             variant(consumer)['dependencies'].append(
                 {'name': 'veyndo-inventory', 'rename': alias, 'kind': None, 'path': str(ROOT / 'components/inventory')})
+        for consumer in ('veyndo-checkout', 'veyndo-orders', 'veyndo-payments'):
+            variant(consumer)['dependencies'].append(
+                {'name': 'veyndo-customers', 'rename': alias, 'kind': None, 'path': str(ROOT / 'components/customers')})
         variant('veyndo-studio')['dependencies'].append(
             {'name': 'veyndo-pos', 'rename': alias, 'kind': None, 'path': str(ROOT / 'components/pos')})
     for feature in ['database', 'oauth']:

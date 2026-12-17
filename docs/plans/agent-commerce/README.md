@@ -248,6 +248,8 @@ Fachlogik, Persistenz, Ports und Beiträge zur Oberfläche je Eigentümer bünde
 
 ### A05 · Optionale Abhängigkeiten über Ports auflösen
 
+[Umgesetzte Schnittstellen und offene Prüfungen](../../evidence/modular-commerce-p02.md)
+
 Direkte optionale Aufrufe im Kaufpfad über schmale Fachports mit typisierten Eingaben umstellen. Host registriert aktive Anbieter. Die gemeinsame Datenbanktransaktion und die vorhandenen Zuständigkeiten für Beträge, Bestellung, Bestand und Zahlung erhalten. Von dort alle optionalen Querverbindungen der übrigen Komponenten umbauen und die Standardkonfiguration beibehalten.
 
 **Fähigkeitsgewinn** Alle optionalen Geschäftsentscheidungen im Bestellweg hängen an registrierten Ports. Die Transaktion bleibt lokal. In Katalog, Auftragsverwaltung, Zahlungen und Identität sind die übrigen optionalen Querverbindungen nach demselben Muster umgebaut.

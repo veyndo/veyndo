@@ -1,4 +1,5 @@
 //! Locked checkout guards of an order a merchant places: channel policy, the selected customer and the channel's product selection.
+use crate::ports::accounts;
 use crate::store::selected_customer;
 use serde::Deserialize;
 use serde_json::Value;
@@ -6,7 +7,6 @@ use sqlx::{Postgres, Transaction};
 use veyndo_catalog::store::purchase_products::outside_selection;
 use veyndo_core::document::view;
 use veyndo_core::{Error, Result, StatusCode, bad};
-use veyndo_customers::store::purchase_customers::lock_id;
 use veyndo_marketing::store::channel_admission::{product_selection, share_document};
 use veyndo_shop::store::settings::scoped_locked;
 use veyndo_shop::types::cart::StoredCart;
@@ -48,7 +48,8 @@ pub async fn lock_checkout(
         .customer_id
         .as_deref()
         .ok_or(bad("Manual order customer required"))?;
-    lock_id(conn, &c.tenant, customer)
+    accounts()?
+        .lock_id(conn, &c.tenant, customer)
         .await?
         .ok_or(bad("Customer unavailable"))?;
     selected_customer::check(conn, c).await?;

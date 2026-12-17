@@ -1,10 +1,13 @@
 # shared/customer
 
-Reusable customer/address forms; parents own persistence.
+Shared customer forms and account access for Studio and the storefront.
 
 Each file starts with its responsibility. See [the source inventory](../../../../docs/module-inventory.md) for the full map.
 
 ## Modules
+
+- [CustomerCreate.tsx](CustomerCreate.tsx) creates a CRM profile from either the customer directory or a manual order. It issues no credentials.
+- [useSavedPaymentMethods.ts](useSavedPaymentMethods.ts) provides account and checkout access to the same scoped payment methods.
 
 - [`AddressBook.tsx`](AddressBook.tsx): Tenant-owned address cards, defaults and revision-aware CRUD shared by account and CRM.
 - [`AddressCard.tsx`](AddressCard.tsx): Human-readable address used in order snapshots and address books.

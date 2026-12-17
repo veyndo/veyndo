@@ -13,7 +13,7 @@ import type { ApiRequestFn as RequestFn } from "../../../../../frontend/src/shar
 import { addressComplete } from "../../../../../frontend/src/shared/customer/customer-types";
 import AddressFields from "../../../../../frontend/src/shared/customer/AddressFields";
 import CustomerPicker from "../../../../../frontend/src/shared/customer/CustomerPicker";
-import CustomerCreate from "../../../../customers/ui/admin/customers/CustomerCreate";
+import CustomerCreate from "../../../../../frontend/src/shared/customer/CustomerCreate";
 import ConfirmDialog from "../../../../../frontend/src/shared/ui/ConfirmDialog";
 import OrderProductPicker from "./OrderProductPicker";
 import "../../../../../frontend/src/admin/styles/creation.css";

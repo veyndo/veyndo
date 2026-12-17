@@ -1,25 +1,14 @@
 /** Native CRM creation with explicit address defaults, inline validation and unsaved-change recovery. */
-import {
-  Button,
-  Card,
-  Field,
-  Notice,
-  Select,
-  TextInput,
-} from "../../../../../frontend/src/kit/ui";
+import { Button, Card, Field, Notice, Select, TextInput } from "../../kit/ui";
 import { useState } from "react";
-import CustomerFields from "../../../../../frontend/src/shared/customer/CustomerFields";
-import AddressFields from "../../../../../frontend/src/shared/customer/AddressFields";
-import {
-  emptyAddress,
-  type Contact,
-} from "../../../../../frontend/src/shared/customer/customer-types";
-import { useAdminCreationText } from "../../../../../frontend/src/shared/i18n/admin-creation-i18n";
-import { useCustomerText } from "../../../../../frontend/src/shared/i18n/customer-i18n";
-import { useOperationsText } from "../../../../../frontend/src/shared/i18n/operations-i18n";
-import ConfirmDialog from "../../../../../frontend/src/shared/ui/ConfirmDialog";
-import type { ApiRequestFn as RequestFn } from "../../../../../frontend/src/shared/api/types";
-import "../../../../../frontend/src/admin/styles/creation.css";
+import CustomerFields from "./CustomerFields";
+import AddressFields from "./AddressFields";
+import { emptyAddress, type Contact } from "./customer-types";
+import { useAdminCreationText } from "../i18n/admin-creation-i18n";
+import { useCustomerText } from "../i18n/customer-i18n";
+import { useOperationsText } from "../i18n/operations-i18n";
+import ConfirmDialog from "../ui/ConfirmDialog";
+import type { ApiRequestFn as RequestFn } from "../api/types";
 export default function CustomerCreate({
   request,
   countries,

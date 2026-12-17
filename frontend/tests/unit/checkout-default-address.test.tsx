@@ -8,16 +8,13 @@ vi.mock("../../src/shared/api/shop-api", async (original) => ({
   ...(await original<object>()),
   shopApi: vi.fn(),
 }));
-vi.mock(
-  "../../../components/customers/ui/storefront/account/useSavedPaymentMethods",
-  () => ({
-    useSavedPaymentMethods: () => ({
-      failed: false,
-      supported: [],
-      methods: [],
-    }),
+vi.mock("../../src/shared/customer/useSavedPaymentMethods", () => ({
+  useSavedPaymentMethods: () => ({
+    failed: false,
+    supported: [],
+    methods: [],
   }),
-);
+}));
 
 const home = {
   name: "Karla Kunde",

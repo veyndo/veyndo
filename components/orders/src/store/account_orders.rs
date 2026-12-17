@@ -1,7 +1,7 @@
 //! Orders and receipts as their owning customer account reads them; matching a guest's email never grants access.
+use crate::ports::accounts;
 use serde_json::Value;
 use veyndo_core::{Error, Result, State, StatusCode};
-use veyndo_customers::store::purchase_customers::id_by_email;
 
 /// Raw orders of the account with their creation time, newest first: one by `id`, or a page of 101 after a cursor.
 pub async fn owned(
@@ -13,7 +13,7 @@ pub async fn owned(
 ) -> Result<Vec<(Value, String)>> {
     // The account binding: the authenticated account email resolves its tenant-owned stable ID (`$2`).
     // Matching a legacy guest's contact email alone never establishes ownership.
-    let Some(customer) = id_by_email(&a.db, t, email).await? else {
+    let Some(customer) = accounts()?.id_by_email(a, t, email).await? else {
         return Ok(Vec::new());
     };
     let rows = sqlx::query!(

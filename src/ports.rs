@@ -1,6 +1,7 @@
 //! The server's implementations of component ports whose owners the declaring component may not depend on; one file per declaring component.
 use crate::foundation::App;
 
+mod accounts;
 pub(crate) mod apps;
 mod b2b;
 mod catalog;
@@ -29,7 +30,11 @@ pub(crate) fn install() {
     veyndo_app_platform::ports::install_directory(Box::new(apps::Directory));
     veyndo_orders::ports::install_reservations(Box::new(inventory::Inventory));
     veyndo_payments::ports::install_reservations(Box::new(inventory::Inventory));
-    veyndo_checkout::ports::install_sessions(Box::new(checkout::Sessions));
+    if crate::project::process_includes("customers") {
+        veyndo_checkout::ports::install_sessions(Box::new(checkout::Sessions));
+        veyndo_checkout::ports::install_accounts(Box::new(accounts::Accounts));
+        veyndo_orders::ports::install_accounts(Box::new(accounts::Accounts));
+    }
     veyndo_marketing::ports::install_company_catalog(Box::new(procurement::Companies));
     if crate::project::process_includes("b2b") {
         veyndo_orders::ports::install_budgets(Box::new(procurement::Companies));
