@@ -2,7 +2,7 @@
 use crate::categories;
 use crate::{
     agent_runs, apps, assets, auth, b2b, cognition, commerce, currencies, documents, history,
-    legal, marketing, operations, pos, studio,
+    legal, marketing, operations, studio,
 };
 use serde_json::Value;
 use serde_json::json;
@@ -80,7 +80,8 @@ fn owned(name: &str) -> Option<Value> {
     if let Some(schema) = documents::knowledge_schema(name) {
         return Some(schema);
     }
-    if let Some(schema) = pos::schema(name) {
+    #[cfg(feature = "pos")]
+    if let Some(schema) = crate::pos::schema(name) {
         return Some(schema);
     }
     if let Some(schema) = operations::creation_schema(name) {

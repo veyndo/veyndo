@@ -266,10 +266,10 @@ def cli_negative_controls(packages):
     return count
 
 
-def build_graph(package):
+def build_graph(package, *flags):
     """Combine features for every occurrence of a crate, including renamed dependencies."""
     tree = subprocess.check_output(['cargo', 'tree', '--locked', '--edges', 'normal', '--prefix', 'none',
-                                    '--format', '{p}|{f}', '-p', package], cwd=ROOT, text=True)
+                                    '--format', '{p}|{f}', '-p', package, *flags], cwd=ROOT, text=True)
     enabled = {}
     for line in tree.splitlines():
         if line.strip():
@@ -321,6 +321,8 @@ def main():
     data = json.loads(subprocess.check_output(
         ['cargo', 'metadata', '--locked', '--no-deps', '--format-version', '1'], cwd=ROOT))
     check(data['packages'])
+    assert 'veyndo-pos' in build_graph('veyndo'), 'Default server lost its register'
+    assert 'veyndo-pos' not in build_graph('veyndo', '--no-default-features'), 'Reduced server still links register'
     pairs = port_boundaries()
     small = build_graph('veyndo-modules')
     assert {name for name in small if name.startswith('veyndo')} == {

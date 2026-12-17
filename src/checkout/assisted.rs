@@ -8,6 +8,7 @@ pub(crate) struct Assisted<'s> {
     pub(crate) app: &'s App,
     carts: crate::cart_storage::Carts<'s>,
     quotes: crate::cart_price::Quotes<'s>,
+    #[cfg(feature = "pos")]
     pub(crate) payments: crate::payments::host::Gateway<'s>,
 }
 impl<'s> Assisted<'s> {
@@ -16,6 +17,7 @@ impl<'s> Assisted<'s> {
             app,
             carts: crate::cart_storage::Carts(app),
             quotes: crate::cart_price::Quotes(app),
+            #[cfg(feature = "pos")]
             payments: crate::payments::host::Gateway(app),
         }
     }

@@ -90,7 +90,28 @@ Diese historische Messung stammt aus der Zeit vor dem Umbau der Beschaffung und 
 - [x] [Prozessauswahl](../../src/project/runtime.rs) begrenzt auch ungenannte und neu angelegte Mandanten. Ein widersprechender Mandantenstand scheitert vor dem Datenbankstart. Vor der ersten Anfrage prüft der Server für die betroffenen Shops bestehende Firmen und Kassen. Schon eine bestehende Firma oder Kasse verhindert die Deaktivierung.
 - [x] Ausgeschlossene Router werden im Prozess gar nicht eingebunden. Für verschiedene Mandanten im selben Prozess bleiben die Zugriffskontrollen aktiv. HTTP, MCP, UCP, Studio-Rechte, Ereignisauswahl und Shopoptionen berücksichtigen die Auswahl.
 - [x] `veyndo --project-check project.lock.json --runtime` zeigt nach der Vertragsprüfung, ob das Programm die Auswahl unterstützt. Die Ausgabe nennt fehlende Fähigkeiten in `missingCapabilities`. Der [Prozesstest](../../scripts/testing/host_process.py) installiert genau diese Auswahl nach und prüft das Ergebnis. `requiresApplicationChecks` kennzeichnet die weiterhin notwendigen Prüfungen in der Zielumgebung, etwa Datenbestand und laufende Verpflichtungen.
-- [ ] Die übrigen 20 Servermodule einzeln entkoppeln. Für die eingeschränkten Shopprofile sind noch alle Serverkomponenten einkompiliert und die bisherige gemeinsame Datenbankstruktur erforderlich. Weitere Teilmengen scheitern vor dem Start. Die Migrationen und Hintergrunddienste müssen noch vollständig aus der Auswahl entstehen.
+- [ ] Die übrigen 20 Servermodule einzeln entkoppeln. Für die eingeschränkten Shopprofile ist die bisherige gemeinsame Datenbankstruktur erforderlich. Die Migrationen und Hintergrunddienste müssen noch vollständig aus der Auswahl entstehen.
+
+### Server ohne Kasse bauen
+
+Der [Projektbuild](../../scripts/build_project.py) liest die aufgelöste Auswahl aus der Sperrdatei. Er erstellt das Serverprogramm ohne das Paket `veyndo-pos`, wenn die Kasse fehlt. Er prüft vor der Ausgabe den tatsächlichen Katalog und die Sperrdatei mit dem erzeugten Programm. Eine Auswahl, die ein weiteres noch fest eingebundenes Servermodul weglässt, bricht den Build ab. B2B lässt sich bislang nur beim Start deaktivieren.
+
+```sh
+cargo build --locked -p veyndo --bin veyndo
+root="$PWD"
+project="$(mktemp -d)"
+(
+  cd "$project"
+  "$root/target/debug/veyndo" init commerce
+  "$root/target/debug/veyndo" remove pos.register
+)
+python3 scripts/build_project.py --server "$project/veyndo.json" "$project/server"
+"$project/server/veyndo" --project-check "$project/server/project.lock.json" --runtime
+```
+
+Der [Integrationstest](../../scripts/project_runtime.py) läuft mit `--without-register "$project/server"` in der isolierten Testumgebung auf einer frischen Datenbank. Das Standardprogramm bleibt für den Wechsel zum Vollprofil verfügbar. Der reduzierte Server kennt die Zuständigkeit für ausgeblendete Rechte und Ereignisse und prüft beim Start vorhandene Kassen. Die gemeinsame Weboberfläche und der historische Datenbankstand bleiben erhalten.
+
+Lokal bestanden mit PGlite der Kauf und die Stornierung ohne Kasse, die manuelle Bestellung mit Wiederholung sowie die Startsperre nach Einrichtung einer Kasse mit dem Vollserver. Auch der Wechsel zwischen den vier Profilen mit dem Standardprogramm bestand. Der separate Kassentest des Vollservers blieb bei der Kundenzuordnung mit HTTP 503 stehen. Die Prüfung dieses Ablaufs mit PostgreSQL steht aus.
 
 ## A05 · Optionale Entscheidungen über Schnittstellen
 

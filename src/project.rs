@@ -76,9 +76,13 @@ fn validate(modules: &Catalog) -> Check<()> {
     Ok(())
 }
 
+// Retain the ownership metadata for disabled events and menus, never their callable operations.
+static KNOWN: LazyLock<Catalog> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("project/catalog.json")).expect("invalid module catalog")
+});
 static COMPILED: LazyLock<Catalog> = LazyLock::new(|| {
-    let catalog: Catalog =
-        serde_json::from_str(include_str!("project/catalog.json")).expect("invalid module catalog");
+    let mut catalog = KNOWN.clone();
+    catalog.retain(|name, _| runtime::built(name));
     validate(&catalog).expect("compiled module contracts disagree with the host");
     catalog
 });

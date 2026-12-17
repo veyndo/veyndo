@@ -1539,7 +1539,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "f7f4a728081986d08abd6b1e9e41a75df1858292755e540bbc11039bdd479e4a",
+    "sourceHash": "d5b1b6378c0d804bc6f5f2d5e81d1a486bbb98f68f03097a3a3b040ef6fda062",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3418,7 +3418,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "59a6e0100ae3a16be52a44dd9ab62ad3ea35144b493b26636ef8c978d1290330",
+    "sourceHash": "3b9e8a94421a834431bdfa478e15950fcaa074b054dba9205b57932a3d2dfa81",
     "studio": [],
     "surfaces": [],
     "tables": [],

@@ -24,6 +24,7 @@ pub(crate) fn specs() -> Vec<&'static Spec> {
         veyndo_inventory::types::events::EVENTS,
         veyndo_orders::types::events::EVENTS,
         veyndo_payments::types::events::EVENTS,
+        #[cfg(feature = "pos")]
         veyndo_pos::types::events::EVENTS,
         veyndo_shop::types::events::EVENTS,
         veyndo_studio::types::events::EVENTS,

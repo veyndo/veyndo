@@ -48,6 +48,10 @@ json-patch = "4.2.0"
 proptest = { version = "1.7", default-features = false, features = ["std"] }
 
 
+[features]
+default = ["pos", "veyndo-modules/default"]
+pos = ["dep:veyndo-pos"]
+
 [package]
 name = "veyndo"
 version = "0.5.0"
@@ -67,7 +71,7 @@ path = "extensions/apps/edi/service/main.rs"
 [dependencies]
 tracing.workspace = true
 veyndo-host = { path = "crates/host" }
-veyndo-modules = { path = "crates/modules" }
+veyndo-modules = { path = "crates/modules", default-features = false }
 veyndo-kernel = { path = "crates/kernel" }
 veyndo-connectors = { path = "extensions/services/connectors" }
 veyndo-paypal = { path = "extensions/apps/paypal" }
@@ -91,7 +95,7 @@ veyndo-marketing = { path = "components/marketing" }
 veyndo-orders = { path = "components/orders" }
 veyndo-payments = { path = "components/payments" }
 veyndo-b2b = { path = "components/b2b" }
-veyndo-pos = { path = "components/pos" }
+veyndo-pos = { path = "components/pos", optional = true }
 veyndo-checkout = { path = "components/checkout" }
 veyndo-intelligence = { path = "components/intelligence" }
 veyndo-studio = { path = "components/studio" }

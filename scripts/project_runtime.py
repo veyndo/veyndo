@@ -48,7 +48,7 @@ def rpc(headers, method, params):
     return request(headers, '/mcp', {'jsonrpc': '2.0', 'id': 42, 'method': method, 'params': params})['result']
 
 
-def inspect(headers, disabled, *, process=False):
+def inspect(headers, disabled, *, process=False, omitted=()):
     access = request(headers, '/api/auth/access')
     assert set(access.get('disabledModules', [])) == disabled
     assert ('b2b.manage' in access['permissions']) == ('b2b' not in disabled)
@@ -77,6 +77,13 @@ def inspect(headers, disabled, *, process=False):
         check = rpc(headers, 'tools/call', {'name': 'merchant.operations.check',
                     'arguments': {'steps': [{'name': name, 'arguments': {}}]}})
         assert check['structuredContent']['executable'] == installed
+        if module in omitted:
+            # A physically absent tool cannot be dispatched, even for an authenticated merchant.
+            response = request(headers, '/mcp', {'jsonrpc': '2.0', 'id': 42, 'method': 'tools/call',
+                                                'params': {'name': name, 'arguments': {}}})
+            assert 'result' not in response and response['error']['code'] == -32602, response
+            assert response['error']['message'] == 'Unknown or unavailable tool', response
+            continue
         call = rpc(headers, 'tools/call', {'name': name, 'arguments': {}})
         assert call['isError'] != installed, (name, installed, str(call)[:200])
     denied = 'unmounted' if process else 403
@@ -206,10 +213,59 @@ def fresh_installations(env, directory, profiles, locks, suffix):
                 stop(process)
 
 
+def without_register(bundle):
+    """Run on a disposable DB, then add a real register with the full binary and refuse downgrade."""
+    binary = bundle.resolve() / 'veyndo'
+    lock = bundle.resolve() / 'project.lock.json'
+    env = {**os.environ, 'BIND_ADDR': address}
+    env.pop('VEYNDO_PROJECTS_FILE', None)
+    catalog = json.loads(subprocess.check_output([binary, '--module-contracts']))
+    assert set(catalog) == set(json.loads(subprocess.check_output([HOST, '--module-contracts']))) - {'pos'}
+    assert not any(op['name'].startswith('pos.') for op in
+                   json.loads(subprocess.check_output([binary, '--operation-contracts']))['operations'])
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run([HOST, 'init', 'commerce'], cwd=folder, check=True)
+        full = Path(folder) / 'full.lock'
+        full.write_bytes(subprocess.check_output([HOST, '--project-lock', Path(folder) / 'veyndo.json']))
+        refused = subprocess.run([binary, '--project-check', full], capture_output=True)
+        assert refused.returncode == 2 and b'pos' in refused.stderr, refused.stderr
+    with artifact_path('without-register.log').open('wb') as log:
+        process = serve(env, 'http://'+address, log, binary=binary, project_lock=lock)
+        try:
+            owner = register('nopos-'+uuid.uuid4().hex[:12])
+            inspect(owner, {'pos'}, process=True, omitted={'pos'})
+            triggers(owner, {'pos'})
+            open_register(owner, False)
+            stock_cycle(owner)
+            manual_order(owner)
+            settings = request(owner, '/api/merchant/commerce')
+            settings['data']['payments'].append({'id': 'fixture-cash', 'name': 'Cash',
+                'active': True, 'businessOnly': False, 'mode': 'cash'})
+            request(owner, '/api/merchant/commerce', settings, method='PUT')
+            public = {'x-tenant': owner['x-tenant']}
+            options = request(public, '/store-api/checkout/options')
+            assert not any(m['id'] == 'fixture-cash' for m in options['payments'])
+            print('PASS reduced server, operations, events, customer and manual orders, cash excluded')
+        finally:
+            stop(process)
+        process = serve(env, 'http://'+address, log)
+        try:
+            open_register(owner, True)
+        finally:
+            stop(process)
+        for args in ([], ['--serve-project', lock]):
+            refused = subprocess.run([binary, *args], env=env, cwd=ROOT, capture_output=True, timeout=60)
+            assert refused.returncode != 0 and b'existing registers' in refused.stderr, refused.stderr[-400:]
+        print('PASS existing register prevents reduced startup with or without a project lock')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--fresh', action='store_true', help='also switch the process on a fresh isolated database')
+    parser.add_argument('--without-register', type=Path, help='test a reduced server bundle on a fresh isolated database')
     args = parser.parse_args()
+    if args.without_register:
+        return without_register(args.without_register)
     suffix = uuid.uuid4().hex[:12]
     profiles = {'full': set(), 'plain': {'b2b', 'pos'}, 'retail': {'b2b'}, 'wholesale': {'pos'}}
     tenants = {key: key+'-'+suffix for key in profiles}

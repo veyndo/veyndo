@@ -1,5 +1,5 @@
 //! Host-owned, immutable native installations for this process. No request may choose its own lock.
-use super::{COMPILED, Check, plan};
+use super::{COMPILED, Check, KNOWN, plan};
 use crate::foundation::App;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -20,7 +20,7 @@ type Profiles = BTreeMap<String, plan::Contributions>;
 /// Only module-exclusive menu scopes belong here. Shared rights such as settings.write survive.
 struct OptionalOwner {
     module: &'static str,
-    router: fn() -> axum::Router<App>,
+    router: Option<fn() -> axum::Router<App>>,
     menu_scopes: &'static [&'static str],
     unused: for<'a> fn(&'a App, &'a str) -> veyndo_core::PortFuture<'a, bool>,
     retained_for: &'static str,
@@ -29,14 +29,17 @@ struct OptionalOwner {
 const OPTIONAL: &[OptionalOwner] = &[
     OptionalOwner {
         module: "b2b",
-        router: crate::b2b::router,
+        router: Some(crate::b2b::router),
         menu_scopes: &["b2b.read", "b2b.manage"],
         unused: |a, shop| Box::pin(crate::b2b::unused(a, shop)),
         retained_for: "existing companies",
     },
     OptionalOwner {
         module: "pos",
-        router: crate::pos::router,
+        #[cfg(feature = "pos")]
+        router: Some(crate::pos::router),
+        #[cfg(not(feature = "pos"))]
+        router: None,
         menu_scopes: &["pos.use"],
         unused: |a, shop| Box::pin(crate::pos::unused(a, shop)),
         retained_for: "existing registers",
@@ -46,6 +49,15 @@ const OPTIONAL: &[OptionalOwner] = &[
 /// Only owners with working ingress guards and a check for outstanding business can be omitted.
 pub(super) fn optional(name: &str) -> bool {
     OPTIONAL.iter().any(|owner| owner.module == name)
+}
+
+pub(super) fn built(name: &str) -> bool {
+    OPTIONAL
+        .iter()
+        .all(|owner| owner.module != name || owner.router.is_some())
+}
+fn complete_build() -> bool {
+    OPTIONAL.iter().all(|owner| owner.router.is_some())
 }
 
 fn supported(profile: &plan::Contributions) -> Check<()> {
@@ -115,14 +127,14 @@ pub(super) fn preflight(selection: plan::Contributions) -> Check<()> {
 }
 
 fn unrestricted() -> bool {
-    PROCESS.get().is_none() && PROFILES.is_empty()
+    complete_build() && PROCESS.get().is_none() && PROFILES.is_empty()
 }
 
 /// Check existing obligations before starting any worker or listener. Include explicitly
 /// configured shops even when they have not been provisioned yet.
 pub(crate) async fn prepare(a: &App) {
     let mut shops: BTreeSet<_> = PROFILES.keys().cloned().collect();
-    if PROCESS.get().is_some() {
+    if !complete_build() || PROCESS.get().is_some() {
         let tenants = veyndo_core::store::tenants::all(&a.db)
             .await
             .expect("Cannot list shops to check project obligations");
@@ -150,11 +162,12 @@ pub(crate) fn optional_routers() -> axum::Router<App> {
     OPTIONAL
         .iter()
         .filter(|o| process_includes(o.module))
-        .fold(axum::Router::new(), |app, o| app.merge((o.router)()))
+        .filter_map(|o| o.router)
+        .fold(axum::Router::new(), |app, router| app.merge(router()))
 }
 
 pub(crate) fn process_includes(module: &str) -> bool {
-    PROCESS.get().is_none_or(|p| p.modules.contains(module))
+    built(module) && PROCESS.get().is_none_or(|p| p.modules.contains(module))
 }
 
 pub(crate) fn module_for_shop(shop: &str, module: &str) -> bool {
@@ -193,11 +206,14 @@ fn available(
 }
 
 pub(crate) fn module_available(h: &RequestContext, module: &str) -> bool {
-    available(h, |p| p.modules.contains(module))
+    built(module) && available(h, |p| p.modules.contains(module))
 }
 
 pub(crate) fn operation_available(h: &RequestContext, name: &str) -> bool {
-    available(h, |p| p.operations.contains(name))
+    !OPTIONAL
+        .iter()
+        .any(|o| o.router.is_none() && KNOWN[o.module].operations.contains_key(name))
+        && available(h, |p| p.operations.contains(name))
 }
 
 /// A trigger remains selectable while any installed producer supplies it. Unknown and app
@@ -205,7 +221,7 @@ pub(crate) fn operation_available(h: &RequestContext, name: &str) -> bool {
 static EVENT_OWNERS: LazyLock<BTreeMap<&'static str, BTreeSet<&'static str>>> =
     LazyLock::new(|| {
         let mut owners = BTreeMap::<_, BTreeSet<_>>::new();
-        for (name, module) in COMPILED.iter() {
+        for (name, module) in KNOWN.iter() {
             for file in &module.events {
                 let (kind, _) = file.rsplit_once(".v").expect("versioned event contract");
                 owners.entry(kind).or_default().insert(name.as_str());
@@ -251,7 +267,7 @@ pub(crate) fn project_surface(h: &RequestContext, value: &mut Value) {
     if unrestricted() {
         return;
     }
-    let disabled: Vec<_> = COMPILED
+    let disabled: Vec<_> = KNOWN
         .keys()
         .filter(|name| !module_available(h, name))
         .collect();
@@ -277,6 +293,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "pos")]
     fn process_bounds_all_explicit_tenant_selections() {
         let profiles =
             |exclude: &[&str]| parse(&serde_json::to_vec(&[entry(exclude)]).unwrap()).unwrap();

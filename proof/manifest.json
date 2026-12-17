@@ -9182,8 +9182,8 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "1313b2509d3260e973763423df83cb477d762d7ba26b762a56f402522963dc0f",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "1a81de43339d06ee95e2cfc2b4a4d160fdcc8c9bdc0a7b390431d1c613cf0b76",
+      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
@@ -9192,8 +9192,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "0de9bd1dbbf4bdb8bee9e2b053916c0d7a8b20e3c451a02a2d7b5a73ce3e0f70",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "ba0581c8866902dce90bdd542c0ecadf63543793ced529f3ef6f975c3ec9ac01",
+      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -9212,8 +9212,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "117b872bd23a9d13c92dae7109aaca34aecb73991e15fb883d22166a4f36022f",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "4bcf6f61c41e061912bf5123d2c0ae6e44ac5b0ca71c5f0b61df45e85cfa5454",
+      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -9277,8 +9277,8 @@
     },
     "src/checkout/assisted.rs": {
       "status": "unproved",
-      "sha256": "fd99c068d02a4bc355d058b68c0887c1a6e8cb17867188884c4ced1e45668014",
-      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+      "sha256": "b65a393c2a237d2af75e6885940c49b3580ebdda7c1d87a9bbb27a351ae9cb22",
+      "review": "Only cashier builds need the payment gateway on the assisted order adapter. Normal orders still authenticate merchant carts and payment decisions. The reduced host keeps the original module exclusion checks."
     },
     "src/checkout/buyer_identity.rs": {
       "status": "unproved",
@@ -9667,8 +9667,8 @@
     },
     "src/events.rs": {
       "status": "unproved",
-      "sha256": "c46d8d82b963a2d45f425dac9d294426ddac352c47e5a2844e88ef721e19059d",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "5d2482757037392c5a7f0584f1a92e2fa47461d2b2b066ee9214a8d389d12499",
+      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
     },
     "src/experience.rs": {
       "status": "unproved",
@@ -10440,6 +10440,11 @@
       "sha256": "8b2395f60f2a61c5320505536b9ff21c6613ac4de7a7d424979a37ef347853f4",
       "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
     },
+    "src/pos/absent.rs": {
+      "status": "unproved",
+      "sha256": "27c4ab3041fd25cab36eca5971aaa7417c58245673b711af37fd6077b1994bcb",
+      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
+    },
     "src/pos/config.rs": {
       "status": "unproved",
       "sha256": "3dad660c66335e9b7a6929ceefa3550be07ccfdde265dca4b5c50c0ecc7cb0a3",
@@ -10452,8 +10457,8 @@
     },
     "src/pos/mod.rs": {
       "status": "unproved",
-      "sha256": "b218545e2b4f325c2df0a5224bb5b9e955ed8cb1b2388fd0d8231465e50b21a5",
-      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+      "sha256": "a3ab7716dfe4d767bda575b793608e18ac1e5ca0ecfa609ed37ca5f58993b3a9",
+      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
     },
     "src/pos/register_host.rs": {
       "status": "unproved",
@@ -10477,8 +10482,8 @@
     },
     "src/project/runtime.rs": {
       "status": "unproved",
-      "sha256": "245594b038d39c47382056aa9cdffc56504d8b67fe0835ceaa98ad96156537d5",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "25b8b323a4dacdb7b47d22b26cc5b16384c81369707764e9e2a84b2ffaf1c668",
+      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
     },
     "src/project/schema.rs": {
       "status": "unproved",
@@ -10487,8 +10492,8 @@
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "1cad7af6ead213cbcacc29920244c4f6c14df8f953f2d18b5c4e1459496d86a0",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "6a6cc6831ea16668808dda436f56bfa59d181bce733f1b6db6fd01b6789cb7c8",
+      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -10736,8 +10741,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "Cargo.toml": {
-      "sha256": "1144cadd704488bcb29063da188c3eb63c11125af3b36a974f8c08827cacfdac",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "dcc425003f86eb99916def3b2130b5f276578a9612789c9c2541534f950aa9cd",
+      "review": "Only cashier builds need the payment gateway on the assisted order adapter. Normal orders still authenticate merchant carts and payment decisions. The reduced host keeps the original module exclusion checks."
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -11328,8 +11333,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "ecca5a9ea482c43ef5af5bafbabb97f73e81c4ba5f76bb73e606413cce820efc",
-      "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
+      "sha256": "9ed73449d7a62aa13dd83b8a56395212322bf718a020360647f0786f41b8e9c1",
+      "review": "Only cashier builds need the payment gateway on the assisted order adapter. Normal orders still authenticate merchant carts and payment decisions. The reduced host keeps the original module exclusion checks."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

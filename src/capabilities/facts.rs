@@ -1602,12 +1602,14 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .requires(&["merchant.catalog.prepare"])
         .when(&[C::Sandbox]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.customers",
         F::read(Audience::Merchant, &["pos.use"])
             .on(&[E::Customer])
             .pii(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.customer",
         F::write(
@@ -1620,6 +1622,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .pii()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.discount",
         F::write(
@@ -1632,22 +1635,26 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.receipt",
         F::read(Audience::Merchant, &["pos.use"])
             .on(&[E::Document, E::Order])
             .money(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.channels",
         F::read(Audience::Merchant, &["pos.use"]).on(&[E::Settings]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.payment",
         F::read(Audience::Merchant, &["pos.use"])
             .on(&[E::Payment, E::Order])
             .money(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.reconcile",
         F::write(
@@ -1661,6 +1668,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::ExternalCall, S::BackgroundJob])
         .requires(&["pos.payment"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.catalog",
         F::read(Audience::Merchant, &["pos.use"])
@@ -1668,10 +1676,12 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .money()
             .stock(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.context",
         F::read(Audience::Merchant, &["pos.use"]).on(&[E::Settings]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.detail",
         F::read(Audience::Merchant, &["pos.use"])
@@ -1679,6 +1689,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .money()
             .stock(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.currency",
         F::write(
@@ -1691,6 +1702,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.coupons",
         F::write(
@@ -1703,6 +1715,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.create",
         F::write(
@@ -1713,6 +1726,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         )
         .on(&[E::Cart]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.cart",
         F::read(Audience::Merchant, &["pos.use"])
@@ -1720,6 +1734,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .money()
             .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.replace",
         F::write(
@@ -1732,6 +1747,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.select",
         F::write(
@@ -1744,6 +1760,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .pii()
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.accept",
         F::write(
@@ -1755,6 +1772,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Legal, E::Cart])
         .requires(&["pos.create"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.complete",
         F::write(
@@ -1769,12 +1787,14 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Payment, S::Event])
         .requires(&["pos.select"]),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.held",
         F::read(Audience::Merchant, &["pos.use"])
             .on(&[E::Cart])
             .money(),
     ),
+    #[cfg(feature = "pos")]
     (
         "pos.sales",
         F::read(Audience::Merchant, &["pos.use"])

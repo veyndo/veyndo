@@ -400,6 +400,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/ports/shipping.rs](../src/ports/shipping.rs) | The server's implementation of the shipping method references port: orders, carts, overrides, rules, flows and purchasing units counted by their owners' stores. |
 | [src/ports/shop.rs](../src/ports/shop.rs) | The server's implementation of the shop dependants port: customers, orders, apps, rules and carts read by their owners' stores. |
 | [src/ports.rs](../src/ports.rs) | The server's implementations of component ports whose owners the declaring component may not depend on; one file per declaring component. |
+| [src/pos/absent.rs](../src/pos/absent.rs) | A server without a register must refuse cashier context, discounts and cash, including persisted carts. |
 | [src/pos/config.rs](../src/pos/config.rs) | POS channel setup lives in the POS component. |
 | [src/pos/gateway.rs](../src/pos/gateway.rs) | HTTP/MCP POS routes; the POS component owns the cashier gateway behind the register port. |
 | [src/pos/mod.rs](../src/pos/mod.rs) | Authenticated POS adapters reuse the native catalog/cart/checkout/receipt and durable event owners. |
