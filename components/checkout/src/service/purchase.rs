@@ -5,11 +5,11 @@ mod price;
 
 use crate::domain::session_review::Review;
 use crate::ports::Purchase;
+use crate::ports::policy;
 use crate::store::cart_load;
 use serde_json::Value;
 use sqlx::{Postgres, Transaction};
 use veyndo_core::{RequestContext, Result, State, bad};
-use veyndo_marketing::service::channels::admit_product;
 use veyndo_pricing::domain::money::Money;
 use veyndo_shop::Settings;
 use veyndo_shop::service::read_cache::settings;
@@ -75,7 +75,7 @@ async fn prepare<P: Purchase>(
         .prepare(&admitted, initial.is_business(&admitted.data.group))
         .await?;
     for i in &admitted.data.items {
-        admit_product(a, h, &i.id).await?;
+        policy()?.admit_product(a, h, &i.id).await?;
     }
     let (language_chain, locale_chain) = crate::service::language::language(a, &admitted).await?;
     Ok(Prepared {

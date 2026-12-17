@@ -4080,7 +4080,6 @@ dependencies = [
  "veyndo-catalog",
  "veyndo-core",
  "veyndo-identity",
- "veyndo-marketing",
  "veyndo-orders",
  "veyndo-pricing",
  "veyndo-runtime",

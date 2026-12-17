@@ -32,6 +32,8 @@ def negative_controls(packages):
         dep[key] = value
     # Manual orders are checkout clients. Neither normal nor renamed edges may pull a till into Studio.
     for alias in [None, 'assisted_orders']:
+        variant('veyndo-checkout')['dependencies'].append(
+            {'name': 'veyndo-marketing', 'rename': alias, 'kind': None, 'path': str(ROOT / 'components/marketing')})
         for consumer in ('veyndo-checkout', 'veyndo-marketing', 'veyndo-orders'):
             variant(consumer)['dependencies'].append(
                 {'name': 'veyndo-b2b', 'rename': alias, 'kind': None, 'path': str(ROOT / 'components/b2b')})

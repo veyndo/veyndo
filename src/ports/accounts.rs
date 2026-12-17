@@ -10,6 +10,16 @@ use veyndo_orders::ports::{OrderAccounts, RedactedBuyer};
 use veyndo_pricing::customer::Address;
 pub(super) struct Accounts;
 impl BuyerAccounts for Accounts {
+    fn live_buyer<'a>(
+        &'a self,
+        a: &'a State,
+        tenant: &'a str,
+        digest: &'a str,
+    ) -> PortFuture<'a, Option<String>> {
+        Box::pin(veyndo_customers::store::buyer_sessions::live_buyer(
+            &a.db, tenant, digest,
+        ))
+    }
     fn identify<'a>(
         &'a self,
         a: &'a State,

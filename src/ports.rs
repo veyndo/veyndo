@@ -6,6 +6,7 @@ pub(crate) mod apps;
 mod b2b;
 mod catalog;
 pub(crate) mod checkout;
+mod checkout_policy;
 mod customers;
 pub(crate) mod inference;
 mod inventory;
@@ -34,6 +35,9 @@ pub(crate) fn install() {
         veyndo_checkout::ports::install_sessions(Box::new(checkout::Sessions));
         veyndo_checkout::ports::install_accounts(Box::new(accounts::Accounts));
         veyndo_orders::ports::install_accounts(Box::new(accounts::Accounts));
+    }
+    if crate::project::process_includes("marketing") {
+        veyndo_checkout::ports::install_policy(Box::new(checkout_policy::Policy));
     }
     veyndo_marketing::ports::install_company_catalog(Box::new(procurement::Companies));
     if crate::project::process_includes("b2b") {

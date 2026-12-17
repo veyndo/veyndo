@@ -2,6 +2,7 @@
 use crate::domain::cart_quote::{normalized_quantity, quote};
 use crate::domain::quote_view::quote_view;
 use crate::domain::tax_lines::tax_products;
+use crate::ports::policy;
 use crate::store::cart_load;
 use crate::store::tax_conditions::{conditional, tax_settings_for_cart};
 use axum::Json;
@@ -15,7 +16,6 @@ use veyndo_catalog::types::catalog_page::CatalogCriteria;
 use veyndo_core::document::merge;
 use veyndo_core::shop_scope::{channel, header, tenant};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode};
-use veyndo_marketing::service::channels;
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::service::conversion as currencies;
 use veyndo_shop::Settings;
@@ -188,7 +188,7 @@ pub async fn product_detail(
 ) -> Result<Json<Value>> {
     let a = &c.core;
     let t = tenant(&h)?;
-    channels::admit_product(a, &h, &id).await?;
+    policy()?.admit_product(a, &h, &id).await?;
     let (_, chain) = language_context(a, &h).await?;
     criteria.channel_id = channel(&h).into();
     let (cart, unit) = if header(&h, "sw-context-token").is_some() {
@@ -198,13 +198,13 @@ pub async fn product_detail(
         (None, None)
     };
     criteria.b2b_unit = unit;
-    criteria.product_ids = channels::catalog_scope(a, &h).await?;
+    criteria.product_ids = policy()?.catalog_scope(a, &h).await?;
     let (ps, family, next_cursor) = catalog_reads::family(&c, &t, &chain, &id, &criteria).await?;
     let p = ps
         .iter()
         .find(|p| p.id == id)
         .ok_or(Error(StatusCode::NOT_FOUND, "Product not found".into()))?;
-    let visible = channels::filter_channel(a, &h, ps.clone()).await?;
+    let visible = policy()?.filter_channel(a, &h, ps.clone()).await?;
     let group = cart
         .as_ref()
         .map(|c| c.data.group.as_str())

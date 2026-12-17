@@ -23,6 +23,12 @@ pub struct CartDefaults {
     pub profile: serde_json::Value,
 }
 pub trait BuyerAccounts: Send + Sync {
+    fn live_buyer<'a>(
+        &'a self,
+        a: &'a State,
+        tenant: &'a str,
+        digest: &'a str,
+    ) -> PortFuture<'a, Option<String>>;
     fn identify<'a>(
         &'a self,
         a: &'a State,

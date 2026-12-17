@@ -1022,7 +1022,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "fa103612f46ad79bcea6c9db9170f3003ee28158a63befb97611a684591b7727",
+    "contractHash": "cf10990a37b67d97b8362b6d6bc473e9ecb1081669032fa3162d9d6a46bbea3c",
     "events": [
       "cart.custom_fields_changed.v1.json",
       "order.placed.v1.json"
@@ -1119,6 +1119,7 @@
       "veyndo_checkout::ports::BuyerAccounts",
       "veyndo_checkout::ports::BuyerSessions",
       "veyndo_checkout::ports::CartEdits",
+      "veyndo_checkout::ports::CheckoutPolicy",
       "veyndo_checkout::ports::CompanyPurchase",
       "veyndo_checkout::ports::Downloads",
       "veyndo_checkout::ports::Procurement",
@@ -1154,7 +1155,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "ea1ae364000e3c132c52a5266dde16e457709253c20b5cf93ede9db7cf3b1847",
+    "sourceHash": "3fa7df1b8623f81d7b49087543d2f2c922e5af3a5ca9549e84c0ef19af59ab29",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1431,7 +1432,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "f73f38f68cc01b2a31b80998a96478a079af75307cff94aacb378d7a6e6f87ac",
+    "sourceHash": "8bdc58863f199861899b7a63edf635154231dfe5edb8721bd94bef4a171537d2",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -1537,7 +1538,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "416bd2e56e434c115f12c02fd37972b028a05494f7f951f271f8099786a819e4",
+    "sourceHash": "aa77496380623b2080439973740286e7da1dc2634e46da28024efa398153f400",
     "studio": [],
     "surfaces": [],
     "tables": [

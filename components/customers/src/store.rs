@@ -4,6 +4,7 @@ pub mod address_restore;
 pub mod addresses;
 pub mod agent_links;
 pub mod app_references;
+pub mod buyer_sessions;
 pub mod cashier;
 pub mod crm;
 pub mod custom_values;

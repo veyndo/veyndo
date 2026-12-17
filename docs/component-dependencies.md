@@ -21,8 +21,8 @@ run SQL without being in a `store` folder; "Runtime SQL" counts queries the comp
 | inventory | 723 | 0 | 0 | 0 | 0 | 2 | catalog (4), core (15), pricing (5) | 0 |
 | pricing | 5236 | 0 | 0 | 0 | 0 | 2 | core (32), identity (1) | 0 |
 | shipping | 639 | 0 | 0 | 0 | 0 | 0 | core (11), identity (1), pricing (2) | 0 |
-| checkout | 8079 | 0 | 0 | 0 | 0 | 3 | catalog (15), core (125), identity (2), marketing (10), orders (6), pricing (65), shipping (3), shop (99) | 5 |
-| customers | 4757 | 0 | 0 | 0 | 0 | 7 | core (74), identity (8), marketing (3), pricing (6), shipping (3), shop (10) | 2 |
+| checkout | 8157 | 0 | 0 | 0 | 0 | 3 | catalog (15), core (126), identity (2), orders (6), pricing (66), shipping (3), shop (100) | 1 |
+| customers | 4776 | 0 | 0 | 0 | 0 | 7 | core (75), identity (8), marketing (3), pricing (6), shipping (3), shop (10) | 4 |
 | orders | 7959 | 0 | 0 | 0 | 0 | 14 | catalog (6), core (121), identity (8), pricing (3), shipping (2), shop (10) | 4 |
 | payments | 15960 | 0 | 0 | 0 | 0 | 18 | automation (2), core (148), identity (15), orders (9), pricing (10), shop (11) | 6 |
 | marketing | 8596 | 0 | 4 | 0 | 0 | 8 | automation (20), catalog (10), core (138), identity (17), inference (1), pricing (20), shop (29) | 3 |
@@ -34,7 +34,7 @@ run SQL without being in a `store` folder; "Runtime SQL" counts queries the comp
 | intelligence | 17578 | 0 | 0 | 0 | 16 | 29 | catalog (18), checkout (15), core (283), customers (1), identity (30), inference (11), inventory (1), marketing (20), pricing (27), shipping (3), shop (57) | 18 |
 | studio | 12910 | 0 | 0 | 0 | 3 | 8 | apps (41), b2b (3), catalog (76), checkout (4), core (210), customers (15), identity (46), inference (4), intelligence (63), marketing (26), orders (36), pricing (20), shop (50) | 8 |
 | protocols | 18817 | 0 | 0 | 0 | 0 | 0 | apps (6), catalog (48), checkout (3), core (433), customers (11), host (289), identity (1), inference (2), intelligence (5), orders (12), pricing (20), shop (25) | 0 |
-| host | 31087 | 0 | 0 | 0 | 2 | 1 | apps (50), b2b (3), catalog (63), checkout (22), core (1449), customers (2), identity (8), inference (7), intelligence (18), inventory (6), marketing (14), orders (11), payments (20), pricing (41), shipping (15), shop (78), studio (9) | 0 |
+| host | 31191 | 0 | 0 | 0 | 2 | 1 | apps (50), b2b (3), catalog (63), checkout (22), core (1470), customers (2), identity (8), inference (7), intelligence (18), inventory (6), marketing (14), orders (11), payments (20), pricing (43), shipping (15), shop (80), studio (9) | 0 |
 | connectors | 0 | 0 | 0 | 0 | 0 | 11 | none | 0 |
 
 ## Cycles
@@ -48,32 +48,32 @@ those pairs close when the server files that still hold their logic move into th
 
 | From | To | Item | References |
 | --- | --- | --- | ---: |
-| host | core | `State` | 521 |
-| host | core | `RequestContext` | 405 |
+| host | core | `State` | 527 |
+| host | core | `RequestContext` | 410 |
 | apps | core | `veyndo_core::` | 333 |
 | intelligence | core | `veyndo_core::` | 266 |
+| host | core | `PortFuture` | 210 |
 | studio | core | `veyndo_core::` | 203 |
-| host | core | `PortFuture` | 200 |
 | catalog | core | `veyndo_core::` | 154 |
 | protocols | core | `Result` | 148 |
 | payments | core | `veyndo_core::` | 147 |
 | shop | core | `veyndo_core::` | 137 |
 | marketing | core | `veyndo_core::` | 135 |
+| checkout | core | `veyndo_core::` | 124 |
 | identity | core | `veyndo_core::` | 123 |
-| checkout | core | `veyndo_core::` | 123 |
 | orders | core | `veyndo_core::` | 116 |
 | protocols | core | `RequestContext` | 106 |
-| checkout | shop | `veyndo_shop::` | 99 |
+| checkout | shop | `veyndo_shop::` | 100 |
 | studio | catalog | `veyndo_catalog::` | 76 |
 | host | core | `Error` | 75 |
-| customers | core | `veyndo_core::` | 72 |
+| customers | core | `veyndo_core::` | 73 |
 | protocols | core | `State` | 71 |
 | b2b | core | `veyndo_core::` | 67 |
-| checkout | pricing | `veyndo_pricing::` | 65 |
+| checkout | pricing | `veyndo_pricing::` | 66 |
 | studio | intelligence | `veyndo_intelligence::` | 63 |
 | intelligence | shop | `veyndo_shop::` | 57 |
+| host | shop | `StoredCart` | 53 |
 | apps | identity | `veyndo_identity::` | 52 |
-| host | shop | `StoredCart` | 51 |
 | studio | shop | `veyndo_shop::` | 50 |
 | studio | identity | `veyndo_identity::` | 46 |
 | studio | apps | `veyndo_app_platform::` | 41 |
@@ -102,11 +102,7 @@ those pairs close when the server files that still hold their logic move into th
 | catalog | `order_product_sales` | orders | write |
 | catalog | `shop_environments` | core | read |
 | catalog | `tenants` | core | read |
-| checkout | `customer_sessions` | customers | read |
-| checkout | `customers` | customers | read |
 | checkout | `orders` | orders | read |
-| checkout | `shop_environments` | core | read |
-| checkout | `tenants` | core | read |
 | core | `app_deliveries` | apps | read |
 | core | `app_schedule_runs` | apps | read |
 | core | `app_webhook_receipts` | apps | read |
@@ -116,6 +112,8 @@ those pairs close when the server files that still hold their logic move into th
 | core | `pair_evidence` | intelligence | read |
 | customers | `carts` | checkout | read |
 | customers | `orders` | orders | read |
+| customers | `shop_environments` | core | read |
+| customers | `tenants` | core | read |
 | identity | `app_packages` | apps | read |
 | identity | `sales_channels` | marketing | read |
 | identity | `shop_environments` | core | read |

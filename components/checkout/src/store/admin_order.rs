@@ -1,5 +1,6 @@
 //! Locked checkout guards of an order a merchant places: channel policy, the selected customer and the channel's product selection.
 use crate::ports::accounts;
+use crate::ports::policy;
 use crate::store::selected_customer;
 use serde::Deserialize;
 use serde_json::Value;
@@ -7,7 +8,6 @@ use sqlx::{Postgres, Transaction};
 use veyndo_catalog::store::purchase_products::outside_selection;
 use veyndo_core::document::view;
 use veyndo_core::{Error, Result, StatusCode, bad};
-use veyndo_marketing::store::channel_admission::{product_selection, share_document};
 use veyndo_shop::store::settings::scoped_locked;
 use veyndo_shop::types::cart::StoredCart;
 
@@ -30,7 +30,8 @@ pub async fn lock_checkout(
         return Ok(());
     }
     scoped_locked(conn, &c.tenant, &c.data.sales_channel, conditions).await?;
-    let data = share_document(conn, &c.tenant, &c.data.sales_channel)
+    let data = policy()?
+        .share_document(conn, &c.tenant, &c.data.sales_channel)
         .await?
         .ok_or(bad("Sales channel unavailable"))?;
     let channel: ChannelAdmission = view(&data);
@@ -61,9 +62,9 @@ pub async fn admit_products(tx: &mut Transaction<'_, Postgres>, c: &StoredCart) 
     if c.data.admin_actor.is_none() {
         return Ok(());
     }
-    let selected = product_selection(tx, &c.tenant, &c.data.sales_channel).await?;
-    let selected: Vec<String> =
-        serde_json::from_value(selected).map_err(|_| bad("Invalid channel catalog selection"))?;
+    let selected = policy()?
+        .product_selection(tx, &c.tenant, &c.data.sales_channel)
+        .await?;
     if selected.is_empty() {
         return Ok(());
     }

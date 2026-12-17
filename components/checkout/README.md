@@ -3,20 +3,16 @@
 Cart, quote, checkout transaction and order placement (`veyndo-checkout`). The
 purchase transaction locks the idempotency key, cart, company unit, products and
 settings, prices the cart, and commits the order, stock, cart and payment attempt
-in one transaction. Statements on other components' tables run on that same
-connection through the owner's store (`veyndo_orders::store::placement`,
-`veyndo_catalog::store::purchase_products`, `veyndo_customers::store::purchase_customers`,
-`veyndo_shop::store::purchase_consent`, `veyndo_marketing::store::channel_admission`) or
-through the `PurchaseRecords` port (`src/ports/checkout.rs`: the business policy digest
-and the experiment policy outcome).
+in one transaction. The order, catalog and shop stores accept that
+connection directly. The server supplies account lookups through `BuyerAccounts`
+and channel admission and tax conditions through `CheckoutPolicy`. Missing
+providers reject the operations that require them. The customer store checks
+the session, customer, shop status and live environment in one statement under
+the grant's tenant scope.
 
 ## Remaining foreign tables
 
-`customer_sessions`, `customers`, `tenants` and `shop_environments` are read by
-one statement, `store::buyer_sessions::live_buyer`: the buyer of a checkout grant
-is an active customer with a current session of an active live shop. The four
-owners are checked atomically in one snapshot; splitting it would change what
-one admission read sees.
+Cart compaction and restoration use `orders` to retain the completed order copy.
 
 ## Open JSON
 

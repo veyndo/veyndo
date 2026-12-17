@@ -10,10 +10,10 @@ Required, optional, projection and host describe the target installation contrac
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 3 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 7 | 7 | 291 | 27 | 58 | 5 |
-| [checkout](#checkout) | `checkout.purchase@1.2.0` | 8 | 5 | 13 | 70 | 9 | 23 | 2 |
+| [checkout](#checkout) | `checkout.purchase@1.2.0` | 7 | 1 | 14 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
-| [customers](#customers) | `customers.accounts@1.0.0` | 6 | 2 | 2 | 130 | 12 | 31 | 6 |
+| [customers](#customers) | `customers.accounts@1.0.0` | 6 | 4 | 2 | 130 | 12 | 31 | 6 |
 | [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 82 | 6 | 9 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 4 | 2 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
@@ -110,7 +110,8 @@ Choose participants per obligation. Retain one local commit and the final lock o
 - Optional via `veyndo_checkout::ports::Stock` · inventory
 - Optional via `veyndo_checkout::ports::PurchasePayments` · payments
 - Optional via `veyndo_checkout::ports::BuyerAccounts` · customers
-- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `payments`, `pos`, `protocols`, `studio`
+- Optional via `veyndo_checkout::ports::CheckoutPolicy` · marketing
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `payments`, `pos`, `protocols`, `studio`
 - Owned tables · `carts`, `checkout_handoffs`, `exposures`
 - Published events · `cart.custom_fields_changed.v1.json`, `order.placed.v1.json`
 - UI surfaces · `storefront`
@@ -118,11 +119,7 @@ Choose participants per obligation. Retain one local commit and the final lock o
 
 ### Foreign table decisions
 
-- `customers.customer_sessions` · read: reads the customer session to bind a buyer request to its account inside the same statement (buyer_identity.rs)
-- `customers.customers` · read: reads customer identity, group and company in the same statement as its own records to admit or project them (admin_order.rs, buyer_identity.rs, cart_create.rs, customer_snapshot.rs)
 - `orders.orders` · read: completed-cart compaction keeps the order copy only where the order row exists, and every cart read restores that copy from it through cart_document() (carts.rs)
-- `core.shop_environments` · read: reads the environment row (live shop, preview owner) to scope sandbox and preview requests to their live shop (buyer_identity.rs)
-- `core.tenants` · read: reads shop existence, status or the agent stop switch inside a larger claim or join; simple reads go through veyndo_core::tenants (buyer_identity.rs)
 
 ## connectors
 
@@ -176,6 +173,8 @@ Expose scoped customer snapshots and keep historical purchases bound to their or
 
 - `checkout.carts` · read: stays: the customer's recent orders join their carts in one statement to match guest orders by the cart email (manual_orders.rs)
 - `orders.orders` · read: stays: the CRM detail and manual-order drafts read the customer's recent orders with the customer row in one statement (manual_orders.rs)
+- `core.shop_environments` · read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)
+- `core.tenants` · read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)
 
 ## host
 

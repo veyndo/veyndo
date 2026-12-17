@@ -1,6 +1,7 @@
 //! Ordered lock and replay admission: idempotency key, merchant channel policy, cart, company unit, reviewed session and the purchase fingerprint.
 use super::{Admission, Locked, Prepared};
 use crate::domain::session_review::Review;
+use crate::ports::validate_condition;
 use crate::ports::{identity, procurement};
 use crate::store::admin_order::lock_checkout;
 use crate::store::carts::lock_by_token;
@@ -13,7 +14,6 @@ use veyndo_core::request_context::PosAdmission;
 use veyndo_core::shop_scope::{channel, tenant, token};
 use veyndo_core::store::history_context::{context, customer_context};
 use veyndo_core::{RequestContext, Result, State, bad, conflict, hash, process_config};
-use veyndo_marketing::service::conditions::validate_condition;
 use veyndo_orders::store::placement::placed;
 use veyndo_pricing::verified_kernel;
 use veyndo_shop::domain::cart_admission::request;

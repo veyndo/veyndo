@@ -332,18 +332,13 @@
         "catalog",
         "core",
         "identity",
-        "marketing",
         "orders",
         "pricing",
         "shipping",
         "shop"
       ],
       "foreign_tables": {
-        "customer_sessions": "read: reads the customer session to bind a buyer request to its account inside the same statement (buyer_identity.rs)",
-        "customers": "read: reads customer identity, group and company in the same statement as its own records to admit or project them (admin_order.rs, buyer_identity.rs, cart_create.rs, customer_snapshot.rs)",
-        "orders": "read: completed-cart compaction keeps the order copy only where the order row exists, and every cart read restores that copy from it through cart_document() (carts.rs)",
-        "shop_environments": "read: reads the environment row (live shop, preview owner) to scope sandbox and preview requests to their live shop (buyer_identity.rs)",
-        "tenants": "read: reads shop existence, status or the agent stop switch inside a larger claim or join; simple reads go through veyndo_core::tenants (buyer_identity.rs)"
+        "orders": "read: completed-cart compaction keeps the order copy only where the order row exists, and every cart read restores that copy from it through cart_document() (carts.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
@@ -356,7 +351,8 @@
           "b2b": "veyndo_checkout::ports::Procurement",
           "inventory": "veyndo_checkout::ports::Stock",
           "payments": "veyndo_checkout::ports::PurchasePayments",
-          "customers": "veyndo_checkout::ports::BuyerAccounts"
+          "customers": "veyndo_checkout::ports::BuyerAccounts",
+          "marketing": "veyndo_checkout::ports::CheckoutPolicy"
         },
         "bindings": {
           "b2b": "optional",
@@ -402,7 +398,9 @@
       ],
       "foreign_tables": {
         "carts": "read: stays: the customer's recent orders join their carts in one statement to match guest orders by the cart email (manual_orders.rs)",
-        "orders": "read: stays: the CRM detail and manual-order drafts read the customer's recent orders with the customer row in one statement (manual_orders.rs)"
+        "orders": "read: stays: the CRM detail and manual-order drafts read the customer's recent orders with the customer row in one statement (manual_orders.rs)",
+        "shop_environments": "read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)",
+        "tenants": "read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 0,

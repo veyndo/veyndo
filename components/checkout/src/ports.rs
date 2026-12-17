@@ -208,6 +208,9 @@ pub async fn identity(conn: &mut sqlx::PgConnection, h: &RequestContext) -> Resu
     session_buyer(h, customer)
 }
 
+mod policy;
+pub use policy::{CheckoutPolicy, install_policy};
+pub(crate) use policy::{policy, validate_condition};
 mod accounts;
 pub(crate) use accounts::accounts;
 pub use accounts::{BuyerAccounts, BuyerSnapshot, CartDefaults, SelectedBuyer, install_accounts};

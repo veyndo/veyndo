@@ -2342,8 +2342,8 @@
     },
     "components/checkout/src/http/buyer_identity.rs": {
       "status": "unproved",
-      "sha256": "9bdf56cd48096d2c2bd95c967c2d545bd7f5df5cdc7bdd5e73a38e764d2b8ae2",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "b7bbeafaa39702603796fe17a355301fca40341362d8d45dbfee45b7bf0bc786",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/http/handoff.rs": {
       "status": "unproved",
@@ -2357,8 +2357,8 @@
     },
     "components/checkout/src/http/product_detail.rs": {
       "status": "unproved",
-      "sha256": "f9e0a96e1e8297987e783efb7b4afad1d68cea74d468149891f08dd6540ec7b2",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "0b3c8b26e7828c0d7c2873011502d3799a995917e29912b062f1552f306d100d",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/http.rs": {
       "status": "unproved",
@@ -2372,8 +2372,8 @@
     },
     "components/checkout/src/ports/accounts.rs": {
       "status": "unproved",
-      "sha256": "cde36a49d738a6d081982f8db57dfcb49b13d5e8355cfa76540c972f725327e1",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "a4af3a7844e5f01e7270fb2c189c9e487a0bdd9993bbca07a01940175329acd2",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/ports/fulfilment.rs": {
       "status": "unproved",
@@ -2385,6 +2385,11 @@
       "sha256": "3113f3bea54f9d76054cb3d3dba0f44d2164fc4d1259bc32fb1b3a95c8cbbcf3",
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
+    "components/checkout/src/ports/policy.rs": {
+      "status": "unproved",
+      "sha256": "059f12dda7e85e4a9eeee0c91322ec4c7e9a8bf6908e078fe58a0bd6bafa1446",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+    },
     "components/checkout/src/ports/procurement.rs": {
       "status": "unproved",
       "sha256": "f1163a76e386f27c642196694fb569cf1ac5631f9c2f5618b7adaba9e46a58ea",
@@ -2392,8 +2397,8 @@
     },
     "components/checkout/src/ports.rs": {
       "status": "unproved",
-      "sha256": "8360ab4226d60051fa15dcd112472392bc006d2dc10eb8ce3cae1b9c783b1cff",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "70d6192e02aeb523494d90fade65936f088258ffb82fe202855f5f6d7bc168c5",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/service/app_adjustments.rs": {
       "status": "unproved",
@@ -2427,18 +2432,18 @@
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
-      "sha256": "857339a76aeaf261fd9eef6e700eef48f80f10a40e94d8f06b4960b222e303f8",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "1cfe25186dd0479e18995e378dcd1a26da163a1371aa79c76e4fda5dbc961e1a",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "1e602a4acf7392b0206450d80321b6cdd41a023688e66fe8dd315285bf09c3ce",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "5c1a4ba4781425cbf7bdaf75543cf1bbf05d02bbbd76e2d7db8e18295529efbe",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
-      "sha256": "785eabfb648cc7f85fdf0b7c45a798f320e079ee489d8eec40e5e9023f8f37f6",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "5ce9978b9f6baef2c8f371668f86cc4a54b1f049218acc82ffb33e75e594d8d2",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/service.rs": {
       "status": "unproved",
@@ -2447,8 +2452,8 @@
     },
     "components/checkout/src/store/admin_order.rs": {
       "status": "unproved",
-      "sha256": "5652ebff4214697be08969704bd512123f216ef1ee112dbc0c1b4edf51156ee0",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "50f894126afd323d0974729a829e35dd0e80814e88acfe458e8b0c74c5dbc87c",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/store/app_carts.rs": {
       "status": "unproved",
@@ -2460,25 +2465,20 @@
       "sha256": "61802ef469d6754b98b9617a6a5288c9e9f5fe9735893f7c03101beb8f192519",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
-    "components/checkout/src/store/buyer_sessions.rs": {
-      "status": "unproved",
-      "sha256": "2f5eb909ac280980259e066b61ee8b6bae16e12b861608390209b6ec141619e3",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
-    },
     "components/checkout/src/store/cart_create.rs": {
       "status": "unproved",
-      "sha256": "8239f23c2922b7aefd0079b4c13272200322e7934f8555fb219d73d3671204e3",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "83494287c92472cc2e3cd06184339ca456b8172321f07f041f35315e63d9b954",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/store/cart_edit.rs": {
       "status": "unproved",
-      "sha256": "58d472b05b08ad8f9442aa800fa6cfd235905277e9f04af2d57e27cb8f54695f",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "5ca3cc9c0d12d9326a037fde9c2503a0f6e58cbda5bea70ff81af698230b471c",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/store/cart_load.rs": {
       "status": "unproved",
-      "sha256": "c0363b78eb412aaa8755612f44eb7f413a2acce8bb1cf959701de33d41d25450",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "7c7a45a7ab9da23f61b47342586f8ba9239a0ce71b8a649c05f7088925f99449",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/store/cart_selection.rs": {
       "status": "unproved",
@@ -2567,18 +2567,18 @@
     },
     "components/checkout/src/store/session.rs": {
       "status": "unproved",
-      "sha256": "532d08da69d328984226cfcbbc54138e20fb85814f40c9ce5a55cb9f76d65cfa",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "d825f450091ff90d875879062ad12184441e98d0a116330caac70708c7025411",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/store/tax_conditions.rs": {
       "status": "unproved",
-      "sha256": "00f57c2ced88108a94d05ddee52fd46f99433b20a0621bf0212e87767023ad94",
-      "review": "Company basis and logo transport moved into the orders component, tax rule conditions into checkout; behaviour unchanged"
+      "sha256": "abcbd085e770a1ba0279602c246268a40d37d17194b88f17a754750b7ff707da",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/store.rs": {
       "status": "unproved",
-      "sha256": "914481285324c5142b23f14416e18b946e8bf459432658c7cdfba201518db0be",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "e19e44eb841fdedfb5d14e883244e3ca3a8af10090be1b16ea0a01943664f1fc",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/checkout/src/types/events.rs": {
       "status": "unproved",
@@ -3045,6 +3045,11 @@
       "sha256": "4a6ece507f2d818dfc670da1cbf4ed04064fcf73eaecfaab8edfd488b980c677",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "components/customers/src/store/buyer_sessions.rs": {
+      "status": "unproved",
+      "sha256": "2f5eb909ac280980259e066b61ee8b6bae16e12b861608390209b6ec141619e3",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+    },
     "components/customers/src/store/cashier.rs": {
       "status": "unproved",
       "sha256": "52c8b555a9939dafc09fcb6aa6247e4911aacff8c12f712b3d320c1dd7536ab9",
@@ -3117,8 +3122,8 @@
     },
     "components/customers/src/store.rs": {
       "status": "unproved",
-      "sha256": "106ef76e25aebc80a3c252736954752994ef98d286f635f0efce7456aebc7629",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "c9ba7cf8fb63c2deed1c6a4c4a5d8fc792e33ab1d99f2a988dd8bdc116fa6a28",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components/customers/src/types/events.rs": {
       "status": "unproved",
@@ -10347,8 +10352,8 @@
     },
     "src/ports/accounts.rs": {
       "status": "unproved",
-      "sha256": "3b9a7452fadb1ae97707756c3cad7921cfb107ca97c5deef10393064caa37032",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "fb93f4dd094547795047789e86701e689f0e849c1bf9d82671d80337d8f1e92d",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "src/ports/apps.rs": {
       "status": "unproved",
@@ -10369,6 +10374,11 @@
       "status": "unproved",
       "sha256": "ea794f64905f9eca34c264de9c85c2a5c5a849e7c1878741f3ffa6cdef1f40ae",
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+    },
+    "src/ports/checkout_policy.rs": {
+      "status": "unproved",
+      "sha256": "37c7e88a263ba81267d39a14ed4e7747c8274492712b1b17debf0e23b1845d5b",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "src/ports/customers.rs": {
       "status": "unproved",
@@ -10422,8 +10432,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "fa20f038268e96727eeba77f4dea9b842070296ee9048fa6140fd5731ed3b2e3",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "55cd5d8047b5b9563c907fd86f95300c6095210cb3ba7e1433fac79ef705bacb",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "src/pos/config.rs": {
       "status": "unproved",
@@ -10717,8 +10727,8 @@
       "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "fa1f839e31bab848025b5b105050080e86b9e167cc6e8dcab6308548dc005134",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "97bf03a069ab5a00d0ededc1cc66640c8227d985d22a0e8a39e322388c455a85",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "Cargo.toml": {
       "sha256": "1144cadd704488bcb29063da188c3eb63c11125af3b36a974f8c08827cacfdac",
@@ -10941,8 +10951,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "0bfba51e9d3eee69cf732f411ad798d1623b94647f33550d245e430be0282c56",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "345d88cd605957847600934ee07f6bb6024e7c5304204dcd4f70efa3b0c8658b",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11309,8 +11319,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "c3cc12ae132a3314ad734e7a47196e74352809d4143fd5ef7cd1b0d2d0bd50b2",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "f83669eeea4bec76302d9071eca81382424900b0909b287a2329da1fb51396a7",
+      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

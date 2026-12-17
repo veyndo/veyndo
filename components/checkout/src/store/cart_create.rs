@@ -1,12 +1,12 @@
 //! A new buyer cart: inserted with the shop defaults, then bound to the request's language, channel, currency and signed-in customer.
 use crate::ports::accounts;
+use crate::ports::policy;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use veyndo_core::document::view;
 use veyndo_core::shop_scope::{channel as channel_id, header, session_digest, tenant};
 use veyndo_core::{RequestContext, Result, State, bad, uid};
-use veyndo_marketing::service::channels;
 use veyndo_shop::domain::checkout_selection::resolve_selection;
 use veyndo_shop::service::language::language_context;
 use veyndo_shop::service::read_cache::settings as scoped;
@@ -105,7 +105,7 @@ pub async fn new_cart_context(
     let t = tenant(h)?;
     let locale = language_context(a, h).await?.0;
     let channel = channel_id(h);
-    channels::channel(a, h, channel, &locale).await?;
+    policy()?.channel(a, h, channel, &locale).await?;
     // A personal agent with the `cart` scope builds carts for its shopper through the gateway's server-side buyer session.
     let linked = h.agent_link.as_ref().is_some_and(|l| l.grants("cart"));
     let identity = if header(h, "x-customer-token").is_some() || linked {

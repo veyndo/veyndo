@@ -35,7 +35,8 @@ pub(crate) async fn load_scoped(
             "Cart belongs to another sales channel".into(),
         ));
     }
-    veyndo_marketing::service::channels::channel(a, h, &c.data.sales_channel, &c.data.locale)
+    crate::ports::policy()?
+        .channel(a, h, &c.data.sales_channel, &c.data.locale)
         .await?;
     Ok((c, unit))
 }
