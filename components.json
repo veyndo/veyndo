@@ -222,6 +222,8 @@
         "components/inventory"
       ],
       "tables": [
+        "capacity_allocations",
+        "capacity_pools",
         "inventory_reservations",
         "order_inventory_reservations"
       ],
@@ -256,7 +258,9 @@
       ],
       "tables": [
         "commerce_customer_groups",
-        "currency_price_jobs"
+        "currency_price_jobs",
+        "usage_measurements",
+        "usage_period_ratings"
       ],
       "uses": [
         "core",
@@ -419,13 +423,17 @@
         "components/orders"
       ],
       "tables": [
+        "business_model_agreements",
+        "business_model_definitions",
         "company_logos",
         "company_overrides",
         "order_activity",
         "order_daily_totals",
+        "order_entitlements",
         "order_product_sales",
         "order_projection_state",
         "order_receipts",
+        "order_rentals",
         "order_state_machines",
         "order_total_deltas",
         "order_totals",
@@ -486,21 +494,22 @@
         "agent_payment_approvals",
         "agent_payment_policies",
         "agent_payments",
+        "order_settlement_splits",
         "payment_attempts",
+        "payment_consents",
+        "payment_disputes",
         "payment_inbox",
         "payment_instruments",
         "payment_jobs",
         "payment_provider_accounts",
         "payment_receipt_claims",
         "payment_refunds",
-        "payment_consents",
-        "payment_disputes",
+        "payment_risk_assessments",
+        "payment_risk_policies",
         "payment_subscription_cycles",
         "payment_subscription_plans",
         "payment_subscriptions",
-        "payment_terminal_readers",
-        "payment_risk_policies",
-        "payment_risk_assessments"
+        "payment_terminal_readers"
       ],
       "uses": [
         "automation",
@@ -1051,7 +1060,9 @@
     "host": {
       "title": "Process entry, route registry, worker roles, migrations and command-line tools",
       "sources": [
+        "crates/host",
         "crates/load",
+        "crates/modules",
         "crates/port-contracts",
         "src/accounts",
         "src/agent.rs",
@@ -1128,6 +1139,7 @@
         "src/marketing",
         "src/migrations",
         "src/migrations.rs",
+        "src/modular_commerce.rs",
         "src/operations",
         "src/operations/addresses.rs",
         "src/operations/customer_create.rs",
@@ -1147,8 +1159,6 @@
         "src/ports.rs",
         "src/pos",
         "src/project",
-        "crates/host",
-        "crates/modules",
         "src/project.rs",
         "src/proposal_apply.rs",
         "src/proposal_routes.rs",

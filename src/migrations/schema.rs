@@ -228,4 +228,20 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "core/0015-operations-telemetry",
         include_str!("../../components/core/migrations/0015-operations-telemetry.sql"),
     ),
+    (
+        "pricing/0016-usage-metering",
+        include_str!("../../components/pricing/migrations/0016-usage-metering.sql"),
+    ),
+    (
+        "inventory/0017-capacity-allocations",
+        include_str!("../../components/inventory/migrations/0017-capacity-allocations.sql"),
+    ),
+    (
+        "orders/0018-agreements-entitlements-rentals",
+        include_str!("../../components/orders/migrations/0018-agreements-entitlements-rentals.sql"),
+    ),
+    (
+        "payments/0019-settlement-splits",
+        include_str!("../../components/payments/migrations/0019-settlement-splits.sql"),
+    ),
 ];
