@@ -4,7 +4,7 @@ use crate::foundation::App;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::LazyLock;
+use std::sync::{LazyLock, OnceLock};
 use veyndo::tenant_scope::{Scope, scoped};
 use veyndo_core::{Error, RequestContext, Result, StatusCode, shop_scope::tenant};
 
@@ -20,6 +20,7 @@ type Profiles = BTreeMap<String, plan::Contributions>;
 /// Only module-exclusive menu scopes belong here. Shared rights such as settings.write survive.
 struct OptionalOwner {
     module: &'static str,
+    router: fn() -> axum::Router<App>,
     menu_scopes: &'static [&'static str],
     unused: for<'a> fn(&'a App, &'a str) -> veyndo_core::PortFuture<'a, bool>,
     retained_for: &'static str,
@@ -28,12 +29,14 @@ struct OptionalOwner {
 const OPTIONAL: &[OptionalOwner] = &[
     OptionalOwner {
         module: "b2b",
+        router: crate::b2b::router,
         menu_scopes: &["b2b.read", "b2b.manage"],
         unused: |a, shop| Box::pin(crate::b2b::unused(a, shop)),
         retained_for: "existing companies",
     },
     OptionalOwner {
         module: "pos",
+        router: crate::pos::router,
         menu_scopes: &["pos.use"],
         unused: |a, shop| Box::pin(crate::pos::unused(a, shop)),
         retained_for: "existing registers",
@@ -41,7 +44,17 @@ const OPTIONAL: &[OptionalOwner] = &[
 ];
 
 /// Only owners with working ingress guards and a check for outstanding business can be omitted.
-/// Never turn a plan for a yet unsupported partial installation into a running full installation.
+fn supported(profile: &plan::Contributions) -> Check<()> {
+    for name in COMPILED.keys() {
+        if !profile.modules.contains(name) && !OPTIONAL.iter().any(|owner| owner.module == name) {
+            return Err(format!(
+                "partial process installation unsupported: cannot yet run without {name}"
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn parse(data: &[u8]) -> Check<Profiles> {
     let entries: Vec<Installation> = serde_json::from_slice(data).map_err(|e| e.to_string())?;
     if entries.is_empty() {
@@ -52,13 +65,7 @@ fn parse(data: &[u8]) -> Check<Profiles> {
         let shop = installation.tenant;
         veyndo_core::validate_tenant(&shop).map_err(|_| "invalid project tenant")?;
         let selected = plan::verified(&COMPILED, installation.project)?.selected;
-        for name in COMPILED.keys() {
-            if !selected.modules.contains(name)
-                && !OPTIONAL.iter().any(|owner| owner.module == name)
-            {
-                return Err(format!("{shop}: cannot yet run without {name}"));
-            }
-        }
+        supported(&selected).map_err(|error| format!("{shop}: {error}"))?;
         if profiles.insert(shop.clone(), selected).is_some() {
             return Err(format!("duplicate project for {shop}"));
         }
@@ -74,20 +81,55 @@ static PROFILES: LazyLock<Profiles> = LazyLock::new(|| {
     parse(&bytes).expect("Invalid VEYNDO_PROJECTS_FILE")
 });
 
-/// Parse every supplied tenant lock before application bootstrap can mutate storage.
-/// The outstanding-business check still needs the migrated database in prepare().
-pub(super) fn preflight() {
-    LazyLock::force(&PROFILES);
+// A process may only narrow the installation. Unlisted and newly created tenants inherit
+// this ceiling. A conflicting explicit installation fails before any bootstrap side effect.
+static PROCESS: OnceLock<plan::Contributions> = OnceLock::new();
+
+fn compatible(selection: &plan::Contributions, profiles: &Profiles) -> Check<()> {
+    supported(selection)?;
+    for (shop, profile) in profiles {
+        if let Some(name) = profile.modules.difference(&selection.modules).next() {
+            return Err(format!(
+                "{shop}: {name} is absent from the process installation"
+            ));
+        }
+    }
+    Ok(())
 }
 
-/// Run after migration, before any worker or HTTP listener. Fail closed on unavailable storage.
+pub(super) fn preflight(selection: plan::Contributions) -> Check<()> {
+    compatible(&selection, &PROFILES)?;
+    if COMPILED
+        .keys()
+        .any(|name| !selection.modules.contains(name))
+    {
+        PROCESS
+            .set(selection)
+            .map_err(|_| "process installation already set")?;
+    }
+    Ok(())
+}
+
+fn unrestricted() -> bool {
+    PROCESS.get().is_none() && PROFILES.is_empty()
+}
+
+/// Check existing obligations before starting any worker or listener. Include explicitly
+/// configured shops even when they have not been provisioned yet.
 pub(crate) async fn prepare(a: &App) {
-    for (shop, profile) in PROFILES.iter() {
+    let mut shops: BTreeSet<_> = PROFILES.keys().cloned().collect();
+    if PROCESS.get().is_some() {
+        let tenants = veyndo_core::store::tenants::all(&a.db)
+            .await
+            .expect("Cannot list shops to check project obligations");
+        shops.extend(tenants.into_iter().map(|(id, _)| id));
+    }
+    for shop in shops {
         for owner in OPTIONAL
             .iter()
-            .filter(|o| !profile.modules.contains(o.module))
+            .filter(|o| !module_for_shop(&shop, o.module))
         {
-            let unused = scoped(Scope::Tenant(shop.clone()), (owner.unused)(a, shop))
+            let unused = scoped(Scope::Tenant(shop.clone()), (owner.unused)(a, &shop))
                 .await
                 .expect("Cannot check existing project obligations");
             assert!(
@@ -99,10 +141,23 @@ pub(crate) async fn prepare(a: &App) {
     }
 }
 
+/// Mount only active owners. Shared processes still enforce narrower tenant installations.
+pub(crate) fn optional_routers() -> axum::Router<App> {
+    OPTIONAL
+        .iter()
+        .filter(|o| process_includes(o.module))
+        .fold(axum::Router::new(), |app, o| app.merge((o.router)()))
+}
+
+pub(crate) fn process_includes(module: &str) -> bool {
+    PROCESS.get().is_none_or(|p| p.modules.contains(module))
+}
+
 pub(crate) fn module_for_shop(shop: &str, module: &str) -> bool {
-    PROFILES
-        .get(shop)
-        .is_none_or(|p| p.modules.contains(module))
+    process_includes(module)
+        && PROFILES
+            .get(shop)
+            .is_none_or(|p| p.modules.contains(module))
 }
 
 /// A stage cannot expand its live parent's installation. Use the same resolved request scope
@@ -111,6 +166,9 @@ fn available(
     h: &RequestContext,
     includes_selection: impl Fn(&plan::Contributions) -> bool,
 ) -> bool {
+    if PROCESS.get().is_some_and(|p| !includes_selection(p)) {
+        return false;
+    }
     if PROFILES.is_empty() {
         return true;
     }
@@ -153,7 +211,7 @@ static EVENT_OWNERS: LazyLock<BTreeMap<&'static str, BTreeSet<&'static str>>> =
     });
 
 pub(crate) fn event_available(h: &RequestContext, kind: &str) -> bool {
-    PROFILES.is_empty()
+    unrestricted()
         || EVENT_OWNERS
             .get(kind)
             .is_none_or(|owners| owners.iter().any(|name| module_available(h, name)))
@@ -186,7 +244,7 @@ pub(crate) fn project_access(h: &RequestContext, value: &mut Value) {
 
 /// Only expose absent modules. Leave every existing full-profile response unchanged.
 pub(crate) fn project_surface(h: &RequestContext, value: &mut Value) {
-    if PROFILES.is_empty() {
+    if unrestricted() {
         return;
     }
     let disabled: Vec<_> = COMPILED
@@ -212,6 +270,22 @@ mod tests {
         let desired = serde_json::from_value(json!({"format":1,"capabilities":requests})).unwrap();
         let review = plan::preview(&COMPILED, desired, None).unwrap();
         json!({"tenant":"plain-shop","project":{"lock":review.lock,"lockSha256":review.lock_sha256}})
+    }
+
+    #[test]
+    fn process_bounds_all_explicit_tenant_selections() {
+        let profiles =
+            |exclude: &[&str]| parse(&serde_json::to_vec(&[entry(exclude)]).unwrap()).unwrap();
+        let process = profiles(&["pos"]);
+        let selected = &process["plain-shop"];
+        assert!(
+            compatible(selected, &profiles(&[]))
+                .unwrap_err()
+                .contains("pos")
+        );
+        assert!(compatible(selected, &profiles(&["pos", "b2b"])).is_ok());
+        assert!(compatible(selected, &process).is_ok());
+        assert!(compatible(selected, &Profiles::new()).is_ok());
     }
 
     #[test]

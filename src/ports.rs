@@ -10,6 +10,7 @@ pub(crate) mod inference;
 mod marketing;
 mod payments;
 mod pricing;
+mod procurement;
 mod shipping;
 mod shop;
 
@@ -24,6 +25,12 @@ pub(crate) fn register(a: &App) {
 pub(crate) fn install() {
     veyndo_cognition::ports::install(Box::new(inference::Host));
     veyndo_app_platform::ports::install_directory(Box::new(apps::Directory));
+    veyndo_checkout::ports::install_sessions(Box::new(checkout::Sessions));
+    veyndo_marketing::ports::install_company_catalog(Box::new(procurement::Companies));
+    if crate::project::process_includes("b2b") {
+        veyndo_orders::ports::install_budgets(Box::new(procurement::Companies));
+        veyndo_checkout::ports::install_procurement(Box::new(procurement::Companies));
+    }
     veyndo_b2b::ports::install(Box::new(b2b::ProcurementRecords));
     veyndo_marketing::ports::install(Box::new(marketing::AutomationRecords));
 }

@@ -22,10 +22,10 @@ use crate::proposal_routes::agent_apply;
 use crate::studio::merchant_overview;
 use crate::studio::track_channels;
 use crate::{
-    accounts, agent_gateway, agent_runs, api_v1, apps, assets, auth, b2b, brand_redirect,
-    categories, checkout, checkout_handoff, cognition, commerce, currencies, developer, documents,
-    feeds, graphql, history, legal, marketing, mcp, operations, payments, performance, platform,
-    pos, security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
+    accounts, agent_gateway, agent_runs, api_v1, apps, assets, auth, brand_redirect, categories,
+    checkout, checkout_handoff, cognition, commerce, currencies, developer, documents, feeds,
+    graphql, history, legal, marketing, mcp, operations, payments, performance, platform,
+    security_headers, shop_domains, staging, storefront_pages, studio, translations, ucp,
 };
 use axum::Router;
 use axum::http::StatusCode;
@@ -82,8 +82,7 @@ fn modules() -> Router<App> {
         .merge(crate::extensibility::router())
         .merge(commerce::product_admin_router())
         .merge(marketing::router())
-        .merge(pos::router())
-        .merge(b2b::router())
+        .merge(crate::project::optional_routers())
         .merge(payments::payment_router())
         .merge(cognition::cognition_router())
         .merge(agent_runs::router())

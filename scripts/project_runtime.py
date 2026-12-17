@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise four module combinations in one process and refuse removal with companies or registers."""
+import argparse
 import json
 import os
 import socket
@@ -26,7 +27,12 @@ def request(headers, path, body=None, expected=200, method=None):
         with urllib.request.urlopen(req, timeout=30) as response:
             status, data = response.status, json.load(response)
     except urllib.error.HTTPError as error:
+        if error.code in (404, 405) and expected == 'unmounted':
+            return None
         status, data = error.code, json.load(error)
+        if expected == 'unmounted' and status == 403:
+            assert data['errors'][0]['detail'] == 'API route has no registered permission', data
+            return None
     assert status == expected, (path, status, expected, str(data)[:240])
     return data
 
@@ -42,7 +48,7 @@ def rpc(headers, method, params):
     return request(headers, '/mcp', {'jsonrpc': '2.0', 'id': 42, 'method': method, 'params': params})['result']
 
 
-def inspect(headers, disabled):
+def inspect(headers, disabled, *, process=False):
     access = request(headers, '/api/auth/access')
     assert set(access.get('disabledModules', [])) == disabled
     assert ('b2b.manage' in access['permissions']) == ('b2b' not in disabled)
@@ -73,14 +79,15 @@ def inspect(headers, disabled):
         assert check['structuredContent']['executable'] == installed
         call = rpc(headers, 'tools/call', {'name': name, 'arguments': {}})
         assert call['isError'] != installed, (name, installed, str(call)[:200])
-    request(headers, '/api/b2b/companies', {}, 403 if 'b2b' in disabled else 200)
-    request(headers, '/api/pos/channels', expected=403 if 'pos' in disabled else 200)
+    denied = 'unmounted' if process else 403
+    request(headers, '/api/b2b/companies', {}, denied if 'b2b' in disabled else 200)
+    request(headers, '/api/pos/channels', expected=denied if 'pos' in disabled else 200)
     if 'b2b' in disabled:
-        request(public, '/store-api/b2b/contexts', {}, 403)
-        request(headers, '/api/b2b/company.create', {'id': 'blocked'}, 403)
-        request(headers, '/api/b2b/settings.save', {}, 403)
+        request(public, '/store-api/b2b/contexts', {}, denied)
+        request(headers, '/api/b2b/company.create', {'id': 'blocked'}, denied)
+        request(headers, '/api/b2b/settings.save', {}, denied)
     if 'pos' in disabled:
-        request(headers, '/api/pos/register/create', {}, 403)
+        request(headers, '/api/pos/register/create', {}, denied)
 
 
 def open_register(headers, permitted):
@@ -155,7 +162,31 @@ def company(headers):
     assert request(headers, '/api/b2b/companies', {})['companies']
 
 
+def fresh_installations(env, directory, profiles, locks, suffix):
+    # This portion requires an empty database. The shared regression database deliberately
+    # already contains companies and tills that must prevent a process-wide removal.
+    process_lock = Path(directory) / 'restricted.lock.json'
+    shop = 'inherited-' + suffix
+    owner = None
+    for key in ('plain', 'retail', 'wholesale', 'plain'):
+        process_lock.write_text(json.dumps(locks[key]))
+        with artifact_path('process-runtime.log').open('ab') as log:
+            process = serve(env, 'http://'+address, log, project_lock=process_lock)
+            try:
+                if owner is None:
+                    owner = register(shop)
+                inspect(owner, profiles[key], process=True)
+                if key == 'plain':
+                    open_register(owner, False)
+                print(f'PASS inherited {key} process installation for {shop}', flush=True)
+            finally:
+                stop(process)
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--fresh', action='store_true', help='also switch the process on a fresh isolated database')
+    args = parser.parse_args()
     suffix = uuid.uuid4().hex[:12]
     profiles = {'full': set(), 'plain': {'b2b', 'pos'}, 'retail': {'b2b'}, 'wholesale': {'pos'}}
     tenants = {key: key+'-'+suffix for key in profiles}
@@ -174,6 +205,14 @@ def main():
             locks[key] = json.loads(subprocess.check_output([HOST, '--project-lock', spec]))
         installations.write_text(json.dumps([{'tenant': tenants[k], 'project': lock} for k, lock in locks.items()]))
         env = {**os.environ, 'BIND_ADDR': address, 'VEYNDO_PROJECTS_FILE': str(installations)}
+        process_env = {k: v for k, v in env.items() if k != 'VEYNDO_PROJECTS_FILE'}
+        restricted = Path(directory) / 'restricted.lock.json'
+        restricted.write_text(json.dumps(locks['plain']))
+        refused = subprocess.run([HOST, '--serve-project', restricted], cwd=ROOT, env=env,
+                                 capture_output=True, timeout=30)
+        assert refused.returncode == 2 and b'absent from the process installation' in refused.stderr
+        if args.fresh:
+            fresh_installations(process_env, directory, profiles, locks, suffix)
         with artifact_path('project-runtime.log').open('wb') as log:
             process = serve(env, 'http://'+address, log, project_lock=installation)
             try:
@@ -202,7 +241,12 @@ def main():
             installations.write_text(json.dumps([{'tenant': tenants[key], 'project': locks['plain']}]))
             refused = subprocess.run([HOST], cwd=ROOT, env=env, capture_output=True, timeout=30)
             assert refused.returncode != 0 and reason.encode() in refused.stderr, reason
-            print(f'PASS refusing removal with {reason}')
+            process_profile = 'retail' if key == 'wholesale' else 'wholesale'
+            restricted.write_text(json.dumps(locks[process_profile]))
+            refused = subprocess.run([HOST, '--serve-project', restricted], cwd=ROOT, env=process_env,
+                                     capture_output=True, timeout=60)
+            assert refused.returncode != 0 and reason.encode() in refused.stderr, (reason, refused.stderr[-250:])
+            print(f'PASS refusing tenant and process removal with {reason}')
 
 
 if __name__ == '__main__':

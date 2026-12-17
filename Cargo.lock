@@ -3879,6 +3879,7 @@ dependencies = [
  "veyndo-inventory",
  "veyndo-kernel",
  "veyndo-marketing",
+ "veyndo-modules",
  "veyndo-orders",
  "veyndo-payments",
  "veyndo-paypal",
@@ -4076,7 +4077,6 @@ dependencies = [
  "sha2 0.10.9",
  "sqlx",
  "uuid",
- "veyndo-b2b",
  "veyndo-catalog",
  "veyndo-core",
  "veyndo-customers",
@@ -4327,7 +4327,6 @@ dependencies = [
  "sqlx",
  "veyndo-app-model",
  "veyndo-automation",
- "veyndo-b2b",
  "veyndo-catalog",
  "veyndo-cognition",
  "veyndo-core",
@@ -4375,6 +4374,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "veyndo-modules"
+version = "0.5.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "veyndo-host",
+ "veyndo-pricing",
+]
+
+[[package]]
 name = "veyndo-orders"
 version = "0.5.0"
 dependencies = [
@@ -4392,7 +4401,6 @@ dependencies = [
  "tokio",
  "uuid",
  "veyndo-app-model",
- "veyndo-b2b",
  "veyndo-catalog",
  "veyndo-core",
  "veyndo-customers",

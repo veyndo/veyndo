@@ -61,7 +61,9 @@ pub async fn project(
         return Ok(result);
     }
     let mut ps = ports.products(&c.tenant, &chain, &c.data.items).await?;
-    veyndo_b2b::service::quote_contract::prices(&mut *a.db.begin().await?, c, &mut ps).await?;
+    if let Some(port) = crate::ports::procurement::for_cart(c, None)? {
+        port.prices(&mut *a.db.begin().await?, c, &mut ps).await?;
+    }
     let (config, revision) = settings(a, &c.tenant, &c.data.sales_channel).await?;
     let code = config.currencies.selected(&c.data.currency)?.code.clone();
     let (config, paypal_environment) = ports
@@ -242,7 +244,9 @@ async fn finish(
     .minor()
     .to_string();
     merge(field(&mut result, "price")?, MinorTotal { total_minor })?;
-    veyndo_b2b::store::purchase::preview(a, c, &mut result).await?;
+    if let Some(port) = crate::ports::procurement::for_cart(c, None)? {
+        port.preview(a, c, &mut result).await?;
+    }
     // Restore accepted inputs even before the product is added. Fees and rule
     // snapshots remain native pricing data, not editable form state.
     let mut saved = c.data.app_configurations.values().collect::<Vec<_>>();

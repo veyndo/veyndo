@@ -1,6 +1,7 @@
 //! Ordered lock and replay admission: idempotency key, merchant channel policy, cart, company unit, reviewed session and the purchase fingerprint.
 use super::{Admission, Locked, Prepared};
 use crate::domain::session_review::Review;
+use crate::ports::{identity, procurement};
 use crate::store::admin_order::lock_checkout;
 use crate::store::carts::lock_by_token;
 use crate::store::purchase::lock_key as lock_idempotency_key;
@@ -8,8 +9,6 @@ use crate::store::session::admit_channel;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use veyndo_b2b::store::access::{guard_conn, identity};
-use veyndo_b2b::store::purchase::lock_unit;
 use veyndo_core::request_context::PosAdmission;
 use veyndo_core::shop_scope::{channel, tenant, token};
 use veyndo_core::store::history_context::{context, customer_context};
@@ -108,8 +107,10 @@ pub(super) async fn run<P>(
         .ok_or(bad("Cart not found"))?
         .into_cart()?;
     request(h, &c)?;
-    lock_unit(&mut tx, &c).await?;
-    guard_conn(&mut tx, h, &c).await?;
+    if let Some(port) = procurement::for_cart(&c, Some(h))? {
+        port.lock_unit(&mut tx, &c).await?;
+        port.guard(&mut tx, h, &c).await?;
+    }
     if let Some(review) = review {
         admit_reviewed(review, &mut tx, h, &c).await?;
     }

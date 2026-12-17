@@ -596,7 +596,7 @@
       "GET /store-api/b2b/units/{unit}/orders/{id}/receipts/{receipt}/pdf",
       "POST /store-api/b2b/{operation}"
     ],
-    "sourceHash": "0250688eaf3f2f33e52b11320f471a7e2291a64c10a33718d5e349dd701c4671",
+    "sourceHash": "e0c53984d09f46890d422674ea389cda39a6ff1cb4f0cb9c5a5c59d063bae408",
     "studio": [
       "components/b2b/ui/admin/b2b/studio-extension.ts"
     ],
@@ -1022,7 +1022,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "a9782b469985cd1ada545ac162ccf5984383744d2c94b69d914722a82f96b811",
+    "contractHash": "4f8d69a41bcf35a085097ccc0bb95df263b2f52da979fc76d44ea05c97b95ebf",
     "events": [
       "cart.custom_fields_changed.v1.json",
       "order.placed.v1.json"
@@ -1116,7 +1116,10 @@
     },
     "ports": [
       "veyndo_checkout::ports::AssistedCheckout",
+      "veyndo_checkout::ports::BuyerSessions",
       "veyndo_checkout::ports::CartEdits",
+      "veyndo_checkout::ports::CompanyPurchase",
+      "veyndo_checkout::ports::Procurement",
       "veyndo_checkout::ports::Purchase",
       "veyndo_checkout::ports::PurchaseRecords",
       "veyndo_checkout::ports::Quotes"
@@ -1146,7 +1149,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "0eb0a0f2b198fa77ac38331ead12254b2034849c8ef637cdc8d05c2b98e15439",
+    "sourceHash": "afbd0e0392f828deab1aa9b0cc4620236700beccc7924b921f6c0c601ff2a40d",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1211,7 +1214,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "a8bf5e41e23fdab44273e16295d8b2936543aa8a536afc12d8ce0e70c12e294a",
+    "sourceHash": "a0a1c96e7902ee31f6798a151f06f537ef345df796b55fa4935e9754b5b5122a",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1529,7 +1532,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "a4f9c195782c7caa10267e9afba27142d5fafb1e110d59a02adc6d5cc630c701",
+    "sourceHash": "73a7d2392017331b7f8cacd089eacc489e08286c835cb6c74a12a7a33db1f1b5",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2415,7 +2418,7 @@
       "pricing": "optional",
       "shop": "required"
     },
-    "contractHash": "cc08279e994817e12dbb6535210af37708274a6d420e298c153a24452d482c35",
+    "contractHash": "6eb4b19c6c53cf101d18f8f1c89c0d68be944becf18e70ff092e38a70bc5762f",
     "events": [],
     "id": "marketing.rules",
     "migrations": [
@@ -2514,6 +2517,7 @@
       }
     },
     "ports": [
+      "veyndo_marketing::ports::CompanyCatalog",
       "veyndo_marketing::ports::ConfigurationHost",
       "veyndo_marketing::ports::FlowEffects",
       "veyndo_marketing::ports::Records"
@@ -2534,7 +2538,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "3fddecbbf4d67a1a26bbcc35b59542b5e2e9344364743c1f5d828aa177659463",
+    "sourceHash": "cc884ad7bf8302a9d1499a997257b49b6902c570dc26936b18e8b97821aad876",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -2569,7 +2573,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "e8a8893e28ee76828a78562c21b2a4867757137deaed16a1a6959a926d95d9d2",
+    "contractHash": "ab3237fa4d07cbe00da0e74ff4999a0e1ed5e57f86ab66953799c18b2d13ba5d",
     "events": [
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
@@ -2733,7 +2737,8 @@
       }
     },
     "ports": [
-      "veyndo_orders::ports::Payments"
+      "veyndo_orders::ports::Payments",
+      "veyndo_orders::ports::PurchaseBudgets"
     ],
     "routes": [
       "POST /api/merchant/order-drafts/{operation}",
@@ -2763,7 +2768,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "4acaf39f90985bd6b632cce76cd1883ae8f322f257ca047950dbbc4df101c18a",
+    "sourceHash": "55d211eefd6010353f746f6d304019dc51ada18ad9e12502585d4fc6365abf41",
     "studio": [
       "components/orders/ui/admin/orders/studio-extension.ts"
     ],

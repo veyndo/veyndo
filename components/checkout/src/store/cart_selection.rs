@@ -1,10 +1,10 @@
 //! The checkout choices of a cart: country, methods, contact email and addresses, priced as a candidate and written at the reviewed revision.
 use crate::domain::quote_view::quote_view;
 use crate::ports::CartEdits;
+use crate::ports::procurement::guard_conn;
 use crate::store::cart_load;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use veyndo_b2b::store::access::guard_conn;
 use veyndo_core::document::{Raw, lenient, view};
 use veyndo_core::shop_scope::{session_digest, tenant};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict};

@@ -27,3 +27,17 @@ impl veyndo_payments::ports::Buyers for Server<'_> {
         )
     }
 }
+
+pub(super) struct Sessions;
+impl veyndo_checkout::ports::BuyerSessions for Sessions {
+    fn session_customer<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        digest: &'a str,
+    ) -> PortFuture<'a, Option<String>> {
+        Box::pin(
+            veyndo_customers::store::procurement_accounts::session_customer(conn, tenant, digest),
+        )
+    }
+}

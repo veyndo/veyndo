@@ -1712,8 +1712,8 @@
     },
     "components/b2b/src/store/access.rs": {
       "status": "unproved",
-      "sha256": "1a009da76464bb4fef1c5cd355ac437783b1ea7989ec2e97f5f669d633273eac",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "10c54240ba7e61818de17c78f78103e0643210b47706f297e997f60e1c849741",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/b2b/src/store/app_references.rs": {
       "status": "unproved",
@@ -2342,13 +2342,13 @@
     },
     "components/checkout/src/http/buyer_identity.rs": {
       "status": "unproved",
-      "sha256": "a81e16a43947afc7fc0fbf6ed28a73f54927b0a99a9a8e097255ef52aa0e6c93",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "9bdf56cd48096d2c2bd95c967c2d545bd7f5df5cdc7bdd5e73a38e764d2b8ae2",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/checkout/src/http/handoff.rs": {
       "status": "unproved",
-      "sha256": "4f726787d8ea2376d3e38d8aaad40d830285c8d1830014afab83a46adbcd5c64",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "6e5f66f6256a61af58d9ff34d30883ad8f3d1fb6d62cb26c677c6655bbc69f06",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/checkout/src/http/private_browser.rs": {
       "status": "unproved",
@@ -2357,8 +2357,8 @@
     },
     "components/checkout/src/http/product_detail.rs": {
       "status": "unproved",
-      "sha256": "d3e419329ccb25b3ec8e12df90ad7604874dfec402ee1c7d7c399db0f9edf739",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "f9e0a96e1e8297987e783efb7b4afad1d68cea74d468149891f08dd6540ec7b2",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/checkout/src/http.rs": {
       "status": "unproved",
@@ -2370,10 +2370,15 @@
       "sha256": "637759006928459f61cf3ca36218a89769213e16520e201884fd636bfad6e15f",
       "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
     },
+    "components/checkout/src/ports/procurement.rs": {
+      "status": "unproved",
+      "sha256": "f1163a76e386f27c642196694fb569cf1ac5631f9c2f5618b7adaba9e46a58ea",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+    },
     "components/checkout/src/ports.rs": {
       "status": "unproved",
-      "sha256": "73769c93752cabc542c38e612c00aac710335d75e4347120cade947b3b0257e8",
-      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+      "sha256": "dfb116e175c523297f4e31dd2450b50fec378705e333da10c4840fb048542125",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/checkout/src/service/app_adjustments.rs": {
       "status": "unproved",
@@ -2382,8 +2387,8 @@
     },
     "components/checkout/src/service/cart_projection.rs": {
       "status": "unproved",
-      "sha256": "e5623e0639903e69629343ed47fa0b848caa9a6793d7a33cb46f29d20b47263c",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "4afc07bb207ac746afc9a58d2ea5f59d9809af22b21571c9a5c67165c11a819a",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/checkout/src/service/checkout_options.rs": {
       "status": "unproved",
@@ -2402,18 +2407,18 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "048c4b744d738d325b2ddd69b642085d988cbaa942083ee4afd65fc41886a937",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "6cd407feeff387094f7157f424d05bc1371bf499daeb026c3a5f9418c6ed77c8",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
-      "sha256": "4fb4f6cadaa1aabd07d706cb8d8b2a36262c69d5b9dfaf9a6fe2bf057f7f5f17",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "857339a76aeaf261fd9eef6e700eef48f80f10a40e94d8f06b4960b222e303f8",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "2cd063086c3d3a0c223ff62bd1fad4d7bddcbb6cdf6a2639c5973fb7902d94f6",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "5ca4950ad9f43046f2b739dee1800065546245822ee189bd76ad5c27f4e8d089",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
@@ -2452,18 +2457,18 @@
     },
     "components/checkout/src/store/cart_edit.rs": {
       "status": "unproved",
-      "sha256": "ea86a6b9d67b28acdc1b76db92a0ad0842d75aef290c9d8fead3c64b1ec658c4",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "58d472b05b08ad8f9442aa800fa6cfd235905277e9f04af2d57e27cb8f54695f",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/checkout/src/store/cart_load.rs": {
       "status": "unproved",
-      "sha256": "4d369849f2f776a7213baee0e962056fed7df0e9c2f2c62f5be5f632800c56f8",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "c0363b78eb412aaa8755612f44eb7f413a2acce8bb1cf959701de33d41d25450",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/checkout/src/store/cart_selection.rs": {
       "status": "unproved",
-      "sha256": "4bddb5317ab344facc97cc8cc5e81f621aeb9523949b64016d329a3fde27c0c6",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "e0cd01934e0d9b3def07e5511f11c666ec1ddbfb7fcc13c6b8efc3852b9c9ed8",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/checkout/src/store/cart_signals.rs": {
       "status": "unproved",
@@ -2732,8 +2737,8 @@
     },
     "components/core/src/shop_scope.rs": {
       "status": "unproved",
-      "sha256": "25e050ca8a154a98a8d95bff40076e519a4829932a05318e06996fbd80b72c20",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "a16c361e537b2ba491c9968b5f56d75ca065f4bb1e409dc0142359191ee8e6d7",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/core/src/state.rs": {
       "status": "unproved",
@@ -4152,8 +4157,8 @@
     },
     "components/marketing/src/ports.rs": {
       "status": "unproved",
-      "sha256": "5effc2f0a42c99d88c6518a37dacfabec2171454ba9b50fd6d11529320d93e61",
-      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
+      "sha256": "b1a1b27ad092697a539b0749971c3a3fa8fdaf4cfa77bfcd76612743608de5e7",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/marketing/src/service/channel_access.rs": {
       "status": "reviewed-binding",
@@ -4167,8 +4172,8 @@
     },
     "components/marketing/src/service/channels.rs": {
       "status": "unproved",
-      "sha256": "552a0e5b696d8298e49f59c842cb342fbb83cfb7252315cc1bd81594ce8d8482",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "0bd7ec388f361b5c9cdef78bd19e11fa9ba8de093d492a491e5ecc47c2bd59dd",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/marketing/src/service/conditions.rs": {
       "status": "unproved",
@@ -4242,8 +4247,8 @@
     },
     "components/marketing/src/store/channels.rs": {
       "status": "unproved",
-      "sha256": "42fef41d43ea1c9120c8ae52a79d398d957e985be91b8ce2d48c18328f941aa3",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "7cc79a5818d6def8d3efcabf39b89d3002af96eab7c4d45a9d262078b9c9bbfc",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/marketing/src/store/configuration_digest.rs": {
       "status": "unproved",
@@ -4502,8 +4507,8 @@
     },
     "components/orders/src/http/transitions.rs": {
       "status": "reviewed-binding",
-      "sha256": "75794cb6aa71a7bfb10e6954a13967ed20844208c013dd96a081f220540fbfee",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "e725d705c2fe2ba3e778a6fd2caf7c2615fdf927475478b13c394c5c68c6dc2c",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/orders/src/http.rs": {
       "status": "unproved",
@@ -4517,8 +4522,8 @@
     },
     "components/orders/src/ports.rs": {
       "status": "unproved",
-      "sha256": "c345f2c0be21212752cebd236ae2399474e2b22b0449f407dfb8d1e13b47e863",
-      "review": "POS, checkout session review, company data, receipts and carrier documents moved into components"
+      "sha256": "66b112691a308f24c691a498cccf7b8a585a381b0c2616b16dc06e51c203bb8b",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/orders/src/service/order_totals.rs": {
       "status": "unproved",
@@ -4687,8 +4692,8 @@
     },
     "components/orders/src/types/order_document.rs": {
       "status": "unproved",
-      "sha256": "db1a08cea95f740ed26f2f132d9602f7b8e94beb32100580bf242968275f426e",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "0e69a869c2006eabf2027e1f9e9e74a8e513450e63bd6546ef1bf692f0b305b1",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/orders/src/types/source_record.rs": {
       "status": "unproved",
@@ -6440,10 +6445,25 @@
       "sha256": "80bb92eb6b3f24b6e5c931983de792a72aa449446ef1cc7f55cd84eee9c5d3da",
       "review": "Reviewed the shared borrowed Flow directives and native adapter. The old saved graph, validation ordering, cursor identity, permission checks, delay metadata, receipts and effects are preserved. The native regression covers exact unknown cursor rejection and separately restarted worker continuation."
     },
+    "crates/host/src/edit.rs": {
+      "status": "unproved",
+      "sha256": "73666c3d39cc56660b91c515d034c6d134be0dbdd01aa2127c3bdb40746df23a",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+    },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "3226b5f6453e792bc24414b5e0f7028970add2f0f3e66e1cb1fae9e5f68b8ba6",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "02e3f3c9f393a2b09a45c48b74ee9c1f459b2f57be28659516e31280afc31daf",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+    },
+    "crates/host/src/local/tests.rs": {
+      "status": "unproved",
+      "sha256": "dda007b849c71de2ad7e803811f175d4e5d11148dfdfb880aa9028702585dd2c",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+    },
+    "crates/host/src/local.rs": {
+      "status": "unproved",
+      "sha256": "9e29e3ff2066475bd7b70444e97853e673313e2837623d328904237ed37880a9",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "crates/host/src/main.rs": {
       "status": "unproved",
@@ -6452,13 +6472,13 @@
     },
     "crates/host/src/plan.rs": {
       "status": "unproved",
-      "sha256": "d13997a0cbc2e40ab1bbfc149c63c3d49d2f36bba0d6f05f2c01cfd42d367ef7",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "1a87c40f798be160dbe83ee19156042b9c70493c6be0a1c85ffcc7e6eda807e4",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "crates/host/src/process.rs": {
       "status": "unproved",
-      "sha256": "94d5284eb2623d852fb27ef9ff80e262007e55bc4976ea9ddb39c5cc2994f2fc",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "59c3ab65cb11bc30d26170fbd40050ea15022cc2428ff6481fbc37561c3b3331",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "crates/kernel/src/contract_tests.rs": {
       "status": "unproved",
@@ -6549,6 +6569,16 @@
       "status": "unproved",
       "sha256": "f6c2e1c82fed478465b21032a2d3b0400630470e0775ed34c25aa7d299578c2a",
       "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+    },
+    "crates/modules/src/lib.rs": {
+      "status": "unproved",
+      "sha256": "36a0bd8b7782fd8ed3f61dbce901dd373105adf7fe99ac7913b0b5a0704c6af4",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+    },
+    "crates/modules/src/main.rs": {
+      "status": "unproved",
+      "sha256": "27c7b5a8279b2b255a976d37c56fc4213fb1b0cce4334688a6dad6ec11b1be51",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "crates/port-contracts/src/lib.rs": {
       "status": "unproved",
@@ -9005,11 +9035,6 @@
       "sha256": "bfc048fefc0015fe21d96d4f547163845f1103294e0ce9fc9c49fa5d71ed60cc",
       "review": "B2B access, organization and purchasing storage and flow job claims moved into their components"
     },
-    "src/b2b/catalog.rs": {
-      "status": "unproved",
-      "sha256": "77b8ee5c5fff4998ce4c854029d10bcd66012496f4cea8d89cc5fb97056f3b22",
-      "review": "B2B access, organization and purchasing storage and flow job claims moved into their components"
-    },
     "src/b2b/contract.rs": {
       "status": "unproved",
       "sha256": "43f381449a1ae79ff39fd473d0b4a06343db81a48a1547ec5ac33f7e5bf8feb9",
@@ -9022,8 +9047,8 @@
     },
     "src/b2b/mod.rs": {
       "status": "unproved",
-      "sha256": "04fb3308424c84b34f4130f5bb7cff09e7bb91cfaafd40a62437dffec778e231",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "4ee830afb33de492bf027976c3a41863acb9a00324df6b4af407fff60a0dd285",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "src/b2b/orders.rs": {
       "status": "unproved",
@@ -9177,8 +9202,8 @@
     },
     "src/cart_storage.rs": {
       "status": "unproved",
-      "sha256": "6366f9b78f2de4243ca99055ee5fe36f7ea104a2808e1bcf518796ec57a1e0a4",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "37adb2c4fe19081ab543a0634f5bf829d0975441127f2556606ce3304ca0f478",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "src/catalog_model.rs": {
       "status": "unproved",
@@ -9192,8 +9217,8 @@
     },
     "src/catalog_routes.rs": {
       "status": "unproved",
-      "sha256": "a8021407343363e2d4bcc53fbff4c42a2c1c1aeca089b5687de00ffea6a80981",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "0f446cc466e8235a0f77a736589b700054272f295d3674ecc8d7306b1c338197",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "src/categories/admin.rs": {
       "status": "unproved",
@@ -9237,13 +9262,13 @@
     },
     "src/checkout/session_order.rs": {
       "status": "unproved",
-      "sha256": "3835c3a1eeb442265b09c6af15b775b2759f3b6c582a91e05b974d31dc6ed168",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "e6418f53486ebaa78e8e0c76476909f58a6d4b22c02175aac9446bcd33f77a52",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "src/checkout/session_quote.rs": {
       "status": "unproved",
-      "sha256": "221c00bdba2ea73b9615e24db318bd07fdfbed44b72506b2f96d33e6a49e5bb3",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8d013320b30c12553260755b3fb90491befd9568373f3d539b62257888017a30",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "src/checkout_handoff.rs": {
       "status": "unproved",
@@ -10307,8 +10332,8 @@
     },
     "src/ports/checkout.rs": {
       "status": "unproved",
-      "sha256": "7943ed5668f796db16f2fd8310570b56a471dba3e3059c1ea7df85ad941f7a03",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "b3fec57af0e5fcbba86cc00b672a7586546a1003bc95e792e19bc805debcffbd",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "src/ports/customers.rs": {
       "status": "unproved",
@@ -10335,6 +10360,11 @@
       "sha256": "475ae3471d7fc94da7a4112197ce0e878c88a93b659255669ed16d9449f07d71",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
+    "src/ports/procurement.rs": {
+      "status": "unproved",
+      "sha256": "53d0632934de740b0e2cac946cd08eb1449becb6743e81519ed5adae304d934e",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+    },
     "src/ports/shipping.rs": {
       "status": "unproved",
       "sha256": "d58c99dffa9617fc22e551b36abe922688d2e4f7447424415df2d268f4f6940c",
@@ -10347,8 +10377,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "4110dfce8749e1f7695cedeaf26849df5dbc58d26131eb54dd5de9c167f909ed",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "4b2340e725035d7922121e69340c99f0202a005c3a0467cc1acb67d72e11156e",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "src/pos/config.rs": {
       "status": "unproved",
@@ -10387,8 +10417,8 @@
     },
     "src/project/runtime.rs": {
       "status": "unproved",
-      "sha256": "3fb73a740130b88ee47679b4defff811b2336b7e74ae8f85fb694734faf7b99f",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "85eb27dc122f613df573d0415f7903110916724bd9666bfa8cdc22987c174b2b",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "src/project/schema.rs": {
       "status": "unproved",
@@ -10397,8 +10427,8 @@
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "db7c11b78a320af98dcb6a28f36216185bb124dd260f9bb4328acf05a5775ff3",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "6ddbbf043d69c826a32775eda0f375dc51f9bef9b5547ac12c29517904d456d6",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -10422,8 +10452,8 @@
     },
     "src/routes.rs": {
       "status": "unproved",
-      "sha256": "04ac19bba3384112b73d75f2cc390be9719e2335dd7e7702590c00fe0aa2e3a2",
-      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
+      "sha256": "37dc660f10491ff723992c3d47483c9956f40e571aaba6649f5a334ac8323fec",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "src/runtime_config.rs": {
       "status": "unproved",
@@ -10642,12 +10672,12 @@
       "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "7ccd1564988ba3d37a75ea174c12f0e8f188f6fcadeff41da3afb59c0b3f4791",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "12437822fefaca7d709d3c2c0e35b0c86a4f5e74227a89357da57b2a43047e49",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "Cargo.toml": {
-      "sha256": "92516896d7a742b3e8707fe9026fb61d1a283d1ecf7be31d11c0447df9d8516c",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "1144cadd704488bcb29063da188c3eb63c11125af3b36a974f8c08827cacfdac",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -10866,8 +10896,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "4b0ea015b43babc7b65ec7fc6d0265b264812732d9f8482b94c9f9720cd1904e",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "1d8ef421882458a31ebb740ad008d2f3565cb7070ef4e3814b72e777e15f588d",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11008,6 +11038,14 @@
     "crates/load/Cargo.toml": {
       "sha256": "c376bd116035322cdf079065c344f0d36fc0f281a9024eb2fcb513a478aa4798",
       "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
+    },
+    "crates/modules/Cargo.toml": {
+      "sha256": "4e568b319805d5337d01150454ebb609e679e78ffedd1daf67837c5d88439954",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+    },
+    "crates/modules/src/pricing.sha256": {
+      "sha256": "4f6d20b688011b3b0bd8b00b2a7d86f9167187f2a302220641985a08e7343512",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "360c6de852461a8cdcc80389c7ac828588f66c253ba7fae7937d44856b42f822",
@@ -11198,8 +11236,8 @@
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
     "scripts/formal/registry.py": {
-      "sha256": "c92756b3b046c6d451e8df86bb38de20ff493235ac3a197d03b781919106d5a9",
-      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+      "sha256": "5126ffbce4a874d297d72381cbb6df66d63d6ac474880fffb086a1e60591c39b",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "scripts/formal/runners.py": {
       "sha256": "ab2bf3dd6e82a774d7b912a841442ea724f908a51e5cf58770c00d43422dae92",
@@ -11210,16 +11248,16 @@
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
     "scripts/module_contracts.py": {
-      "sha256": "644b9c194163a0dbd1bb0a17f81f52ee395cd97a484e67acf5789e75a8017222",
-      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+      "sha256": "b505f90ce7f5b48ce33611bfe3c3d8b069ef2d4b6701770da3bad2a7a1bdbea9",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "scripts/testing/prompt_governance.py": {
       "sha256": "a9ece67d4975e6c5e44cf26f4d6e397a3780449d8e3f8fbb3860627211b9fda5",
       "review": "Designer acceptance: app-owned versioned style prompt, bounded style-only schema preserving native page content/structure, shared proposal validation unchanged for content edits. Registered visual_workspace RED to GREEN and real Qwen screenshot returns three review-only alternatives. Prompt registry/governance extends app-owned version files. SQL/inference/rendering remain unproved."
     },
     "src/project/catalog.json": {
-      "sha256": "f564e28b566f2ed74264d9f96e1470ecf994d6f23d033e8ba573d7d84cb2be6b",
-      "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
+      "sha256": "60f74538dd71dbf9f8b9df39cf516b26262eaec148ff4f570d32201761d42459",
+      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

@@ -127,7 +127,6 @@ This lists every checked-in source module in these roots, including files with n
 | [src/auth/routes.rs](../src/auth/routes.rs) | Identity, recovery and personal-security routes share canonical authentication admission. |
 | [src/auth/sessions.rs](../src/auth/sessions.rs) | Login/logout and personal workspace discovery are owned by the identity component. |
 | [src/b2b/access.rs](../src/b2b/access.rs) | Re-resolves active customer sessions, company policy and unit membership at every procurement boundary. |
-| [src/b2b/catalog.rs](../src/b2b/catalog.rs) | Private unit catalog scope is derived from the current employee/cart, never caller criteria; indexed before pagination. |
 | [src/b2b/contract.rs](../src/b2b/contract.rs) | Native B2B operation catalogue and bounded request schema shared by HTTP, MCP and UCP adapters. |
 | [src/b2b/gateway.rs](../src/b2b/gateway.rs) | Company command routes and the server side of the procurement port; the B2B component owns the command contract. |
 | [src/b2b/mod.rs](../src/b2b/mod.rs) | Native modular company procurement; protocol-specific EDI adapters remain in their app packages. |
@@ -393,6 +392,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/ports/marketing.rs](../src/ports/marketing.rs) | The server side of the marketing records port: carts of checkout, customers, orders, active app packages and work tasks, each read or changed by its owner's store on marketing's connection. |
 | [src/ports/payments.rs](../src/ports/payments.rs) | The ledger records of components that build on payments: the cart order snapshot and the experiment reward (checkout) with its policy outcome (intelligence) in the ledger transaction, the payment history of an order (studio) on the reader snapshot, and the shop's sales channels (marketing). |
 | [src/ports/pricing.rs](../src/ports/pricing.rs) | The server's implementation of the pricing references port: products, open carts and purchasing units read through their owners' stores. |
+| [src/ports/procurement.rs](../src/ports/procurement.rs) | Install the company purchasing adapter when supported by this process. |
 | [src/ports/shipping.rs](../src/ports/shipping.rs) | The server's implementation of the shipping method references port: orders, carts, overrides, rules, flows and purchasing units counted by their owners' stores. |
 | [src/ports/shop.rs](../src/ports/shop.rs) | The server's implementation of the shop dependants port: customers, orders, apps, rules and carts read by their owners' stores. |
 | [src/ports.rs](../src/ports.rs) | The server's implementations of component ports whose owners the declaring component may not depend on; one file per declaring component. |
@@ -495,7 +495,10 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/flow-graph/src/execution.rs](../crates/flow-graph/src/execution.rs) | Typed instructions from a validated graph. The host evaluates facts and performs effects. |
 | [crates/flow-graph/src/lib.rs](../crates/flow-graph/src/lib.rs) | Dependency-free validation and indexed lookup for bounded commerce flow graphs. |
 | [crates/flow-graph/src/tests.rs](../crates/flow-graph/src/tests.rs) | Exercise graph validation independently of the commerce host. |
+| [crates/host/src/edit.rs](../crates/host/src/edit.rs) | Add or remove explicit project roots, resolving the resulting graph before replacing the file. |
 | [crates/host/src/lib.rs](../crates/host/src/lib.rs) | Domain-independent module contracts and deterministic dependency traversal. |
+| [crates/host/src/local/tests.rs](../crates/host/src/local/tests.rs) | A third-party caller can register a typed function and share its lock across builds. |
+| [crates/host/src/local.rs](../crates/host/src/local.rs) | Bind typed, in-process calculations to the same module graph and verified locks as applications. |
 | [crates/host/src/main.rs](../crates/host/src/main.rs) | Independent Veyndo process with no compiled business providers. |
 | [crates/host/src/plan.rs](../crates/host/src/plan.rs) | Offline resolution of native project profiles. Planning never installs providers or grants access. |
 | [crates/host/src/process.rs](../crates/host/src/process.rs) | Verify a process installation before starting services. The embedding binary supplies the catalog. |
@@ -517,6 +520,8 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/load/src/runner.rs](../crates/load/src/runner.rs) | Drives a profile: one scheduler per stream issues arrivals on time and never waits for responses. |
 | [crates/load/src/safety.rs](../crates/load/src/safety.rs) | Target guard: local by address, staging only by explicit declaration, production only read-only and slow. |
 | [crates/load/src/schedule.rs](../crates/load/src/schedule.rs) | Open-model arrival plans: when each arrival is due, independent of how fast the server answers. |
+| [crates/modules/src/lib.rs](../crates/modules/src/lib.rs) | Public, stateless entry points into the same calculation functions used by checkout and promotions. |
+| [crates/modules/src/main.rs](../crates/modules/src/main.rs) | Standalone composition of the domain-only providers without the commerce application. |
 | [crates/port-contracts/src/lib.rs](../crates/port-contracts/src/lib.rs) | Contract test sets for component ports: each module states what every implementation of one port must do and ships an in-memory test adapter that satisfies it. |
 | [crates/port-contracts/src/payment_host.rs](../crates/port-contracts/src/payment_host.rs) | Contract of `veyndo_payments::ports::Host::service`, and a test adapter with a fixed service map. |
 | [crates/port-contracts/src/public_egress.rs](../crates/port-contracts/src/public_egress.rs) | Contract of `veyndo_intelligence::ports::PublicEgress`, and a test adapter that refuses every destination. |
@@ -1153,6 +1158,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/checkout/src/http/product_detail.rs](../components/checkout/src/http/product_detail.rs) | Storefront product detail: family, context prices per quantity tier, gallery, properties, delivery window and review aggregates. |
 | [components/checkout/src/http.rs](../components/checkout/src/http.rs) | Checkout transports: sealed buyer grants and the relay to the private Checkout service. |
 | [components/checkout/src/lib.rs](../components/checkout/src/lib.rs) | Checkout component: tax lines and payment classification of a quote; the transaction follows. |
+| [components/checkout/src/ports/procurement.rs](../components/checkout/src/ports/procurement.rs) | The checkout owns the transaction. An installed provider owns company policy and budget. |
 | [components/checkout/src/ports.rs](../components/checkout/src/ports.rs) | What checkout needs from the server: records of components that build on checkout, cart products, provider payment methods, app hooks and configurations, the cashier, the built-in payment provider and the agent run fence. |
 | [components/checkout/src/service/app_adjustments.rs](../components/checkout/src/service/app_adjustments.rs) | Apply admitted integer app adjustments through native pricing/tax calculation; extensions cannot replace quote JSON. |
 | [components/checkout/src/service/cart_projection.rs](../components/checkout/src/service/cart_projection.rs) | The priced cart as storefront, Studio and agents receive it: native quote, promotions, app hooks, taxes, legal flags, delivery dates and exact minor totals. |
@@ -3695,6 +3701,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/plugin_ownership.py](../scripts/testing/plugin_ownership.py) | Keep app implementation in its package; preserve shared runtimes and exact safety boundaries. |
 | [scripts/testing/pooler.py](../scripts/testing/pooler.py) | Owned real PgBouncer fixture: one backend, transaction pooling, never a forced privileged user. |
 | [scripts/testing/production_smoke.py](../scripts/testing/production_smoke.py) | Read-only production smoke checks: API health and build commit, Store API, Studio and Veyndo Start. |
+| [scripts/testing/project_footprint.py](../scripts/testing/project_footprint.py) | Measure isolated project installations. The optional commerce run requires a migrated test DB. |
 | [scripts/testing/project_profiles.py](../scripts/testing/project_profiles.py) | Check the real offline host against the published native catalog and sample project changes. |
 | [scripts/testing/project_workspace.py](../scripts/testing/project_workspace.py) | Assert package resolution through real merchant admission, tenant isolation and versioned consent. |
 | [scripts/testing/prompt_governance.py](../scripts/testing/prompt_governance.py) | Bind prompt versions and admission fixtures without claiming semantic model accuracy. |

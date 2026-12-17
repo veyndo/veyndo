@@ -5,7 +5,6 @@ use axum::Router;
 use axum::routing::get;
 use axum::routing::post;
 mod access;
-mod catalog;
 mod contract;
 mod gateway;
 pub(crate) use contract::{CAPABILITIES, permission, schema};
@@ -13,8 +12,7 @@ mod orders;
 mod organization;
 pub(crate) use organization::save as restore_configuration;
 mod purchase;
-pub(crate) use access::{guard, guard_conn, identity, surface_context};
-pub(crate) use catalog::scope as catalog_scope;
+pub(crate) use access::{guard, surface_context};
 pub(crate) use gateway::invoke;
 pub(crate) use purchase::preview;
 /// Keep the entire module active for existing companies, even when no purchase is currently open.

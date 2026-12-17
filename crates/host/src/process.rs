@@ -1,13 +1,13 @@
 //! Verify a process installation before starting services. The embedding binary supplies the catalog.
 use crate::plan::{self, ProjectSpec, Requirement};
-use crate::{Catalog, Check};
+use crate::{Catalog, Check, local::Registry};
 use std::io::Write;
 use std::time::Duration;
 
-pub enum Start {
+enum Start {
     Printed,
     Empty,
-    All,
+    Application(Box<plan::Contributions>),
 }
 
 fn project(catalog: &Catalog) -> ProjectSpec {
@@ -40,58 +40,129 @@ fn init(catalog: &Catalog) -> Check<()> {
     Ok(())
 }
 
-/// The process selection is the outer boundary. Tenant-specific restrictions are applied
-/// later by the registered application. Never widen a partial selection to all providers.
-pub fn start(catalog: &Catalog, args: &[String]) -> Check<Start> {
-    let lock = match args {
-        [cmd, rest @ ..] if matches!(cmd.as_str(), "--project-plan" | "--project-lock" | "--project-check") => {
+const USAGE: &str = "expected one of
+  init empty | init full
+  add ID... | remove ID...            Edit veyndo.json after validating the whole graph
+  call NAME                           Read a local operation's JSON input from stdin
+  dev                                 Start veyndo.json
+  --project-catalog                   List providers compiled into this binary
+  --project-plan SPEC [PRIOR]         Preview the change from an optional spec or lock
+  --project-lock SPEC                 Resolve a project and write the lock to stdout
+  --project-check LOCK                Check the lock against this binary
+  --project-tools LOCK                Describe installed local functions and their schemas
+  --project-run LOCK NAME             Read JSON input and run a local function
+  --serve-project LOCK                Start the verified project";
+
+fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
+    match args {
+        [cmd] if cmd == "--help" || cmd == "-h" => println!("{USAGE}"),
+        [cmd, rest @ ..]
+            if matches!(
+                cmd.as_str(),
+                "--project-plan" | "--project-lock" | "--project-check"
+            ) =>
+        {
             println!("{}", plan::run(catalog, cmd, rest.to_vec())?);
-            return Ok(Start::Printed);
         }
-        [cmd, name] if cmd == "init" => {
-            match name.as_str() {
-                "empty" => init(&Catalog::new())?,
-                "full" if !catalog.is_empty() => init(catalog)?,
-                _ => return Err("unsupported project template in this build".into()),
-            }
-            return Ok(Start::Printed);
+        [cmd, names @ ..] if matches!(cmd.as_str(), "add" | "remove") => {
+            crate::edit::change(catalog, cmd == "add", names)?;
         }
+        [cmd] if cmd == "--project-catalog" => {
+            println!(
+                "{}",
+                serde_json::to_string(catalog).map_err(|e| e.to_string())?
+            );
+        }
+        [cmd, file, name] if cmd == "--project-run" => {
+            local.install(catalog, read(file)?)?.one(name)?
+        }
+        [cmd, name] if cmd == "call" => {
+            local
+                .bind(plan::resolve(catalog, read("veyndo.json")?)?)?
+                .one(name)?;
+        }
+        [cmd, file] if cmd == "--project-tools" => {
+            let installed = local.install(catalog, read(file)?)?;
+            let contracts = installed.contracts().collect::<Vec<_>>();
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&contracts).map_err(|e| e.to_string())?
+            );
+        }
+        [cmd, name] if cmd == "init" => match name.as_str() {
+            "empty" => init(&Catalog::new())?,
+            "full" if !catalog.is_empty() => init(catalog)?,
+            _ => return Err("unsupported project template in this build".into()),
+        },
+        _ => return Err(USAGE.into()),
+    }
+    Ok(())
+}
+
+fn start(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<Start> {
+    let lock = match args {
         [cmd] if cmd == "dev" => plan::resolve(catalog, read("veyndo.json")?)?,
         [cmd, file] if cmd == "--serve-project" => plan::verified(catalog, read(file)?)?,
         [] => plan::resolve(catalog, project(catalog))?,
-        _ => return Err("expected init empty, init full, dev, --serve-project LOCK or --project-{plan,lock,check}".into()),
+        _ => {
+            command(catalog, local, args)?;
+            return Ok(Start::Printed);
+        }
     };
-    if lock.order.is_empty() {
+    if lock.order.iter().all(|name| local.contains(name)) {
         if std::env::var_os("VEYNDO_PROJECTS_FILE").is_some()
             || std::env::var_os("PROCESS_ROLE").is_some_and(|role| role != "all" && role != "http")
             || std::env::var_os("BOOTSTRAP_MODE")
                 .is_some_and(|mode| mode != "serve" && mode != "auto")
         {
-            return Err("empty project cannot run tenant profiles, workers or migrations".into());
+            return Err(
+                "local or empty project cannot run tenant profiles, workers or migrations".into(),
+            );
         }
-        return Ok(Start::Empty);
+        if lock.order.is_empty() {
+            return Ok(Start::Empty);
+        }
+        let installed = local.bind(lock)?;
+        installed.stream(std::io::stdin().lock(), std::io::stdout().lock())?;
+        return Ok(Start::Printed);
     }
-    let missing: Vec<_> = catalog
-        .keys()
-        .filter(|k| !lock.selected.modules.contains(*k))
-        .map(String::as_str)
-        .collect();
-    if !missing.is_empty() {
-        return Err(format!(
-            "partial process installation unsupported; this build still requires: {}",
-            missing.join(", ")
-        ));
-    }
-    Ok(Start::All)
+    Ok(Start::Application(Box::new(lock.selected)))
 }
 
-/// Returns true only for the application owning the complete selection.
-/// Both binaries use the same command handling and the same listener. Empty projects
-/// initialize no business services, credentials, migrations, background tasks or routes.
 pub fn enter(catalog: &Catalog, args: &[String]) -> bool {
-    match start(catalog, args) {
+    enter_with(catalog, &Registry::default(), args)
+}
+
+/// The default embedding has no support for partially installed application modules.
+pub fn enter_with(catalog: &Catalog, local: &Registry, args: &[String]) -> bool {
+    enter_application(catalog, local, args, |selection| {
+        if catalog
+            .keys()
+            .any(|name| !local.contains(name) && !selection.modules.contains(name))
+        {
+            return Err("partial process installation unsupported".into());
+        }
+        Ok(())
+    })
+}
+
+/// The embedding application must enforce this installation before it opens any service.
+/// Both empty and local-only processes complete here without starting application code.
+pub fn enter_application(
+    catalog: &Catalog,
+    local: &Registry,
+    args: &[String],
+    admit: impl FnOnce(plan::Contributions) -> Check<()>,
+) -> bool {
+    match start(catalog, local, args) {
         Ok(Start::Printed) => false,
-        Ok(Start::All) => true,
+        Ok(Start::Application(selected)) => {
+            if let Err(error) = admit(*selected) {
+                eprintln!("{error}");
+                std::process::exit(2);
+            }
+            true
+        }
         Ok(Start::Empty) => {
             let router = axum::Router::new().route(
                 "/health",

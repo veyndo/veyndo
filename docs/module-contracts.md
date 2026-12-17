@@ -10,7 +10,7 @@ Required, optional, projection and host describe the target installation contrac
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 3 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 7 | 7 | 291 | 27 | 58 | 5 |
-| [checkout](#checkout) | `checkout.purchase@1.2.0` | 12 | 5 | 5 | 70 | 9 | 23 | 2 |
+| [checkout](#checkout) | `checkout.purchase@1.2.0` | 11 | 5 | 8 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 6 | 2 | 2 | 140 | 12 | 31 | 6 |
@@ -19,8 +19,8 @@ Required, optional, projection and host describe the target installation contrac
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 11 | 18 | 4 | 182 | 44 | 57 | 15 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 0 | 2 | 1 |
-| [marketing](#marketing) | `marketing.rules@1.1.0` | 8 | 3 | 3 | 164 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 9 | 4 | 1 | 77 | 13 | 26 | 8 |
+| [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 3 | 4 | 164 | 9 | 14 | 0 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 8 | 4 | 2 | 77 | 13 | 26 | 8 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 7 | 6 | 6 | 42 | 8 | 39 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 7 | 7 | 0 |
@@ -106,7 +106,8 @@ Choose participants per obligation. Retain one local commit and the final lock o
 
 - Required · core, identity, orders, pricing, shop
 - Optional · b2b, catalog, customers, inventory, marketing, payments, shipping
-- Forbidden direct dependencies · `apps`, `automation`, `connectors`, `host`, `inference`, `intelligence`, `pos`, `protocols`, `studio`
+- Optional via `veyndo_checkout::ports::Procurement` · b2b
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `host`, `inference`, `intelligence`, `pos`, `protocols`, `studio`
 - Owned tables · `carts`, `checkout_handoffs`, `exposures`
 - Published events · `cart.custom_fields_changed.v1.json`, `order.placed.v1.json`
 - UI surfaces · `storefront`
@@ -279,7 +280,8 @@ Run admitted adjustments through versioned facts rather than direct catalogue an
 
 - Required · automation, core, identity, shop
 - Optional · b2b, catalog, inference, pricing
-- Forbidden direct dependencies · `apps`, `checkout`, `connectors`, `customers`, `host`, `intelligence`, `inventory`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
+- Optional via `veyndo_marketing::ports::CompanyCatalog` · b2b
+- Forbidden direct dependencies · `apps`, `b2b`, `checkout`, `connectors`, `customers`, `host`, `intelligence`, `inventory`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `channel_previews`, `commerce_flows`, `commerce_promotions`, `commerce_rules`, `flow_jobs`, `flow_steps`, `promotion_uses`, `sales_channels`
 - Published events · none
 - UI surfaces · `admin`
@@ -299,7 +301,8 @@ Expose immutable terms and independent fulfilment steps. Move optional effects t
 
 - Required · core, identity, pricing, shop
 - Optional · b2b, catalog, customers, inventory, shipping
-- Forbidden direct dependencies · `apps`, `automation`, `checkout`, `connectors`, `host`, `inference`, `intelligence`, `marketing`, `payments`, `pos`, `protocols`, `studio`
+- Optional via `veyndo_orders::ports::PurchaseBudgets` · b2b
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `host`, `inference`, `intelligence`, `marketing`, `payments`, `pos`, `protocols`, `studio`
 - Owned tables · `company_logos`, `company_overrides`, `order_activity`, `order_daily_totals`, `order_product_sales`, `order_projection_state`, `order_receipts`, `order_state_machines`, `order_total_deltas`, `order_totals`, `order_transition_requests`, `orders`, `receipt_counters`, `receipt_settings`
 - Published events · `delivery.split.v1.json`, `delivery.state_changed.v1.json`, `document.created.v1.json`, `order.custom_fields_changed.v1.json`, `order.state_changed.v1.json`, `order.updated.v1.json`, `payment.state_changed.v1.json`, `settings.master_data_changed.v1.json`
 - UI surfaces · `admin`

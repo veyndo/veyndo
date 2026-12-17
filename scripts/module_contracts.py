@@ -44,7 +44,11 @@ def validate(rows, suites):
         if not spec['transition'].strip() or not row['title'].strip():
             raise ValueError(f'{name}: missing responsibility or transition')
         bindings = spec['bindings']
-        if (set(bindings) != set(row['uses']) or name in bindings or set(bindings) - rows.keys()
+        direct = set(row['uses'])
+        via_ports = spec.get('portBindings', {})
+        if (set(bindings) != direct | set(via_ports) or direct.intersection(via_ports)
+                or any(bindings.get(dep) != 'optional' for dep in via_ports)
+                or name in bindings or set(bindings) - rows.keys()
                 or set(bindings.values()) - set(KINDS)):
             raise ValueError(f'{name}: classify each declared relationship once')
         for table, reason in row['foreign_tables'].items():
@@ -78,6 +82,8 @@ def negative_controls(rows, suites):
     edit('version', 'latest')
     edit('bindings', {})
     edit('bindings', dict(rows['checkout']['contract']['bindings'], inventory='any'))
+    edit('portBindings', {})
+    edit('portBindings', dict(rows['checkout']['contract']['portBindings'], inventory='also-direct'))
     edit('transition', '')
 
 
@@ -168,6 +174,12 @@ def build(tree):
         # Keep the interface digest independent of local paths, test-only adapters and build timestamps.
         schemas = {op['name']: {k: op[k] for k in ('inputSchema', 'outputSchema') if k in op} for op in ops}
         port_ids = sorted(ports[name])
+        for dep, symbol in spec.get('portBindings', {}).items():
+            sites = ports[name].get(symbol, {})
+            if not sites.get('references') or not sites.get('adapters'):
+                raise ValueError(f'{name}: missing port or implementation for {dep}: {symbol}')
+            if not any(tree.owner[site] == 'host' for site in sites['adapters']):
+                raise ValueError(f'{name}: missing host adapter for {dep}: {symbol}')
         foreign = {}
         for table, reason in row['foreign_tables'].items():
             mode = used.get((name, table))
@@ -177,7 +189,8 @@ def build(tree):
             foreign[table] = dict(owner=table_owners[table], access=mode, reason=reason)
         details[name] = {
             'rustReferences': {other: dict(counter) for (src, other), counter in edges.items() if src == name},
-            'forbidden': sorted(rows.keys() - {name} - bindings.keys()),
+            'forbidden': sorted(rows.keys() - {name} - set(row['uses'])),
+            'portBindings': spec.get('portBindings', {}),
             'ports': ports[name], 'uiImports': ui_rows, 'foreignTables': foreign,
             'tableAccess': {table: mode for (owner, table), mode in used.items() if owner == name},
             'http': http, 'events': emitted,
@@ -224,6 +237,8 @@ def report(rows, modules, details):
             names = sorted(n for n, k in m['bindings'].items() if k == kind)
             if names:
                 out.append(f"- {kind.title()} · {', '.join(names)}")
+        for dep, port in d['portBindings'].items():
+            out.append(f"- Optional via `{port}` · {dep}")
         for label, values in [('Forbidden direct dependencies', d['forbidden']), ('Owned tables', m['tables']),
                               ('Published events', m['events']), ('UI surfaces', m['surfaces']), ('Checks', m['tests'])]:
             out.append(f"- {label} · " + (', '.join(f'`{v}`' for v in values) or 'none'))
@@ -232,6 +247,15 @@ def report(rows, modules, details):
             for table, entry in sorted(d['foreignTables'].items()):
                 out.append(f"- `{entry['owner']}.{table}` · {entry['reason']}")
     return '\n'.join(out) + '\n'
+
+
+def calculation_sources():
+    """Bind standalone domain adapters to the exact code they execute, without service-only files."""
+    paths = [ROOT / 'components/pricing/src/lib.rs', ROOT / 'components/pricing/Cargo.toml',
+             ROOT / 'crates/modules/Cargo.toml', ROOT / 'crates/kernel/Cargo.toml']
+    for directory in ('components/pricing/src/domain', 'crates/kernel/src', 'crates/modules/src'):
+        paths.extend((ROOT / directory).rglob('*.rs'))
+    return digest([[str(p.relative_to(ROOT)), hashlib.sha256(p.read_bytes()).hexdigest()] for p in sorted(paths)])
 
 
 def main():
@@ -251,7 +275,8 @@ def main():
             parser.error('unknown module')
         print(json.dumps({n: {**modules[n], **details[n]} for n in names}, indent=2, sort_keys=True))
         return
-    for path, data in [(CATALOG, json.dumps(modules, sort_keys=True, indent=2) + '\n'),
+    for path, data in [(ROOT / 'crates/modules/src/pricing.sha256', calculation_sources() + '\n'),
+                       (CATALOG, json.dumps(modules, sort_keys=True, indent=2) + '\n'),
                        (REPORT, report(rows, modules, details))]:
         if args.write:
             path.parent.mkdir(parents=True, exist_ok=True)

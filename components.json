@@ -329,7 +329,6 @@
         "exposures"
       ],
       "uses": [
-        "b2b",
         "catalog",
         "core",
         "customers",
@@ -356,6 +355,9 @@
       "contract": {
         "provides": "checkout.purchase",
         "version": "1.2.0",
+        "portBindings": {
+          "b2b": "veyndo_checkout::ports::Procurement"
+        },
         "bindings": {
           "b2b": "optional",
           "catalog": "optional",
@@ -445,7 +447,6 @@
         "receipt_settings"
       ],
       "uses": [
-        "b2b",
         "catalog",
         "core",
         "customers",
@@ -468,6 +469,9 @@
       "contract": {
         "provides": "orders.fulfilment",
         "version": "1.0.0",
+        "portBindings": {
+          "b2b": "veyndo_orders::ports::PurchaseBudgets"
+        },
         "bindings": {
           "b2b": "optional",
           "catalog": "optional",
@@ -566,7 +570,6 @@
       ],
       "uses": [
         "automation",
-        "b2b",
         "catalog",
         "core",
         "identity",
@@ -586,6 +589,9 @@
       "contract": {
         "provides": "marketing.rules",
         "version": "1.1.0",
+        "portBindings": {
+          "b2b": "veyndo_marketing::ports::CompanyCatalog"
+        },
         "bindings": {
           "automation": "required",
           "b2b": "optional",
@@ -1147,6 +1153,7 @@
         "src/pos",
         "src/project",
         "crates/host",
+        "crates/modules",
         "src/project.rs",
         "src/proposal_apply.rs",
         "src/proposal_routes.rs",

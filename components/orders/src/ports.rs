@@ -12,3 +12,24 @@ pub trait Payments: Send + Sync {
         order: &'a Value,
     ) -> PortFuture<'a, Option<Value>>;
 }
+
+/// Release a purchase allocation in the order cancellation transaction.
+pub trait PurchaseBudgets: Send + Sync {
+    fn release<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        h: &'a veyndo_core::RequestContext,
+        tenant: &'a str,
+        order: &'a str,
+    ) -> PortFuture<'a, ()>;
+}
+
+static BUDGETS: std::sync::OnceLock<Box<dyn PurchaseBudgets>> = std::sync::OnceLock::new();
+pub fn install_budgets(budgets: Box<dyn PurchaseBudgets>) {
+    let _ = BUDGETS.set(budgets);
+}
+pub(crate) fn budgets() -> veyndo_core::Result<&'static dyn PurchaseBudgets> {
+    BUDGETS.get().map(Box::as_ref).ok_or(veyndo_core::conflict(
+        "Company budget provider required for cancellation",
+    ))
+}

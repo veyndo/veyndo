@@ -5,14 +5,13 @@ use crate::domain::quote_view::{OrderRef, quote_view};
 use crate::domain::review_binding::validate as validate_review;
 use crate::domain::session_review::Review;
 use crate::ports::Purchase;
+use crate::ports::{CompanyPurchase, procurement};
 use crate::store::customer_snapshot::snapshot as customer_snapshot;
 use crate::store::purchase;
 use crate::store::session::admit_channel;
 use crate::types::events::OrderPlaced;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use veyndo_b2b::service::quote_contract::consume as consume_quote;
-use veyndo_b2b::store::purchase::{Purchase as CompanyPurchase, check_locked, record};
 use veyndo_catalog::store::categories::of_products;
 use veyndo_catalog::store::order_downloads::grant;
 use veyndo_catalog::store::purchase_products as product_locks;
@@ -200,13 +199,13 @@ struct OrderCompany<'a> {
 }
 
 impl<'a> OrderCompany<'a> {
-    fn of(p: &'a CompanyPurchase) -> Self {
+    fn of(p: &'a dyn CompanyPurchase) -> Self {
         OrderCompany {
-            company_id: &p.company_id,
-            unit_id: &p.context.unit_id,
-            purchase_order: &p.context.purchase_order,
-            approval_id: p.approval.as_deref(),
-            quote_id: p.context.quote_id.as_deref(),
+            company_id: p.company_id(),
+            unit_id: &p.context().unit_id,
+            purchase_order: &p.context().purchase_order,
+            approval_id: p.approval(),
+            quote_id: p.context().quote_id.as_deref(),
         }
     }
 }
@@ -285,14 +284,11 @@ pub(super) async fn run<P: Purchase>(
             total_minor: minor.to_string(),
         },
     )?;
-    let procurement = check_locked(
-        &mut tx,
-        h,
-        &c,
-        &priced.q,
-        u64::try_from(minor).map_err(|_| bad("Invalid company total"))?,
-    )
-    .await?;
+    let total = u64::try_from(minor).map_err(|_| bad("Invalid company total"))?;
+    let procurement = match procurement::for_cart(&c, Some(h))? {
+        Some(port) => Some(port.check_locked(&mut tx, h, &c, &priced.q, total).await?),
+        None => None,
+    };
     let external = admit_payment_contact(port, &mut tx, h, &c, &priced).await?;
     let customer = customer_snapshot(&mut tx, &c, &priced.selected).await?;
     let id = uid();
@@ -315,7 +311,7 @@ pub(super) async fn run<P: Purchase>(
             money: &priced.money,
             currency_context: quote_view(&priced.q).currency_context,
             legal: &priced.legal_snapshot,
-            b2b: procurement.as_ref().map(OrderCompany::of),
+            b2b: procurement.as_deref().map(OrderCompany::of),
         },
     )?;
     if let (Some(order), Some(customer)) = (order.as_object_mut(), customer.as_object()) {
@@ -335,8 +331,9 @@ pub(super) async fn run<P: Purchase>(
         },
     )
     .await?;
-    record(&mut tx, &c, &id, procurement.as_ref()).await?;
-    consume_quote(&mut tx, &c, &id).await?;
+    if let Some(purchase) = procurement {
+        purchase.record(&mut tx, &c, &id).await?;
+    }
     record_uses(&mut tx, &c.tenant, &id, &priced.q).await?;
     let products: Vec<String> = c.data.items.iter().map(|i| i.id.clone()).collect();
     grant(&mut tx, &c.tenant, &products, &id).await?;

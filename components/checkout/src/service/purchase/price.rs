@@ -3,6 +3,7 @@ use super::{Locked, Priced};
 use crate::domain::cart_quote::quote;
 use crate::domain::quote_view::{digital, quote_view};
 use crate::domain::tax_lines::tax_products;
+use crate::ports::procurement;
 use crate::ports::{LockedQuote, Purchase};
 use crate::service::delivery::{dates_conn, enrich};
 use crate::store::admin_order::admit_products;
@@ -10,7 +11,6 @@ use crate::store::legal_snapshot::snapshot as legal_snapshot;
 use crate::store::product_snapshot::snapshot as product_snapshot;
 use crate::store::selected_customer::check as check_customer;
 use crate::store::tax_conditions::tax_settings_for_cart;
-use veyndo_b2b::service::quote_contract::prices as contract_prices;
 use veyndo_catalog::store::purchase_products as product_locks;
 use veyndo_core::shop_scope::{channel, header};
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict};
@@ -89,7 +89,9 @@ pub(super) async fn run<P: Purchase>(
     )
     .await?;
     admit_products(tx, c).await?;
-    contract_prices(tx, c, &mut ps).await?;
+    if let Some(port) = procurement::for_cart(c, Some(h))? {
+        port.prices(tx, c, &mut ps).await?;
+    }
     // Configuration cannot change between this price calculation and order commit.
     let (config, settings_revision) =
         scoped_locked(tx, &c.tenant, &c.data.sales_channel, &validate_condition).await?;

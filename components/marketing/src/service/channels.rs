@@ -55,7 +55,9 @@ pub async fn admit_products(a: &State, h: &RequestContext, ids: &[String]) -> Re
     if ids.is_empty() || ids.len() > 24 {
         return Err(bad("Product admission batch must contain 1..24 IDs"));
     }
-    veyndo_b2b::store::catalog::admit(a, h, ids).await?;
+    if header(h, "sw-context-token").is_some() {
+        crate::ports::company_catalog()?.admit(a, h, ids).await?;
+    }
     let rows = channel_rows::visible(a, &tenant(h)?, channel_id(h), ids).await?;
     let selection = current(a, h)
         .await?
@@ -75,6 +77,15 @@ pub async fn admit_products(a: &State, h: &RequestContext, ids: &[String]) -> Re
     Ok(())
 }
 
+/// Derive private visibility from a bound cart, never from caller-supplied criteria.
+pub async fn company_scope(a: &State, h: &RequestContext) -> Result<Option<String>> {
+    if header(h, "sw-context-token").is_some() {
+        crate::ports::company_catalog()?.scope(a, h).await
+    } else {
+        Ok(None)
+    }
+}
+
 /// Keeps the products the current channel and company catalog show.
 pub async fn filter_channel(
     a: &State,
@@ -84,7 +95,7 @@ pub async fn filter_channel(
     let config = current(a, h).await?;
     let ids = ps.iter().map(|p| p.id.clone()).collect::<Vec<_>>();
     let admitted = channel_rows::visible_ids(a, &tenant(h)?, &ids, channel_id(h)).await?;
-    let unit = veyndo_b2b::store::catalog::scope(a, h).await?;
+    let unit = company_scope(a, h).await?;
     let admitted = if let Some(unit) = unit {
         channel_rows::in_unit_catalog(a, &tenant(h)?, &admitted, &unit).await?
     } else {

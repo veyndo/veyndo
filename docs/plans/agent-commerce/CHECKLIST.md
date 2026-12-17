@@ -2,7 +2,7 @@
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**6 von 100 Paketen** · 1 von 5 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
+**7 von 100 Paketen** · 1 von 5 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
@@ -22,7 +22,7 @@ Ein eigener Build ohne Fachkomponenten startet aus einem geprüften leeren Proje
 
 Vom leeren Prozess über eine einzelne separat installierbare Fähigkeit bis zum heutigen Shop wird derselbe öffentliche Weg benutzt. Abhängigkeitsgraph, Build, Migrationen, Aufrufer, Rechte, Hintergrundarbeit, Werkzeuge und UI Beiträge stimmen mit der Auswahl überein. Alle bestehenden Kaufwege, Daten, Beträge, Berechtigungen und Wirkungen bleiben erhalten. Fremde Pakete bestehen dieselbe Prüfung. Auch bei Rückwechsel, Neustart und Ausfall gibt es keine privilegierte Abkürzung für das Vollprofil.
 
-- [ ] N04 · Die erste Fähigkeit unabhängig installieren
+- [x] N04 · Die erste Fähigkeit unabhängig installieren · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [ ] A04 · Modulgrenzen physisch durchsetzen
 - [ ] A05 · Optionale Abhängigkeiten über Ports auflösen
 - [ ] A06 · Datenhoheit und Wechsel der Version verankern

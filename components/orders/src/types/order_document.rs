@@ -235,6 +235,7 @@ pub struct Lines(#[serde(deserialize_with = "lenient_list")] pub Vec<Line>);
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub struct OrderControl {
+    pub b2b: Option<Value>,
     pub revision: Value,
     pub state: Value,
     #[serde(deserialize_with = "lenient")]

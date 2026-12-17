@@ -248,11 +248,32 @@ pub struct Frozen {
     lock_sha256: String,
 }
 
+impl Provider {
+    pub(crate) fn matches(&self, version: &str, contract_hash: &str, source_hash: &str) -> bool {
+        self.version == version
+            && self.contract_hash == contract_hash
+            && self.source_hash == source_hash
+    }
+}
+
 fn checksum(lock: &ProjectLock) -> String {
+    digest(lock)
+}
+
+pub(crate) fn digest(lock: &impl Serialize) -> String {
     // Stable with or without serde_json/preserve_order in the embedding application.
     let mut value = serde_json::to_value(lock).expect("serializable project lock");
     value.sort_all_objects();
     format!("{:x}", Sha256::digest(value.to_string().as_bytes()))
+}
+
+/// Resolve a project for later use by this or another embedding binary.
+pub fn freeze(catalog: &Catalog, spec: ProjectSpec) -> Check<Frozen> {
+    let lock = resolve(catalog, spec)?;
+    Ok(Frozen {
+        lock_sha256: checksum(&lock),
+        lock,
+    })
 }
 
 impl Frozen {
@@ -349,12 +370,7 @@ pub fn run(catalog: &Catalog, mode: &str, files: Vec<String>) -> Check<String> {
     }
     let desired = serde_json::from_slice(&data).map_err(|e| e.to_string())?;
     if mode == "--project-lock" {
-        let lock = resolve(catalog, desired)?;
-        return serde_json::to_string_pretty(&Frozen {
-            lock_sha256: checksum(&lock),
-            lock,
-        })
-        .map_err(|e| e.to_string());
+        return serde_json::to_string_pretty(&freeze(catalog, desired)?).map_err(|e| e.to_string());
     }
     let prior = files
         .get(1)

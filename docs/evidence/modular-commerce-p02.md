@@ -1,0 +1,80 @@
+# P0.2 · Fähigkeiten einzeln installieren und im Shop kombinieren
+
+Stand 17. Dezember 2026 · [Gesamtplan](../plans/agent-commerce/README.md) · [Checkliste](../plans/agent-commerce/CHECKLIST.md)
+
+## N04 · Einen Baustein unabhängig verwenden
+
+- [x] Ein Entwickler kann ein leeres Projekt anlegen, eine reale Funktion auswählen, sie ausführen, eine zweite dazunehmen und beide wieder entfernen. Der leere Stand ist danach bytegleich.
+- [x] Der reine Build verwendet die Preisberechnung und Rabattverteilung des produktiven Checkouts. Er hat weder SQL-Treiber noch Abhängigkeiten zum Shop oder der Serveranwendung.
+- [x] Der gleiche Stand ist im vollständigen Build ausführbar. Ein geänderter Anbieter, ein fehlender Anbieter und eine nachträglich veränderte Auswahl werden vor dem Aufruf abgewiesen. Das gilt auch bei neu berechneter Prüfsumme.
+- [x] Ein fremdes Rust-Programm kann eigene typisierte Funktionen beim [Host](../../crates/host/src/local.rs) registrieren und mit `plan::freeze` und `Registry::install` an die Auswahl binden. Der [Vertragstest](../../crates/host/src/local/tests.rs) verwendet einen unabhängigen Anbieter.
+
+### Lokale Verwendung
+
+Das Beispiel benötigt keine Zugangsdaten. Im Repository ausführen.
+
+```sh
+cargo build --locked -p veyndo-modules
+v="$PWD/target/debug/veyndo-modules"
+(
+  set -e
+  cd "$(mktemp -d)"
+  "$v" init empty
+  "$v" add pricing.quantity
+  "$v" --project-lock veyndo.json > project.lock.json
+  "$v" --project-tools project.lock.json
+  printf '%s\n' '{"unitMinor":1190,"quantity":3,"scale":2,"taxBps":1900}' |
+    "$v" --project-run project.lock.json pricing.quantity
+  "$v" add pricing.allocate
+  printf '%s\n' '{"totalsMinor":[100,200],"discountMinor":30}' | "$v" call pricing.allocate
+  "$v" remove pricing.quantity pricing.allocate
+  "$v" --project-plan veyndo.json project.lock.json
+)
+```
+
+Der erste Aufruf liefert `totalMinor=3570`, `taxMinor=570` und `scale=2`. Der zweite gibt die neuen Positionssummen `[90,180]` aus. Die [Adapter](../../crates/modules/src/lib.rs) rufen dieselben Funktionen auf wie [Warenkorb](../../components/checkout/src/domain/cart_quote.rs) und [Rabattverteilung](../../components/checkout/src/service/app_adjustments.rs).
+
+`add` und `remove` ändern die expliziten Wurzeln atomar nach erfolgreicher Auflösung. `dev` und `call` lesen die Projektdatei neu. Ein bereits ausgegebener Lock beschreibt weiter den alten Stand. Er wird erst durch erneute Auflösung ersetzt. Bei einem rein lokalen Projekt verarbeitet `dev` oder `--serve-project LOCK` pro Zeile ein JSON-Objekt mit `name` und `input`, bis die Eingabe endet. Eingaben sind auf 1 MiB pro Aufruf begrenzt. Ein ungültiger Einzelaufruf weitet die Auswahl nicht aus.
+
+Die Funktionen sind einkompilierter, vertrauenswürdiger Rust-Code. Eine Projektdatei lädt keinen fremden Code. Die lokale Registrierung isoliert keinen unzuverlässigen Anbieter. Die beiden Anbieter sind im kleinen Programm gemeinsam enthalten. Die Auswahl bestimmt, welche Funktionen es ausführt. Mandantenoperationen und ihre Rechte bleiben im authentifizierten Serverregister.
+
+### Messung reproduzieren
+
+```sh
+export CARGO_PROFILE_DEV_DEBUG=0
+small=$(mktemp -d)
+CARGO_TARGET_DIR="$small" cargo build --locked -p veyndo-host -p veyndo-modules
+cargo tree --locked -p veyndo-modules --edges normal
+cargo build --locked --workspace --bins
+python3 scripts/testing/project_footprint.py --small-bin "$small/debug"
+python3 scripts/testing/host_process.py
+python3 scripts/testing/workspace_boundaries.py
+```
+
+Für den Vergleich mit dem vollständigen Server beim [Messprogramm](../../scripts/testing/project_footprint.py) `--with-commerce` hinzufügen. Dies setzt eine konfigurierte, migrierte Testdatenbank voraus. Ein einzelner lokaler Lauf auf macOS mit Debug-Build ohne Debugsymbole ergab folgende Werte. Der Speicherwert ist der vom Betriebssystem gemeldete Höchstwert des Kindprozesses einschließlich Beendigung. Das Startziel unterscheidet sich nach Prozessart. Diese Werte sind keine Leistungszusage.
+
+| Auswahl | Programm in Bytes | Start bis zur ersten Antwort | Max. RSS in KiB | Migrationsdateien | Tabellen | Aktionen im Lock |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Leer | 8.841.504 | 15,97 ms HTTP | 5.008 | 0 | 0 | 0 |
+| Eine Funktion | 9.357.424 | 4,50 ms lokal | 4.384 | 0 | 0 | 1 |
+| Beide Funktionen | 9.357.424 | 4,85 ms lokal | 4.400 | 0 | 0 | 2 |
+| Vollprofil | 320.801.152 | 130,79 ms HTTP | 52.688 | 56 | 211 | 228 Serveraktionen und 2 lokale Funktionen |
+
+Gemessen wurde vor dem anschließenden Umbau der Beschaffung. Die Größe des vollständigen Programms kann sich mit jeder Änderung verschieben. Die Migrationsdateien und Tabellen sind die im Projektstand aufgeführten Beiträge. Der Server startete gegen eine bereits migrierte Datenbank. Die lokalen Programme haben keine Datenbankverbindung geöffnet.
+
+## A04 · Modulauswahl im laufenden Prozess
+
+- [x] `veyndo init commerce` und `veyndo remove procurement.approval pos.register` führen über denselben Compiler zu einem installierbaren Projekt. Die beiden Module lassen sich auch einzeln abwählen. Der bisherige Start ohne Argumente behält den vollständigen Umfang.
+- [x] [Prozessauswahl](../../src/project/runtime.rs) begrenzt auch ungenannte und neu angelegte Mandanten. Ein widersprechender Mandantenstand scheitert vor dem Datenbankstart. Vor der ersten Anfrage prüft der Server für die betroffenen Shops bestehende Firmen und Kassen. Schon eine bestehende Firma oder Kasse verhindert die Deaktivierung.
+- [x] Ausgeschlossene Router werden im Prozess gar nicht eingebunden. Für verschiedene Mandanten im selben Prozess bleiben die Zugriffskontrollen aktiv. HTTP, MCP, UCP, Studio-Rechte, Ereignisauswahl und Shopoptionen berücksichtigen die Auswahl.
+- [ ] Die übrigen 20 Servermodule einzeln entkoppeln. Für die eingeschränkten Shopprofile sind noch alle Serverkomponenten einkompiliert und die bisherige gemeinsame Datenbankstruktur erforderlich. Weitere Teilmengen scheitern vor dem Start. Die Migrationen und Hintergrunddienste müssen noch vollständig aus der Auswahl entstehen.
+
+## A05 · Beschaffung über Schnittstellen
+
+- [x] Checkout, Aufträge und Marketing lassen sich ohne direkte oder transitive Abhängigkeit des Checkouts zu B2B bauen. [Modulverträge](../../scripts/module_contracts.py) unterscheiden eine direkte Abhängigkeit von einem durch den Host bereitgestellten Port. [Cargo-Prüfungen](../../scripts/testing/workspace_boundaries.py) prüfen auch den aufgelösten Abhängigkeitsbaum.
+- [x] Die [Anbindung](../../src/ports/procurement.rs) hält die vorhandene Reihenfolge der Sperren ein. Prüfung, Budgetbuchung und Verbrauch des Angebots verwenden die Verbindung der Bestellung. Bei einer Stornierung gibt der Eigentümer das Budget im selben Vorgang frei. Ein Firmenwarenkorb ohne Anbieter wird abgewiesen. Ein gewöhnlicher Warenkorb benötigt diese Prüfung nicht. Die Kundenanmeldung bleibt separat verfügbar.
+- [ ] Weitere optionale Entscheidungen im Kaufweg, die übrigen Querbeziehungen und die unabhängige PostgreSQL-Abnahme stehen aus.
+
+### Betriebsprüfung
+
+Mit der regulären isolierten Testumgebung prüft `python3 scripts/project_runtime.py` vier Mandanten in einem Prozess und die Ablehnung der Entfernung bei offenen Verpflichtungen. Auf einer frischen Testdatenbank ohne Firmen und Kassen prüft `python3 scripts/project_runtime.py --fresh` zusätzlich vier Neustarts mit demselben Mandanten und wechselnden Modulen. `scripts/commerce.py`, `scripts/b2b_ucp.py` und `scripts/cli_client.py` prüfen die bestehenden Kaufwege. Die lokalen HTTP-Läufe verwenden eine isolierte PGlite-Datenbank. Sie belegen keine Nebenläufigkeit auf getrennten PostgreSQL-Verbindungen. Die vollständige Abnahme bleibt offen.

@@ -183,3 +183,36 @@ pub trait Purchase: PurchaseRecords + veyndo_payments::ports::Buyers + Send + Sy
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
     ) -> PortFuture<'a, ()>;
 }
+
+pub(crate) mod procurement;
+pub use procurement::{
+    CompanyPurchase, Procurement, guard_conn as guard_company_cart, install_procurement,
+};
+
+/// Look up the active buyer under the same shared locks as session admission.
+pub trait BuyerSessions: Send + Sync {
+    fn session_customer<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        digest: &'a str,
+    ) -> PortFuture<'a, Option<String>>;
+}
+static SESSIONS: std::sync::OnceLock<Box<dyn BuyerSessions>> = std::sync::OnceLock::new();
+
+pub fn install_sessions(sessions: Box<dyn BuyerSessions>) {
+    let _ = SESSIONS.set(sessions);
+}
+
+pub async fn identity(conn: &mut sqlx::PgConnection, h: &RequestContext) -> Result<String> {
+    use veyndo_core::shop_scope::{session_buyer, session_digest, tenant};
+    let digest = session_digest(h)?;
+    let sessions = SESSIONS.get().ok_or(veyndo_core::Error(
+        veyndo_core::StatusCode::INTERNAL_SERVER_ERROR,
+        "Checkout buyer sessions are unavailable".into(),
+    ))?;
+    let customer = sessions
+        .session_customer(conn, &tenant(h)?, &digest)
+        .await?;
+    session_buyer(h, customer)
+}

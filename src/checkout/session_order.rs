@@ -1,7 +1,7 @@
 //! Bind an explicitly reviewed session purchase to the native transaction and its original order.
 use super::execute;
 use crate::foundation::App;
-use crate::{b2b, marketing, runtime_config, staging};
+use crate::{marketing, runtime_config, staging};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -56,7 +56,7 @@ pub(crate) async fn recover_session(
     let key = key(&input.session_id)?;
     let tenant = tenant(&h)?;
     let mut tx = a.db.begin().await?;
-    if b2b::identity(&mut tx, &h).await? != input.customer_id
+    if veyndo_checkout::ports::identity(&mut tx, &h).await? != input.customer_id
         || staging::parent_conn(&mut tx, &tenant).await?.is_some()
     {
         return Err(Error(

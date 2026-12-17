@@ -24,8 +24,14 @@ def negative_controls(packages):
                               ('veyndo-app-runtime', 'reqwest'), ('veyndo-app-runtime', 'veyndo-kernel'),
                               ('veyndo-app-runtime', 'veyndo-app-storage'), ('veyndo-app-runtime', 'veyndo')]:
         variant(name)['dependencies'].append({'name': dependency})
+    for key, value in [('uses_default_features', True), ('features', ['service'])]:
+        dep = next(d for d in variant('veyndo-modules')['dependencies'] if d['name'] == 'veyndo-pricing')
+        dep[key] = value
     # Manual orders are checkout clients. Neither normal nor renamed edges may pull a till into Studio.
     for alias in [None, 'assisted_orders']:
+        for consumer in ('veyndo-checkout', 'veyndo-marketing', 'veyndo-orders'):
+            variant(consumer)['dependencies'].append(
+                {'name': 'veyndo-b2b', 'rename': alias, 'kind': None, 'path': str(ROOT / 'components/b2b')})
         variant('veyndo-studio')['dependencies'].append(
             {'name': 'veyndo-pos', 'rename': alias, 'kind': None, 'path': str(ROOT / 'components/pos')})
     for feature in ['database', 'oauth']:

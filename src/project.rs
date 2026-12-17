@@ -3,8 +3,8 @@ mod installed;
 use veyndo_host::{Binding, Catalog, Check, Module, OperationRef, plan, visit};
 mod runtime;
 pub(crate) use runtime::{
-    event_available, module_available, module_for_shop, operation_available, prepare,
-    project_access, project_surface, require,
+    event_available, module_available, module_for_shop, operation_available, optional_routers,
+    prepare, process_includes, project_access, project_surface, require,
 };
 mod schema;
 
@@ -93,11 +93,11 @@ pub(crate) fn start_process() -> bool {
     if args == ["init", "commerce"] {
         args[1] = "full".into();
     }
-    let application = veyndo_host::process::enter(&COMPILED, &args);
-    if application {
-        runtime::preflight();
-    }
-    application
+    // Workspace discovery remains scoped to the authenticated operation registry.
+    // These local functions have no handle to the application or its database.
+    let mut catalog = COMPILED.clone();
+    let local = veyndo_modules::register(&mut catalog).expect("invalid local modules");
+    veyndo_host::process::enter_application(&catalog, &local, &args, runtime::preflight)
 }
 
 /// Metadata only. Does not open a database, install a module or authorize any action.

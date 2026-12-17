@@ -2,28 +2,15 @@
 use crate::ports::records;
 use crate::types::model::{Access, Company, Member, Unit};
 use veyndo_core::shop_scope::tenant;
-use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, hash};
+use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad};
 use veyndo_shop::store::settings;
 use veyndo_shop::types::cart::StoredCart;
 pub async fn identity(conn: &mut sqlx::PgConnection, h: &RequestContext) -> Result<String> {
     let digest = veyndo_core::shop_scope::session_digest(h)?;
     let id = records()?
         .session_customer(conn, &tenant(h)?, &digest)
-        .await?
-        .ok_or(Error(
-            StatusCode::UNAUTHORIZED,
-            "Customer session expired".into(),
-        ))?;
-    if h.checkout_buyer
-        .as_ref()
-        .is_some_and(|buyer| buyer.buyer_hash != hash(&id))
-    {
-        return Err(Error(
-            StatusCode::UNAUTHORIZED,
-            "Checkout buyer changed".into(),
-        ));
-    }
-    Ok(id)
+        .await?;
+    veyndo_core::shop_scope::session_buyer(h, id)
 }
 pub async fn access(
     conn: &mut sqlx::PgConnection,

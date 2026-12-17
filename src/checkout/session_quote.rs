@@ -1,7 +1,7 @@
 //! Project the current native cart quote for the independent checkout session service.
 use crate::cart_storage::load_cart;
 use crate::foundation::App;
-use crate::{b2b, cart_price, marketing};
+use crate::{cart_price, marketing};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -83,7 +83,12 @@ async fn owned_cart(
     if c.id != cart_id || c.data.customer_id.as_deref() != Some(customer_id) {
         return Err(Error(StatusCode::NOT_FOUND, "Cart unavailable".into()));
     }
-    b2b::surface_context(a, h, "customerId", customer_id).await?;
+    if veyndo_checkout::ports::identity(&mut *a.db.begin().await?, h).await? != customer_id {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "Surface customer differs from the current account".into(),
+        ));
+    }
     if c.data.admin_actor.is_some()
         || c.data.pos_actor.is_some()
         || veyndo_core::store::environments::parent(a, &c.tenant)

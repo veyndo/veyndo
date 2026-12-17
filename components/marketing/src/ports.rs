@@ -249,3 +249,37 @@ pub fn records() -> veyndo_core::Result<&'static dyn Records> {
         "Marketing records port is not installed".into(),
     ))
 }
+
+/// The host restricts requests with a cart token to that buyer's private catalog.
+/// Without a token there is no company context to apply.
+pub trait CompanyCatalog: Send + Sync {
+    fn admit<'a>(
+        &'a self,
+        a: &'a State,
+        h: &'a veyndo_core::RequestContext,
+        ids: &'a [String],
+    ) -> PortFuture<'a, ()>;
+    fn scope<'a>(
+        &'a self,
+        a: &'a State,
+        h: &'a veyndo_core::RequestContext,
+    ) -> PortFuture<'a, Option<String>>;
+    fn listed<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        unit: &'a str,
+    ) -> PortFuture<'a, Vec<String>>;
+}
+
+static CATALOG: OnceLock<Box<dyn CompanyCatalog>> = OnceLock::new();
+
+pub fn install_company_catalog(catalog: Box<dyn CompanyCatalog>) {
+    let _ = CATALOG.set(catalog);
+}
+pub(crate) fn company_catalog() -> veyndo_core::Result<&'static dyn CompanyCatalog> {
+    CATALOG.get().map(Box::as_ref).ok_or(veyndo_core::Error(
+        veyndo_core::StatusCode::INTERNAL_SERVER_ERROR,
+        "Company catalog admission is unavailable".into(),
+    ))
+}

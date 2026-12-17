@@ -1,11 +1,11 @@
 //! Optimistic cart edits: normalized quantities, the expected revision, an optional review fingerprint and the locked write.
 use crate::domain::cart_quote::normalized_quantity;
+use crate::ports::procurement::guard_conn;
 use crate::ports::{CartEdits, Quotes};
 use crate::store::cart_load;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use veyndo_b2b::store::access::guard_conn;
 use veyndo_core::document::view;
 use veyndo_core::{RequestContext, Result, State, bad, conflict};
 use veyndo_marketing::service::channels::admit_product;

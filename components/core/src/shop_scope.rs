@@ -60,3 +60,21 @@ pub fn session_digest(h: &RequestContext) -> Result<String> {
     ))?;
     Ok(crate::hash(token))
 }
+
+/// Bind the locked live session to the buyer of a checkout grant, when present.
+pub fn session_buyer(h: &RequestContext, customer: Option<String>) -> Result<String> {
+    let id = customer.ok_or(Error(
+        StatusCode::UNAUTHORIZED,
+        "Customer session expired".into(),
+    ))?;
+    if h.checkout_buyer
+        .as_ref()
+        .is_some_and(|buyer| buyer.buyer_hash != crate::hash(&id))
+    {
+        return Err(Error(
+            StatusCode::UNAUTHORIZED,
+            "Checkout buyer changed".into(),
+        ));
+    }
+    Ok(id)
+}

@@ -203,7 +203,7 @@ pub async fn current_grant(
     if live_parent(&mut tx, &tenant).await?.is_some() {
         return Err(unavailable());
     }
-    let buyer = veyndo_b2b::store::access::identity(&mut tx, h).await?;
+    let buyer = crate::ports::identity(&mut tx, h).await?;
     seal(c, &tenant, session, &buyer, now() + TTL)
 }
 

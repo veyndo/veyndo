@@ -59,7 +59,9 @@ pub async fn in_unit_catalog(
     unit: &str,
 ) -> Result<Vec<String>> {
     let mut tx = a.db.begin().await?;
-    let listed = veyndo_b2b::store::catalog::listed(&mut tx, tenant, unit).await?;
+    let listed = crate::ports::company_catalog()?
+        .listed(&mut tx, tenant, unit)
+        .await?;
     Ok(unit_scope::scope(&mut tx, tenant, ids, &listed)
         .await?
         .into_iter()

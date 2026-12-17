@@ -1,4 +1,6 @@
 //! Domain-independent module contracts and deterministic dependency traversal.
+mod edit;
+pub mod local;
 pub mod plan;
 pub mod process;
 use serde::{Deserialize, Serialize};
