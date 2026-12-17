@@ -6,6 +6,7 @@ mod channels;
 mod configuration_host;
 pub(crate) use app_flows::validate_replacement as validate_app_replacement;
 use app_flows::*;
+pub(crate) use configuration_host::Configuration;
 mod catalog;
 mod coupons;
 pub(crate) use coupons::coupons;

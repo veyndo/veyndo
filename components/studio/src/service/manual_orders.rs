@@ -1,9 +1,10 @@
-//! Actor-private manual-order quotes reuse native cart, legal, pricing, inventory and checkout through the assisted-selling register port; no second order ledger.
+//! Actor-private manual-order quotes reuse native cart, legal, pricing, inventory and checkout through assisted checkout; no second order ledger.
 use crate::domain::views::Quote;
 use crate::store::manual_orders as db;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_app_model::declarations::identifier;
+use veyndo_checkout::ports::AssistedCheckout;
 use veyndo_checkout::service::checkout_options;
 use veyndo_checkout::store::cart_create::new_cart_context;
 use veyndo_core::document::{lenient, view};
@@ -12,7 +13,6 @@ use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflic
 use veyndo_identity::{merchant, permit};
 use veyndo_intelligence::http::legal;
 use veyndo_marketing::service::{channels, coupons};
-use veyndo_pos::ports::Register;
 use veyndo_pricing::domain::cart::Item;
 use veyndo_shop::domain::cart_lines::validate as validate_items;
 use veyndo_shop::service::read_cache::settings;
@@ -59,7 +59,12 @@ fn context(h: &RequestContext, channel: &str) -> Result<RequestContext> {
     Ok(h)
 }
 /// Builds the draft cart of a manual order for one customer and returns the quote to review.
-async fn review(reg: &dyn Register, a: &State, mut h: RequestContext, v: &Value) -> Result<Value> {
+async fn review(
+    reg: &dyn AssistedCheckout,
+    a: &State,
+    mut h: RequestContext,
+    v: &Value,
+) -> Result<Value> {
     let draft: Draft = serde_json::from_value(v.clone())
         .map_err(|_| bad("Customer, items and checkout selection required"))?;
     validate_items(&draft.items)?;
@@ -152,7 +157,7 @@ struct ManualOrderStep {
 
 /// One manual order step: `context`, `review` of a draft cart, or the approved `complete`.
 pub async fn invoke(
-    reg: &dyn Register,
+    reg: &dyn AssistedCheckout,
     a: &State,
     original: &RequestContext,
     operation: &str,

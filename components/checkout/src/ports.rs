@@ -6,6 +6,26 @@ use veyndo_pricing::domain::cart::Item;
 use veyndo_shop::Settings;
 use veyndo_shop::types::cart::StoredCart;
 
+/// Shared, revision-checked checkout for an operator acting on behalf of a customer.
+/// Cashier devices, receipts and register permissions belong to the separate register adapter.
+pub trait AssistedCheckout: Send + Sync {
+    /// The cart of the request after its guards, its priced view and revision-checked line replacement.
+    fn carts(&self) -> &dyn veyndo_shop::ports::Carts;
+    /// The server side of a cart quote, for the checkout options of an assisted order.
+    fn quotes(&self) -> &dyn Quotes;
+    /// One currency capability (`currency.list`, `currency.select`) on the request.
+    fn currency<'a>(
+        &'a self,
+        h: &'a RequestContext,
+        name: &'a str,
+        v: &'a Value,
+    ) -> PortFuture<'a, Value>;
+    /// Changes the checkout selection of the request's cart under its revision.
+    fn select<'a>(&'a self, h: &'a RequestContext, v: Value) -> PortFuture<'a, Value>;
+    /// Places the order of the request's cart with the reviewed revision and total.
+    fn checkout<'a>(&'a self, h: &'a RequestContext, key: &'a str) -> PortFuture<'a, Value>;
+}
+
 /// The server side of a cart quote; the native calculation itself stays in this component.
 pub trait Quotes: Send + Sync {
     /// The products of the cart lines, translated along the language chain.

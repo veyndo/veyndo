@@ -1022,7 +1022,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "d8c6b3b0b61dc3b94579b091d32faf92136e15c7daafeb79c2f854285b696c7d",
+    "contractHash": "a9782b469985cd1ada545ac162ccf5984383744d2c94b69d914722a82f96b811",
     "events": [
       "cart.custom_fields_changed.v1.json",
       "order.placed.v1.json"
@@ -1115,6 +1115,7 @@
       }
     },
     "ports": [
+      "veyndo_checkout::ports::AssistedCheckout",
       "veyndo_checkout::ports::CartEdits",
       "veyndo_checkout::ports::Purchase",
       "veyndo_checkout::ports::PurchaseRecords",
@@ -1145,7 +1146,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "325f5a7b2a349bba9d5cfeedc6e3dfad7b574c927d680ce01ab07db578322a44",
+    "sourceHash": "0eb0a0f2b198fa77ac38331ead12254b2034849c8ef637cdc8d05c2b98e15439",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1158,7 +1159,7 @@
     "tests": [
       "checkout_review"
     ],
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "connectors": {
     "bindings": {},
@@ -1464,7 +1465,7 @@
       "shop": "host",
       "studio": "host"
     },
-    "contractHash": "f360a5a0fa32d3df56e13fafe112cb9607b20ee72dd359c08e20af7d3e6c7166",
+    "contractHash": "6b535d90271f956413d81ccf346cf97f3d17243dfba5795c6d3ef93719ee974b",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1528,7 +1529,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "efecf958ca0fbda163c203ed462f578158e6d60470ab493a156fead7fc9f8be2",
+    "sourceHash": "8d24e3ddb87a28321336a8c53139abc2e99431b90c028a8a05e18115f91a563e",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1537,7 +1538,7 @@
     "tests": [
       "platform_setup"
     ],
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "identity": {
     "bindings": {
@@ -3003,7 +3004,7 @@
       "pricing": "optional",
       "shop": "required"
     },
-    "contractHash": "e524c3d36486f506fdc007085badfb5097936da246e9752642d40be024da65d4",
+    "contractHash": "68d957bc842f271c5ab45bd3c46704fcaaa84a68146ee3635ebc37d71f1170f2",
     "events": [
       "payment.state_changed.v1.json",
       "pos.customer_selected.v1.json",
@@ -3222,7 +3223,7 @@
       "GET /api/pos/channels",
       "POST /api/pos/{channel}/{operation}"
     ],
-    "sourceHash": "e1048a844cec3c87a4d089d627b051d4b5294330be5b1ec347f18a1f7ef313e9",
+    "sourceHash": "aaaaa02d64cea3bd0cf6a2105abf8274c7518712a8e8de0c7ee97f38921483a8",
     "studio": [
       "components/pos/ui/admin/pos/studio-extension.ts"
     ],
@@ -3233,7 +3234,7 @@
     "tests": [
       "pos"
     ],
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "pricing": {
     "bindings": {
@@ -3638,11 +3639,10 @@
       "intelligence": "optional",
       "marketing": "projection",
       "orders": "projection",
-      "pos": "projection",
       "pricing": "projection",
       "shop": "required"
     },
-    "contractHash": "09708bf758701467814962ebe7387949056cbcde0db1b07dc733c0a692262fb6",
+    "contractHash": "3c973b64465485225e866eff3d6a0e0906cdc9af58c30d69c8fc720f1d2b2072",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -3873,7 +3873,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "6993222a0345453e2150274211c175c71f8df75132fc9bb97d75cd7bb9a4523a",
+    "sourceHash": "fe2d2e907e01bfca57d40f0baafc21db7001516035823ba24c586fef01be72c2",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
@@ -3900,6 +3900,6 @@
     "tests": [
       "workspace_roles"
     ],
-    "version": "1.1.0"
+    "version": "1.2.0"
   }
 }

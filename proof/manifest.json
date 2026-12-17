@@ -2372,8 +2372,8 @@
     },
     "components/checkout/src/ports.rs": {
       "status": "unproved",
-      "sha256": "7904a78088f933b0b7a8af2f302a5ae8fbf8e46632c93feeb1ea2c9728548784",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "73769c93752cabc542c38e612c00aac710335d75e4347120cade947b3b0257e8",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "components/checkout/src/service/app_adjustments.rs": {
       "status": "unproved",
@@ -5142,8 +5142,8 @@
     },
     "components/pos/src/ports.rs": {
       "status": "unproved",
-      "sha256": "2382318ea981413803b5a6ef727d06b5bff2e71cac5d8da4e7ebdc973e5ebeb8",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "10c3d59672ecaa25d4322a1dcfcb962527c6af918a35f066d5b8f715362402a1",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "components/pos/src/service/customer.rs": {
       "status": "unproved",
@@ -5202,8 +5202,8 @@
     },
     "components/pos/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "7bbdd4da540ca8afac81ed4ce5c568772fed42dec1e48a14f85a0386d839a8bb",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ace3db746f45c556b78a1a4ea77e142e6973db5ec3346ede0a76a8c98e45257c",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "components/pricing/examples/customer_contract.rs": {
       "status": "unproved",
@@ -5952,8 +5952,8 @@
     },
     "components/studio/src/ports.rs": {
       "status": "unproved",
-      "sha256": "2a91e975bb1a5133a8c1606ad2d2b0311e3b2372c733cb2f8d93456717176a99",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "5acfd23aae1d963e4bbb0b111a9ad583e34533ce03428597466348b59f6a70d4",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6042,8 +6042,8 @@
     },
     "components/studio/src/service/manual_orders.rs": {
       "status": "unproved",
-      "sha256": "72b1ab241e5678dce9ee0e659c4f3d708b4ee274ccf3c6927a52e7aa162b7ca0",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "6048174b8c7a67a89ffc65e7decb83e457738aeb8ec283f744a26d42f436d83c",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "components/studio/src/service/proposal_admission.rs": {
       "status": "unproved",
@@ -6072,8 +6072,8 @@
     },
     "components/studio/src/service/staging/final_config.rs": {
       "status": "unproved",
-      "sha256": "25143fc4be2c3ef7deae5b5ca2eb1e8eafae345e2980e808675535a2f5795884",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "1c37704bb2b36524a9e9cbee54129375f5826e073dd68b8bb0360d0d9544e8b0",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "components/studio/src/service/staging/products.rs": {
       "status": "unproved",
@@ -9190,6 +9190,11 @@
       "sha256": "b00cbecedbfc95c8ce5ddd3ca478c1440055873612efa4579c24326d00d41231",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
+    "src/checkout/assisted.rs": {
+      "status": "unproved",
+      "sha256": "fd99c068d02a4bc355d058b68c0887c1a6e8cb17867188884c4ced1e45668014",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+    },
     "src/checkout/buyer_identity.rs": {
       "status": "unproved",
       "sha256": "b7739396fb2b3ba08c951f852f21801cc59e39c0b84aca49987f4e922eb15db9",
@@ -9197,8 +9202,8 @@
     },
     "src/checkout/mod.rs": {
       "status": "unproved",
-      "sha256": "08a52fba37b624cdd6aa0e153e613fea79c87ef7fc7b9b1747b2df463522d8c9",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "272dcb7a5be36e4a0467ca3f8b6638dff04fd79e610240418e47fa783acf30cd",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "src/checkout/private_browser.rs": {
       "status": "unproved",
@@ -9792,8 +9797,8 @@
     },
     "src/marketing/mod.rs": {
       "status": "unproved",
-      "sha256": "c8ee3870ebd6fcff7ad4080b352f3940fac6d1c2bd2ea39aec35485a4f9b97ee",
-      "review": "F13: glob imports replaced by named imports in the server and the inference crate"
+      "sha256": "71afaf3dea75572d7dfa8feba1b59967908089adfbe0d1a28b132be8d4ecd440",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "src/marketing/pipeline_runtime.rs": {
       "status": "unproved",
@@ -9937,8 +9942,8 @@
     },
     "src/operations/manual_orders.rs": {
       "status": "unproved",
-      "sha256": "bd821c90ca6058a80aec7d7af95d53ad7fbdb815d34617d21d85602b2078b870",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "6b961d86975df5446f458c18577c64663b1cf22c1cbecdaf708093b045f23040",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "src/operations/master_data.rs": {
       "status": "unproved",
@@ -10332,18 +10337,18 @@
     },
     "src/pos/gateway.rs": {
       "status": "unproved",
-      "sha256": "48b4ace7a44d5f64ee2bb3c94a4411db214730f2bd0d8062a0b0de556ee6c0ef",
-      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
+      "sha256": "9a67d72e9c9fa7979d2ebdc78b711ca5f3dc861154add91a5ebcc1d1aedc2f3b",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "src/pos/mod.rs": {
       "status": "unproved",
-      "sha256": "585c16f39bdfeb91a1cd2c2d7830c2ef007a87645e53b651d09fef234d5a768a",
-      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
+      "sha256": "b218545e2b4f325c2df0a5224bb5b9e955ed8cb1b2388fd0d8231465e50b21a5",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "src/pos/register_host.rs": {
       "status": "unproved",
-      "sha256": "9484d44b3ae4a480833409f61bb664e9bec0a89965621567a83b21dbe692c9d9",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "106abdc08ec059c21bbdb46560ca63b33a79dafd13b9ab94810f48abb9b3b673",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "src/pos/schema.rs": {
       "status": "unproved",
@@ -10452,8 +10457,8 @@
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
-      "sha256": "6e1c17e2411185e675a730265c984987fcaf08b01bb5f45aaf9f912b9e920af6",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "e78d0e692119c6e6c819e0faa6790bfde74f5f377c7f8fc4d727e0e162a10d49",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "src/store/migrations.rs": {
       "status": "unproved",
@@ -10622,8 +10627,8 @@
       "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
     },
     "Cargo.lock": {
-      "sha256": "100c425de13fbbc4573ddf912134b4c98ff5e884dbda41700a2afa64e00bb0ce",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "68474c9d848c012904a24b5921367373e436d143949e91ab75dcd59955cb0991",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "Cargo.toml": {
       "sha256": "131ba62e4ee2ce8f452ca6554045c95f8304179c5b65e6f6deea66a4353426ab",
@@ -10846,8 +10851,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "76320db564e3b84cb095b62664da7eeaf07eb3cd653c4cc54688705f6a2f38cf",
-      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
+      "sha256": "30ecf9c64fc8ee7170faf81e75c1335c01f3ebabe5aa0647c52264469bcc699e",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11186,16 +11191,16 @@
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
     "scripts/module_contracts.py": {
-      "sha256": "6ef5f67fc7d618f7e8ea640a0e900f80cbc10a7f4f0eb705cd8b912c2f3e35cf",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "644b9c194163a0dbd1bb0a17f81f52ee395cd97a484e67acf5789e75a8017222",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "scripts/testing/prompt_governance.py": {
       "sha256": "a9ece67d4975e6c5e44cf26f4d6e397a3780449d8e3f8fbb3860627211b9fda5",
       "review": "Designer acceptance: app-owned versioned style prompt, bounded style-only schema preserving native page content/structure, shared proposal validation unchanged for content edits. Registered visual_workspace RED to GREEN and real Qwen screenshot returns three review-only alternatives. Prompt registry/governance extends app-owned version files. SQL/inference/rendering remain unproved."
     },
     "src/project/catalog.json": {
-      "sha256": "590766578ba3cd87749a798611f9de35fa77502b4a1eea2f882ba677635bf7d7",
-      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
+      "sha256": "47589a4ededc6799c4e603edbdce0484cfc56750c3f05dfffedd36c756351063",
+      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

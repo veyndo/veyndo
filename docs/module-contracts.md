@@ -2,7 +2,7 @@
 
 Generated from [components.json](../components.json) and verified source registries. Run `python3 scripts/module_contracts.py --write` after a reviewed contract change. Use `--inspect checkout` for exact source references or `--inspect all` for the entire inventory.
 
-Required, optional, projection and host describe the target installation contract. Today the server still runs the full profile. Undeclared direct component dependencies are forbidden. Rust references are static estimates. UI imports use the TypeScript architecture check. Port sites are conservative source matches, not a call trace. Connector code belongs to its separate service and lies outside the Rust component scan.
+Required, optional, projection and host describe the target installation contract. The default profile is complete. Tenant installations may omit B2B, POS or both. Undeclared direct component dependencies are forbidden. Rust references are static estimates. UI imports use the TypeScript architecture check. Port sites are conservative source matches, not a call trace. Connector code belongs to its separate service and lies outside the Rust component scan.
 
 | Module | Capability | Rust edges | Foreign tables | Ports | UI imports | Operations | HTTP | Published events |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -10,11 +10,11 @@ Required, optional, projection and host describe the target installation contrac
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 3 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 7 | 7 | 291 | 27 | 58 | 5 |
-| [checkout](#checkout) | `checkout.purchase@1.1.0` | 12 | 5 | 4 | 70 | 9 | 23 | 2 |
+| [checkout](#checkout) | `checkout.purchase@1.2.0` | 12 | 5 | 5 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 6 | 2 | 2 | 140 | 12 | 31 | 6 |
-| [host](#host) | `host.composition@1.1.0` | 17 | 0 | 0 | 82 | 6 | 9 | 0 |
+| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 82 | 6 | 9 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 4 | 2 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 11 | 18 | 4 | 182 | 44 | 57 | 15 |
@@ -22,12 +22,12 @@ Required, optional, projection and host describe the target installation contrac
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 8 | 3 | 3 | 164 | 9 | 14 | 0 |
 | [orders](#orders) | `orders.fulfilment@1.0.0` | 9 | 4 | 1 | 77 | 13 | 26 | 8 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 7 | 6 | 6 | 42 | 8 | 39 | 22 |
-| [pos](#pos) | `pos.register@1.0.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
+| [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 7 | 7 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 2 | 26 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 3 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 6 | 6 | 3 | 164 | 9 | 44 | 4 |
-| [studio](#studio) | `studio.workspace@1.1.0` | 14 | 8 | 3 | 198 | 16 | 41 | 9 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 13 | 8 | 3 | 198 | 16 | 41 | 9 |
 
 ## apps
 
@@ -422,8 +422,8 @@ Assemble admitted views from contributed resources and tasks. Retain review and 
 
 - Required · core, identity, shop
 - Optional · apps, checkout, intelligence
-- Projection · b2b, catalog, customers, inference, marketing, orders, pos, pricing
-- Forbidden direct dependencies · `automation`, `connectors`, `host`, `inventory`, `payments`, `protocols`, `shipping`
+- Projection · b2b, catalog, customers, inference, marketing, orders, pricing
+- Forbidden direct dependencies · `automation`, `connectors`, `host`, `inventory`, `payments`, `pos`, `protocols`, `shipping`
 - Owned tables · `bulk_export_chunks`, `bulk_exports`, `catalog_import_rows`, `catalog_imports`, `entity_history`, `shop_releases`, `studio_workspace_versions`, `studio_workspaces`
 - Published events · `catalog.import.completed.v1.json`, `catalog.import.progressed.v1.json`, `merchant.change.applied.v1.json`, `migration.record.imported.v1.json`, `order.workflow.updated.v1.json`, `product.created.v1.json`, `product.published.v1.json`, `product.updated.v1.json`, `shop.release.published.v1.json`
 - UI surfaces · `admin`

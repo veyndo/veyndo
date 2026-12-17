@@ -355,7 +355,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "checkout.purchase",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "bindings": {
           "b2b": "optional",
           "catalog": "optional",
@@ -669,7 +669,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "pos.register",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "bindings": {
           "catalog": "optional",
           "checkout": "required",
@@ -947,7 +947,6 @@
         "intelligence",
         "marketing",
         "orders",
-        "pos",
         "pricing",
         "shop"
       ],
@@ -967,7 +966,7 @@
       "runtime_sql": 3,
       "contract": {
         "provides": "studio.workspace",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "bindings": {
           "apps": "optional",
           "b2b": "projection",
@@ -980,7 +979,6 @@
           "intelligence": "optional",
           "marketing": "projection",
           "orders": "projection",
-          "pos": "projection",
           "pricing": "projection",
           "shop": "required"
         },
@@ -1200,7 +1198,7 @@
       "runtime_sql": 2,
       "contract": {
         "provides": "host.composition",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "bindings": {
           "apps": "host",
           "b2b": "host",

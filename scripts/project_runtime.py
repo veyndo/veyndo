@@ -115,6 +115,35 @@ def triggers(headers, disabled):
         assert ('audit_'+module in saved) == (module not in disabled)
 
 
+def manual_order(headers):
+    # A merchant can still review, complete and replay an assisted order without the cashier.
+    address = {'name': 'Ada Project', 'firstName': 'Ada', 'lastName': 'Project', 'street': 'Test 1',
+               'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
+    buyer = request(headers, '/api/merchant/customers',
+                    {'email': headers['x-tenant']+'-buyer@example.test', 'customerGroup': 'consumer',
+                     'profile': {'name': 'Ada Project', 'firstName': 'Ada', 'lastName': 'Project'},
+                     'billingAddress': address, 'shippingAddress': None, 'requestKey': 'buyer-'+uuid.uuid4().hex})
+    path = '/api/merchant/order-drafts/'
+    identity = {'channelId': 'default', 'locale': 'de-DE'}
+    assert request(headers, path+'context', identity)['channels']
+    review = request(headers, path+'review', {
+        **identity, 'currency': 'EUR', 'customerId': buyer['id'], 'items': [{'id': 'chair', 'quantity': 1}],
+        'checkout': {'country': 'DE', 'shippingMethodId': 'standard', 'paymentMethodId': 'demo-card',
+                     'address': address, 'billingAddress': address}})
+    cart = review['cart']
+    assert cart['customerId'] == buyer['id'] and cart['locale'] == 'de-DE'
+    # The public storefront must still refuse an operator-owned cart when POS is absent.
+    request({'x-tenant': headers['x-tenant'], 'sw-context-token': cart['token']},
+            '/store-api/checkout/cart', expected=403)
+    completion = {**identity, 'cartToken': cart['token'], 'revision': cart['revision'],
+                  'totalMinor': cart['price']['totalMinor'], 'approve': True, 'customerAcknowledgement': True,
+                  'policyVersion': review['policy']['policyVersion'], 'terms': True, 'digitalImmediate': False,
+                  'requestKey': 'manual-'+uuid.uuid4().hex}
+    order = request(headers, path+'complete', completion)
+    assert order['orderCustomer']['customerId'] == buyer['id']
+    assert request(headers, path+'complete', completion)['id'] == order['id']
+
+
 def company(headers):
     shop = headers['x-tenant']
     request({'x-tenant': shop}, '/store-api/account/register',
@@ -150,10 +179,19 @@ def main():
                     inspect(owners[key], disabled)
                     triggers(owners[key], disabled)
                     open_register(owners[key], 'pos' not in disabled)
+                    if 'pos' in disabled:
+                        manual_order(owners[key])
                     if 'b2b' not in disabled:
                         company(owners[key])
                     print(f'PASS {key} with disabled modules {sorted(disabled)}', flush=True)
                 inspect(owners['plain'], profiles['plain'])
+                stage = request(owners['plain'], '/api/environments', {'name': 'Project preview'})['id']
+                preview = {**owners['plain'], 'x-tenant': stage}
+                assert set(request(preview, '/api/auth/access')['disabledModules']) == profiles['plain']
+                request(preview, '/api/b2b/companies', {}, 403)
+                open_register(preview, False)
+                assert not request(owners['plain'], '/api/environments/'+stage+'/diff')['changes']
+                print('PASS manual order and replay without POS, restricted preview cannot add a till')
                 print('PASS HTTP, MCP tools, resources, planning, UCP, Studio and customer options')
             finally:
                 stop(process)

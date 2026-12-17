@@ -1,5 +1,5 @@
 //! HTTP/MCP POS routes; the POS component owns the cashier gateway behind the register port.
-use super::register_host::Register;
+use crate::checkout::Assisted;
 use crate::foundation::App;
 use axum::Json;
 use axum::extract::Path;
@@ -41,7 +41,7 @@ pub(super) async fn route(
 }
 pub(crate) async fn invoke(a: &App, h: &RequestContext, op: &str, v: &Value) -> Result<Value> {
     crate::project::require(h, "pos")?;
-    Box::pin(register::invoke(&Register::new(a), a, h, op, v)).await
+    Box::pin(register::invoke(&Assisted::new(a), a, h, op, v)).await
 }
 
 #[cfg(test)]

@@ -6,6 +6,8 @@ use serde_json::Value;
 use veyndo_core::Result;
 use veyndo_core::request_context::RequestContext;
 
+mod assisted;
+pub(crate) use assisted::Assisted;
 pub(crate) mod buyer_identity;
 mod private_browser;
 pub(crate) mod purchase;

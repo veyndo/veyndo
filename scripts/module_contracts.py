@@ -206,7 +206,7 @@ def report(rows, modules, details):
            'Run `python3 scripts/module_contracts.py --write` after a reviewed contract change. '
            'Use `--inspect checkout` for exact source references or `--inspect all` for the entire inventory.', '',
            'Required, optional, projection and host describe the target installation contract. '
-           'Today the server still runs the full profile. Undeclared direct component dependencies are forbidden. '
+           'The default profile is complete. Tenant installations may omit B2B, POS or both. Undeclared direct component dependencies are forbidden. '
            'Rust references are static estimates. UI imports use the TypeScript architecture check. '
            'Port sites are conservative source matches, not a call trace. '
            'Connector code belongs to its separate service and lies outside the Rust component scan.', '',

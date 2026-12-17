@@ -168,6 +168,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/categories/admin.rs](../src/categories/admin.rs) | Entry points of category writes for capabilities, imports and history; the rules and storage are owned by the catalog component. |
 | [src/categories/mod.rs](../src/categories/mod.rs) | Tenant-scoped category tree, localized navigation and product assignment boundaries. |
 | [src/categories/navigation.rs](../src/categories/navigation.rs) | Admission of a category for the visitor's sales channel; the navigation itself is owned by the catalog component. |
+| [src/checkout/assisted.rs](../src/checkout/assisted.rs) | One checkout adapter for merchant drafts and cashier sales. Each caller retains its own admission checks. |
 | [src/checkout/buyer_identity.rs](../src/checkout/buyer_identity.rs) | Exchange a native buyer login for short-lived, Checkout-only authority. |
 | [src/checkout/mod.rs](../src/checkout/mod.rs) | Expose the commerce host contract through the existing native checkout transaction. |
 | [src/checkout/private_browser.rs](../src/checkout/private_browser.rs) | Relay only the browser's two Checkout session commands to a private service. |
@@ -317,7 +318,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/operations/grid_plan.rs](../src/operations/grid_plan.rs) | Grid filter planning lives in the studio component; this handler lends it the server's model context. |
 | [src/operations/grid_schema.rs](../src/operations/grid_schema.rs) | The allowlisted list-filter schema now lives in the studio component; model plans, MCP and saved views share it. |
 | [src/operations/imports.rs](../src/operations/imports.rs) | Source-record imports live in the studio component; the server registers their routes and lends the import port. |
-| [src/operations/manual_orders.rs](../src/operations/manual_orders.rs) | Manual order route; the studio component owns the draft, review and approved completion behind the register port. |
+| [src/operations/manual_orders.rs](../src/operations/manual_orders.rs) | Manual order route; the studio component owns the draft, review and approved completion through assisted checkout. |
 | [src/operations/master_data.rs](../src/operations/master_data.rs) | The company basis lives in the orders component; these entries keep the server-side signatures. |
 | [src/operations/mod.rs](../src/operations/mod.rs) | Merchant CRM and fulfillment APIs, shared verbatim with MCP operations capabilities. |
 | [src/operations/order_documents.rs](../src/operations/order_documents.rs) | Immutable private carrier documents belong to the existing order receipt store, never product assets. |
@@ -398,7 +399,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/pos/config.rs](../src/pos/config.rs) | POS channel setup lives in the POS component. |
 | [src/pos/gateway.rs](../src/pos/gateway.rs) | HTTP/MCP POS routes; the POS component owns the cashier gateway behind the register port. |
 | [src/pos/mod.rs](../src/pos/mod.rs) | Authenticated POS adapters reuse the native catalog/cart/checkout/receipt and durable event owners. |
-| [src/pos/register_host.rs](../src/pos/register_host.rs) | The server side of the assisted-selling register port (POS and manual orders): the guarded cart, quotes, currencies, checkout context, purchase, catalogue and receipt owners of this process and the payment provider transport. |
+| [src/pos/register_host.rs](../src/pos/register_host.rs) | The register extends shared assisted checkout with card readers, catalogue lookup and receipt snapshots. |
 | [src/pos/schema.rs](../src/pos/schema.rs) | Strict protocol schemas for the same POS operations used by HTTP and MCP. |
 | [src/pos/settlement.rs](../src/pos/settlement.rs) | Cash admission and the POS order annotation are owned by the POS component. |
 | [src/project/installed.rs](../src/project/installed.rs) | Resolve active packages through the existing tenant stores and app port resolver. Never install from a plan. |
@@ -1973,7 +1974,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/pos/src/domain/schema.rs](../components/pos/src/domain/schema.rs) | Strict protocol schemas for the same POS operations used by HTTP and MCP. |
 | [components/pos/src/domain.rs](../components/pos/src/domain.rs) | domain of this component. |
 | [components/pos/src/lib.rs](../components/pos/src/lib.rs) | POS component: the cashier input contract and its capability schema. |
-| [components/pos/src/ports.rs](../components/pos/src/ports.rs) | What assisted selling (the cashier gateway and merchant manual orders) needs from the server: the guarded cart port, cart quotes, currency selection, checkout context changes, the purchase, catalogue reads, receipt snapshots and the payment provider transport for card readers. |
+| [components/pos/src/ports.rs](../components/pos/src/ports.rs) | Cashier additions to assisted checkout, including card readers, product lookup and receipt access. |
 | [components/pos/src/service/customer.rs](../components/pos/src/service/customer.rs) | Cashier-only customer lookup/card resolution and revision-checked account attachment; never issues customer credentials. |
 | [components/pos/src/service/discount.rs](../components/pos/src/service/discount.rs) | Audited cashier discounts use exact minor units and the existing native tax allocator in both quote and commit. |
 | [components/pos/src/service/guard.rs](../components/pos/src/service/guard.rs) | The cart admission cashier operations share with every other cart adapter is owned by the shop component. |
@@ -2224,7 +2225,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/studio/src/service/imports/relations.rs](../components/studio/src/service/imports/relations.rs) | Identity and product relations of imported source records are owned by the orders component. |
 | [components/studio/src/service/imports/reviews.rs](../components/studio/src/service/imports/reviews.rs) | Versioned generic review records resolve native product identity and preserve source claims outside native purchase authority. |
 | [components/studio/src/service/imports.rs](../components/studio/src/service/imports.rs) | Generic source-record admission; adapters own source formats, native domain owners retain every write. |
-| [components/studio/src/service/manual_orders.rs](../components/studio/src/service/manual_orders.rs) | Actor-private manual-order quotes reuse native cart, legal, pricing, inventory and checkout through the assisted-selling register port; no second order ledger. |
+| [components/studio/src/service/manual_orders.rs](../components/studio/src/service/manual_orders.rs) | Actor-private manual-order quotes reuse native cart, legal, pricing, inventory and checkout through assisted checkout; no second order ledger. |
 | [components/studio/src/service/proposal_admission.rs](../components/studio/src/service/proposal_admission.rs) | Native admission of model proposals and list views; every initial or repaired proposal traverses the same read-only checks and receives trusted aggregate and content clocks. |
 | [components/studio/src/service/proposal_apply.rs](../components/studio/src/service/proposal_apply.rs) | Transactional application of approved, revision-bound and twin-simulated proposals: product changes at the editor's clocks, experience, app saves, translation drafts and bounded price autonomy, with the applied action recorded in the explanation and audit history. |
 | [components/studio/src/service/proposal_simulation.rs](../components/studio/src/service/proposal_simulation.rs) | The shop twin of an admitted proposal: replays its product changes through the apply path's own CAS writes in a transaction that is always rolled back, then stores diff, projection and rule findings; parts it cannot replay are named, never estimated. |

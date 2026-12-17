@@ -193,7 +193,7 @@ Aktivierte Fähigkeiten mit Versionen, installierten Apps und verfügbaren Anbie
 
 ### A04 · Modulgrenzen physisch durchsetzen
 
-[Teilstand und offene Prüfungen für vier Modulprofile](../../evidence/modular-commerce-a04.md)
+[Vier Modulprofile, separat gebautes Studio ohne Kasse und offene Prüfungen](../../evidence/modular-commerce-a04.md)
 
 Fachlogik, Persistenz, Ports und Beiträge zur Oberfläche je Eigentümer bündeln. Gemeinsame Typen in kleine gerichtete Bibliotheken verschieben. Nur der Host verdrahtet Implementierungen. Buildumfang, Installation im Projekt, Betriebsbereitschaft und Zugriff pro Aufruf getrennt auflösen. Den bisherigen Vollumfang als kompatibles Standardprofil erhalten.
 

@@ -5,9 +5,9 @@ use crate::ports::ReleaseHost;
 use crate::store::staging_release as db;
 use serde_json::Value;
 use veyndo_core::{RequestContext, Result, bad};
+use veyndo_marketing::ports::ConfigurationHost;
 use veyndo_marketing::store::channel_config::validate_channel_config;
 use veyndo_marketing::store::configuration_lifecycle::validate_references;
-use veyndo_pos::store::channel_setup::configure as configure_pos;
 use veyndo_shop::domain::defaults::decode;
 /// Validates the final published channel and automation aggregate and initializes native POS defaults.
 pub async fn validate<H: ReleaseHost>(
@@ -56,14 +56,16 @@ pub async fn validate<H: ReleaseHost>(
                 let settings = decode(db::settings(tx, t).await?)?;
                 validate_channel_config(tx, t, unit, &current[key], &settings).await?;
                 let configured = db::channel_configured(tx, t, unit).await?;
-                configure_pos(
-                    tx,
-                    t,
-                    unit,
-                    &current[key],
-                    !actual.as_object().unwrap().contains_key(key) && !configured,
-                )
-                .await?;
+                host.channel_host()
+                    .configure_channel(
+                        tx,
+                        t,
+                        h,
+                        unit,
+                        &current[key],
+                        !actual.as_object().unwrap().contains_key(key) && !configured,
+                    )
+                    .await?;
                 if current[key]["kind"] == "pos" && !configured {
                     let patch = db::channel_overrides(tx, t, unit).await?;
                     base.record(&format!("settings-channel:{unit}"), None, Some(patch))?;

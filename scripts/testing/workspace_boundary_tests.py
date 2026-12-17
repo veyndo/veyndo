@@ -22,6 +22,10 @@ def negative_controls(packages):
                               ('veyndo-app-runtime', 'reqwest'), ('veyndo-app-runtime', 'veyndo-kernel'),
                               ('veyndo-app-runtime', 'veyndo-app-storage'), ('veyndo-app-runtime', 'veyndo')]:
         variant(name)['dependencies'].append({'name': dependency})
+    # Manual orders are checkout clients. Neither normal nor renamed edges may pull a till into Studio.
+    for alias in [None, 'assisted_orders']:
+        variant('veyndo-studio')['dependencies'].append(
+            {'name': 'veyndo-pos', 'rename': alias, 'kind': None, 'path': str(ROOT / 'components/pos')})
     for feature in ['database', 'oauth']:
         dependency = next(d for d in variant('veyndo-cognition')['dependencies'] if d['name'] == 'veyndo-app-authority')
         dependency['features'] = ['vault', feature]
