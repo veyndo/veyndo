@@ -1,10 +1,10 @@
 //! Priority-based destination rules; current tax law is merchant configuration, not bundled tax advice.
+use crate::domain::geography::catalogue;
 use crate::domain::validation::Conditions;
 use crate::types::settings::{Settings, TaxConfig};
 use veyndo_app_model::declarations::identifier;
 use veyndo_core::{Result, bad};
 use veyndo_pricing::decimal::Decimal;
-use veyndo_shipping::domain::geography::catalogue;
 
 /// Bounds of one tax class's destination rules; `conditions` checks an attached rule condition.
 pub fn validate(t: &TaxConfig, s: &Settings, conditions: Conditions<'_>) -> Result<()> {

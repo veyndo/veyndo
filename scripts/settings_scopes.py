@@ -28,6 +28,18 @@ c=req('/store-api/checkout/cart',{'session':'scope-fixture'},ch);ch['sw-context-
 ad={'name':'Fixture','street':'Synthetic 1','postalCode':'10115','city':'Test','country':'DE'}
 c=req('/store-api/checkout/context',{'revision':c['revision'],'checkout':{**c['checkout'],'shippingMethodId':'standard','address':ad}},ch,'PUT');assert c['shippingCosts']['totalPrice']==8
 order=req('/store-api/checkout/order',{}, {**ch,'Idempotency-Key':'scope-order-'+suffix});assert order['cart']['shippingCosts']['totalPrice']==8
+# Keep a usable replacement so only the existing order prevents removal.
+payment = order['payment']['method']['id']
+usage = req(f'/api/merchant/commerce/methods/payments/{payment}/dependencies', h=merchant)
+assert usage['orders'] == 1 and not usage['canDelete'], usage
+changed = req('/api/merchant/commerce', h=merchant)
+changed['data']['payments'] = [m for m in changed['data']['payments'] if m['id'] != payment]
+changed['data']['payments'].append({'id': 'fixture-bank', 'name': 'Bank transfer', 'active': True,
+                                    'businessOnly': False, 'mode': 'manual'})
+rejected = req('/api/merchant/commerce', changed, merchant, 'PUT', 409)
+assert 'Method is referenced' in rejected['errors'][0]['detail'], rejected
+assert req('/api/merchant/commerce', h=merchant)['revision'] == changed['revision']
+print('PASS order references protect the selected payment method and failed removal keeps the revision')
 usage=req('/api/merchant/commerce/methods/shipping/standard/dependencies',h=merchant);assert usage['orders']==1 and not usage['canDelete'],usage
 base=req('/api/merchant/commerce',h=merchant);deleted=copy.deepcopy(base);deleted['data']['shipping']=[m for m in deleted['data']['shipping']if m['id']!='standard'];req('/api/merchant/commerce',deleted,merchant,'PUT',409)
 record=req(p,h=merchant);deleted=copy.deepcopy(record);deleted['data']['shipping']=[m for m in deleted['data']['shipping']if m['id']!='standard'];req(p,deleted,merchant,'PUT',409)

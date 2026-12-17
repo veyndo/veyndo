@@ -76,7 +76,7 @@ pub async fn split_delivery(
         .and_then(|n| usize::try_from(n).ok())
         .ok_or(bad("Shipment index required"))?;
     let split_id = uid();
-    let (original, parcel) = veyndo_shipping::domain::split::allocate(
+    let (original, parcel) = crate::ports::allocation()?.allocate(
         control.deliveries.get(index).unwrap_or(&Value::Null),
         &input.positions,
         terminal,

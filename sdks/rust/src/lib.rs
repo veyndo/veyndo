@@ -18,7 +18,7 @@ impl Client {
     pub fn identity(&self) -> components::identity::IdentityApi<'_> {
         components::identity::IdentityApi { client: self }
     }
-    /// Shop configuration, domains, legal texts and the operator control plane
+    /// Shop configuration, countries, regions, domains, legal texts and the operator control plane
     pub fn shop(&self) -> components::shop::ShopApi<'_> {
         components::shop::ShopApi { client: self }
     }
@@ -34,7 +34,7 @@ impl Client {
     pub fn pricing(&self) -> components::pricing::PricingApi<'_> {
         components::pricing::PricingApi { client: self }
     }
-    /// Delivery methods, destinations, delivery splits and carrier booking
+    /// Delivery methods, delivery splits and carrier booking
     pub fn shipping(&self) -> components::shipping::ShippingApi<'_> {
         components::shipping::ShippingApi { client: self }
     }

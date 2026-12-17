@@ -64,13 +64,32 @@ def probe(cwd, binary, *args):
         assert child.returncode == 0 and 'shutdown_requests_drained' in logs, logs[:300]
 
 
+def check_regions(cwd, binary, operation):
+    """Exercise every bundled country and region through the public stream."""
+    cases = []
+    for country in json.loads((ROOT / 'fixtures/geography.json').read_text()):
+        code = country['code']
+        states = country.get('states', [])
+        cases.append((code, '', not states))
+        cases.extend((code, state['code'], True) for state in states)
+        cases.append((code, 'invalid', False))
+    cases.extend([('US', 'DE-BY', False), ('DE', 'US-CA', False), ('XX', '', False)])
+    requests = [json.dumps({'name': operation, 'input': {'country': code, 'region': region}})
+                for code, region, _ in cases]
+    replies = run(cwd, binary, 'dev', stdin='\n'.join(requests)).splitlines()
+    for case, reply in zip(cases, replies, strict=True):
+        assert json.loads(reply) == {'result': {'valid': case[2]}}, (case, reply)
+    print(f'PASS {len(cases)} region checks through {binary.name}')
+
+
 def check_local(cwd, spec, lock, empty):
     quote, allocate = 'pricing.quantity', 'pricing.allocate'
     request = {'unitMinor': 1190, 'quantity': 3, 'scale': 2, 'taxBps': 1900}
     expected = {'totalMinor': 3570, 'taxMinor': 570, 'scale': 2}
     catalog = json.loads(run(cwd, MODULES, '--project-catalog'))
     app = json.loads(run(cwd, APP, '--project-catalog'))
-    assert set(catalog) == {quote, allocate}
+    region = 'geography.validate_region'
+    assert set(catalog) == {quote, allocate, region}
     assert all(app[name] == provider for name, provider in catalog.items())
     assert set(app) - set(catalog) == set(json.loads(run(cwd, APP, '--module-contracts')))
     before = spec.read_bytes()
@@ -120,6 +139,11 @@ def check_local(cwd, spec, lock, empty):
     run(cwd, MODULES, 'remove', quote)
     run(cwd, APP, 'call', quote, error='no installed local operation')
     run(cwd, MODULES, 'remove', allocate)
+    run(cwd, MODULES, 'add', region)
+    for binary in (MODULES, APP):
+        check_regions(cwd, binary, region)
+        run(cwd, binary, 'call', region, stdin='{"country":"US","region":"US-CA","tenant":"other"}', error='unknown field')
+    run(cwd, APP, 'remove', region)
     assert run(cwd, APP, '--project-lock', spec) == empty
     print('PASS atomic install and removal, local calls and streams, schema discovery and source drift')
 

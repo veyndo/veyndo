@@ -204,7 +204,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/commerce/detail.rs](../src/commerce/detail.rs) | Product detail is owned by the checkout component, which prices the tiers with the native quote. |
 | [src/commerce/external_orders.rs](../src/commerce/external_orders.rs) | External order intake is owned by the apps component; the core exchange of an admitted app calls it. |
 | [src/commerce/fulfillment.rs](../src/commerce/fulfillment.rs) | Revision-checked order, payment and delivery transitions are owned by the orders component. |
-| [src/commerce/geography.rs](../src/commerce/geography.rs) | Country catalogue of a shop; the bundled world and the admission rules are owned by the shipping component. |
+| [src/commerce/geography.rs](../src/commerce/geography.rs) | Country catalogue of a shop; the bundled world and the admission rules are owned by the shop component. |
 | [src/commerce/international_capabilities.rs](../src/commerce/international_capabilities.rs) | International configuration and translation MCP tools call the exact same scoped native handlers as HTTP. |
 | [src/commerce/inventory_ports.rs](../src/commerce/inventory_ports.rs) | The server's implementation of what the inventory component reads from environments and the product index. |
 | [src/commerce/method_usage.rs](../src/commerce/method_usage.rs) | Authoritative deletion guards for methods; the reference counts are owned by the shipping component. |
@@ -499,6 +499,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/flow-graph/src/execution.rs](../crates/flow-graph/src/execution.rs) | Typed instructions from a validated graph. The host evaluates facts and performs effects. |
 | [crates/flow-graph/src/lib.rs](../crates/flow-graph/src/lib.rs) | Dependency-free validation and indexed lookup for bounded commerce flow graphs. |
 | [crates/flow-graph/src/tests.rs](../crates/flow-graph/src/tests.rs) | Exercise graph validation independently of the commerce host. |
+| [crates/geography/src/lib.rs](../crates/geography/src/lib.rs) | Bundled MIT country catalogue, tenant-owned overrides and typed region admission. |
 | [crates/host/src/edit.rs](../crates/host/src/edit.rs) | Add or remove explicit project roots, resolving the resulting graph before replacing the file. |
 | [crates/host/src/lib.rs](../crates/host/src/lib.rs) | Domain-independent module contracts and deterministic dependency traversal. |
 | [crates/host/src/local/tests.rs](../crates/host/src/local/tests.rs) | A third-party caller can register a typed function and share its lock across builds. |
@@ -525,9 +526,10 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/load/src/safety.rs](../crates/load/src/safety.rs) | Target guard: local by address, staging only by explicit declaration, production only read-only and slow. |
 | [crates/load/src/schedule.rs](../crates/load/src/schedule.rs) | Open-model arrival plans: when each arrival is due, independent of how fast the server answers. |
 | [crates/modules/src/allocate.rs](../crates/modules/src/allocate.rs) | Register the standalone pricing.allocate operation with the project host. |
-| [crates/modules/src/lib.rs](../crates/modules/src/lib.rs) | Public, stateless entry points into the same calculation functions used by checkout and promotions. |
+| [crates/modules/src/lib.rs](../crates/modules/src/lib.rs) | Stateless versions of the same operations used by checkout, promotions and address entry. |
 | [crates/modules/src/main.rs](../crates/modules/src/main.rs) | Standalone composition of the domain-only providers without the commerce application. |
 | [crates/modules/src/quantity.rs](../crates/modules/src/quantity.rs) | Register the standalone pricing.quantity operation with the project host. |
+| [crates/modules/src/region.rs](../crates/modules/src/region.rs) | Validate a country and subdivision against the bundled catalogue without any tenant data. |
 | [crates/port-contracts/src/lib.rs](../crates/port-contracts/src/lib.rs) | Contract test sets for component ports: each module states what every implementation of one port must do and ships an in-memory test adapter that satisfies it. |
 | [crates/port-contracts/src/payment_host.rs](../crates/port-contracts/src/payment_host.rs) | Contract of `veyndo_payments::ports::Host::service`, and a test adapter with a fixed service map. |
 | [crates/port-contracts/src/public_egress.rs](../crates/port-contracts/src/public_egress.rs) | Contract of `veyndo_intelligence::ports::PublicEgress`, and a test adapter that refuses every destination. |
@@ -2076,12 +2078,11 @@ This lists every checked-in source module in these roots, including files with n
 | [components/pricing/tests/domain_mutants.rs](../components/pricing/tests/domain_mutants.rs) | Tests that kill the mutants `cargo-mutants` found surviving in pricing `domain/`: each pins one boundary or clause. |
 | [components/pricing/tests/properties.rs](../components/pricing/tests/properties.rs) | Property tests for money, rounding, discounts and the proved commerce sums: generated inputs against independent integer models. |
 | [components/shipping/src/domain/booking.rs](../components/shipping/src/domain/booking.rs) | A carrier booking occupies one open package; only the intent that reserved it can release it. |
-| [components/shipping/src/domain/geography.rs](../components/shipping/src/domain/geography.rs) | Bundled MIT country catalogue, tenant-owned overrides and typed region admission. |
 | [components/shipping/src/domain/split.rs](../components/shipping/src/domain/split.rs) | Provider-neutral partial-package allocation; quantities and fiscal order snapshots remain conserved. |
-| [components/shipping/src/domain.rs](../components/shipping/src/domain.rs) | Rules of geography and packages, free of I/O. |
+| [components/shipping/src/domain.rs](../components/shipping/src/domain.rs) | Rules of carrier booking and packages, free of I/O. |
 | [components/shipping/src/http/method_usage.rs](../components/shipping/src/http/method_usage.rs) | Where a delivery or payment method is in use. |
 | [components/shipping/src/http.rs](../components/shipping/src/http.rs) | HTTP handlers of the shipping component. |
-| [components/shipping/src/lib.rs](../components/shipping/src/lib.rs) | Shipping component: countries and regions, delivery windows, packages of an order and the use of delivery and payment methods. |
+| [components/shipping/src/lib.rs](../components/shipping/src/lib.rs) | Shipping component: delivery windows, packages of an order and the use of delivery and payment methods. |
 | [components/shipping/src/ports.rs](../components/shipping/src/ports.rs) | What the shipping component needs from components above it: where orders, carts, overrides, rules, flows and purchasing units refer to a method. The server implements it. |
 | [components/shipping/src/service/method_usage.rs](../components/shipping/src/service/method_usage.rs) | Tenant-scoped dependency preflight for delivery and payment methods. |
 | [components/shipping/src/service.rs](../components/shipping/src/service.rs) | Operations of the shipping component. |
@@ -3785,8 +3786,8 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/python/veyndo_sdk/components/pos.py](../sdks/python/veyndo_sdk/components/pos.py) | HTTP routes of the pos component: Point-of-sale register adapters. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/components/pricing.py](../sdks/python/veyndo_sdk/components/pricing.py) | HTTP routes of the pricing component: Money, price calculation, discounts, currencies, taxes and customer groups. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/components/protocols.py](../sdks/python/veyndo_sdk/components/protocols.py) | HTTP routes of the protocols component: MCP, UCP, onX and the shared capability dispatch; adapters without business rules. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
-| [sdks/python/veyndo_sdk/components/shipping.py](../sdks/python/veyndo_sdk/components/shipping.py) | HTTP routes of the shipping component: Delivery methods, destinations, delivery splits and carrier booking. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
-| [sdks/python/veyndo_sdk/components/shop.py](../sdks/python/veyndo_sdk/components/shop.py) | HTTP routes of the shop component: Shop configuration, domains, legal texts and the operator control plane. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
+| [sdks/python/veyndo_sdk/components/shipping.py](../sdks/python/veyndo_sdk/components/shipping.py) | HTTP routes of the shipping component: Delivery methods, delivery splits and carrier booking. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
+| [sdks/python/veyndo_sdk/components/shop.py](../sdks/python/veyndo_sdk/components/shop.py) | HTTP routes of the shop component: Shop configuration, countries, regions, domains, legal texts and the operator control plane. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/components/studio.py](../sdks/python/veyndo_sdk/components/studio.py) | HTTP routes of the studio component: Merchant overview, reports, private staging shops and history. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/runtime.py](../sdks/python/veyndo_sdk/runtime.py) | Transport, authentication, typed failures, cursor pagination and MCP tool calls shared by every component client. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
 | [sdks/python/veyndo_sdk/tools.py](../sdks/python/veyndo_sdk/tools.py) | Typed inputs and declared outputs of every native MCP tool. Generated by scripts/sdks/python.py from contracts/http; do not edit. |
@@ -3809,8 +3810,8 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/rust/src/components/pos.rs](../sdks/rust/src/components/pos.rs) | HTTP routes of the pos component: Point-of-sale register adapters. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/components/pricing.rs](../sdks/rust/src/components/pricing.rs) | HTTP routes of the pricing component: Money, price calculation, discounts, currencies, taxes and customer groups. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/components/protocols.rs](../sdks/rust/src/components/protocols.rs) | HTTP routes of the protocols component: MCP, UCP, onX and the shared capability dispatch; adapters without business rules. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
-| [sdks/rust/src/components/shipping.rs](../sdks/rust/src/components/shipping.rs) | HTTP routes of the shipping component: Delivery methods, destinations, delivery splits and carrier booking. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
-| [sdks/rust/src/components/shop.rs](../sdks/rust/src/components/shop.rs) | HTTP routes of the shop component: Shop configuration, domains, legal texts and the operator control plane. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
+| [sdks/rust/src/components/shipping.rs](../sdks/rust/src/components/shipping.rs) | HTTP routes of the shipping component: Delivery methods, delivery splits and carrier booking. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
+| [sdks/rust/src/components/shop.rs](../sdks/rust/src/components/shop.rs) | HTTP routes of the shop component: Shop configuration, countries, regions, domains, legal texts and the operator control plane. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/components/studio.rs](../sdks/rust/src/components/studio.rs) | HTTP routes of the studio component: Merchant overview, reports, private staging shops and history. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/lib.rs](../sdks/rust/src/lib.rs) | Veyndo client: one typed API object per component plus MCP. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
 | [sdks/rust/src/runtime.rs](../sdks/rust/src/runtime.rs) | Transport, authentication, typed failures, cursor pagination and MCP tool calls shared by every component client. Generated by scripts/sdks/rust.py from contracts/http; do not edit. |
@@ -3833,8 +3834,8 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/typescript/src/components/pos.ts](../sdks/typescript/src/components/pos.ts) | HTTP routes of the pos component: Point-of-sale register adapters. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/components/pricing.ts](../sdks/typescript/src/components/pricing.ts) | HTTP routes of the pricing component: Money, price calculation, discounts, currencies, taxes and customer groups. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/components/protocols.ts](../sdks/typescript/src/components/protocols.ts) | HTTP routes of the protocols component: MCP, UCP, onX and the shared capability dispatch; adapters without business rules. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
-| [sdks/typescript/src/components/shipping.ts](../sdks/typescript/src/components/shipping.ts) | HTTP routes of the shipping component: Delivery methods, destinations, delivery splits and carrier booking. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
-| [sdks/typescript/src/components/shop.ts](../sdks/typescript/src/components/shop.ts) | HTTP routes of the shop component: Shop configuration, domains, legal texts and the operator control plane. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
+| [sdks/typescript/src/components/shipping.ts](../sdks/typescript/src/components/shipping.ts) | HTTP routes of the shipping component: Delivery methods, delivery splits and carrier booking. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
+| [sdks/typescript/src/components/shop.ts](../sdks/typescript/src/components/shop.ts) | HTTP routes of the shop component: Shop configuration, countries, regions, domains, legal texts and the operator control plane. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/components/studio.ts](../sdks/typescript/src/components/studio.ts) | HTTP routes of the studio component: Merchant overview, reports, private staging shops and history. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/index.ts](../sdks/typescript/src/index.ts) | Veyndo client: one typed API object per component plus MCP. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |
 | [sdks/typescript/src/runtime.ts](../sdks/typescript/src/runtime.ts) | Transport, authentication, typed failures, cursor pagination and MCP tool calls shared by every component client. Generated by scripts/sdks/typescript.py from contracts/http; do not edit. |

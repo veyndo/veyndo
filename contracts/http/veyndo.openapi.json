@@ -43434,7 +43434,7 @@
     },
     {
       "name": "shop",
-      "description": "Shop configuration, domains, legal texts and the operator control plane"
+      "description": "Shop configuration, countries, regions, domains, legal texts and the operator control plane"
     },
     {
       "name": "catalog",
@@ -43450,7 +43450,7 @@
     },
     {
       "name": "shipping",
-      "description": "Delivery methods, destinations, delivery splits and carrier booking"
+      "description": "Delivery methods, delivery splits and carrier booking"
     },
     {
       "name": "checkout",

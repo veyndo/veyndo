@@ -15,7 +15,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "3d515c42f1ef0316d782b02f5f809efd082a59716dcf5c4dab286de096a5e60f",
+    "contractHash": "173482d44cc12698e845fb8b1a4b0e256d56cc8fe639dddc479919a17b0e3f0a",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
@@ -131,6 +131,7 @@
       }
     },
     "ports": [
+      "veyndo_app_platform::ports::CarrierBooking",
       "veyndo_app_platform::ports::CommerceInstall",
       "veyndo_app_platform::ports::Directory",
       "veyndo_app_platform::ports::HostActions",
@@ -218,7 +219,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "2bf3e2bb9aa933c511985a2f9b6b4a9c9d8f7c17732f23bb4f764f0d2c616c56",
+    "sourceHash": "871765c623a0efd9a8733f0cfa2c8150b1f7bc606119caaf0aebfaddbad3e1a9",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1022,7 +1023,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "cf10990a37b67d97b8362b6d6bc473e9ecb1081669032fa3162d9d6a46bbea3c",
+    "contractHash": "c8766d82ace0e7c381e7a03c0d35def0526044da5557f31f9cebc44badb88020",
     "events": [
       "cart.custom_fields_changed.v1.json",
       "order.placed.v1.json"
@@ -1121,6 +1122,7 @@
       "veyndo_checkout::ports::CartEdits",
       "veyndo_checkout::ports::CheckoutPolicy",
       "veyndo_checkout::ports::CompanyPurchase",
+      "veyndo_checkout::ports::DeliveryCalendar",
       "veyndo_checkout::ports::Downloads",
       "veyndo_checkout::ports::Procurement",
       "veyndo_checkout::ports::Promotions",
@@ -1155,7 +1157,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "3fa7df1b8623f81d7b49087543d2f2c922e5af3a5ca9549e84c0ef19af59ab29",
+    "sourceHash": "f69ee1d8f5a7c1141374c01a68177f047763285eff6810b126ecdcc03aff96eb",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1254,10 +1256,9 @@
       "identity": "required",
       "marketing": "optional",
       "pricing": "optional",
-      "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "b0637a46ba8dbbd895ae8a17b288eb05ef55c6117bb1b4cb637528981c1e3387",
+    "contractHash": "533041adbf10cc1003fb0440cb38e9cd52c619a4daf9f9ef909f013ed6754143",
     "events": [
       "customer.address_changed.v1.json",
       "customer.address_deleted.v1.json",
@@ -1432,7 +1433,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "8bdc58863f199861899b7a63edf635154231dfe5edb8721bd94bef4a171537d2",
+    "sourceHash": "6f2a89e5231559dcd954a76a65a699095724aaa098005c3d9a590fdf6ae46f77",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -1538,7 +1539,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "aa77496380623b2080439973740286e7da1dc2634e46da28024efa398153f400",
+    "sourceHash": "f7f4a728081986d08abd6b1e9e41a75df1858292755e540bbc11039bdd479e4a",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1722,10 +1723,9 @@
       "inventory": "projection",
       "marketing": "projection",
       "pricing": "projection",
-      "shipping": "projection",
       "shop": "required"
     },
-    "contractHash": "5772caf2feba4dccabe103981fea22cffdda2225cb022f91b564871094cb2126",
+    "contractHash": "458d802c9196b0be2b7813b515287428ca2250a02af0559866706a80f5d8d774",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -2332,7 +2332,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "9a624b4294a547828d7b07e80edf3cc852814223e83e4e60fae4fb18e2c984da",
+    "sourceHash": "d0f3c062d8ceec6cbb529e0aac319ad2ecd7a5f9c3348973d1662b94c76e2900",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -2579,7 +2579,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "325c1496d394620bd62d2caa5b26fcd1f9913aacc4475afc6195abaac1899888",
+    "contractHash": "0007c21d0bf708ff890db300f1203b41f4772dea85eb3167abfa144a2a747876",
     "events": [
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
@@ -2745,6 +2745,7 @@
     "ports": [
       "veyndo_orders::ports::OrderAccounts",
       "veyndo_orders::ports::OrderReservations",
+      "veyndo_orders::ports::ParcelAllocation",
       "veyndo_orders::ports::Payments",
       "veyndo_orders::ports::PurchaseBudgets"
     ],
@@ -2776,7 +2777,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "36ff1c9d56e8651debe3301989c424f0e0d832709f8524ba748b016bd96537f2",
+    "sourceHash": "da7c57fae6d3c1e7ab4d3dba6fa18778360b59a4ce04d8f522771887a223f8be",
     "studio": [
       "components/orders/ui/admin/orders/studio-extension.ts"
     ],
@@ -3430,9 +3431,10 @@
     "bindings": {
       "core": "required",
       "identity": "optional",
-      "pricing": "required"
+      "pricing": "required",
+      "shop": "projection"
     },
-    "contractHash": "f10bfcf48c2ea220459f741090b3234f83064a8b0082dbcea29390f708928825",
+    "contractHash": "b9cd3d0de9c9529fe7e4233cc313c739b32eb62ce81e820a8eab115373558ac3",
     "events": [],
     "id": "shipping.delivery",
     "migrations": [],
@@ -3456,7 +3458,7 @@
     "routes": [
       "GET /store-api/countries"
     ],
-    "sourceHash": "05d319334cb02dc10670d7514d053ddc0a30e9b42ff0d54981219b731ae32b08",
+    "sourceHash": "bac6153bf11eb15c183e9ade1717f8528dafe0828fa178e52252a6cccd2f2105",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -3474,7 +3476,7 @@
       "pricing": "optional",
       "shipping": "optional"
     },
-    "contractHash": "4a6289f8374ad7090f5078bb28aafd645f75899976032d19899042a1795b8bdb",
+    "contractHash": "23c3e1558f626c765886840fea14a0b9049722a460c58078c188371a71fb4168",
     "events": [
       "cache.invalidate.v1.json",
       "commerce.configured.v1.json",
@@ -3613,7 +3615,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "cbb458a27fd822d93e21a4f278cb8bbb4e0cce8919325d03864c3ec6c5b051a6",
+    "sourceHash": "21aef6be9a26cc81c9a001183959e9b8a5c2a71b202e8906c05393d0c591631a",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],

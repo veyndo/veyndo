@@ -6,11 +6,31 @@ use serde_json::Value;
 use std::sync::Arc;
 use veyndo_core::PortFuture;
 use veyndo_core::Result;
-use veyndo_shop::ports::{SettingsGuards, SettingsHost};
+use veyndo_shop::ports::{MethodArea, SettingsGuards, SettingsHost};
 
 /// The server's checks for settings writes.
 pub(crate) struct Guards;
 impl SettingsGuards for Guards {
+    fn can_remove_method<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        area: MethodArea,
+        id: &'a str,
+        channel: Option<&'a str>,
+    ) -> PortFuture<'a, bool> {
+        use veyndo_shipping::store::method_usage::{Area, usage};
+        Box::pin(async move {
+            let area = match area {
+                MethodArea::Payments => Area::Payments,
+                MethodArea::Shipping => Area::Shipping,
+            };
+            Ok(usage(self, conn, tenant, area, id, channel)
+                .await?
+                .can_delete)
+        })
+    }
+
     fn condition(&self, v: &Value) -> Result<()> {
         marketing::validate_condition(v)
     }

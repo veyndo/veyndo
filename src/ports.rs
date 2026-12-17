@@ -31,6 +31,11 @@ pub(crate) fn install() {
     veyndo_app_platform::ports::install_directory(Box::new(apps::Directory));
     veyndo_orders::ports::install_reservations(Box::new(inventory::Inventory));
     veyndo_payments::ports::install_reservations(Box::new(inventory::Inventory));
+    if crate::project::process_includes("shipping") {
+        veyndo_checkout::ports::install_calendar(Box::new(shipping::Shipping));
+        veyndo_orders::ports::install_allocation(Box::new(shipping::Shipping));
+        veyndo_app_platform::ports::install_booking(Box::new(shipping::Shipping));
+    }
     if crate::project::process_includes("customers") {
         veyndo_checkout::ports::install_sessions(Box::new(checkout::Sessions));
         veyndo_checkout::ports::install_accounts(Box::new(accounts::Accounts));

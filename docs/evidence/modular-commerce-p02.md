@@ -8,6 +8,7 @@ Stand 17. Dezember 2026 · [Gesamtplan](../plans/agent-commerce/README.md) · [C
 - [x] Der reine Build verwendet die Preisberechnung und Rabattverteilung des produktiven Checkouts. Er hat weder SQL-Treiber noch Abhängigkeiten zum Shop oder der Serveranwendung.
 - [x] Der gleiche Stand ist im vollständigen Build ausführbar. Ein geänderter Anbieter, ein fehlender Anbieter und eine nachträglich veränderte Auswahl werden vor dem Aufruf abgewiesen. Das gilt auch bei neu berechneter Prüfsumme.
 - [x] Ein fremdes Rust-Programm kann eigene typisierte Funktionen beim [Host](../../crates/host/src/local.rs) registrieren und mit `plan::freeze` und `Registry::install` an die Auswahl binden. Der [Vertragstest](../../crates/host/src/local/tests.rs) verwendet einen unabhängigen Anbieter.
+- [x] Die [Regionsprüfung](../../crates/modules/src/region.rs) ist unabhängig von der Preisberechnung installierbar. Der [Prozesstest](../../scripts/testing/host_process.py) prüft 560 Fälle jeweils mit dem eigenständigen Programm und dem Serverprogramm. Sie decken alle 250 Katalogeinträge, die 57 hinterlegten Regionen und ungültige Zuordnungen ab.
 
 ### Lokale Verwendung
 
@@ -28,15 +29,20 @@ v="$PWD/target/debug/veyndo-modules"
   "$v" add pricing.allocate
   printf '%s\n' '{"totalsMinor":[100,200],"discountMinor":30}' | "$v" call pricing.allocate
   "$v" remove pricing.quantity pricing.allocate
+  "$v" add geography.validate_region
+  printf '%s\n' '{"country":"US","region":"US-CA"}' | "$v" call geography.validate_region
+  "$v" remove geography.validate_region
   "$v" --project-plan veyndo.json project.lock.json
 )
 ```
 
 Der erste Aufruf liefert `totalMinor=3570`, `taxMinor=570` und `scale=2`. Der zweite gibt die neuen Positionssummen `[90,180]` aus. Die [Adapter](../../crates/modules/src/lib.rs) rufen dieselben Funktionen auf wie [Warenkorb](../../components/checkout/src/domain/cart_quote.rs) und [Rabattverteilung](../../components/checkout/src/service/app_adjustments.rs).
 
+Die dritte Funktion prüft, ob die Region zum Land gehört. Sie verwendet denselben [Länderkatalog und dieselben Regeln](../../crates/geography/src/lib.rs) wie die Adressprüfung im Shop. Für `US-CA` in `US` ergibt sich `{"valid":true}`. Der lokale Aufruf kennt nur den mitgelieferten Katalog. Im Shop gelten zusätzlich die Definitionen des Mandanten. Versandverfügbarkeit und Postanschriften werden dadurch nicht geprüft.
+
 `add` und `remove` ändern die expliziten Wurzeln atomar nach erfolgreicher Auflösung. `dev` und `call` lesen die Projektdatei neu. Ein bereits ausgegebener Lock beschreibt weiter den alten Stand. Er wird erst durch erneute Auflösung ersetzt. Bei einem rein lokalen Projekt verarbeitet `dev` oder `--serve-project LOCK` pro Zeile ein JSON-Objekt mit `name` und `input`, bis die Eingabe endet. Eingaben sind auf 1 MiB pro Aufruf begrenzt. Ein ungültiger Einzelaufruf weitet die Auswahl nicht aus.
 
-Die Funktionen sind einkompilierter, vertrauenswürdiger Rust-Code. Eine Projektdatei lädt keinen fremden Code. Die lokale Registrierung isoliert keinen unzuverlässigen Anbieter. Der Standardbuild enthält beide Anbieter. Der projektspezifische Build enthält nur die ausgewählten Adapter. Mandantenoperationen und ihre Rechte bleiben im authentifizierten Serverregister.
+Die Funktionen sind einkompilierter, vertrauenswürdiger Rust-Code. Eine Projektdatei lädt keinen fremden Code. Die lokale Registrierung isoliert keinen unzuverlässigen Anbieter. Der Standardbuild enthält alle drei lokalen Funktionen. Der projektspezifische Build enthält nur die ausgewählten Adapter. Mandantenoperationen und ihre Rechte bleiben im authentifizierten Serverregister.
 
 ### A04 · Projektspezifisches Programm bauen
 
@@ -50,7 +56,7 @@ python3 scripts/testing/project_build.py
 
 Der vorhandene Projektcompiler löst die Anforderungen auf. Die Namen der aufgelösten lokalen Anbieter wählen die gleichnamigen Cargo-Features. Vor der Ausgabe prüft das neue Programm seine Sperrdatei und der Build vergleicht den vollständigen Katalog mit der Auswahl. Ein unbekanntes Modul bricht den Build ab. Für eine Erweiterung benötigt man einen neuen Build.
 
-Der Test führt alle vier Kombinationen aus. Ohne Anbieter entfallen auch die Abhängigkeiten zu Preisberechnung und Kernel. Mit einem Anbieter bleibt die gemeinsame Bibliothek für Preisberechnungen erhalten. Der jeweils andere Adapter fehlt. Die reduzierten Programme lehnen die Sperrdatei mit beiden Anbietern ab. Nach der Änderung der Quellen müssen bisherige Sperrdateien mit den betroffenen Anbietern aus der Projektdatei neu erzeugt und geprüft werden.
+Der Test baut und startet alle acht Kombinationen der drei Funktionen. Die Regionsprüfung allein benötigt weder Preisberechnung, Shop, Versand noch SQL-Treiber. Alle sieben kleineren Programme weisen den Lock mit allen drei Funktionen zurück. Der Hash der Regionsprüfung schließt die Katalogdaten ein. Nach der Änderung der Quellen müssen bisherige Sperrdateien mit den betroffenen Anbietern aus der Projektdatei neu erzeugt und geprüft werden.
 
 Dieser Nachweis betrifft die lokalen Funktionen. Der Server benötigt weiterhin seinen eigenen Build.
 
@@ -76,7 +82,7 @@ Für den Vergleich mit dem vollständigen Server beim [Messprogramm](../../scrip
 | Beide Funktionen | 9.357.424 | 4,85 ms lokal | 4.400 | 0 | 0 | 2 |
 | Vollprofil | 320.801.152 | 130,79 ms HTTP | 52.688 | 56 | 211 | 228 Serveraktionen und 2 lokale Funktionen |
 
-Gemessen wurde vor dem anschließenden Umbau der Beschaffung. Die Größe des vollständigen Programms kann sich mit jeder Änderung verschieben. Die Migrationsdateien und Tabellen sind die im Projektstand aufgeführten Beiträge. Der Server startete gegen eine bereits migrierte Datenbank. Die lokalen Programme haben keine Datenbankverbindung geöffnet.
+Diese historische Messung stammt aus der Zeit vor dem Umbau der Beschaffung und vor der dritten lokalen Funktion. Die Größe des vollständigen Programms kann sich mit jeder Änderung verschieben. Die Migrationsdateien und Tabellen sind die im Projektstand aufgeführten Beiträge. Der Server startete gegen eine bereits migrierte Datenbank. Die lokalen Programme haben keine Datenbankverbindung geöffnet.
 
 ## A04 · Modulauswahl im laufenden Prozess
 
@@ -98,6 +104,9 @@ Gemessen wurde vor dem anschließenden Umbau der Beschaffung. Die Größe des vo
 - [x] Über den [gemeinsamen Adapter für Kundenkonten](../../src/ports/accounts.rs) erhalten Checkout und Auftragsverwaltung jeweils nur die benötigten Kundendaten. Die bestehenden SQL-Abfragen und Sperren bleiben beim Kundenmodul. Die isolierten Builds von Checkout, Auftragsverwaltung und Zahlungsdienst enthalten auch indirekt kein Kundenmodul. Der Server benötigt es weiterhin.
 - [x] Der isolierte Checkout enthält auch indirekt kein Marketingmodul. Der [Adapter für Verkaufskanäle und Regeln](../../src/ports/checkout_policy.rs) prüft die Sichtbarkeit von Produkten, den Verkaufskanal und die Bedingungen für Steuern. Die Sperren bleiben in der Transaktion des Aufrufers. Ohne Anbieter werden Vorgänge abgewiesen, die diese Prüfungen brauchen. Der vollständige Server verwendet weiterhin das Marketingmodul.
 - [x] Die HTTP-Tests `channel_management`, `international_commerce` und `storefront_listing` liefen mit PGlite. Private Kanäle bleiben für Fremde gesperrt. Eine Änderung der Steuerregel wirkt auf neue Preise, der gespeicherte Auftrag behält den bestätigten Preis.
+- [x] Der Checkout erhält Liefertermine über `DeliveryCalendar`, die Auftragsverwaltung teilt Pakete über `ParcelAllocation` auf und die App-Plattform bucht über `CarrierBooking`. Die [Adapter](../../src/ports/shipping.rs) verwenden die bisherige Verbindung oder das bereits gesperrte Paket. Bei einer Löschung prüft `SettingsGuards` die Verwendungen der jeweiligen Versand- oder Zahlungsart. Keiner dieser vier Aufrufer benötigt das Versandmodul in seinem eigenen Build. Der Vollserver benötigt es weiterhin.
+- [x] `settings_scopes` prüft, dass der Server eine verwendete Versandart und die Zahlungsart einer bestehenden Bestellung nicht löschen lässt. Beim abgewiesenen Austausch der Zahlungsart bleibt die Revision gleich. `shipment_workflows` prüft unter anderem die Aufteilung eines Pakets bei wiederholten Anfragen und den unveränderten Preis. Beide Prüfungen liefen mit PGlite.
+- [x] `shipping_contract` hat mit einem lokalen Testdienst auch den Neustart bei unklarem Buchungsergebnis geprüft. Das Paket blieb für eine zweite Buchung, Aufteilung und Auslieferung gesperrt. Der Test hat keine echte Sendung beauftragt.
 - [x] Die [Build-Prüfung](../../scripts/testing/workspace_boundaries.py) liest die in `components.json` deklarierten Schnittstellen und überprüft die tatsächlich aufgelösten Cargo-Abhängigkeiten. Sie weist auch indirekt eingebundene Dienste ab. Die Bestandsverwaltung darf weiterhin ihre Konfiguration ohne Dienst bereitstellen.
 - [x] Die Tests `customer_accounts`, `merchant_operations`, `admin_creation`, `checkout_review`, `marketing_accounts` und `order_projections` liefen mit isolierten PGlite-Datenbanken. Ein Konto mit derselben E-Mail-Adresse wie eine alte Gastbestellung erhält weder den Auftrag noch den Download oder die Rechnung. Das ursprüngliche Warenkorbtoken erlaubt den bezahlten Gastdownload. Auch nach einer Profiländerung bleibt der Kundenstand der Bestellung erhalten.
 - [ ] Weitere optionale Entscheidungen im Kaufweg, die übrigen Querbeziehungen und die unabhängige PostgreSQL-Abnahme stehen aus.

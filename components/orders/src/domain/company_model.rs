@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::{Result, bad};
-use veyndo_shipping::domain::geography;
+use veyndo_shop::domain::geography;
 use veyndo_shop::types::settings::Settings;
 pub const FIELDS: &[&str] = &[
     "name",

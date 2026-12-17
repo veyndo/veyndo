@@ -10,7 +10,7 @@ use veyndo_core::document::{Raw, lenient, view};
 use veyndo_core::shop_scope::{session_digest, tenant};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict};
 use veyndo_identity::domain::credentials::email as valid_email;
-use veyndo_shipping::domain::geography::validate_address;
+use veyndo_shop::domain::geography::validate_address;
 use veyndo_shop::service::read_cache::settings;
 use veyndo_shop::types::settings::CheckoutSelection;
 

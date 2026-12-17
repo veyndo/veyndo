@@ -3,6 +3,7 @@ use crate::Settings;
 use crate::domain::defaults::decode;
 use crate::domain::patch::{difference, resolve};
 use crate::domain::validation::validate;
+use crate::ports::MethodArea as Area;
 use crate::ports::{SettingsGuards, SettingsHost};
 use crate::service::read_cache::config;
 use crate::store::group_usage::guard as group_guard;
@@ -18,7 +19,6 @@ use veyndo_core::store::history_context::context;
 use veyndo_core::{RequestContext, Result, bad, conflict};
 use veyndo_identity::{merchant, permit};
 use veyndo_pricing::service::currency_change::guard as currency_guard;
-use veyndo_shipping::store::method_usage::{Area, usage};
 
 /// Registers every enabled language in the global language table.
 async fn register(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>, s: &Settings) -> Result<()> {
@@ -62,7 +62,7 @@ async fn guard(
         ),
     ] {
         for id in previous.into_iter().filter(|id| !current.contains(id)) {
-            if !usage(guards, tx, t, area, id, channel).await?.can_delete {
+            if !guards.can_remove_method(tx, t, area, id, channel).await? {
                 return Err(conflict("Method is referenced; deactivate it instead"));
             }
         }

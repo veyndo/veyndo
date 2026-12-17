@@ -423,8 +423,7 @@ pub async fn dates_conn(conn: &mut sqlx::PgConnection, q: &mut Value) -> Result<
         let time = view::<DeliveryView>(d).delivery_time;
         let min = time.min_days.as_i64().unwrap() as i32;
         let max = time.max_days.as_i64().unwrap() as i32;
-        let (earliest, latest) =
-            veyndo_shipping::store::delivery_dates::window(conn, min, max).await?;
+        let (earliest, latest) = crate::ports::calendar()?.window(conn, min, max).await?;
         merge(
             d,
             DatedDelivery {

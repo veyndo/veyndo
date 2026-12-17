@@ -60,3 +60,28 @@ pub(crate) fn reservations() -> veyndo_core::Result<&'static dyn OrderReservatio
 mod accounts;
 pub(crate) use accounts::accounts;
 pub use accounts::{OrderAccounts, RedactedBuyer, install_accounts};
+
+/// Shipping operations are supplied by the selected provider.
+pub trait ParcelAllocation: Send + Sync {
+    fn allocate(
+        &self,
+        source: &Value,
+        requested: &Value,
+        terminal: bool,
+        id: &str,
+    ) -> veyndo_core::Result<(Value, Value)>;
+}
+static ALLOCATION: std::sync::OnceLock<Box<dyn ParcelAllocation>> = std::sync::OnceLock::new();
+pub fn install_allocation(provider: Box<dyn ParcelAllocation>) {
+    let _ = ALLOCATION.set(provider);
+}
+pub(crate) fn allocation() -> veyndo_core::Result<&'static dyn ParcelAllocation> {
+    ALLOCATION
+        .get()
+        .map(Box::as_ref)
+        .ok_or_else(|| veyndo_core::conflict("Parcel allocation unavailable"))
+}
+#[test]
+fn missing_allocation_provider_refuses_shipping() {
+    assert!(allocation().is_err());
+}

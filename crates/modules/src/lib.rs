@@ -1,16 +1,26 @@
-//! Public, stateless entry points into the same calculation functions used by checkout and promotions.
+//! Stateless versions of the same operations used by checkout, promotions and address entry.
 use veyndo_host::{Catalog, Check, local::Registry};
 #[cfg(feature = "pricing.allocate")]
 mod allocate;
 #[cfg(feature = "pricing.quantity")]
 mod quantity;
+#[cfg(feature = "geography.validate_region")]
+mod region;
 
-#[cfg(any(feature = "pricing.quantity", feature = "pricing.allocate"))]
+#[cfg(any(
+    feature = "pricing.quantity",
+    feature = "pricing.allocate",
+    feature = "geography.validate_region"
+))]
 use serde_json::{Value, json};
 #[cfg(any(feature = "pricing.quantity", feature = "pricing.allocate"))]
 const SOURCE: &str = include_str!("pricing.sha256");
 
-#[cfg(any(feature = "pricing.quantity", feature = "pricing.allocate"))]
+#[cfg(any(
+    feature = "pricing.quantity",
+    feature = "pricing.allocate",
+    feature = "geography.validate_region"
+))]
 fn record(fields: Value) -> Value {
     let required = fields
         .as_object()
@@ -31,6 +41,8 @@ pub fn register(catalog: &mut Catalog) -> Check<Registry> {
     let providers: &[Register] = &[
         #[cfg(feature = "pricing.quantity")]
         quantity::register,
+        #[cfg(feature = "geography.validate_region")]
+        region::register,
         #[cfg(feature = "pricing.allocate")]
         allocate::register,
     ];

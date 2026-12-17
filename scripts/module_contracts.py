@@ -127,6 +127,7 @@ def source_fingerprints(tree):
     paths = defaultdict(list)
     for path, owner in tree.owner.items():
         paths[owner].append(path)
+    paths['shop'].append('fixtures/geography.json')
     for name in tree.map['components']:
         folders = [ROOT / 'components' / name / 'ui']
         if name == 'connectors':
@@ -249,11 +250,19 @@ def report(rows, modules, details):
     return '\n'.join(out) + '\n'
 
 
+def geography_sources():
+    paths = [ROOT / 'fixtures/geography.json', ROOT / 'crates/geography/Cargo.toml',
+             ROOT / 'crates/modules/Cargo.toml', *list((ROOT / 'crates/geography/src').rglob('*.rs'))]
+    paths.extend(ROOT / 'crates/modules/src' / name for name in ('lib.rs', 'main.rs', 'region.rs'))
+    return digest([[str(p.relative_to(ROOT)), hashlib.sha256(p.read_bytes()).hexdigest()] for p in sorted(paths)])
+
+
 def calculation_sources():
     """Bind standalone domain adapters to the exact code they execute, without service-only files."""
     paths = [ROOT / 'components/pricing/src/lib.rs', ROOT / 'components/pricing/Cargo.toml',
              ROOT / 'crates/modules/Cargo.toml', ROOT / 'crates/kernel/Cargo.toml']
-    for directory in ('components/pricing/src/domain', 'crates/kernel/src', 'crates/modules/src'):
+    paths.extend(ROOT / 'crates/modules/src' / name for name in ('lib.rs', 'main.rs', 'allocate.rs', 'quantity.rs'))
+    for directory in ('components/pricing/src/domain', 'crates/kernel/src'):
         paths.extend((ROOT / directory).rglob('*.rs'))
     return digest([[str(p.relative_to(ROOT)), hashlib.sha256(p.read_bytes()).hexdigest()] for p in sorted(paths)])
 
@@ -276,6 +285,7 @@ def main():
         print(json.dumps({n: {**modules[n], **details[n]} for n in names}, indent=2, sort_keys=True))
         return
     for path, data in [(ROOT / 'crates/modules/src/pricing.sha256', calculation_sources() + '\n'),
+                       (ROOT / 'crates/modules/src/geography.sha256', geography_sources() + '\n'),
                        (CATALOG, json.dumps(modules, sort_keys=True, indent=2) + '\n'),
                        (REPORT, report(rows, modules, details))]:
         if args.write:

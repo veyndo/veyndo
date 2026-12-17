@@ -214,3 +214,27 @@ pub(crate) use policy::{policy, validate_condition};
 mod accounts;
 pub(crate) use accounts::accounts;
 pub use accounts::{BuyerAccounts, BuyerSnapshot, CartDefaults, SelectedBuyer, install_accounts};
+
+/// Shipping operations are supplied by the selected provider.
+pub trait DeliveryCalendar: Send + Sync {
+    fn window<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        min: i32,
+        max: i32,
+    ) -> veyndo_core::PortFuture<'a, (String, String)>;
+}
+static CALENDAR: std::sync::OnceLock<Box<dyn DeliveryCalendar>> = std::sync::OnceLock::new();
+pub fn install_calendar(provider: Box<dyn DeliveryCalendar>) {
+    let _ = CALENDAR.set(provider);
+}
+pub(crate) fn calendar() -> veyndo_core::Result<&'static dyn DeliveryCalendar> {
+    CALENDAR
+        .get()
+        .map(Box::as_ref)
+        .ok_or_else(|| veyndo_core::conflict("Delivery calendar unavailable"))
+}
+#[test]
+fn missing_calendar_provider_refuses_shipping() {
+    assert!(calendar().is_err());
+}

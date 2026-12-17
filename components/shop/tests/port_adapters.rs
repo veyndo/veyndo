@@ -77,6 +77,16 @@ impl Carts for MemoryCarts {
 struct AdmitObjects;
 
 impl SettingsGuards for AdmitObjects {
+    fn can_remove_method<'a>(
+        &'a self,
+        _: &'a mut sqlx::PgConnection,
+        _: &'a str,
+        _: veyndo_shop::ports::MethodArea,
+        _: &'a str,
+        _: Option<&'a str>,
+    ) -> PortFuture<'a, bool> {
+        Box::pin(async { Ok(true) })
+    }
     fn condition(&self, v: &Value) -> Result<()> {
         if v.is_object() {
             Ok(())
@@ -172,44 +182,5 @@ impl veyndo_pricing::ports::References for AdmitObjects {
         _: &'a [String],
     ) -> PortFuture<'a, bool> {
         Box::pin(async { Ok(false) })
-    }
-}
-
-/// No document refers to a shipping or payment method.
-impl veyndo_shipping::ports::MethodReferences for AdmitObjects {
-    fn orders<'a>(
-        &'a self,
-        _: &'a mut PgConnection,
-        _: &'a veyndo_shipping::ports::MethodReference<'a>,
-    ) -> PortFuture<'a, i64> {
-        Box::pin(async { Ok(0) })
-    }
-    fn carts<'a>(
-        &'a self,
-        _: &'a mut PgConnection,
-        _: &'a veyndo_shipping::ports::MethodReference<'a>,
-    ) -> PortFuture<'a, i64> {
-        Box::pin(async { Ok(0) })
-    }
-    fn overrides<'a>(
-        &'a self,
-        _: &'a mut PgConnection,
-        _: &'a veyndo_shipping::ports::MethodReference<'a>,
-    ) -> PortFuture<'a, i64> {
-        Box::pin(async { Ok(0) })
-    }
-    fn rules<'a>(
-        &'a self,
-        _: &'a mut PgConnection,
-        _: &'a veyndo_shipping::ports::MethodReference<'a>,
-    ) -> PortFuture<'a, i64> {
-        Box::pin(async { Ok(0) })
-    }
-    fn units<'a>(
-        &'a self,
-        _: &'a mut PgConnection,
-        _: &'a veyndo_shipping::ports::MethodReference<'a>,
-    ) -> PortFuture<'a, i64> {
-        Box::pin(async { Ok(0) })
     }
 }

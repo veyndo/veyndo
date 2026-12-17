@@ -61,3 +61,47 @@ impl MethodReferences for Guards {
         ))
     }
 }
+
+use serde_json::Value;
+use veyndo_app_platform::ports::BookingStep;
+pub(super) struct Shipping;
+impl veyndo_checkout::ports::DeliveryCalendar for Shipping {
+    fn window<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        min: i32,
+        max: i32,
+    ) -> veyndo_core::PortFuture<'a, (String, String)> {
+        Box::pin(veyndo_shipping::store::delivery_dates::window(
+            conn, min, max,
+        ))
+    }
+}
+impl veyndo_orders::ports::ParcelAllocation for Shipping {
+    fn allocate(
+        &self,
+        source: &Value,
+        requested: &Value,
+        terminal: bool,
+        id: &str,
+    ) -> veyndo_core::Result<(Value, Value)> {
+        veyndo_shipping::domain::split::allocate(source, requested, terminal, id)
+    }
+}
+impl veyndo_app_platform::ports::CarrierBooking for Shipping {
+    fn transition(
+        &self,
+        parcel: &mut Value,
+        reserve: bool,
+        closed: bool,
+        intent: &Value,
+    ) -> veyndo_core::Result<BookingStep> {
+        use veyndo_shipping::domain::booking;
+        Ok(
+            match booking::transition(parcel, reserve, closed, intent)? {
+                booking::Step::Settled(answer) => BookingStep::Settled(answer),
+                booking::Step::Changed(event) => BookingStep::Changed(event),
+            },
+        )
+    }
+}

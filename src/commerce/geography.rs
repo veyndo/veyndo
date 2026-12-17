@@ -1,4 +1,4 @@
-//! Country catalogue of a shop; the bundled world and the admission rules are owned by the shipping component.
+//! Country catalogue of a shop; the bundled world and the admission rules are owned by the shop component.
 use super::{Settings, config};
 use crate::foundation::App;
 use axum::Json;
@@ -8,8 +8,8 @@ use serde_json::json;
 use veyndo_core::Result;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::tenant;
-use veyndo_shipping::domain::geography;
-pub(crate) use veyndo_shipping::domain::geography::Country;
+use veyndo_shop::domain::geography;
+pub(crate) use veyndo_shop::domain::geography::Country;
 pub(crate) fn catalogue(s: &Settings) -> Vec<Country> {
     geography::catalogue(&s.country_definitions)
 }

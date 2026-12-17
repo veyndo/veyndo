@@ -3,9 +3,10 @@ name = "veyndo-shipping"
 version.workspace = true
 edition.workspace = true
 license-file.workspace = true
-description = "Countries and regions, delivery windows, packages of an order and where delivery methods are in use"
+description = "Delivery windows, packages of an order and where delivery methods are in use"
 
 [dependencies]
+veyndo-geography = { path = "../../crates/geography", features = ["service"] }
 axum.workspace = true
 serde.workspace = true
 serde_json.workspace = true

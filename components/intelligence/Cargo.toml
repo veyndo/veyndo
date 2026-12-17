@@ -30,7 +30,6 @@ ring.workspace = true
 base64.workspace = true
 tracing.workspace = true
 veyndo-kernel = { path = "../../crates/kernel" }
-veyndo-shipping = { path = "../shipping" }
 veyndo-checkout = { path = "../checkout" }
 veyndo-inventory = { path = "../inventory" }
 veyndo-cognition = { path = "../../crates/cognition" }

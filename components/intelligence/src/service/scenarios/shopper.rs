@@ -8,7 +8,7 @@ use veyndo_core::RequestContext;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::document::{lenient, lenient_list, view};
-use veyndo_shipping::domain::geography::catalogue;
+use veyndo_shop::domain::geography::catalogue;
 use veyndo_shop::service::read_cache::settings as scoped_config;
 /// The language, channel and currency a fictional shopper uses.
 #[derive(Deserialize, Default)]

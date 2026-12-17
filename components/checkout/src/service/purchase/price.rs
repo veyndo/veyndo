@@ -20,7 +20,7 @@ use veyndo_pricing::cart::Item;
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::service::conversion::amount;
 use veyndo_pricing::verified_kernel;
-use veyndo_shipping::domain::geography::validate_address;
+use veyndo_shop::domain::geography::validate_address;
 use veyndo_shop::store::settings::scoped_locked;
 use veyndo_shop::types::cart::{StoredCart, selection};
 

@@ -6,27 +6,27 @@ Required, optional, projection and host describe the target installation contrac
 
 | Module | Capability | Rust edges | Foreign tables | Ports | UI imports | Operations | HTTP | Published events |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [apps](#apps) | `apps.extensions@1.0.0` | 13 | 2 | 5 | 535 | 9 | 79 | 12 |
+| [apps](#apps) | `apps.extensions@1.0.0` | 12 | 2 | 6 | 535 | 9 | 79 | 12 |
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 3 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 7 | 7 | 291 | 27 | 58 | 5 |
-| [checkout](#checkout) | `checkout.purchase@1.2.0` | 7 | 1 | 14 | 70 | 9 | 23 | 2 |
+| [checkout](#checkout) | `checkout.purchase@1.2.0` | 6 | 1 | 15 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
-| [customers](#customers) | `customers.accounts@1.0.0` | 6 | 4 | 2 | 130 | 12 | 31 | 6 |
+| [customers](#customers) | `customers.accounts@1.0.0` | 5 | 4 | 2 | 130 | 12 | 31 | 6 |
 | [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 82 | 6 | 9 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 4 | 2 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
-| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 11 | 18 | 4 | 182 | 44 | 57 | 15 |
+| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 18 | 4 | 182 | 44 | 57 | 15 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 0 | 2 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 3 | 4 | 164 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 6 | 4 | 4 | 77 | 13 | 26 | 8 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 4 | 5 | 77 | 13 | 26 | 8 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 6 | 6 | 7 | 42 | 8 | 39 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 7 | 7 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 2 | 26 | 0 |
-| [shipping](#shipping) | `shipping.delivery@1.0.0` | 3 | 0 | 1 | 0 | 1 | 1 | 0 |
-| [shop](#shop) | `shop.configuration@1.0.0` | 6 | 6 | 3 | 164 | 9 | 44 | 4 |
+| [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
+| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 6 | 3 | 164 | 9 | 44 | 4 |
 | [studio](#studio) | `studio.workspace@1.2.0` | 13 | 8 | 3 | 198 | 16 | 41 | 9 |
 
 ## apps
@@ -37,7 +37,8 @@ Resolve permissions and slots from active manifests. Preserve package fences and
 
 - Required · core, identity, shop
 - Optional · b2b, catalog, checkout, inference, intelligence, inventory, marketing, orders, pricing, shipping
-- Forbidden direct dependencies · `automation`, `connectors`, `customers`, `host`, `payments`, `pos`, `protocols`, `studio`
+- Optional via `veyndo_app_platform::ports::CarrierBooking` · shipping
+- Forbidden direct dependencies · `automation`, `connectors`, `customers`, `host`, `payments`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `app_action_log`, `app_deliveries`, `app_evidence`, `app_export_cursors`, `app_jobs`, `app_models`, `app_packages`, `app_record_indexes`, `app_record_named_versions`, `app_record_references`, `app_record_versions`, `app_records`, `app_schedule_runs`, `app_schedules`, `app_schema_history`, `app_service_secrets`, `app_storage_usage`, `app_surface_grants`, `app_versions`, `app_webhook_receipts`, `developer_builds`, `developer_drafts`, `extensions`, `onx_deliveries`, `onx_partners`, `onx_receipts`, `webhook_deliveries`, `webhook_subscriptions`
 - Published events · `app.activated.v1.json`, `app.callback_approved.v1.json`, `app.configuration.changed.v1.json`, `app.replay_requested.v1.json`, `app.{app}.source_imported.v1.json`, `app.{app}.submitted.v1.json`, `app.{app}.{event}.v1.json`, `delivery.booking_released.v1.json`, `delivery.booking_reserved.v1.json`, `frontend.configured.v1.json`, `frontend.disconnected.v1.json`, `order.placed.v1.json`
 - UI surfaces · `admin`
@@ -111,7 +112,8 @@ Choose participants per obligation. Retain one local commit and the final lock o
 - Optional via `veyndo_checkout::ports::PurchasePayments` · payments
 - Optional via `veyndo_checkout::ports::BuyerAccounts` · customers
 - Optional via `veyndo_checkout::ports::CheckoutPolicy` · marketing
-- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `payments`, `pos`, `protocols`, `studio`
+- Optional via `veyndo_checkout::ports::DeliveryCalendar` · shipping
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `payments`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `carts`, `checkout_handoffs`, `exposures`
 - Published events · `cart.custom_fields_changed.v1.json`, `order.placed.v1.json`
 - UI surfaces · `storefront`
@@ -162,8 +164,8 @@ Customer accounts, sessions, addresses and the merchant customer directory
 Expose scoped customer snapshots and keep historical purchases bound to their original account.
 
 - Required · core, identity, shop
-- Optional · marketing, pricing, shipping
-- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `catalog`, `checkout`, `connectors`, `host`, `inference`, `intelligence`, `inventory`, `orders`, `payments`, `pos`, `protocols`, `studio`
+- Optional · marketing, pricing
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `catalog`, `checkout`, `connectors`, `host`, `inference`, `intelligence`, `inventory`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `agent_gateway_settings`, `agent_link_purchases`, `agent_links`, `customer_addresses`, `customer_sessions`, `customers`, `personal_agents`
 - Published events · `customer.address_changed.v1.json`, `customer.address_deleted.v1.json`, `customer.created.v1.json`, `customer.custom_fields_changed.v1.json`, `customer.updated.v1.json`, `migration.record.imported.v1.json`
 - UI surfaces · `admin`, `storefront`
@@ -232,8 +234,8 @@ Replace foreign reads with scoped projections and restrict plans to discovered t
 
 - Required · core, identity, inference, shop
 - Optional · checkout
-- Projection · catalog, customers, inventory, marketing, pricing, shipping
-- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `host`, `orders`, `payments`, `pos`, `protocols`, `studio`
+- Projection · catalog, customers, inventory, marketing, pricing
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `host`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `ai_price_budget`, `chat_messages`, `conversations`, `embedding_generations`, `embedding_jobs`, `embedding_turns`, `experiences`, `intelligence_assignments`, `intelligence_experiments`, `knowledge_chunk_lexemes`, `knowledge_chunks`, `knowledge_documents`, `knowledge_hypotheses`, `knowledge_index_deltas`, `knowledge_index_status`, `knowledge_nodes`, `knowledge_product_lexemes`, `knowledge_receipts`, `knowledge_relation_history`, `knowledge_relations`, `observed_pairs`, `pair_evidence`, `policy`, `private_preferences`, `semantic_products`, `session_signal_events`, `session_signals`, `tasks`, `vector_index_queue`
 - Published events · `ai.autonomy.reverted.v1.json`, `intelligence.agents.controlled.v1.json`, `intelligence.claim.reviewed.v1.json`, `intelligence.decision.v1.json`, `intelligence.experiment.changed.v1.json`, `intelligence.experiment.result.v1.json`, `intelligence.run.changed.v1.json`, `knowledge.document.archived.v1.json`, `knowledge.document.ingested.v1.json`, `knowledge.document.restored.v1.json`, `knowledge.document.updated.v1.json`, `knowledge.document.visibility.v1.json`, `privacy.consent_changed.v1.json`, `product.updated.v1.json`, `supply.reorder.approved.v1.json`
 - UI surfaces · `admin`, `storefront`
@@ -306,7 +308,8 @@ Expose immutable terms and independent fulfilment steps. Move optional effects t
 - Optional via `veyndo_orders::ports::PurchaseBudgets` · b2b
 - Optional via `veyndo_orders::ports::OrderReservations` · inventory
 - Optional via `veyndo_orders::ports::OrderAccounts` · customers
-- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `payments`, `pos`, `protocols`, `studio`
+- Optional via `veyndo_orders::ports::ParcelAllocation` · shipping
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `payments`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `company_logos`, `company_overrides`, `order_activity`, `order_daily_totals`, `order_product_sales`, `order_projection_state`, `order_receipts`, `order_state_machines`, `order_total_deltas`, `order_totals`, `order_transition_requests`, `orders`, `receipt_counters`, `receipt_settings`
 - Published events · `delivery.split.v1.json`, `delivery.state_changed.v1.json`, `document.created.v1.json`, `order.custom_fields_changed.v1.json`, `order.state_changed.v1.json`, `order.updated.v1.json`, `payment.state_changed.v1.json`, `settings.master_data_changed.v1.json`
 - UI surfaces · `admin`
@@ -387,13 +390,14 @@ Project only installed operations through each transport and recheck admission o
 
 ## shipping
 
-Delivery methods, destinations, delivery splits and carrier booking
+Delivery methods, delivery splits and carrier booking
 
 Bind delivery choices only to obligations that require transport.
 
 - Required · core, pricing
 - Optional · identity
-- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `orders`, `payments`, `pos`, `protocols`, `shop`, `studio`
+- Projection · shop
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `orders`, `payments`, `pos`, `protocols`, `studio`
 - Owned tables · none
 - Published events · none
 - UI surfaces · none
@@ -401,13 +405,14 @@ Bind delivery choices only to obligations that require transport.
 
 ## shop
 
-Shop configuration, domains, legal texts and the operator control plane
+Shop configuration, countries, regions, domains, legal texts and the operator control plane
 
 Resolve channel features from installed providers instead of a fixed settings bundle.
 
 - Required · core, identity
 - Optional · catalog, inventory, pricing, shipping
-- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `marketing`, `orders`, `payments`, `pos`, `protocols`, `studio`
+- Optional via `veyndo_shop::ports::SettingsGuards` · shipping
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `marketing`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `commerce_overrides`, `commerce_settings`, `consumer_request_reviews`, `consumer_requests`, `hosted_frontends`, `languages`, `legal_acceptances`, `platform_ai`, `platform_audit`, `platform_operators`, `privacy_consent_log`, `privacy_consents`
 - Published events · `cache.invalidate.v1.json`, `commerce.configured.v1.json`, `consumer.request.reviewed.v1.json`, `consumer.{kind}.requested.v1.json`
 - UI surfaces · `admin`, `storefront`

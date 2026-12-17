@@ -2,7 +2,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
-use veyndo_core::{Result, bad};
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -29,7 +28,7 @@ pub struct Subdivision {
 pub fn world() -> &'static [Country] {
     static WORLD: OnceLock<Vec<Country>> = OnceLock::new();
     WORLD.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../../fixtures/geography.json"))
+        serde_json::from_str(include_str!("../../../fixtures/geography.json"))
             .expect("bundled geography")
     })
 }
@@ -49,11 +48,11 @@ pub fn catalogue(definitions: &[Country]) -> Vec<Country> {
 }
 
 /// Checks the shop's own definitions and that every enabled country is in its catalogue.
-pub fn validate(definitions: &[Country], enabled: &[String]) -> Result<()> {
+pub fn validate(definitions: &[Country], enabled: &[String]) -> Result<(), &'static str> {
     let rows = catalogue(definitions);
     let mut seen = HashSet::new();
     if definitions.len() > 300 {
-        return Err(bad("Too many country definitions"));
+        return Err("Too many country definitions");
     }
     for c in definitions {
         if c.iso_assigned
@@ -61,7 +60,7 @@ pub fn validate(definitions: &[Country], enabled: &[String]) -> Result<()> {
                 b.iso_assigned && b.code == c.code && b.alpha3 == c.alpha3 && b.numeric == c.numeric
             })
         {
-            return Err(bad("Custom countries cannot claim ISO assignment"));
+            return Err("Custom countries cannot claim ISO assignment");
         }
         if !seen.insert(&c.code)
             || c.code.len() != 2
@@ -75,7 +74,7 @@ pub fn validate(definitions: &[Country], enabled: &[String]) -> Result<()> {
             || c.name.values().any(|n| n.is_empty() || n.len() > 160)
             || c.states.len() > 500
         {
-            return Err(bad("Invalid country definition"));
+            return Err("Invalid country definition");
         }
         let mut states = HashSet::new();
         if c.states.iter().any(|st| {
@@ -85,28 +84,45 @@ pub fn validate(definitions: &[Country], enabled: &[String]) -> Result<()> {
                 || st.name.is_empty()
                 || st.name.values().any(|n| n.is_empty() || n.len() > 160)
         }) {
-            return Err(bad("Invalid country subdivision"));
+            return Err("Invalid country subdivision");
         }
     }
     if enabled.iter().any(|c| !rows.iter().any(|r| r.code == *c)) {
-        return Err(bad("Country missing from catalogue"));
+        return Err("Country missing from catalogue");
     }
     Ok(())
 }
 
 /// All address entry points share tenant-defined country/subdivision validation.
-pub fn validate_address(country: &str, region: &str, definitions: &[Country]) -> Result<()> {
+pub fn validate_address(
+    country: &str,
+    region: &str,
+    definitions: &[Country],
+) -> Result<(), &'static str> {
     let country = catalogue(definitions)
         .into_iter()
         .find(|c| c.code == country)
-        .ok_or(bad("Address country unavailable"))?;
+        .ok_or("Address country unavailable")?;
     if !country.states.is_empty() && region.is_empty() {
-        return Err(bad("Address region required"));
+        return Err("Address region required");
     }
     if !region.is_empty() && !country.states.iter().any(|s| s.code == region) {
-        return Err(bad("Address region is unavailable for this country"));
+        return Err("Address region is unavailable for this country");
     }
     Ok(())
+}
+
+/// Map validation failures to the server's standard request error at the service boundary.
+#[cfg(feature = "service")]
+pub mod service {
+    pub use super::{Country, Subdivision, catalogue, world};
+    use veyndo_core::{Result, bad};
+    pub fn validate(definitions: &[Country], enabled: &[String]) -> Result<()> {
+        super::validate(definitions, enabled).map_err(bad)
+    }
+    pub fn validate_address(country: &str, region: &str, definitions: &[Country]) -> Result<()> {
+        super::validate_address(country, region, definitions).map_err(bad)
+    }
 }
 
 #[cfg(test)]

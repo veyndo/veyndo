@@ -25,13 +25,17 @@ def negative_controls(packages):
                               ('veyndo-app-runtime', 'veyndo-app-storage'), ('veyndo-app-runtime', 'veyndo')]:
         variant(name)['dependencies'].append({'name': dependency})
     for key, value in [('uses_default_features', True), ('features', ['service'])]:
-        dep = next(d for d in variant('veyndo-modules')['dependencies'] if d['name'] == 'veyndo-pricing')
-        dep[key] = value
+        for name in ('veyndo-pricing', 'veyndo-geography'):
+            dep = next(d for d in variant('veyndo-modules')['dependencies'] if d['name'] == name)
+            dep[key] = value
     for key, value in [('uses_default_features', True), ('features', ['service'])]:
         dep = next(d for d in variant('veyndo-shop')['dependencies'] if d['name'] == 'veyndo-inventory')
         dep[key] = value
     # Manual orders are checkout clients. Neither normal nor renamed edges may pull a till into Studio.
     for alias in [None, 'assisted_orders']:
+        for consumer in ('veyndo-shop', 'veyndo-checkout', 'veyndo-orders', 'veyndo-app-platform', 'veyndo-customers', 'veyndo-intelligence', 'veyndo-port-contracts'):
+            variant(consumer)['dependencies'].append(
+                {'name': 'veyndo-shipping', 'rename': alias, 'kind': None, 'path': str(ROOT / 'components/shipping')})
         variant('veyndo-checkout')['dependencies'].append(
             {'name': 'veyndo-marketing', 'rename': alias, 'kind': None, 'path': str(ROOT / 'components/marketing')})
         for consumer in ('veyndo-checkout', 'veyndo-marketing', 'veyndo-orders'):
