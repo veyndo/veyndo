@@ -31,7 +31,12 @@ struct Locked<P> {
     fingerprint: String,
 }
 /// The authoritative quote with the settings, total and legal snapshot it was computed under.
-struct Priced {
+struct Priced<'a> {
+    promotions: Option<&'a dyn crate::ports::Promotions>,
+    stock: &'a dyn crate::ports::Stock,
+    downloads: &'a dyn crate::ports::Downloads,
+    /// Snapshot from the locked cart. Check and reserve the very same quantities.
+    items: Vec<veyndo_pricing::cart::Item>,
     q: Value,
     config: Settings,
     money: Money,

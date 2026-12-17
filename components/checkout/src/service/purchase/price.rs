@@ -5,6 +5,7 @@ use crate::domain::quote_view::{digital, quote_view};
 use crate::domain::tax_lines::tax_products;
 use crate::ports::procurement;
 use crate::ports::{LockedQuote, Purchase};
+use crate::ports::{Pricing, without_promotions};
 use crate::service::delivery::{dates_conn, enrich};
 use crate::store::admin_order::admit_products;
 use crate::store::legal_snapshot::snapshot as legal_snapshot;
@@ -15,7 +16,7 @@ use veyndo_catalog::store::purchase_products as product_locks;
 use veyndo_core::shop_scope::{channel, header};
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict};
 use veyndo_marketing::service::conditions::validate_condition;
-use veyndo_marketing::store::promotions::{Pricing, promote};
+use veyndo_pricing::cart::Item;
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::service::conversion::amount;
 use veyndo_pricing::verified_kernel;
@@ -55,8 +56,8 @@ async fn priced_products(
 }
 
 /// Every line still has the stock it asks for, by the stock each product holds.
-pub(super) fn check_stock(c: &StoredCart, stock: impl Fn(&str) -> Option<i64>) -> Result<()> {
-    for i in &c.data.items {
+pub(super) fn check_stock(items: &[Item], stock: impl Fn(&str) -> Option<i64>) -> Result<()> {
+    for i in items {
         let held = stock(&i.id).ok_or(bad("Unknown product"))?;
         if !u64::try_from(held)
             .is_ok_and(|stock| verified_kernel::stock_admissible(stock, u64::from(i.quantity)))
@@ -68,16 +69,17 @@ pub(super) fn check_stock(c: &StoredCart, stock: impl Fn(&str) -> Option<i64>) -
 }
 
 /// Prices the locked cart; nothing it reads can change before the order commits.
-pub(super) async fn run<P: Purchase>(
-    port: &P,
+pub(super) async fn run<'a, P: Purchase>(
+    port: &'a P,
     h: &RequestContext,
     locked: &mut Locked<P::Prepared>,
-) -> Result<Priced> {
+) -> Result<Priced<'a>> {
     let c = &locked.cart;
     let tx = &mut locked.tx;
     let (rows, clocks) = priced_products(tx, h, c).await?;
     // Fail fast without waiting for a lock: a sold-out SKU rejects here; `commit` decides on locked stock.
-    check_stock(c, |id| {
+    let items = c.data.items.clone();
+    check_stock(&items, |id| {
         rows.iter().find(|p| p.id == id).map(|p| i64::from(p.stock))
     })?;
     let mut ps = product_snapshot(
@@ -130,19 +132,18 @@ pub(super) async fn run<P: Purchase>(
     }
     let taxes = tax_settings_for_cart(tx, c, &ps, &config).await?;
     let priced = tax_products(&ps, &selected, &taxes)?;
-    let promoted = promote(
-        tx,
+    let base = enrich(
+        quote(c, &priced, &config)?,
         c,
-        enrich(
-            quote(c, &priced, &config)?,
-            c,
-            &priced,
-            &config,
-            settings_revision,
-        )?,
-        Pricing::Purchase,
-    )
-    .await?;
+        &priced,
+        &config,
+        settings_revision,
+    )?;
+    let promotions = port.promotions();
+    let promoted = match promotions {
+        Some(provider) => provider.quote(tx, c, base, Pricing::Purchase).await?,
+        None => without_promotions(&c.data.coupons, base)?,
+    };
     let q = enrich(promoted, c, &priced, &config, settings_revision)?;
     let lockedq = LockedQuote {
         cart: c,
@@ -166,6 +167,10 @@ pub(super) async fn run<P: Purchase>(
     )?;
     let minor = money.minor();
     Ok(Priced {
+        promotions,
+        stock: port.stock(),
+        downloads: port.downloads(),
+        items,
         q,
         config,
         money,

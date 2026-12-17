@@ -9,7 +9,6 @@ use serde_json::Value;
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::document_slot::field;
 use veyndo_core::{Result, conflict};
-use veyndo_inventory::store::attempt_reservations::release_attempt;
 use veyndo_orders::domain::order_fields::order_fields;
 use veyndo_orders::domain::order_patches::{Revised, Stated, strip_cart_token};
 use veyndo_pricing::verified_kernel;
@@ -192,8 +191,9 @@ pub async fn release_stock(
         ));
     }
     state::transition(&p.state, state)?;
-    veyndo_inventory::store::reservations::release(tx, &p.tenant, &p.order).await?;
-    release_attempt(tx, &p.tenant, &p.id).await?;
+    crate::ports::reservations()?
+        .release(tx, &p.tenant, &p.order, &p.id)
+        .await?;
     sqlx::query!(
         "UPDATE payment_attempts SET state=$1,revision=revision+1 WHERE tenant=$2 AND id=$3",
         state,

@@ -112,11 +112,11 @@ ALLOWED = {
     'veyndo-shipping': {'veyndo-core', 'veyndo-identity', 'veyndo-pricing'},
     'veyndo-customers': {'veyndo-core', 'veyndo-pricing', 'veyndo-identity', 'veyndo-shipping', 'veyndo-shop', 'veyndo-runtime', 'veyndo-marketing'},
     'veyndo-marketing': {'veyndo-core', 'veyndo-pricing', 'veyndo-catalog', 'veyndo-shop', 'veyndo-app-model', 'veyndo-automation', 'veyndo-cognition', 'veyndo-flow-graph', 'veyndo-identity', 'veyndo-kernel', 'veyndo-runtime'},
-    'veyndo-orders': {'veyndo-core', 'veyndo-kernel', 'veyndo-inventory', 'veyndo-catalog', 'veyndo-identity', 'veyndo-pricing', 'veyndo-shop', 'veyndo-app-model', 'veyndo-runtime', 'veyndo-shipping', 'veyndo-customers'},
-    'veyndo-payments': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-inventory', 'veyndo-orders', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-identity', 'veyndo-automation'},
+    'veyndo-orders': {'veyndo-core', 'veyndo-kernel', 'veyndo-catalog', 'veyndo-identity', 'veyndo-pricing', 'veyndo-shop', 'veyndo-app-model', 'veyndo-runtime', 'veyndo-shipping', 'veyndo-customers'},
+    'veyndo-payments': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-orders', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-identity', 'veyndo-automation'},
     'veyndo-b2b': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-identity', 'veyndo-kernel', 'veyndo-app-model'},
     'veyndo-pos': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-checkout', 'veyndo-customers', 'veyndo-identity', 'veyndo-marketing', 'veyndo-payments', 'veyndo-intelligence', 'veyndo-orders', 'veyndo-catalog', 'veyndo-app-model'},
-    'veyndo-checkout': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-shipping', 'veyndo-catalog', 'veyndo-identity', 'veyndo-runtime', 'veyndo-marketing', 'veyndo-customers', 'veyndo-inventory', 'veyndo-orders', 'veyndo-payments'},
+    'veyndo-checkout': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-shipping', 'veyndo-catalog', 'veyndo-identity', 'veyndo-runtime', 'veyndo-marketing', 'veyndo-customers', 'veyndo-orders', 'veyndo-payments'},
     'veyndo-intelligence': {'veyndo-core', 'veyndo-pricing', 'veyndo-runtime', 'veyndo-catalog', 'veyndo-kernel', 'veyndo-shipping', 'veyndo-identity', 'veyndo-shop', 'veyndo-marketing', 'veyndo-checkout', 'veyndo-inventory', 'veyndo-cognition', 'veyndo-app-model', 'veyndo-customers', 'veyndo-catalog-import'},
     'veyndo-studio': {'veyndo-ui-catalog', 'veyndo-core', 'veyndo-customers', 'veyndo-cognition', 'veyndo-b2b', 'veyndo-app-model', 'veyndo-identity', 'veyndo-app-platform', 'veyndo-orders', 'veyndo-pricing', 'veyndo-shop', 'veyndo-catalog', 'veyndo-intelligence', 'veyndo-marketing', 'veyndo-runtime', 'veyndo-checkout'},
     'veyndo-shop': {'veyndo-core', 'veyndo-pricing', 'veyndo-inventory', 'veyndo-shipping', 'veyndo-app-model', 'veyndo-catalog', 'veyndo-identity', 'veyndo-kernel'},
@@ -210,6 +210,8 @@ def check(packages):
             if dependency.get('kind') == 'dev' and dep in TEST_ONLY:
                 continue
             assert dep in allowed, (name, 'Unreviewed dependency capability', dep)
+            if name == 'veyndo-shop' and dep == 'veyndo-inventory':
+                assert not dependency['uses_default_features'] and not dependency['features'], 'Shop imports supply settings only'
             if name == 'veyndo-modules' and dep == 'veyndo-pricing':
                 assert not dependency['uses_default_features'] and not dependency['features'], 'Calculations import the domain only'
             if dep == 'veyndo-app-authority':
@@ -274,6 +276,11 @@ def main():
     check(data['packages'])
     checkout = build_graph('veyndo-checkout')
     assert checkout.isdisjoint({'veyndo-b2b', 'veyndo-pos'}), 'Optional checkout providers linked transitively'
+    enabled = subprocess.check_output(['cargo', 'tree', '--locked', '--edges', 'normal', '--prefix', 'none',
+                                       '--format', '{p}|{f}', '-p', 'veyndo-checkout'], cwd=ROOT, text=True)
+    for line in enabled.splitlines():
+        if line.startswith('veyndo-inventory '):
+            assert 'service' not in line.split('|')[-1], 'Inventory service linked transitively to checkout'
     small = build_graph('veyndo-modules')
     assert {name for name in small if name.startswith('veyndo')} == {
         'veyndo-modules', 'veyndo-host', 'veyndo-pricing', 'veyndo-kernel'}

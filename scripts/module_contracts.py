@@ -83,7 +83,7 @@ def negative_controls(rows, suites):
     edit('bindings', {})
     edit('bindings', dict(rows['checkout']['contract']['bindings'], inventory='any'))
     edit('portBindings', {})
-    edit('portBindings', dict(rows['checkout']['contract']['portBindings'], inventory='also-direct'))
+    edit('portBindings', dict(rows['checkout']['contract']['portBindings'], catalog='also-direct'))
     edit('transition', '')
 
 

@@ -8,10 +8,15 @@ description = "Stock, the allocation ledger of orders, and supplier links for re
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
-sqlx.workspace = true
-veyndo-catalog = { path = "../catalog" }
+sqlx = { workspace = true, optional = true }
+veyndo-catalog = { path = "../catalog", optional = true }
 veyndo-core = { path = "../core" }
-veyndo-pricing = { path = "../pricing" }
+veyndo-pricing = { path = "../pricing", default-features = false }
 
 [dev-dependencies]
 proptest.workspace = true
+
+[features]
+# Consumers of supplier settings do not need the stock service or its write adapters.
+default = ["service"]
+service = ["dep:sqlx", "dep:veyndo-catalog", "veyndo-pricing/service"]

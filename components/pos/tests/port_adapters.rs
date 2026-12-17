@@ -56,6 +56,9 @@ impl Carts for NoCart {
 struct CashQuotes;
 
 impl Quotes for CashQuotes {
+    fn promotions(&self) -> Option<&dyn veyndo_checkout::ports::Promotions> {
+        None
+    }
     fn products<'a>(
         &'a self,
         _: &'a str,

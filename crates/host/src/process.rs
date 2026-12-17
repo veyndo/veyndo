@@ -48,7 +48,7 @@ const USAGE: &str = "expected one of
   --project-catalog                   List providers compiled into this binary
   --project-plan SPEC [PRIOR]         Preview the change from an optional spec or lock
   --project-lock SPEC                 Resolve a project and write the lock to stdout
-  --project-check LOCK                Check the lock against this binary
+  --project-check LOCK [--runtime]    Verify the lock and optionally report process requirements
   --project-tools LOCK                Describe installed local functions and their schemas
   --project-run LOCK NAME             Read JSON input and run a local function
   --serve-project LOCK                Start the verified project";
@@ -99,9 +99,16 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
     Ok(())
 }
 
-fn start(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<Start> {
+fn start(
+    catalog: &Catalog,
+    local: &Registry,
+    args: &[String],
+    optional: fn(&str) -> bool,
+) -> Check<Start> {
+    let inspect = matches!(args, [cmd, _, flag] if cmd == "--project-check" && flag == "--runtime");
     let lock = match args {
         [cmd] if cmd == "dev" => plan::resolve(catalog, read("veyndo.json")?)?,
+        [_, file, _] if inspect => plan::verified(catalog, read(file)?)?,
         [cmd, file] if cmd == "--serve-project" => plan::verified(catalog, read(file)?)?,
         [] => plan::resolve(catalog, project(catalog))?,
         _ => {
@@ -109,7 +116,48 @@ fn start(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<Start> {
             return Ok(Start::Printed);
         }
     };
-    if lock.order.iter().all(|name| local.contains(name)) {
+    let application = lock.order.iter().any(|name| !local.contains(name));
+    let missing: Vec<_> = catalog
+        .iter()
+        .filter(|(name, _)| {
+            application
+                && !local.contains(name)
+                && !optional(name)
+                && !lock.selected.modules.contains(*name)
+        })
+        .map(|(_, m)| &m.id)
+        .collect();
+    if inspect {
+        let mode = if application {
+            "application"
+        } else if lock.order.is_empty() {
+            "empty"
+        } else {
+            "local"
+        };
+        let report = serde_json::json!({
+            "matches": true,
+            "lockSha256": plan::digest(&lock),
+            "mode": mode,
+            "supportedByBuild": missing.is_empty(),
+            "missingCapabilities": missing,
+            "localOperations": lock.order.iter().filter(|name| local.contains(name)).collect::<Vec<_>>(),
+            "requiresApplicationChecks": application,
+        });
+        println!("{report}");
+        return Ok(Start::Printed);
+    }
+    if !missing.is_empty() {
+        let ids = missing
+            .iter()
+            .map(|id| id.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        return Err(format!(
+            "partial process installation unsupported: this build also requires {ids}"
+        ));
+    }
+    if !application {
         if std::env::var_os("VEYNDO_PROJECTS_FILE").is_some()
             || std::env::var_os("PROCESS_ROLE").is_some_and(|role| role != "all" && role != "http")
             || std::env::var_os("BOOTSTRAP_MODE")
@@ -135,15 +183,7 @@ pub fn enter(catalog: &Catalog, args: &[String]) -> bool {
 
 /// The default embedding has no support for partially installed application modules.
 pub fn enter_with(catalog: &Catalog, local: &Registry, args: &[String]) -> bool {
-    enter_application(catalog, local, args, |selection| {
-        if catalog
-            .keys()
-            .any(|name| !local.contains(name) && !selection.modules.contains(name))
-        {
-            return Err("partial process installation unsupported".into());
-        }
-        Ok(())
-    })
+    enter_application(catalog, local, args, |_| false, |_| Ok(()))
 }
 
 /// The embedding application must enforce this installation before it opens any service.
@@ -152,9 +192,10 @@ pub fn enter_application(
     catalog: &Catalog,
     local: &Registry,
     args: &[String],
+    optional: fn(&str) -> bool,
     admit: impl FnOnce(plan::Contributions) -> Check<()>,
 ) -> bool {
-    match start(catalog, local, args) {
+    match start(catalog, local, args, optional) {
         Ok(Start::Printed) => false,
         Ok(Start::Application(selected)) => {
             if let Err(error) = admit(*selected) {

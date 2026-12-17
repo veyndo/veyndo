@@ -13,16 +13,12 @@ use crate::types::events::OrderPlaced;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_catalog::store::categories::of_products;
-use veyndo_catalog::store::order_downloads::grant;
 use veyndo_catalog::store::purchase_products as product_locks;
 use veyndo_core::document::{merge, view};
 use veyndo_core::document_slot::field;
 use veyndo_core::shop_scope::{channel, header};
 use veyndo_core::store::environments::live_parent;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, process_config, uid};
-use veyndo_inventory::InventoryLines;
-use veyndo_inventory::store::reservations::{allocate, consume};
-use veyndo_marketing::store::promotions::record_uses;
 use veyndo_orders::domain::order_fields::order_fields;
 use veyndo_orders::store::placement::{self, NewOrder};
 use veyndo_payments::service::agent_payments::admit as admit_agent;
@@ -78,7 +74,7 @@ async fn admit<P: Purchase>(
     tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
     h: &RequestContext,
     locked: (&StoredCart, &P::Prepared),
-    priced: &Priced,
+    priced: &Priced<'_>,
     review: Option<&Review>,
 ) -> Result<()> {
     let (c, modules) = locked;
@@ -105,7 +101,7 @@ async fn admit_payment_contact<P: Purchase>(
     tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
     h: &RequestContext,
     c: &StoredCart,
-    priced: &Priced,
+    priced: &Priced<'_>,
 ) -> Result<bool> {
     let (q, minor) = (&priced.q, priced.minor);
     admit_payment(c, q)?;
@@ -133,7 +129,7 @@ async fn admit_payment_contact<P: Purchase>(
 /// The order document before its lines touch stock: quote, payment state, lifecycle, money, legal, company and customer.
 fn order_document(
     c: &StoredCart,
-    priced: &Priced,
+    priced: &Priced<'_>,
     id: &str,
     number: &str,
     locale: Option<&String>,
@@ -223,9 +219,10 @@ async fn take_stock(
     tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
     h: &RequestContext,
     c: &StoredCart,
-    clocks: &[(String, i64)],
+    priced: &Priced<'_>,
     order: &str,
 ) -> Result<()> {
+    let clocks = &priced.clocks;
     let ids: Vec<String> = clocks.iter().map(|(id, _)| id.clone()).collect();
     purchase::stock_lock_wait(tx, STOCK_LOCK_WAIT).await?;
     let locked = product_locks::lock_stock(tx, &c.tenant, &ids, channel(h))
@@ -250,15 +247,16 @@ async fn take_stock(
             "Product hidden in this sales channel".into(),
         ));
     }
-    super::price::check_stock(c, |id| {
+    super::price::check_stock(&priced.items, |id| {
         locked
             .iter()
             .find(|r| r.id == id)
             .map(|r| i64::from(r.stock))
     })?;
-    let inventory = InventoryLines::new(c.data.items.iter().map(|i| (i.id.as_str(), i.quantity)))?;
-    allocate(tx, &c.tenant, &inventory, order).await?;
-    consume(tx, &c.tenant, &inventory).await
+    priced
+        .stock
+        .reserve(tx, &c.tenant, order, &priced.items)
+        .await
 }
 
 /// Commits the order with its stock, company budget, promotion uses, downloads, payment and outbox event.
@@ -267,7 +265,7 @@ pub(super) async fn run<P: Purchase>(
     h: &RequestContext,
     key: &str,
     locked: Locked<P::Prepared>,
-    mut priced: Priced,
+    mut priced: Priced<'_>,
     review: Option<&Review>,
 ) -> Result<Placed> {
     let Locked {
@@ -334,9 +332,16 @@ pub(super) async fn run<P: Purchase>(
     if let Some(purchase) = procurement {
         purchase.record(&mut tx, &c, &id).await?;
     }
-    record_uses(&mut tx, &c.tenant, &id, &priced.q).await?;
-    let products: Vec<String> = c.data.items.iter().map(|i| i.id.clone()).collect();
-    grant(&mut tx, &c.tenant, &products, &id).await?;
+    if let Some(promotions) = priced.promotions {
+        promotions
+            .record(&mut tx, &c.tenant, &id, &priced.q)
+            .await?;
+    }
+    let products: Vec<String> = priced.items.iter().map(|i| i.id.clone()).collect();
+    priced
+        .downloads
+        .grant(&mut tx, &c.tenant, &products, &id)
+        .await?;
     if external {
         prepare_external(port, &mut tx, h, &c, (&priced.q, &mut order), minor, review).await?;
     }
@@ -364,7 +369,7 @@ pub(super) async fn run<P: Purchase>(
     };
     veyndo_core::events::emit(&mut *tx, &c.tenant, &placed).await?;
     port.fence(&mut tx).await?;
-    take_stock(&mut tx, h, &c, &priced.clocks, &id).await?;
+    take_stock(&mut tx, h, &c, &priced, &id).await?;
     tx.commit().await?;
     Ok(Placed {
         order,

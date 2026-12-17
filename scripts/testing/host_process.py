@@ -87,6 +87,9 @@ def check_local(cwd, spec, lock, empty):
     run(cwd, APP, 'remove', quote, allocate, error='not an explicit root')
     assert before == spec.read_bytes() and not (cwd / 'veyndo.json.pending').exists()
     for binary in (MODULES, APP):
+        runtime = json.loads(run(cwd, binary, '--project-check', lock, '--runtime'))
+        assert runtime['supportedByBuild'] and runtime['mode'] == 'local'
+        assert runtime['localOperations'] == [quote] and not runtime['requiresApplicationChecks']
         tools = json.loads(run(cwd, binary, '--project-tools', lock))
         assert [t['name'] for t in tools] == [quote]
         assert set(tools[0]['inputSchema']['required']) == set(request)
@@ -136,6 +139,8 @@ def check():
         lock.write_text(frozen)
         for binary in (HOST, APP):
             assert json.loads(run(cwd, binary, '--project-check', lock))['matches']
+            runtime = json.loads(run(cwd, binary, '--project-check', lock, '--runtime'))
+            assert runtime['mode'] == 'empty' and runtime['supportedByBuild']
             probe(cwd, binary, 'dev')
             probe(cwd, binary, '--serve-project', lock)
             run(cwd, binary, '--serve-project', lock, BOOTSTRAP_MODE='migrate', error='empty project')
@@ -166,7 +171,16 @@ def check():
         assert set(modules) - set(selected['modules']) == {'pos', 'b2b'}
         assert not any(name.startswith(('pos.', 'b2b.')) for name in selected['operations'])
         lock.write_text(run(cwd, APP, '--project-lock', EMPTY.with_name('purchase.json')))
+        runtime = json.loads(run(cwd, APP, '--project-check', lock, '--runtime'))
+        assert runtime['mode'] == 'application' and runtime['requiresApplicationChecks']
+        assert not runtime['supportedByBuild'] and runtime['missingCapabilities']
+        assert not {'pos.register', 'procurement.approval'}.intersection(runtime['missingCapabilities'])
         run(cwd, APP, '--serve-project', lock, error='partial process installation unsupported')
+        spec.write_bytes(EMPTY.with_name('purchase.json').read_bytes())
+        run(cwd, APP, 'add', *runtime['missingCapabilities'])
+        lock.write_text(run(cwd, APP, '--project-lock', spec))
+        supported = json.loads(run(cwd, APP, '--project-check', lock, '--runtime'))
+        assert supported['supportedByBuild'] and not supported['missingCapabilities']
         run(cwd, APP, '--serve-project', error='expected')
     print('PASS identical empty locks, four empty processes with HTTP and shutdown, full selection, '
           'no fallback on invalid, rehashed, incomplete or incompatible projects')

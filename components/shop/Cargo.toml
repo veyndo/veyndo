@@ -14,7 +14,7 @@ sqlx.workspace = true
 veyndo-app-model = { path = "../../extensions/services/app-storage/model" }
 veyndo-catalog = { path = "../catalog" }
 veyndo-core = { path = "../core" }
-veyndo-inventory = { path = "../inventory" }
+veyndo-inventory = { path = "../inventory", default-features = false }
 veyndo-pricing = { path = "../pricing" }
 veyndo-shipping = { path = "../shipping" }
 veyndo-identity = { path = "../identity" }

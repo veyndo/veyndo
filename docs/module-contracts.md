@@ -10,7 +10,7 @@ Required, optional, projection and host describe the target installation contrac
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 3 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 7 | 7 | 291 | 27 | 58 | 5 |
-| [checkout](#checkout) | `checkout.purchase@1.2.0` | 11 | 5 | 8 | 70 | 9 | 23 | 2 |
+| [checkout](#checkout) | `checkout.purchase@1.2.0` | 10 | 5 | 11 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 6 | 2 | 2 | 140 | 12 | 31 | 6 |
@@ -20,8 +20,8 @@ Required, optional, projection and host describe the target installation contrac
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 11 | 18 | 4 | 182 | 44 | 57 | 15 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 0 | 2 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 3 | 4 | 164 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 8 | 4 | 2 | 77 | 13 | 26 | 8 |
-| [payments](#payments) | `payments.settlement@1.0.0` | 7 | 6 | 6 | 42 | 8 | 39 | 22 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 7 | 4 | 3 | 77 | 13 | 26 | 8 |
+| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 6 | 7 | 42 | 8 | 39 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 7 | 7 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 2 | 26 | 0 |
@@ -107,7 +107,8 @@ Choose participants per obligation. Retain one local commit and the final lock o
 - Required · core, identity, orders, pricing, shop
 - Optional · b2b, catalog, customers, inventory, marketing, payments, shipping
 - Optional via `veyndo_checkout::ports::Procurement` · b2b
-- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `host`, `inference`, `intelligence`, `pos`, `protocols`, `studio`
+- Optional via `veyndo_checkout::ports::Stock` · inventory
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `host`, `inference`, `intelligence`, `inventory`, `pos`, `protocols`, `studio`
 - Owned tables · `carts`, `checkout_handoffs`, `exposures`
 - Published events · `cart.custom_fields_changed.v1.json`, `order.placed.v1.json`
 - UI surfaces · `storefront`
@@ -302,7 +303,8 @@ Expose immutable terms and independent fulfilment steps. Move optional effects t
 - Required · core, identity, pricing, shop
 - Optional · b2b, catalog, customers, inventory, shipping
 - Optional via `veyndo_orders::ports::PurchaseBudgets` · b2b
-- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `host`, `inference`, `intelligence`, `marketing`, `payments`, `pos`, `protocols`, `studio`
+- Optional via `veyndo_orders::ports::OrderReservations` · inventory
+- Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `payments`, `pos`, `protocols`, `studio`
 - Owned tables · `company_logos`, `company_overrides`, `order_activity`, `order_daily_totals`, `order_product_sales`, `order_projection_state`, `order_receipts`, `order_state_machines`, `order_total_deltas`, `order_totals`, `order_transition_requests`, `orders`, `receipt_counters`, `receipt_settings`
 - Published events · `delivery.split.v1.json`, `delivery.state_changed.v1.json`, `document.created.v1.json`, `order.custom_fields_changed.v1.json`, `order.state_changed.v1.json`, `order.updated.v1.json`, `payment.state_changed.v1.json`, `settings.master_data_changed.v1.json`
 - UI surfaces · `admin`
@@ -323,7 +325,8 @@ Separate renewal dates and provider effects from product identity. Keep a single
 
 - Required · core, identity, orders, pricing, shop
 - Optional · automation, inventory
-- Forbidden direct dependencies · `apps`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `marketing`, `pos`, `protocols`, `shipping`, `studio`
+- Optional via `veyndo_payments::ports::PaymentReservations` · inventory
+- Forbidden direct dependencies · `apps`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `agent_payment_approvals`, `agent_payment_policies`, `agent_payments`, `payment_attempts`, `payment_inbox`, `payment_instruments`, `payment_jobs`, `payment_provider_accounts`, `payment_receipt_claims`, `payment_refunds`, `payment_consents`, `payment_disputes`, `payment_subscription_cycles`, `payment_subscription_plans`, `payment_subscriptions`, `payment_terminal_readers`, `payment_risk_policies`, `payment_risk_assessments`
 - Published events · `payment.captured.v1.json`, `payment.dispute.created.v1.json`, `payment.dispute.evidence_submitted.v1.json`, `payment.dispute.lost.v1.json`, `payment.dispute.updated.v1.json`, `payment.dispute.won.v1.json`, `payment.instructions.available.v1.json`, `payment.instrument.revoked.v1.json`, `payment.updated.v1.json`, `risk.approved.v1.json`, `risk.assessed.v1.json`, `risk.chargeback.v1.json`, `risk.claim_submitted.v1.json`, `risk.declined.v1.json`, `risk.review_required.v1.json`, `subscription.action_required.v1.json`, `subscription.cancelled.v1.json`, `subscription.created.v1.json`, `subscription.paused.v1.json`, `subscription.payment_failed.v1.json`, `subscription.renewed.v1.json`, `subscription.resumed.v1.json`
 - UI surfaces · `admin`

@@ -87,17 +87,28 @@ pub(crate) fn compiled() {
     LazyLock::force(&COMPILED);
 }
 
+// Local descriptors may appear in process and tenant locks, but only server operations can be
+// dispatched through the authenticated registry. Both lock readers validate identical sources.
+static PROJECT: LazyLock<(Catalog, veyndo_host::local::Registry)> = LazyLock::new(|| {
+    let mut catalog = COMPILED.clone();
+    let local = veyndo_modules::register(&mut catalog).expect("invalid local modules");
+    (catalog, local)
+});
+
 /// Resolve the installation before the database, providers and workers are initialized.
 pub(crate) fn start_process() -> bool {
     let mut args: Vec<_> = std::env::args().skip(1).collect();
     if args == ["init", "commerce"] {
         args[1] = "full".into();
     }
-    // Workspace discovery remains scoped to the authenticated operation registry.
-    // These local functions have no handle to the application or its database.
-    let mut catalog = COMPILED.clone();
-    let local = veyndo_modules::register(&mut catalog).expect("invalid local modules");
-    veyndo_host::process::enter_application(&catalog, &local, &args, runtime::preflight)
+    let (catalog, local) = &*PROJECT;
+    veyndo_host::process::enter_application(
+        catalog,
+        local,
+        &args,
+        runtime::optional,
+        runtime::preflight,
+    )
 }
 
 /// Metadata only. Does not open a database, install a module or authorize any action.

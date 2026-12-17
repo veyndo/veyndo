@@ -44,9 +44,13 @@ const OPTIONAL: &[OptionalOwner] = &[
 ];
 
 /// Only owners with working ingress guards and a check for outstanding business can be omitted.
+pub(super) fn optional(name: &str) -> bool {
+    OPTIONAL.iter().any(|owner| owner.module == name)
+}
+
 fn supported(profile: &plan::Contributions) -> Check<()> {
     for name in COMPILED.keys() {
-        if !profile.modules.contains(name) && !OPTIONAL.iter().any(|owner| owner.module == name) {
+        if !profile.modules.contains(name) && !optional(name) {
             return Err(format!(
                 "partial process installation unsupported: cannot yet run without {name}"
             ));
@@ -64,7 +68,7 @@ fn parse(data: &[u8]) -> Check<Profiles> {
     for installation in entries {
         let shop = installation.tenant;
         veyndo_core::validate_tenant(&shop).map_err(|_| "invalid project tenant")?;
-        let selected = plan::verified(&COMPILED, installation.project)?.selected;
+        let selected = plan::verified(&super::PROJECT.0, installation.project)?.selected;
         supported(&selected).map_err(|error| format!("{shop}: {error}"))?;
         if profiles.insert(shop.clone(), selected).is_some() {
             return Err(format!("duplicate project for {shop}"));

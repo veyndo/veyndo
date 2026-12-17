@@ -81,19 +81,26 @@ pub async fn project(
     preview.data.checkout = Some(selected.clone());
     let taxes = tax_settings_for_cart(&mut *a.db.begin().await?, &preview, &ps, &config).await?;
     let ps = tax_products(&ps, &selected, &taxes)?;
-    let q = veyndo_marketing::store::promotions::promote(
-        &mut *a.db.begin().await?,
+    let base = enrich(
+        quote(&preview, &ps, &config)?,
         &preview,
-        enrich(
-            quote(&preview, &ps, &config)?,
-            &preview,
-            &ps,
-            &config,
-            revision,
-        )?,
-        veyndo_marketing::store::promotions::Pricing::Preview,
-    )
-    .await?;
+        &ps,
+        &config,
+        revision,
+    )?;
+    let q = match ports.promotions() {
+        Some(provider) => {
+            provider
+                .quote(
+                    &mut *a.db.begin().await?,
+                    &preview,
+                    base,
+                    crate::ports::Pricing::Preview,
+                )
+                .await?
+        }
+        None => crate::ports::without_promotions(&preview.data.coupons, base)?,
+    };
     let mut result = enrich(q, &preview, &ps, &config, revision)?;
     result = ports
         .adjust(c, &preview, &ps, result, &config, revision)

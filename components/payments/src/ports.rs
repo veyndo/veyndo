@@ -122,3 +122,35 @@ pub trait Renewals: Send + Sync {
         order: &'a Value,
     ) -> PortFuture<'a, ()>;
 }
+
+/// Inventory obligations stay within the caller's transaction.
+pub trait PaymentReservations: Send + Sync {
+    fn reserve<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        attempt: &'a str,
+        product: &'a str,
+        quantity: i32,
+    ) -> PortFuture<'a, ()>;
+    fn release<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        attempt: &'a str,
+    ) -> PortFuture<'a, ()>;
+}
+
+static RESERVATIONS: std::sync::OnceLock<Box<dyn PaymentReservations>> = std::sync::OnceLock::new();
+pub fn install_reservations(provider: Box<dyn PaymentReservations>) {
+    let _ = RESERVATIONS.set(provider);
+}
+pub(crate) fn reservations() -> veyndo_core::Result<&'static dyn PaymentReservations> {
+    RESERVATIONS
+        .get()
+        .map(Box::as_ref)
+        .ok_or(veyndo_core::conflict(
+            "Inventory provider required for reservations",
+        ))
+}

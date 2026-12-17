@@ -122,6 +122,28 @@ def triggers(headers, disabled):
         assert ('audit_'+module in saved) == (module not in disabled)
 
 
+def stock_cycle(headers):
+    """Reservations and cancellation remain operational across provider combinations."""
+    public = {'x-tenant': headers['x-tenant'], 'Cache-Control': 'no-cache'}
+    def quantity():
+        return request(public, '/store-api/product/notebook')['product']['stock']
+    before = quantity()
+    cart = request(public, '/store-api/checkout/cart', {'session': uuid.uuid4().hex})
+    shopper = {**public, 'sw-context-token': cart['token']}
+    request(shopper, '/store-api/checkout/cart/line-item',
+            {'items': [{'referencedId': 'notebook', 'quantity': 2}]})
+    purchase = {**shopper, 'Idempotency-Key': 'purchase-' + uuid.uuid4().hex}
+    order = request(purchase, '/store-api/checkout/order', {})
+    assert request(purchase, '/store-api/checkout/order', {})['id'] == order['id']
+    assert quantity() == before - 2
+    path = '/api/merchant/orders/' + order['id'] + '/transition'
+    command = {'revision': order['revision'], 'kind': 'order', 'state': 'cancelled'}
+    cancelled = request(headers, path, command)
+    assert quantity() == before
+    request(headers, path, {**command, 'revision': cancelled['revision']}, expected=409)
+    assert quantity() == before
+
+
 def manual_order(headers):
     # A merchant can still review, complete and replay an assisted order without the cashier.
     address = {'name': 'Ada Project', 'firstName': 'Ada', 'lastName': 'Project', 'street': 'Test 1',
@@ -176,6 +198,7 @@ def fresh_installations(env, directory, profiles, locks, suffix):
                 if owner is None:
                     owner = register(shop)
                 inspect(owner, profiles[key], process=True)
+                stock_cycle(owner)
                 if key == 'plain':
                     open_register(owner, False)
                 print(f'PASS inherited {key} process installation for {shop}', flush=True)
@@ -203,7 +226,10 @@ def main():
             spec.write_text(json.dumps({'format': 1, 'capabilities': [
                 entry['select'] for entry in catalog.values() if entry['provider'] not in disabled]}))
             locks[key] = json.loads(subprocess.check_output([HOST, '--project-lock', spec]))
-        installations.write_text(json.dumps([{'tenant': tenants[k], 'project': lock} for k, lock in locks.items()]))
+        # Use the same lock as the process for one tenant, old server-only locks for the rest.
+        entries = [{'tenant': tenants[k], 'project': lock} for k, lock in locks.items()]
+        entries.append({'tenant': tenants['full'], 'project': json.loads(installation.read_text())})
+        installations.write_text(json.dumps(entries))
         env = {**os.environ, 'BIND_ADDR': address, 'VEYNDO_PROJECTS_FILE': str(installations)}
         process_env = {k: v for k, v in env.items() if k != 'VEYNDO_PROJECTS_FILE'}
         restricted = Path(directory) / 'restricted.lock.json'
@@ -220,6 +246,7 @@ def main():
                 for key, disabled in profiles.items():
                     inspect(owners[key], disabled)
                     triggers(owners[key], disabled)
+                    stock_cycle(owners[key])
                     open_register(owners[key], 'pos' not in disabled)
                     if 'pos' in disabled:
                         manual_order(owners[key])

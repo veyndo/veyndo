@@ -127,7 +127,9 @@ pub async fn transition_order(
                         .release(&mut tx, &h, &t, &id)
                         .await?;
                 }
-                veyndo_inventory::store::reservations::release(&mut tx, &t, &id).await?;
+                crate::ports::reservations()?
+                    .release(&mut tx, &t, &id)
+                    .await?;
                 merge(field(&mut o, "payment")?, Stated { state: "cancelled" })?;
             }
             merge(&mut o, Stated { state: target })?;

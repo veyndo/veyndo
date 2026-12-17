@@ -4,9 +4,10 @@ use crate::foundation::App;
 pub(crate) mod apps;
 mod b2b;
 mod catalog;
-mod checkout;
+pub(crate) mod checkout;
 mod customers;
 pub(crate) mod inference;
+mod inventory;
 mod marketing;
 mod payments;
 mod pricing;
@@ -25,6 +26,8 @@ pub(crate) fn register(a: &App) {
 pub(crate) fn install() {
     veyndo_cognition::ports::install(Box::new(inference::Host));
     veyndo_app_platform::ports::install_directory(Box::new(apps::Directory));
+    veyndo_orders::ports::install_reservations(Box::new(inventory::Inventory));
+    veyndo_payments::ports::install_reservations(Box::new(inventory::Inventory));
     veyndo_checkout::ports::install_sessions(Box::new(checkout::Sessions));
     veyndo_marketing::ports::install_company_catalog(Box::new(procurement::Companies));
     if crate::project::process_includes("b2b") {

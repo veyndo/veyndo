@@ -42,6 +42,9 @@ type Tx<'a, 'c> = &'a mut sqlx::Transaction<'c, sqlx::Postgres>;
 struct PlainShop;
 
 impl Quotes for PlainShop {
+    fn promotions(&self) -> Option<&dyn veyndo_checkout::ports::Promotions> {
+        None
+    }
     fn products<'a>(
         &'a self,
         _: &'a str,
@@ -222,6 +225,15 @@ fn checkout_ports_answer_without_the_server() {
 
 /// A shop without apps: an empty policy digest.
 impl veyndo_checkout::ports::PurchaseRecords for PlainShop {
+    fn promotions(&self) -> Option<&dyn veyndo_checkout::ports::Promotions> {
+        None
+    }
+    fn stock(&self) -> &dyn veyndo_checkout::ports::Stock {
+        self
+    }
+    fn downloads(&self) -> &dyn veyndo_checkout::ports::Downloads {
+        self
+    }
     fn policy_digest<'a>(
         &'a self,
         _: &'a mut sqlx::PgConnection,
@@ -240,5 +252,28 @@ impl veyndo_payments::ports::Buyers for PlainShop {
         _: &'a str,
     ) -> PortFuture<'a, Option<String>> {
         Box::pin(async { Ok(None) })
+    }
+}
+
+impl veyndo_checkout::ports::Stock for PlainShop {
+    fn reserve<'a>(
+        &'a self,
+        _: &'a mut sqlx::PgConnection,
+        _: &'a str,
+        _: &'a str,
+        _: &'a [Item],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async { Err(bad("no stock in this shop")) })
+    }
+}
+impl veyndo_checkout::ports::Downloads for PlainShop {
+    fn grant<'a>(
+        &'a self,
+        _: &'a mut sqlx::PgConnection,
+        _: &'a str,
+        _: &'a [String],
+        _: &'a str,
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async { Err(bad("no downloads in this shop")) })
     }
 }

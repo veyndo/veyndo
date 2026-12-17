@@ -246,10 +246,9 @@ async fn charge(
     )
     .await?;
     for (product, quantity) in renewals::ordered_products(&document) {
-        veyndo_inventory::store::attempt_reservations::reserve(
-            tx, &s.tenant, &attempt, &product, quantity,
-        )
-        .await?;
+        crate::ports::reservations()?
+            .reserve(tx, &s.tenant, &attempt, &product, quantity)
+            .await?;
     }
     enqueue_tx(
         tx,

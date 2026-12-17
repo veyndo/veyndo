@@ -28,6 +28,9 @@ pub(crate) async fn project_cart(
 /// The server side of the checkout quote: catalog reads, provider payment methods, app hooks and the cashier discount.
 pub(crate) struct Quotes<'a>(pub(crate) &'a App);
 impl veyndo_checkout::ports::Quotes for Quotes<'_> {
+    fn promotions(&self) -> Option<&dyn veyndo_checkout::ports::Promotions> {
+        Some(&crate::ports::checkout::Offers)
+    }
     fn products<'a>(
         &'a self,
         tenant: &'a str,

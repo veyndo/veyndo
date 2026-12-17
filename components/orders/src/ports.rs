@@ -33,3 +33,26 @@ pub(crate) fn budgets() -> veyndo_core::Result<&'static dyn PurchaseBudgets> {
         "Company budget provider required for cancellation",
     ))
 }
+
+/// Inventory obligations stay within the caller's transaction.
+pub trait OrderReservations: Send + Sync {
+    fn release<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+    ) -> PortFuture<'a, ()>;
+}
+
+static RESERVATIONS: std::sync::OnceLock<Box<dyn OrderReservations>> = std::sync::OnceLock::new();
+pub fn install_reservations(provider: Box<dyn OrderReservations>) {
+    let _ = RESERVATIONS.set(provider);
+}
+pub(crate) fn reservations() -> veyndo_core::Result<&'static dyn OrderReservations> {
+    RESERVATIONS
+        .get()
+        .map(Box::as_ref)
+        .ok_or(veyndo_core::conflict(
+            "Inventory provider required for reservations",
+        ))
+}
