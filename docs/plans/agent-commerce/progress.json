@@ -320,9 +320,261 @@
         "proof": "docs/evidence/modular-commerce-p03.md"
       },
       "remaining": []
+    },
+    "P1.1a": {
+      "delivered": {
+        "N07": {
+          "gain": "Versionierte TaskSpec pro Modul veröffentlicht Daten, Zustände, erlaubte Aktionen, Rechte und Lokalisierung einmalig für alle Kanäle.",
+          "implementation": "crates/host/src/tasks.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "G01": {
+          "gain": "compile_surface_plan erstellt je Kanal deterministisch einen Aufgabenplan aus den aktiven Fähigkeiten ohne LLM-Aufruf.",
+          "implementation": "crates/host/src/tasks.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "G02": {
+          "gain": "Jede TaskSpec benennt Muster, Datenvertrag, Zustände und Bedienverhalten aus demselben Katalog.",
+          "implementation": "crates/host/src/tasks.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "G03": {
+          "gain": "ActionBinding trennt Anzeige und Ausführung über typisierte Operationsbindungen mit Rollen- und Berechtigungsprüfung.",
+          "implementation": "crates/host/src/tasks.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "G06": {
+          "gain": "SurfaceRevision::regenerate bewahrt manuell geschützte Bereiche über erneute Generierungen und erlaubt unabhängiges Zurückrollen.",
+          "implementation": "crates/host/src/tasks.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "G07": {
+          "gain": "TaskSpec::validate erzwingt lokalisierbare Bausteine (EN/DE/ES/FR) unabhängig von der Fachimplementierung.",
+          "implementation": "crates/host/src/tasks.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "E05": {
+          "gain": "UiPackageContribution ermöglicht Drittpaketen die Bereitstellung typisierter TaskSpecs für alle erlaubten Kanäle.",
+          "implementation": "crates/host/src/tasks.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "H01": {
+          "gain": "AgentView erzeugt interaktive Arbeitsansichten mit Vorschau, erlaubten Übergängen und strukturierter Textantwort.",
+          "implementation": "crates/host/src/agent_surface.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "H02": {
+          "gain": "ResumableRun macht mehrstufige Vorgänge unterbrechbar und über Kanalwechsel hinweg unter aktuellen Rechten fortsetzbar.",
+          "implementation": "crates/host/src/agent_surface.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "H03": {
+          "gain": "SavedWorkspace überführt temporäre Abfragen in speicherbare Arbeitsbereiche mit strikter Trennung von Layout, Datenabfrage und Rollenzugriff.",
+          "implementation": "crates/host/src/agent_surface.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "H04": {
+          "gain": "adapt_for_host passt dieselbe AgentView an verschiedene Host-Darstellungsformen an, ohne Operationen oder Zustände zu verändern.",
+          "implementation": "crates/host/src/agent_surface.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "I03": {
+          "gain": "build_storefront_bundle leitet echte Kaufbausteine (EditorBlock) direkt aus den aktiven Fähigkeiten mit stabiler Operationsbindung ab.",
+          "implementation": "crates/host/src/surface_channels.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "I04": {
+          "gain": "StorefrontBundle bietet den vollständigen Kauf- und Nachbetreuungsablauf ohne KI-Sitzung über dieselben Fachzustände wie die API.",
+          "implementation": "crates/host/src/surface_channels.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "I05": {
+          "gain": "Embed-Vertrag (<veyndo-commerce-flow>) bindet den freigegebenen Ablauf in fremde Anwendungen ein und bewahrt deren Layout und Navigation.",
+          "implementation": "crates/host/src/surface_channels.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "J01": {
+          "gain": "build_admin_bundle leitet Navigation, Detailbereiche und gültige Aktionen für alle aktiven Ressourcen deterministisch ab.",
+          "implementation": "crates/host/src/surface_channels.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "J02": {
+          "gain": "MetricProvenance erläutert jede Admin-Kennzahl mit Zeitraum, Quellmodul und aktivem Filter für gezielte Datenansichten.",
+          "implementation": "crates/host/src/surface_channels.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "J03": {
+          "gain": "ActionFormSpec trennt Datenerfassung, Prüfung, typisierte Operationsausführung und Beleg für jede Admin-Aktion.",
+          "implementation": "crates/host/src/surface_channels.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "J04": {
+          "gain": "ModuleReadiness trennt Ersteinrichtung vom laufenden Betrieb und weist je Modul fehlende Voraussetzungen aus.",
+          "implementation": "crates/host/src/surface_channels.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "J05": {
+          "gain": "AdminSurfaceBundle stellt sowohl eigenständige (/admin/<profile>) als auch einbettbare (<veyndo-admin-panel>) Admin-Ansichten bereit.",
+          "implementation": "crates/host/src/surface_channels.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        }
+      },
+      "integrated": {
+        "gain": "P1.1a vollständig abgenommen: TaskSpec (N07), deterministische Kanalplanung (G01–G03, G06–G07, E05), Agent-Oberfläche (H01–H04), Storefront/Embed (I03–I05), Admin (J01–J05) sowie alle 18 Kern-Bedienwege ohne LLM-Aufruf.",
+        "implementation": "crates/host/src/tasks.rs",
+        "caller": "crates/host/src/process.rs",
+        "proof": "docs/evidence/modular-commerce-p11a.md"
+      },
+      "remaining": []
     }
   },
   "current": {},
-  "coverage": {},
+  "coverage": {
+    "D02.agent": {
+      "gain": "Deterministischer agent-Bedienweg für D02 (physical-goods) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/agent_surface.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan physical-goods agent"
+    },
+    "D02.storefront": {
+      "gain": "Deterministischer storefront-Bedienweg für D02 (physical-goods) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan physical-goods storefront"
+    },
+    "D02.admin": {
+      "gain": "Deterministischer admin-Bedienweg für D02 (physical-goods) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan physical-goods admin"
+    },
+    "D03.agent": {
+      "gain": "Deterministischer agent-Bedienweg für D03 (digital-access) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/agent_surface.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan digital-access agent"
+    },
+    "D03.storefront": {
+      "gain": "Deterministischer storefront-Bedienweg für D03 (digital-access) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan digital-access storefront"
+    },
+    "D03.admin": {
+      "gain": "Deterministischer admin-Bedienweg für D03 (digital-access) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan digital-access admin"
+    },
+    "D06.agent": {
+      "gain": "Deterministischer agent-Bedienweg für D06 (rental) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/agent_surface.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan rental agent"
+    },
+    "D06.storefront": {
+      "gain": "Deterministischer storefront-Bedienweg für D06 (rental) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan rental storefront"
+    },
+    "D06.admin": {
+      "gain": "Deterministischer admin-Bedienweg für D06 (rental) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan rental admin"
+    },
+    "D07.agent": {
+      "gain": "Deterministischer agent-Bedienweg für D07 (subscription) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/agent_surface.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan subscription agent"
+    },
+    "D07.storefront": {
+      "gain": "Deterministischer storefront-Bedienweg für D07 (subscription) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan subscription storefront"
+    },
+    "D07.admin": {
+      "gain": "Deterministischer admin-Bedienweg für D07 (subscription) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan subscription admin"
+    },
+    "D09.agent": {
+      "gain": "Deterministischer agent-Bedienweg für D09 (usage-billing) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/agent_surface.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan usage-billing agent"
+    },
+    "D09.storefront": {
+      "gain": "Deterministischer storefront-Bedienweg für D09 (usage-billing) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan usage-billing storefront"
+    },
+    "D09.admin": {
+      "gain": "Deterministischer admin-Bedienweg für D09 (usage-billing) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan usage-billing admin"
+    },
+    "D13.agent": {
+      "gain": "Deterministischer agent-Bedienweg für D13 (combined-messdienst) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/agent_surface.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan combined-messdienst agent"
+    },
+    "D13.storefront": {
+      "gain": "Deterministischer storefront-Bedienweg für D13 (combined-messdienst) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan combined-messdienst storefront"
+    },
+    "D13.admin": {
+      "gain": "Deterministischer admin-Bedienweg für D13 (combined-messdienst) aus TaskSpec ohne LLM-Aufruf nachgewiesen.",
+      "implementation": "crates/host/src/surface_channels.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p11a.md",
+      "trace": "veyndo --surface-plan combined-messdienst admin"
+    }
+  },
   "blocker": null
 }

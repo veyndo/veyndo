@@ -54,6 +54,7 @@ const USAGE: &str = "expected one of
   --profile-lock PROFILE              Freeze a versioned business-model profile to a lock
   --model-compile FILE ROOT [REQ]     Compile a recursive business-model definition graph
   --agreement-retire-check FILE P V   Verify a superseded provider version has no open agreements
+  --surface-plan PROFILE CHANNEL      Deterministically compile TaskSpec UI plan (agent|storefront|admin|embed)
   --project-tools LOCK                Describe installed local functions and their schemas
   --project-run LOCK NAME             Read JSON input and run a local function
   --serve-project LOCK                Start the verified project";
@@ -77,6 +78,22 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
         }
         [cmd, rest @ ..] if cmd == "--agreement-retire-check" => {
             println!("{}", crate::agreement::run(rest.to_vec())?);
+        }
+        [cmd, profile_id, channel] if cmd == "--surface-plan" => {
+            let profile = crate::profile::BusinessModelProfile::builtin(profile_id)
+                .ok_or_else(|| format!("unknown builtin profile {profile_id}"))?;
+            let ch = match channel.as_str() {
+                "agent" => crate::tasks::SurfaceChannel::Agent,
+                "storefront" => crate::tasks::SurfaceChannel::Storefront,
+                "admin" => crate::tasks::SurfaceChannel::Admin,
+                "embed" => crate::tasks::SurfaceChannel::Embed,
+                _ => return Err(format!("unknown surface channel {channel}")),
+            };
+            let plan = crate::tasks::compile_surface_plan(&profile, ch, &[])?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&plan).map_err(|e| e.to_string())?
+            );
         }
         [cmd, names @ ..] if matches!(cmd.as_str(), "add" | "remove") => {
             crate::edit::change(catalog, cmd == "add", names)?;

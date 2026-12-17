@@ -504,6 +504,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/flow-graph/src/lib.rs](../crates/flow-graph/src/lib.rs) | Dependency-free validation and indexed lookup for bounded commerce flow graphs. |
 | [crates/flow-graph/src/tests.rs](../crates/flow-graph/src/tests.rs) | Exercise graph validation independently of the commerce host. |
 | [crates/geography/src/lib.rs](../crates/geography/src/lib.rs) | Bundled MIT country catalogue, tenant-owned overrides and typed region admission. |
+| [crates/host/src/agent_surface.rs](../crates/host/src/agent_surface.rs) | Agent-surface views, interruptible resumable runs, saved workspaces and host capability adaptation (H01–H04). |
 | [crates/host/src/agreement.rs](../crates/host/src/agreement.rs) | Version-pinned agreements that survive business-model upgrades and gate retirement of superseded providers (N06). |
 | [crates/host/src/composition.rs](../crates/host/src/composition.rs) | Recursive business-model compiler with isolated sub-model instances, cycle detection, unit checks and order-invariant digests (N05). |
 | [crates/host/src/edit.rs](../crates/host/src/edit.rs) | Add or remove explicit project roots, resolving the resulting graph before replacing the file. |
@@ -517,6 +518,8 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/plan.rs](../crates/host/src/plan.rs) | Offline resolution of native project profiles. Planning never installs providers or grants access. |
 | [crates/host/src/process.rs](../crates/host/src/process.rs) | Verify a process installation before starting services. The embedding binary supplies the catalog. |
 | [crates/host/src/profile.rs](../crates/host/src/profile.rs) | Versioned business-model profile definitions compiled through the same deterministic project planner without hardcoded model names (D01/D02). |
+| [crates/host/src/surface_channels.rs](../crates/host/src/surface_channels.rs) | Deterministic Storefront, Embedded Web Component and Admin surface derivation from TaskSpec (I03–I05, J01–J05). |
+| [crates/host/src/tasks.rs](../crates/host/src/tasks.rs) | Public TaskSpec contract, deterministic channel planner, protected manual-region merge and UI package contributions (N07, G01–G03, G06–G07, E05). |
 | [crates/host/src/templates.rs](../crates/host/src/templates.rs) | Machine-readable project template catalog shared by CLI and project assistant (K04). |
 | [crates/kernel/src/contract_tests.rs](../crates/kernel/src/contract_tests.rs) | Executable u64 edge/sequence regressions against independent u128 arithmetic, complementing universal Lean proofs. |
 | [crates/kernel/src/lib.rs](../crates/kernel/src/lib.rs) | Pure extracted admission policies, without transport or database dependencies. |

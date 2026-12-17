@@ -1,4 +1,5 @@
 //! Domain-independent module contracts and deterministic dependency traversal.
+pub mod agent_surface;
 pub mod agreement;
 pub mod composition;
 mod edit;
@@ -9,6 +10,8 @@ pub mod module;
 pub mod plan;
 pub mod process;
 pub mod profile;
+pub mod surface_channels;
+pub mod tasks;
 pub mod templates;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
