@@ -50,7 +50,7 @@
   },
   "current": {
     "N04": {
-      "gain": "Ein Projekt kann Preisberechnung und Rabattverteilung einzeln installieren, lokal ausführen und wieder entfernen. Der vollständige Build akzeptiert denselben Stand. Eine Messung vergleicht Start, Speicher, Programmgröße und Beiträge.",
+      "gain": "Ein Projekt kann Preisberechnung und Rabattverteilung einzeln installieren, lokal ausführen und wieder entfernen. Der vollständige Build akzeptiert denselben Stand. Der lokale Build enthält nur die ausgewählten Adapter. Alle vier Auswahlen sind geprüft. Eine Messung vergleicht Start, Speicher, Programmgröße und Beiträge.",
       "implementation": "crates/host/src/local.rs",
       "caller": "crates/modules/src/lib.rs",
       "proof": "docs/evidence/modular-commerce-p02.md"

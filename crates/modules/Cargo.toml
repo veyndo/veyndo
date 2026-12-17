@@ -5,8 +5,13 @@ edition.workspace = true
 license-file.workspace = true
 description = "Independently installable business calculations"
 
+[features]
+default = ["pricing.quantity", "pricing.allocate"]
+"pricing.quantity" = ["dep:veyndo-pricing"]
+"pricing.allocate" = ["dep:veyndo-pricing"]
+
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
 veyndo-host = { path = "../host" }
-veyndo-pricing = { path = "../../components/pricing", default-features = false }
+veyndo-pricing = { path = "../../components/pricing", optional = true, default-features = false }

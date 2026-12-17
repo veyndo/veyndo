@@ -36,7 +36,23 @@ Der erste Aufruf liefert `totalMinor=3570`, `taxMinor=570` und `scale=2`. Der zw
 
 `add` und `remove` ändern die expliziten Wurzeln atomar nach erfolgreicher Auflösung. `dev` und `call` lesen die Projektdatei neu. Ein bereits ausgegebener Lock beschreibt weiter den alten Stand. Er wird erst durch erneute Auflösung ersetzt. Bei einem rein lokalen Projekt verarbeitet `dev` oder `--serve-project LOCK` pro Zeile ein JSON-Objekt mit `name` und `input`, bis die Eingabe endet. Eingaben sind auf 1 MiB pro Aufruf begrenzt. Ein ungültiger Einzelaufruf weitet die Auswahl nicht aus.
 
-Die Funktionen sind einkompilierter, vertrauenswürdiger Rust-Code. Eine Projektdatei lädt keinen fremden Code. Die lokale Registrierung isoliert keinen unzuverlässigen Anbieter. Die beiden Anbieter sind im kleinen Programm gemeinsam enthalten. Die Auswahl bestimmt, welche Funktionen es ausführt. Mandantenoperationen und ihre Rechte bleiben im authentifizierten Serverregister.
+Die Funktionen sind einkompilierter, vertrauenswürdiger Rust-Code. Eine Projektdatei lädt keinen fremden Code. Die lokale Registrierung isoliert keinen unzuverlässigen Anbieter. Der Standardbuild enthält beide Anbieter. Der projektspezifische Build enthält nur die ausgewählten Adapter. Mandantenoperationen und ihre Rechte bleiben im authentifizierten Serverregister.
+
+### A04 · Projektspezifisches Programm bauen
+
+Auf macOS und Linux erzeugt der folgende Aufruf ein neues Verzeichnis mit Programm und Sperrdatei. Als Eingabe dient die Projektdatei aus dem Beispiel nach dem ersten `add`.
+
+```sh
+python3 scripts/build_project.py veyndo.json dist-local
+dist-local/veyndo --project-tools dist-local/project.lock.json
+python3 scripts/testing/project_build.py
+```
+
+Der vorhandene Projektcompiler löst die Anforderungen auf. Die Namen der aufgelösten lokalen Anbieter wählen die gleichnamigen Cargo-Features. Vor der Ausgabe prüft das neue Programm seine Sperrdatei und der Build vergleicht den vollständigen Katalog mit der Auswahl. Ein unbekanntes Modul bricht den Build ab. Für eine Erweiterung benötigt man einen neuen Build.
+
+Der Test führt alle vier Kombinationen aus. Ohne Anbieter entfallen auch die Abhängigkeiten zu Preisberechnung und Kernel. Mit einem Anbieter bleibt die gemeinsame Bibliothek für Preisberechnungen erhalten. Der jeweils andere Adapter fehlt. Die reduzierten Programme lehnen die Sperrdatei mit beiden Anbietern ab. Nach der Änderung der Quellen müssen bisherige Sperrdateien mit den betroffenen Anbietern aus der Projektdatei neu erzeugt und geprüft werden.
+
+Dieser Nachweis betrifft die lokalen Funktionen. Der Server benötigt weiterhin seinen eigenen Build.
 
 ### Messung reproduzieren
 

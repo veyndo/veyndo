@@ -521,8 +521,10 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/load/src/runner.rs](../crates/load/src/runner.rs) | Drives a profile: one scheduler per stream issues arrivals on time and never waits for responses. |
 | [crates/load/src/safety.rs](../crates/load/src/safety.rs) | Target guard: local by address, staging only by explicit declaration, production only read-only and slow. |
 | [crates/load/src/schedule.rs](../crates/load/src/schedule.rs) | Open-model arrival plans: when each arrival is due, independent of how fast the server answers. |
+| [crates/modules/src/allocate.rs](../crates/modules/src/allocate.rs) | Register the standalone pricing.allocate operation with the project host. |
 | [crates/modules/src/lib.rs](../crates/modules/src/lib.rs) | Public, stateless entry points into the same calculation functions used by checkout and promotions. |
 | [crates/modules/src/main.rs](../crates/modules/src/main.rs) | Standalone composition of the domain-only providers without the commerce application. |
+| [crates/modules/src/quantity.rs](../crates/modules/src/quantity.rs) | Register the standalone pricing.quantity operation with the project host. |
 | [crates/port-contracts/src/lib.rs](../crates/port-contracts/src/lib.rs) | Contract test sets for component ports: each module states what every implementation of one port must do and ships an in-memory test adapter that satisfies it. |
 | [crates/port-contracts/src/payment_host.rs](../crates/port-contracts/src/payment_host.rs) | Contract of `veyndo_payments::ports::Host::service`, and a test adapter with a fixed service map. |
 | [crates/port-contracts/src/public_egress.rs](../crates/port-contracts/src/public_egress.rs) | Contract of `veyndo_intelligence::ports::PublicEgress`, and a test adapter that refuses every destination. |
@@ -3469,6 +3471,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/browser_journeys.py](../scripts/browser_journeys.py) | Real-browser journeys through Studio, storefront and the operator console: the most important merchant flows, each verified through the API. |
 | [scripts/browser_sessions.py](../scripts/browser_sessions.py) | Real HTTP personal-cookie transport, current ledger, origin/CSRF/session fences and legacy bearer compatibility. |
 | [scripts/build_app_ui.py](../scripts/build_app_ui.py) | Export deterministic example HTML and its operator uiDigests entry; never fetch remote resources. |
+| [scripts/build_project.py](../scripts/build_project.py) | Build a standalone project from the host's verified selection and publish it with its lock. |
 | [scripts/build_site.py](../scripts/build_site.py) | Build marketing pages and the complete Markdown documentation for GitHub Pages. |
 | [scripts/business_capability.py](../scripts/business_capability.py) | Run the app-owned furniture purchasing workflow through the registered HTTP suite. |
 | [scripts/capacity_limits.py](../scripts/capacity_limits.py) | Real Rust replicas test per-shop/per-client rate limits and headers, fairness between two shops under load, and graceful shutdown under load behind a readiness-aware balancer. |
@@ -3703,6 +3706,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/plugin_ownership.py](../scripts/testing/plugin_ownership.py) | Keep app implementation in its package; preserve shared runtimes and exact safety boundaries. |
 | [scripts/testing/pooler.py](../scripts/testing/pooler.py) | Owned real PgBouncer fixture: one backend, transaction pooling, never a forced privileged user. |
 | [scripts/testing/production_smoke.py](../scripts/testing/production_smoke.py) | Read-only production smoke checks: API health and build commit, Store API, Studio and Veyndo Start. |
+| [scripts/testing/project_build.py](../scripts/testing/project_build.py) | Verify every local provider subset against the standard compiler, including missing-code controls. |
 | [scripts/testing/project_footprint.py](../scripts/testing/project_footprint.py) | Measure isolated project installations. The optional commerce run requires a migrated test DB. |
 | [scripts/testing/project_profiles.py](../scripts/testing/project_profiles.py) | Check the real offline host against the published native catalog and sample project changes. |
 | [scripts/testing/project_workspace.py](../scripts/testing/project_workspace.py) | Assert package resolution through real merchant admission, tenant isolation and versioned consent. |

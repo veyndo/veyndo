@@ -79,6 +79,8 @@ def check():
     capability_checks(catalog)
     from host_process import check as check_process
     check_process()
+    from project_build import check as check_build
+    check_build()
     files = sorted(SAMPLES.glob('*.json'))
     assert {'account', 'purchase', 'physical'} <= {f.stem for f in files}
     snapshots = {}

@@ -6575,15 +6575,25 @@
       "sha256": "f6c2e1c82fed478465b21032a2d3b0400630470e0775ed34c25aa7d299578c2a",
       "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
+    "crates/modules/src/allocate.rs": {
+      "status": "unproved",
+      "sha256": "d5498d2839bc3ce8453d44261bfb7a1c11da459f30717d2b40d1b449075f97a7",
+      "review": "Gate each local pricing adapter at compile time. Existing DTOs and domain calls retained. Four feature combinations execute their selected functions and reject unavailable providers and incompatible locks."
+    },
     "crates/modules/src/lib.rs": {
       "status": "unproved",
-      "sha256": "36a0bd8b7782fd8ed3f61dbce901dd373105adf7fe99ac7913b0b5a0704c6af4",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "254ec741a4ffc7f6c7e6efb9360e9ff5d6fb0587f60710c6cc7c4172e0ec7f35",
+      "review": "Gate each local pricing adapter at compile time. Existing DTOs and domain calls retained. Four feature combinations execute their selected functions and reject unavailable providers and incompatible locks."
     },
     "crates/modules/src/main.rs": {
       "status": "unproved",
       "sha256": "27c7b5a8279b2b255a976d37c56fc4213fb1b0cce4334688a6dad6ec11b1be51",
       "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+    },
+    "crates/modules/src/quantity.rs": {
+      "status": "unproved",
+      "sha256": "fb1758cc12375fa2ba5f08bd5ee9ac8c4fd6685e3fa130c32ad94376f22efc90",
+      "review": "Gate each local pricing adapter at compile time. Existing DTOs and domain calls retained. Four feature combinations execute their selected functions and reject unavailable providers and incompatible locks."
     },
     "crates/port-contracts/src/lib.rs": {
       "status": "unproved",
@@ -11050,12 +11060,12 @@
       "review": "R1 load harness merged with main: Cargo.lock adds veyndo-load next to veyndo-dataset, deploy/Dockerfile.load builds only the load generator, staging template keeps both the dataset and the load job (owner-approved batch R1, 2026-11-30)"
     },
     "crates/modules/Cargo.toml": {
-      "sha256": "4e568b319805d5337d01150454ebb609e679e78ffedd1daf67837c5d88439954",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "d692016ecad27d7e6e39ad87d67f613731c0a06d447e35315e74daabe3794fdd",
+      "review": "Gate each local pricing adapter at compile time. Existing DTOs and domain calls retained. Four feature combinations execute their selected functions and reject unavailable providers and incompatible locks."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "4f6d20b688011b3b0bd8b00b2a7d86f9167187f2a302220641985a08e7343512",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "a2e99516793f42c1494ed0e330b23646ed23b06ed815d4407e3002f40e0f4e1b",
+      "review": "Gate each local pricing adapter at compile time. Existing DTOs and domain calls retained. Four feature combinations execute their selected functions and reject unavailable providers and incompatible locks."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "360c6de852461a8cdcc80389c7ac828588f66c253ba7fae7937d44856b42f822",
@@ -11266,8 +11276,8 @@
       "review": "Designer acceptance: app-owned versioned style prompt, bounded style-only schema preserving native page content/structure, shared proposal validation unchanged for content edits. Registered visual_workspace RED to GREEN and real Qwen screenshot returns three review-only alternatives. Prompt registry/governance extends app-owned version files. SQL/inference/rendering remain unproved."
     },
     "src/project/catalog.json": {
-      "sha256": "fe933e271fa38438b4c4e1ee677591ae9d24c7b4355ca260a65df30e5749ba1e",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "2eef88ede7e98ec4065bad687a4194b31ef7bf5ed86c6b8563c2ecb548e9b39a",
+      "review": "Gate each local pricing adapter at compile time. Existing DTOs and domain calls retained. Four feature combinations execute their selected functions and reject unavailable providers and incompatible locks."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
