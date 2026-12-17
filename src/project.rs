@@ -75,6 +75,7 @@ fn validate(modules: &Catalog) -> Check<()> {
     if let Some(operation) = native.keys().next() {
         return Err(format!("missing module owner for {operation}"));
     }
+    veyndo_host::module::verify_ring_boundaries(modules)?;
     Ok(())
 }
 
