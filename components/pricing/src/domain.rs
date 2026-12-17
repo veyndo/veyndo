@@ -6,6 +6,7 @@ pub mod customer;
 pub mod decimal;
 pub mod discount;
 pub mod external_order;
+pub mod metering;
 pub mod money;
 pub mod offer;
 pub mod pricing;

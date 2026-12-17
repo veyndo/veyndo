@@ -504,7 +504,10 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/flow-graph/src/lib.rs](../crates/flow-graph/src/lib.rs) | Dependency-free validation and indexed lookup for bounded commerce flow graphs. |
 | [crates/flow-graph/src/tests.rs](../crates/flow-graph/src/tests.rs) | Exercise graph validation independently of the commerce host. |
 | [crates/geography/src/lib.rs](../crates/geography/src/lib.rs) | Bundled MIT country catalogue, tenant-owned overrides and typed region admission. |
+| [crates/host/src/agreement.rs](../crates/host/src/agreement.rs) | Version-pinned agreements that survive business-model upgrades and gate retirement of superseded providers (N06). |
+| [crates/host/src/composition.rs](../crates/host/src/composition.rs) | Recursive business-model compiler with isolated sub-model instances, cycle detection, unit checks and order-invariant digests (N05). |
 | [crates/host/src/edit.rs](../crates/host/src/edit.rs) | Add or remove explicit project roots, resolving the resulting graph before replacing the file. |
+| [crates/host/src/extensions.rs](../crates/host/src/extensions.rs) | Public extension contracts for app-contributed resources, decision hooks, external adapters and event continuations (E01–E04). |
 | [crates/host/src/lib.rs](../crates/host/src/lib.rs) | Domain-independent module contracts and deterministic dependency traversal. |
 | [crates/host/src/lifecycle.rs](../crates/host/src/lifecycle.rs) | Explicit module lifecycle transitions (Installed -> Active -> Draining -> Deactivated) protecting open obligations (A09). |
 | [crates/host/src/local/tests.rs](../crates/host/src/local/tests.rs) | A third-party caller can register a typed function and share its lock across builds. |
@@ -514,6 +517,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/plan.rs](../crates/host/src/plan.rs) | Offline resolution of native project profiles. Planning never installs providers or grants access. |
 | [crates/host/src/process.rs](../crates/host/src/process.rs) | Verify a process installation before starting services. The embedding binary supplies the catalog. |
 | [crates/host/src/profile.rs](../crates/host/src/profile.rs) | Versioned business-model profile definitions compiled through the same deterministic project planner without hardcoded model names (D01/D02). |
+| [crates/host/src/templates.rs](../crates/host/src/templates.rs) | Machine-readable project template catalog shared by CLI and project assistant (K04). |
 | [crates/kernel/src/contract_tests.rs](../crates/kernel/src/contract_tests.rs) | Executable u64 edge/sequence regressions against independent u128 arithmetic, complementing universal Lean proofs. |
 | [crates/kernel/src/lib.rs](../crates/kernel/src/lib.rs) | Pure extracted admission policies, without transport or database dependencies. |
 | [crates/kernel/src/verified_kernel/access.rs](../crates/kernel/src/verified_kernel/access.rs) | Extracted access policies; pure bool/u64 decisions used by native consumers. |
@@ -1665,6 +1669,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/intelligence/ui/admin/scenarios/scenario-types.ts](../components/intelligence/ui/admin/scenarios/scenario-types.ts) | Safe public projections; cart tokens and provider checkpoints are never part of this contract. |
 | [components/intelligence/ui/admin/scenarios/scenarios.css](../components/intelligence/ui/admin/scenarios/scenarios.css) | Private customer lab: compact profiles, scoped progress and evidence comparison. |
 | [components/inventory/migrations/0001-baseline.sql](../components/inventory/migrations/0001-baseline.sql) | Baseline schema of the inventory component (Stock, reservations and supply): its tables, sequences, functions, |
+| [components/inventory/src/domain/allocations.rs](../components/inventory/src/domain/allocations.rs) | Unified reservation state machine for discrete stock, time windows and divisible capacity (B03). |
 | [components/inventory/src/domain/lines.rs](../components/inventory/src/domain/lines.rs) | Checked item quantities for inventory writes. Availability and locks belong to the host. |
 | [components/inventory/src/domain/reorder.rs](../components/inventory/src/domain/reorder.rs) | Whether a supplier's signed offer is the reorder the merchant saved, and within the ceiling. |
 | [components/inventory/src/domain/supply.rs](../components/inventory/src/domain/supply.rs) | Supplier links for reordering inside the Veyndo network: which product is bought from which shop, when and how much, with a ceiling per order. |
@@ -1822,6 +1827,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/migrations/0013-custom-fields.sql](../components/orders/migrations/0013-custom-fields.sql) | veyndo:no-transaction |
 | [components/orders/src/domain/company_model.rs](../components/orders/src/domain/company_model.rs) | Company profile admission, sparse channel inheritance and structured-address print projection. |
 | [components/orders/src/domain/creation_schema.rs](../components/orders/src/domain/creation_schema.rs) | Domain-owned MCP schemas for safe CRM creation choices and explicitly reviewed manual orders. |
+| [components/orders/src/domain/entitlements.rs](../components/orders/src/domain/entitlements.rs) | Standalone digital entitlements and access rights with payment-gated activation, redemption, renewal and revocation (C01). |
 | [components/orders/src/domain/import_product.rs](../components/orders/src/domain/import_product.rs) | Explicit catalogue-only preview: whitelist current mapped/native fields, bound text/media, reuse native money formatting. |
 | [components/orders/src/domain/import_relations.rs](../components/orders/src/domain/import_relations.rs) | Canonical import references resolve to tenant-bound native IDs; the existing product owner validates every relation. |
 | [components/orders/src/domain/logo_image.rs](../components/orders/src/domain/logo_image.rs) | Bounded logo decoding: only raster formats, limited size and memory, re-encoded as PNG so no metadata or active content survives. |
@@ -1834,6 +1840,8 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/src/domain/receipt_instructions.rs](../components/orders/src/domain/receipt_instructions.rs) | Four-language invoice recipient footer from the immutable native receipt snapshot; cancellations never request payment. |
 | [components/orders/src/domain/receipt_pdf.rs](../components/orders/src/domain/receipt_pdf.rs) | Minimal paginated PDF serializer with WinAnsi Helvetica; snapshot retains complete Unicode originals. |
 | [components/orders/src/domain/receipt_text.rs](../components/orders/src/domain/receipt_text.rs) | Four-language document labels and authoritative snapshot-to-print projection over the typed receipt snapshot. |
+| [components/orders/src/domain/reconciliation.rs](../components/orders/src/domain/reconciliation.rs) | Cross-model fulfilment and settlement reconciliation (C10): maps every obligation to its required follow-up action, caller role and settlement status. |
+| [components/orders/src/domain/rentals.rs](../components/orders/src/domain/rentals.rs) | Reusable resource handover, timed possession, return inspection and deposit settlement lifecycle (C02). |
 | [components/orders/src/domain.rs](../components/orders/src/domain.rs) | Rules of orders, free of I/O. |
 | [components/orders/src/http/account_orders.rs](../components/orders/src/http/account_orders.rs) | Customer-owned order reads share one tenant/identity predicate and a public projection. |
 | [components/orders/src/http/company.rs](../components/orders/src/http/company.rs) | Company basis transport: reading and saving the shop-wide or channel-specific company data under the settings rights. |
@@ -2059,6 +2067,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/pricing/src/domain/discount/boundaries.rs](../components/pricing/src/domain/discount/boundaries.rs) | Discount conservation at signed limits and against an independent prefix-rounding oracle. |
 | [components/pricing/src/domain/discount.rs](../components/pricing/src/domain/discount.rs) | Integer-cent proportional discount allocation; cumulative rounding conserves the exact basket discount. |
 | [components/pricing/src/domain/external_order.rs](../components/pricing/src/domain/external_order.rs) | Portable paid-order input and minor-unit reconciliation; host still verifies source authority and commits stock. |
+| [components/pricing/src/domain/metering.rs](../components/pricing/src/domain/metering.rs) | Idempotent metered usage ledger, quota allowances and tiered tariff rating for variable billing (C04/C05). |
 | [components/pricing/src/domain/money.rs](../components/pricing/src/domain/money.rs) | Exact signed minor-unit amounts with explicit currency scale: `Money` with its currency code, `Minor` on the calculation path. |
 | [components/pricing/src/domain/offer.rs](../components/pricing/src/domain/offer.rs) | Versioned commercial offer references binding native or foreign subjects to pricing, time windows and fulfilment commitments (B02). |
 | [components/pricing/src/domain/pricing.rs](../components/pricing/src/domain/pricing.rs) | The quantity price calculation in exact decimal arithmetic with whole minor-unit results. |

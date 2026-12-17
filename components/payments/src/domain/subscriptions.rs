@@ -156,6 +156,32 @@ pub fn decline(code: Option<&str>) -> &'static str {
         .unwrap_or("other")
 }
 
+/// How a subscription cycle outcome drives its linked entitlement module (C03).
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EntitlementDirective {
+    /// Payment settled or trial active: grant or renew the linked entitlement.
+    Renew,
+    /// Payment declined or subscription paused: suspend without erasing history.
+    Suspend,
+    /// Subscription cancelled or exhausted: revoke entitlement access.
+    Revoke,
+    /// Payment still pending / SCA in progress: preserve current entitlement state.
+    NoChange,
+}
+
+/// Deterministic rule linking subscription status + payment cycle outcome to entitlement validity (C03).
+pub fn entitlement_directive(status: &str, cycle: Outcome) -> EntitlementDirective {
+    match (status, cycle) {
+        ("cancelled" | "unpaid", _) => EntitlementDirective::Revoke,
+        ("paused", _) => EntitlementDirective::Suspend,
+        ("active" | "trialing", Outcome::Paid) => EntitlementDirective::Renew,
+        (_, Outcome::Declined) => EntitlementDirective::Suspend,
+        (_, Outcome::Pending | Outcome::ActionRequired) => EntitlementDirective::NoChange,
+        _ => EntitlementDirective::NoChange,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,5 +258,29 @@ mod tests {
         p.retry_days = vec![2];
         p.interval_count = 37;
         assert!(p.validate().is_err());
+    }
+
+    #[test]
+    fn entitlement_directive_tracks_subscription_payment_and_cancellation() {
+        assert_eq!(
+            entitlement_directive("active", Outcome::Paid),
+            EntitlementDirective::Renew
+        );
+        assert_eq!(
+            entitlement_directive("active", Outcome::Declined),
+            EntitlementDirective::Suspend
+        );
+        assert_eq!(
+            entitlement_directive("active", Outcome::Pending),
+            EntitlementDirective::NoChange
+        );
+        assert_eq!(
+            entitlement_directive("paused", Outcome::Paid),
+            EntitlementDirective::Suspend
+        );
+        assert_eq!(
+            entitlement_directive("cancelled", Outcome::Paid),
+            EntitlementDirective::Revoke
+        );
     }
 }

@@ -1541,7 +1541,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "0aa43f6a3d757108df16aa585e741d47958cbe2a0899904cf376f57ebe3100d2",
+    "sourceHash": "6d639c6ae3a934d81dee6967773d986f307d756d8a932a26b42c6aea34e91c07",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2403,7 +2403,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "bbc3f488f3e5917f5b45fe209d8e61f5917f0cd49a7468cbbfffadd83a67f13b",
+    "sourceHash": "0f7ed8ccf134c83061c3fe959bd33cfbd9fc8bb5521e83637de903d034aca106",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2779,7 +2779,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "57e848a614551fa61df511de88ee9c6d3e5d039be9b688633425fd27287ac086",
+    "sourceHash": "cc41152c9f879c317895bdaccb592961ca1bc639b7e1cf0276602fb6ebc23c71",
     "studio": [
       "components/orders/ui/admin/orders/studio-extension.ts"
     ],
@@ -2975,7 +2975,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "ecbd46ade3d6a6f45d1f86601607510b26b939ec2581a5e14a97beade15974ad",
+    "sourceHash": "4da4d8a40794c4d22131d5e465a6566e900d5ca83c98111dd6975a16d5ce65ed",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -3342,7 +3342,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "679d5ee00c7e48270cbca193893828bebbc33eb73e7e63f03ede3cfa468b9729",
+    "sourceHash": "384fb6bcb0018b6ead7ef20356cc3933b5bf85b2398359f2ba1b612dc2051803",
     "studio": [],
     "surfaces": [],
     "tables": [

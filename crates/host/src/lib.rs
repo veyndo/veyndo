@@ -1,11 +1,15 @@
 //! Domain-independent module contracts and deterministic dependency traversal.
+pub mod agreement;
+pub mod composition;
 mod edit;
+pub mod extensions;
 pub mod lifecycle;
 pub mod local;
 pub mod module;
 pub mod plan;
 pub mod process;
 pub mod profile;
+pub mod templates;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 

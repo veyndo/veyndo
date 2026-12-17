@@ -41,7 +41,8 @@ fn init(catalog: &Catalog) -> Check<()> {
 }
 
 const USAGE: &str = "expected one of
-  init empty | init full
+  init empty | init full | init <template>
+  --templates                         List machine-readable starter templates from templates/projects.json
   add ID... | remove ID...            Edit veyndo.json after validating the whole graph
   call NAME                           Read a local operation's JSON input from stdin
   dev                                 Start veyndo.json
@@ -51,6 +52,8 @@ const USAGE: &str = "expected one of
   --project-check LOCK [--runtime]    Verify the lock and optionally report process requirements
   --profile-plan PROFILE [PRIOR]      Preview a versioned business-model profile
   --profile-lock PROFILE              Freeze a versioned business-model profile to a lock
+  --model-compile FILE ROOT [REQ]     Compile a recursive business-model definition graph
+  --agreement-retire-check FILE P V   Verify a superseded provider version has no open agreements
   --project-tools LOCK                Describe installed local functions and their schemas
   --project-run LOCK NAME             Read JSON input and run a local function
   --serve-project LOCK                Start the verified project";
@@ -68,6 +71,12 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
         }
         [cmd, rest @ ..] if matches!(cmd.as_str(), "--profile-plan" | "--profile-lock") => {
             println!("{}", crate::profile::run(catalog, cmd, rest.to_vec())?);
+        }
+        [cmd, rest @ ..] if cmd == "--model-compile" => {
+            println!("{}", crate::composition::run(rest.to_vec())?);
+        }
+        [cmd, rest @ ..] if cmd == "--agreement-retire-check" => {
+            println!("{}", crate::agreement::run(rest.to_vec())?);
         }
         [cmd, names @ ..] if matches!(cmd.as_str(), "add" | "remove") => {
             crate::edit::change(catalog, cmd == "add", names)?;
@@ -94,12 +103,22 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
                 serde_json::to_string_pretty(&contracts).map_err(|e| e.to_string())?
             );
         }
+        [cmd] if cmd == "--templates" => {
+            let templates = crate::templates::TemplateCatalog::load_embedded()?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&templates).map_err(|e| e.to_string())?
+            );
+        }
         [cmd, name] if cmd == "init" => match name.as_str() {
             "empty" => init(&Catalog::new())?,
             "full" if !catalog.is_empty() => init(catalog)?,
-            "physical-goods" => {
-                let spec =
-                    crate::profile::BusinessModelProfile::physical_goods().to_project_spec()?;
+            other => {
+                let templates = crate::templates::TemplateCatalog::load_embedded()?;
+                let Some(profile) = templates.resolve_profile(other) else {
+                    return Err("unsupported project template in this build".into());
+                };
+                let spec = profile.to_project_spec()?;
                 plan::resolve(catalog, spec.clone())?;
                 let data = serde_json::to_string_pretty(&spec).map_err(|e| e.to_string())?;
                 let mut file = std::fs::File::create_new("veyndo.json")
@@ -107,7 +126,6 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
                 writeln!(file, "{data}").map_err(|e| e.to_string())?;
                 println!("Created veyndo.json");
             }
-            _ => return Err("unsupported project template in this build".into()),
         },
         _ => return Err(USAGE.into()),
     }

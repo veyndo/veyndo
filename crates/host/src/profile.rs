@@ -21,22 +21,131 @@ pub struct BusinessModelProfile {
 impl BusinessModelProfile {
     /// Built-in D02 physical-goods profile expressed purely as public capability requirements.
     pub fn physical_goods() -> Self {
-        let req = |id: &str, version: &str| Requirement {
-            id: id.into(),
-            version: version.into(),
-            provider: None,
-        };
-        Self {
-            id: "physical-goods".into(),
-            version: "1.0.0".into(),
-            title: "Warenverkauf".into(),
-            capabilities: vec![
-                req("catalog.resources", "^1.0.0"),
-                req("inventory.reservations", "^1.0.0"),
-                req("checkout.purchase", "^1.2.0"),
-                req("payments.settlement", "^1.0.0"),
-                req("shipping.delivery", "^1.0.0"),
+        Self::build(
+            "physical-goods",
+            "Warenverkauf",
+            &[
+                ("catalog.resources", "^1.0.0"),
+                ("inventory.reservations", "^1.0.0"),
+                ("checkout.purchase", "^1.2.0"),
+                ("payments.settlement", "^1.0.0"),
+                ("shipping.delivery", "^1.0.0"),
             ],
+        )
+    }
+
+    /// Built-in D03 digital-access profile: no stock or shipping required.
+    pub fn digital_access() -> Self {
+        Self::build(
+            "digital-access",
+            "Digitale Leistung",
+            &[
+                ("pricing.quote", "^1.0.0"),
+                ("checkout.purchase", "^1.2.0"),
+                ("orders.fulfilment", "^1.0.0"),
+                ("payments.settlement", "^1.0.0"),
+            ],
+        )
+    }
+
+    /// Built-in D06 rental & handover profile: time-window allocation + deposit settlement, no shipping required.
+    pub fn rental() -> Self {
+        Self::build(
+            "rental",
+            "Miete und Überlassung",
+            &[
+                ("pricing.quote", "^1.0.0"),
+                ("inventory.reservations", "^1.0.0"),
+                ("checkout.purchase", "^1.2.0"),
+                ("orders.fulfilment", "^1.0.0"),
+                ("payments.settlement", "^1.0.0"),
+            ],
+        )
+    }
+
+    /// Built-in D07 recurring subscription profile: periodic billing driving entitlement validity.
+    pub fn subscription() -> Self {
+        Self::build(
+            "subscription",
+            "Abonnement",
+            &[
+                ("pricing.quote", "^1.0.0"),
+                ("checkout.purchase", "^1.2.0"),
+                ("orders.fulfilment", "^1.0.0"),
+                ("payments.settlement", "^1.0.0"),
+            ],
+        )
+    }
+
+    /// Built-in D09 usage-based billing profile: metered tariff + settlement, no catalog/stock required.
+    pub fn usage_billing() -> Self {
+        Self::build(
+            "usage-billing",
+            "Abrechnung nach Verbrauch",
+            &[
+                ("pricing.quote", "^1.0.0"),
+                ("orders.fulfilment", "^1.0.0"),
+                ("payments.settlement", "^1.0.0"),
+            ],
+        )
+    }
+
+    /// Built-in D13 combined business-model profile (e.g. Messdienst: hardware rental + subscription + metered usage + deposit).
+    pub fn combined_messdienst() -> Self {
+        Self::build(
+            "combined-messdienst",
+            "Kombinierte Geschäftsmodelle",
+            &[
+                ("pricing.quote", "^1.0.0"),
+                ("inventory.reservations", "^1.0.0"),
+                ("checkout.purchase", "^1.2.0"),
+                ("orders.fulfilment", "^1.0.0"),
+                ("payments.settlement", "^1.0.0"),
+            ],
+        )
+    }
+
+    /// Look up any standard core profile by id; every profile runs through the exact same planner.
+    pub fn builtin(id: &str) -> Option<Self> {
+        match id {
+            "physical-goods" => Some(Self::physical_goods()),
+            "digital-access" => Some(Self::digital_access()),
+            "rental" => Some(Self::rental()),
+            "subscription" => Some(Self::subscription()),
+            "usage-billing" => Some(Self::usage_billing()),
+            "combined-messdienst" => Some(Self::combined_messdienst()),
+            _ => None,
+        }
+    }
+
+    /// Extend a live profile with additional capabilities without changing the kernel (D14).
+    pub fn extend(&self, extra: &[Requirement], next_version: &str) -> Check<Self> {
+        let mut next = self.clone();
+        next.version = next_version.into();
+        let mut existing: BTreeSet<String> =
+            next.capabilities.iter().map(|c| c.id.clone()).collect();
+        for req in extra {
+            if existing.insert(req.id.clone()) {
+                next.capabilities.push(req.clone());
+            }
+        }
+        next.validate()?;
+        Ok(next)
+    }
+
+    fn build(id: &str, title: &str, caps: &[(&str, &str)]) -> Self {
+        Self {
+            id: id.into(),
+            version: "1.0.0".into(),
+            title: title.into(),
+            capabilities: caps
+                .iter()
+                .map(|(cap, ver)| Requirement {
+                    id: (*cap).into(),
+                    version: (*ver).into(),
+                    provider: None,
+                })
+                .collect(),
             parameters: BTreeMap::new(),
         }
     }

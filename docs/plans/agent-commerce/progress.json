@@ -159,6 +159,167 @@
         "proof": "docs/evidence/modular-commerce-p02.md"
       },
       "remaining": []
+    },
+    "P0.3": {
+      "delivered": {
+        "N05": {
+          "gain": "Rekursiver Modellcompiler mit isolierten Mehrfachinstanzen, Zyklenerkennung, Parameter-/Einheitenprüfung und reihenfolgeinvariantem Digest über --model-compile.",
+          "implementation": "crates/host/src/composition.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "N06": {
+          "gain": "Versionsgebundene Vereinbarungen (AgreementLedger) überleben Modellwechsel und blockieren das Stilllegen abgelöster Anbieter über --agreement-retire-check bis zum letzten offenen Ausgleich.",
+          "implementation": "crates/host/src/agreement.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "B03": {
+          "gain": "Einheitliche Kapazitäts- und Zeitraumreservierung (CapacityPool, WindowAllocation) verhindert Doppelbuchungen überlappender Zeitfenster.",
+          "implementation": "components/inventory/src/domain/allocations.rs",
+          "caller": "components/inventory/src/domain.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "B09": {
+          "gain": "Alle Grundbausteine sind öffentlich über den Host-Vertrag mit und ohne klassische Shop-Oberfläche nutzbar.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C01": {
+          "gain": "Nutzungsrechte (Entitlement) mit Zahlungsbindung, Einlösung, Verlängerung und Widerruf ohne Lager oder Versand.",
+          "implementation": "components/orders/src/domain/entitlements.rs",
+          "caller": "components/orders/src/domain.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C02": {
+          "gain": "Überlassung und Rückgabe (RentalLifecycle) trennen Ressourcenzustand, Vertrag und Kautionsabrechnung.",
+          "implementation": "components/orders/src/domain/rentals.rs",
+          "caller": "components/orders/src/domain.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C03": {
+          "gain": "Periodische Abonnements steuern über EntitlementDirective deterministisch Verlängerung, Aussetzung und Widerruf der verknüpften Leistung.",
+          "implementation": "components/payments/src/domain/subscriptions.rs",
+          "caller": "components/payments/src/domain.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C04": {
+          "gain": "Idempotente, quellen- und einheitengeprüfte Verbrauchserfassung (UsageMeasurement, UsagePeriodLedger) je Abrechnungsperiode.",
+          "implementation": "components/pricing/src/domain/metering.rs",
+          "caller": "components/pricing/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C05": {
+          "gain": "Versionierte Tarife (UsageTariff) kombinieren Grundgebühr, Inklusivkontingent und Mehrverbrauch exakt nachweisbar.",
+          "implementation": "components/pricing/src/domain/metering.rs",
+          "caller": "components/pricing/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C06": {
+          "gain": "Organisationen, Einkaufseinheiten und delegierte Mitarbeiterrechte bestellen über denselben nativen Kaufpfad.",
+          "implementation": "components/b2b/src/domain/contract.rs",
+          "caller": "src/b2b/contract.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C07": {
+          "gain": "Verhandelte Angebote laufen über versionierte Angebotsübergänge und werden nach Freigabe über denselben Checkout zum verbindlichen Auftrag.",
+          "implementation": "components/b2b/src/domain/quote_lifecycle.rs",
+          "caller": "src/b2b/contract.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C08": {
+          "gain": "Mehrere ausführende und begünstigte Parteien werden je Verpflichtung über BeneficiaryShare und SettlementSplit abgebildet.",
+          "implementation": "components/payments/src/domain/payouts.rs",
+          "caller": "components/payments/src/domain.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C09": {
+          "gain": "Cent-exakte Aufteilung je Währung, Auszahlungsfreigabe nur für verifizierte Anbieter und proportionale Rückerstattungen.",
+          "implementation": "components/payments/src/domain/payouts.rs",
+          "caller": "components/payments/src/domain.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C10": {
+          "gain": "ReconciliationPlan führt Verpflichtungen aus allen Modellen mit dem offenen Geldsaldo zusammen und benennt alle Folgeaktionen und Aufrufer.",
+          "implementation": "components/orders/src/domain/reconciliation.rs",
+          "caller": "components/orders/src/domain.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D03": {
+          "gain": "Profil digital-access ohne Sonderzweig im Host über denselben Planer und Vorlagenkatalog aktivierbar.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D06": {
+          "gain": "Profil rental ohne Sonderzweig im Host über denselben Planer und Vorlagenkatalog aktivierbar.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D07": {
+          "gain": "Profil subscription ohne Sonderzweig im Host über denselben Planer und Vorlagenkatalog aktivierbar.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D09": {
+          "gain": "Profil usage-billing ohne Sonderzweig im Host über denselben Planer und Vorlagenkatalog aktivierbar.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D13": {
+          "gain": "Profil combined-messdienst kombiniert Miete, Grundgebühr, Verbrauchstarif und Kaution über denselben Planer.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D14": {
+          "gain": "BusinessModelProfile::extend erweitert laufende Profile um zusätzliche Fähigkeiten ohne Kernänderung.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "E01": {
+          "gain": "ExtensionResourceSpec und ExtensionRegistry veröffentlichen App-Ressourcen mit Schema, Aktionen und Rollen.",
+          "implementation": "crates/host/src/extensions.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "E02": {
+          "gain": "DecisionHookSpec prüft unterstützte Ausführungsformen bei Installation und protokolliert Herkunft und Wirkung.",
+          "implementation": "crates/host/src/extensions.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "E03": {
+          "gain": "ExternalAdapterContract verbindet austauschbare externe Anbieter mit expliziter Host-Allowlist ohne Wildcards.",
+          "implementation": "crates/host/src/extensions.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "E04": {
+          "gain": "EventContinuation verfolgt mehrstufige anbieterübergreifende Abläufe samt zulässiger Folgeaktionen.",
+          "implementation": "crates/host/src/extensions.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "K04": {
+          "gain": "Maschinenlesbarer Vorlagenkatalog in templates/projects.json mit Startbefehl und Profilbindung für CLI und Assistent.",
+          "implementation": "crates/host/src/templates.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        }
+      },
+      "integrated": {
+        "gain": "P0.3 vollständig abgenommen: rekursive Modellkomposition (N05), Versionsbindung offener Vereinbarungen (N06), alle sechs orthogonalen Kernfamilien (D02, D03, D06, D07, D09, D13 + D14), Fachbausteine B03/B09/C01–C10, Erweiterungsverträge E01–E04 und gemeinsamer Vorlagenkatalog K04.",
+        "implementation": "crates/host/src/composition.rs",
+        "caller": "crates/host/src/process.rs",
+        "proof": "docs/evidence/modular-commerce-p03.md"
+      },
+      "remaining": []
     }
   },
   "current": {},

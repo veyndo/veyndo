@@ -1,6 +1,7 @@
 //! Rules of orders, free of I/O.
 pub mod company_model;
 pub mod creation_schema;
+pub mod entitlements;
 pub mod import_product;
 pub mod import_relations;
 pub mod logo_image;
@@ -13,3 +14,5 @@ pub mod order_workflow;
 pub mod receipt_instructions;
 pub mod receipt_pdf;
 pub mod receipt_text;
+pub mod reconciliation;
+pub mod rentals;
