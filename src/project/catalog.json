@@ -1159,7 +1159,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "c2449ed9e426ad8ca1e3537d7570b3a6b853b12a3c6a5626e5057ae2e67fedf2",
+    "sourceHash": "8ff8f0494eae74a4822c9a2343cbf6af59bf7236b1495e89e98770dac83eff85",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1224,7 +1224,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "25790615c8602716883546f304127cb50b00178641e7c3d0683083399aba08da",
+    "sourceHash": "c99b378115a5df01d6b454ddb62b6388e8a25afe25657d1add2094fe6f6399a1",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1541,7 +1541,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "6854e0421853c4f23d3c79f5a76627d0374205ee7327856b668068aa38140c47",
+    "sourceHash": "704acf189fe5ba08f2bf02899c3753032276f2ca51983dffb74b361adfa1101b",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3342,7 +3342,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "3466f38dc36de6a6cc4cac6aa3e4d59a89db07c47ff4497ff22fe58d054d02e3",
+    "sourceHash": "679d5ee00c7e48270cbca193893828bebbc33eb73e7e63f03ede3cfa468b9729",
     "studio": [],
     "surfaces": [],
     "tables": [

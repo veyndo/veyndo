@@ -4,6 +4,7 @@ pub mod local;
 pub mod module;
 pub mod plan;
 pub mod process;
+pub mod profile;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 

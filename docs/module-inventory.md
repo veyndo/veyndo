@@ -512,6 +512,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/module.rs](../crates/host/src/module.rs) | Unified capability module contract and five-ring composition boundary checks shared by local and server hosts. |
 | [crates/host/src/plan.rs](../crates/host/src/plan.rs) | Offline resolution of native project profiles. Planning never installs providers or grants access. |
 | [crates/host/src/process.rs](../crates/host/src/process.rs) | Verify a process installation before starting services. The embedding binary supplies the catalog. |
+| [crates/host/src/profile.rs](../crates/host/src/profile.rs) | Versioned business-model profile definitions compiled through the same deterministic project planner without hardcoded model names (D01/D02). |
 | [crates/kernel/src/contract_tests.rs](../crates/kernel/src/contract_tests.rs) | Executable u64 edge/sequence regressions against independent u128 arithmetic, complementing universal Lean proofs. |
 | [crates/kernel/src/lib.rs](../crates/kernel/src/lib.rs) | Pure extracted admission policies, without transport or database dependencies. |
 | [crates/kernel/src/verified_kernel/access.rs](../crates/kernel/src/verified_kernel/access.rs) | Extracted access policies; pure bool/u64 decisions used by native consumers. |
@@ -1254,6 +1255,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/src/channel_metrics.rs](../components/core/src/channel_metrics.rs) | Bounded, lossy diagnostic counters. Never use this buffer for business events. |
 | [components/core/src/conversions.rs](../components/core/src/conversions.rs) | Conversions from library errors into the shared error contract; the wire messages are part of the public API. |
 | [components/core/src/custom_fields.rs](../components/core/src/custom_fields.rs) | Custom types and their field values: the definition grammar, its bounds, compatible changes, value validation with content-language inheritance, and the exact filter documents of indexed fields. Pure: no SQL, network or identity. |
+| [components/core/src/decision.rs](../components/core/src/decision.rs) | Unified admission, business-policy and human-approval decision contract with concrete next-step continuations (B05/A07). |
 | [components/core/src/document.rs](../components/core/src/document.rs) | Typed views of stored JSON documents. A field with an unexpected shape reads as its default, exactly as indexing into the JSON yields null, so a view never rejects a document the untyped reader accepted. |
 | [components/core/src/document_slot.rs](../components/core/src/document_slot.rs) | Typed writes into nested fields of stored JSON documents: `field` reaches a child slot exactly as JSON index assignment does, so a typed patch (`document::merge`) can land below the top level. |
 | [components/core/src/events.rs](../components/core/src/events.rs) | The versioned outbox event contract: typed payloads declared with `event!`, their JSON Schema and the only way producers publish them. |
@@ -2059,6 +2061,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/pricing/src/domain/money.rs](../components/pricing/src/domain/money.rs) | Exact signed minor-unit amounts with explicit currency scale: `Money` with its currency code, `Minor` on the calculation path. |
 | [components/pricing/src/domain/offer.rs](../components/pricing/src/domain/offer.rs) | Versioned commercial offer references binding native or foreign subjects to pricing, time windows and fulfilment commitments (B02). |
 | [components/pricing/src/domain/pricing.rs](../components/pricing/src/domain/pricing.rs) | The quantity price calculation in exact decimal arithmetic with whole minor-unit results. |
+| [components/pricing/src/domain/provenance.rs](../components/pricing/src/domain/provenance.rs) | Explainable pricing provenance: every base price, discount, tax, shipping or metered contribution with exact total invariant (B04). |
 | [components/pricing/src/domain/quote.rs](../components/pricing/src/domain/quote.rs) | The priced quote as checkout, promotions and app adjustments rewrite it: line taxes in quote field names, a line's recalculated price and the quote totals. |
 | [components/pricing/src/domain/validation.rs](../components/pricing/src/domain/validation.rs) | Shared static validation errors carry no private values or transport authority. |
 | [components/pricing/src/domain.rs](../components/pricing/src/domain.rs) | Pure rules and data contracts: no database, no transport. This is the part that is proved. |

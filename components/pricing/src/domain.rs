@@ -9,5 +9,6 @@ pub mod external_order;
 pub mod money;
 pub mod offer;
 pub mod pricing;
+pub mod provenance;
 pub mod quote;
 pub(crate) mod validation;

@@ -6,6 +6,7 @@ pub mod cache;
 pub mod channel_metrics;
 mod conversions;
 pub mod custom_fields;
+pub mod decision;
 pub mod document;
 pub mod document_slot;
 pub mod events;

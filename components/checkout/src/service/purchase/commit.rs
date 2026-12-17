@@ -20,6 +20,7 @@ use veyndo_core::document_slot::field;
 use veyndo_core::shop_scope::{channel, header};
 use veyndo_core::store::environments::live_parent;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, process_config, uid};
+use veyndo_orders::domain::obligations::Obligation;
 use veyndo_orders::domain::order_fields::order_fields;
 use veyndo_orders::store::placement::{self, NewOrder};
 use veyndo_pricing::domain::money::Money;
@@ -174,6 +175,8 @@ struct OrderTerms<'a> {
     legal: &'a Value,
     #[serde(skip_serializing_if = "Option::is_none")]
     b2b: Option<OrderCompany<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    obligations: Option<Vec<Obligation>>,
 }
 
 /// The company purchase an order belongs to.
@@ -299,6 +302,11 @@ pub(super) async fn run<P: Purchase>(
     )?;
     port.bind_order(&mut tx, &c.tenant, &mut order).await?;
     admin_order(&c, &mut order)?;
+    let obligations = priced
+        .items
+        .iter()
+        .any(|i| i.offer.is_some())
+        .then(|| Obligation::from_items(&c.tenant, &id, &priced.items));
     merge(
         &mut order,
         OrderTerms {
@@ -306,6 +314,7 @@ pub(super) async fn run<P: Purchase>(
             currency_context: quote_view(&priced.q).currency_context,
             legal: &priced.legal_snapshot,
             b2b: procurement.as_deref().map(OrderCompany::of),
+            obligations,
         },
     )?;
     if let (Some(order), Some(customer)) = (order.as_object_mut(), customer.as_object()) {
@@ -445,6 +454,7 @@ mod tests {
                         approval_id: None,
                         quote_id: Some("q"),
                     }),
+                    obligations: None,
                 },
             )
             .unwrap();

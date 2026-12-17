@@ -325,7 +325,7 @@ pub fn preview(
     )
 }
 
-fn compare(
+pub(crate) fn compare(
     catalog: &Catalog,
     desired: ProjectSpec,
     prior: Option<ProjectLock>,
