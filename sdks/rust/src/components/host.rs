@@ -32,6 +32,50 @@ impl HostApi<'_> {
             .request(Method::GET, "/health", &[], options)
             .await
     }
+    /// `GET /api/merchant/commerce/release/status` · permission `settings.read`
+    pub async fn get_merchant_commerce_release_status(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/release/status",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/tasks/{profile}/{channel}` · permission `settings.read`
+    pub async fn get_merchant_commerce_tasks_by_profile_by_channel(
+        &self,
+        profile: &str,
+        channel: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/tasks/{profile}/{channel}",
+                &[("profile", profile), ("channel", channel)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/merchant/commerce/tools/discover` · permission `apps.read`
+    pub async fn get_merchant_commerce_tools_discover(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/tools/discover",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/custom-fields/{resource}` · permission `read`
     pub async fn get_merchant_custom_fields_by_resource(
         &self,
@@ -80,6 +124,78 @@ impl HostApi<'_> {
                 Method::GET,
                 "/api/merchant/custom-types/{id}",
                 &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /store-api/commerce/entitlements/{holder}`
+    pub async fn get_store_commerce_entitlements_by_holder(
+        &self,
+        holder: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/entitlements/{holder}",
+                &[("holder", holder)],
+                options,
+            )
+            .await
+    }
+    /// `GET /store-api/commerce/tasks/{profile}`
+    pub async fn get_store_commerce_tasks_by_profile(
+        &self,
+        profile: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/store-api/commerce/tasks/{profile}",
+                &[("profile", profile)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/design/plan` · permission `settings.read`
+    pub async fn post_merchant_commerce_design_plan(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/design/plan",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/handover/export` · permission `settings.read`
+    pub async fn post_merchant_commerce_handover_export(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/handover/export",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/models/compile` · permission `settings.write`
+    pub async fn post_merchant_commerce_models_compile(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/models/compile",
+                &[],
                 options,
             )
             .await

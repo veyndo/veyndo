@@ -278,6 +278,165 @@
         ]
       }
     },
+    "/api/merchant/commerce/splits": {
+      "post": {
+        "operationId": "postMerchantCommerceSplits",
+        "tags": [
+          "payments"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "payments.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/splits/refund": {
+      "post": {
+        "operationId": "postMerchantCommerceSplitsRefund",
+        "tags": [
+          "payments"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "payments.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/splits/release": {
+      "post": {
+        "operationId": "postMerchantCommerceSplitsRelease",
+        "tags": [
+          "payments"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "payments.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/payment-providers": {
       "get": {
         "operationId": "getPaymentProviders",
@@ -2387,6 +2546,129 @@
           }
         },
         "type": "object"
+      },
+      "CommerceSplitsRecordInput": {
+        "properties": {
+          "orderId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "split": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "orderId",
+          "split"
+        ],
+        "type": "object"
+      },
+      "CommerceSplitsRecordOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceSplitsReleaseInput": {
+        "properties": {
+          "orderId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "partyId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "orderId",
+          "partyId",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "CommerceSplitsReleaseOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CommerceSplitsRefundInput": {
+        "properties": {
+          "orderId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "refundMinor": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "orderId",
+          "refundMinor",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "CommerceSplitsRefundOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "parameters": {
@@ -2711,6 +2993,118 @@
       },
       "output": {
         "$ref": "#/components/schemas/MerchantPaymentOnboardingOutput"
+      }
+    },
+    {
+      "name": "commerce.splits.record",
+      "description": "Record a multi-party settlement split ledger entry in PostgreSQL",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceSplitsRecordInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceSplitsRecordOutput"
+      }
+    },
+    {
+      "name": "commerce.splits.release",
+      "description": "Release a party payout after verifying KYC/verification gating",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceSplitsReleaseInput"
+      },
+      "cost": "provider",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "externalCall"
+        ],
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceSplitsReleaseOutput"
+      }
+    },
+    {
+      "name": "commerce.splits.refund",
+      "description": "Record a proportional or party-targeted refund split against an order ledger",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/CommerceSplitsRefundInput"
+      },
+      "cost": "provider",
+      "requiresApproval": true,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [
+          "externalCall"
+        ],
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CommerceSplitsRefundOutput"
       }
     }
   ],

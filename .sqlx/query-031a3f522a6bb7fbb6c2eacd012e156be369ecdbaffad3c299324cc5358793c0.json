@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO business_model_agreements(\n             tenant, agreement_id, model_id, model_version, compiled_digest, providers, obligations, open_obligations, status\n           ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Jsonb",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "031a3f522a6bb7fbb6c2eacd012e156be369ecdbaffad3c299324cc5358793c0"
+}

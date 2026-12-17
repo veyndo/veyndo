@@ -24,6 +24,14 @@ export class PricingApi {
   getStoreCurrencies(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/currencies", {}, options);
   }
+  /** `POST /api/merchant/commerce/metering/rate` · permission `orders.write` */
+  postMerchantCommerceMeteringRate(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/metering/rate", {}, options);
+  }
+  /** `POST /api/merchant/commerce/metering/record` · permission `orders.write` */
+  postMerchantCommerceMeteringRecord(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/metering/record", {}, options);
+  }
   /** `POST /api/merchant/currencies/price-jobs` · permission `catalog.write` */
   postMerchantCurrenciesPriceJobs(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/currencies/price-jobs", {}, options);

@@ -17,7 +17,12 @@ pub struct ParameterSpec {
 
 /// One entry inside a model definition: either a capability leaf or a nested sub-model instance.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[serde(
+    tag = "kind",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
 pub enum ModelEntry {
     Capability {
         entry_id: String,

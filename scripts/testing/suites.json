@@ -81,7 +81,8 @@
     "api_v1",
     "extensibility",
     "operations_console",
-    "category_tree_scale"
+    "category_tree_scale",
+    "modular_commerce_p03"
   ],
   "providers": [
     "outbox_subscribers",

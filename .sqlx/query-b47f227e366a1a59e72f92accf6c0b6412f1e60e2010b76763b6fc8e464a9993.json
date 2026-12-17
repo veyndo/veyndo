@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO order_rentals(tenant, id, order_id, resource_key, allocation_id, state, deposit_minor)\n           VALUES($1, $2, $3, $4, $5, 'reserved', $6)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b47f227e366a1a59e72f92accf6c0b6412f1e60e2010b76763b6fc8e464a9993"
+}

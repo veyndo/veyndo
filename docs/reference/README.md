@@ -21,13 +21,13 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Identity](identity.md) | 40 | 4 | 0 |
 | [Shop](shop.md) | 44 | 9 | 2 |
 | [Catalog](catalog.md) | 58 | 27 | 4 |
-| [Inventory](inventory.md) | 2 | 0 | 0 |
-| [Pricing](pricing.md) | 7 | 7 | 1 |
+| [Inventory](inventory.md) | 6 | 3 | 0 |
+| [Pricing](pricing.md) | 9 | 9 | 1 |
 | [Shipping](shipping.md) | 1 | 1 | 1 |
 | [Checkout](checkout.md) | 23 | 9 | 0 |
 | [Customers](customers.md) | 31 | 12 | 0 |
-| [Orders](orders.md) | 26 | 13 | 0 |
-| [Payments](payments.md) | 39 | 8 | 0 |
+| [Orders](orders.md) | 36 | 21 | 0 |
+| [Payments](payments.md) | 42 | 11 | 0 |
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
@@ -35,7 +35,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
 | [Studio](studio.md) | 41 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 2 | 1 |
-| [Host](host.md) | 9 | 6 | 1 |
+| [Host](host.md) | 17 | 8 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
 
@@ -133,6 +133,24 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`checkout.payment.method.revoke`](payments.md#tool-checkout-payment-method-revoke) | payments | shopper | yes | high | yes |
 | [`checkout.payment.methods`](payments.md#tool-checkout-payment-methods) | payments | shopper | no | medium | no |
 | [`checkout.select`](checkout.md#tool-checkout-select) | checkout | shopper | yes | medium | no |
+| [`commerce.agreements.bind`](orders.md#tool-commerce-agreements-bind) | orders | merchant | yes | medium | no |
+| [`commerce.agreements.settle`](orders.md#tool-commerce-agreements-settle) | orders | merchant | yes | low | no |
+| [`commerce.capacity.pool.save`](inventory.md#tool-commerce-capacity-pool-save) | inventory | merchant | yes | low | no |
+| [`commerce.capacity.release`](inventory.md#tool-commerce-capacity-release) | inventory | merchant | yes | low | no |
+| [`commerce.capacity.reserve`](inventory.md#tool-commerce-capacity-reserve) | inventory | merchant | yes | low | no |
+| [`commerce.entitlements.grant`](orders.md#tool-commerce-entitlements-grant) | orders | merchant | yes | low | no |
+| [`commerce.entitlements.transition`](orders.md#tool-commerce-entitlements-transition) | orders | merchant | yes | medium | no |
+| [`commerce.metering.rate`](pricing.md#tool-commerce-metering-rate) | pricing | merchant | yes | low | no |
+| [`commerce.metering.record`](pricing.md#tool-commerce-metering-record) | pricing | merchant | yes | low | no |
+| [`commerce.models.compile`](orders.md#tool-commerce-models-compile) | orders | merchant | yes | low | no |
+| [`commerce.reconcile`](orders.md#tool-commerce-reconcile) | orders | merchant | no | low | no |
+| [`commerce.rentals.create`](orders.md#tool-commerce-rentals-create) | orders | merchant | yes | medium | no |
+| [`commerce.rentals.transition`](orders.md#tool-commerce-rentals-transition) | orders | merchant | yes | medium | no |
+| [`commerce.splits.record`](payments.md#tool-commerce-splits-record) | payments | merchant | yes | medium | no |
+| [`commerce.splits.refund`](payments.md#tool-commerce-splits-refund) | payments | merchant | yes | high | yes |
+| [`commerce.splits.release`](payments.md#tool-commerce-splits-release) | payments | merchant | yes | high | yes |
+| [`commerce.tasks.plan`](host.md#tool-commerce-tasks-plan) | host | merchant | no | low | no |
+| [`commerce.tools.discover`](host.md#tool-commerce-tools-discover) | host | merchant | no | low | no |
 | [`currency.list`](pricing.md#tool-currency-list) | pricing | shopper | no | low | no |
 | [`currency.select`](pricing.md#tool-currency-select) | pricing | shopper | yes | low | no |
 | [`developer.archive`](apps.md#tool-developer-archive) | apps | merchant | yes | low | no |

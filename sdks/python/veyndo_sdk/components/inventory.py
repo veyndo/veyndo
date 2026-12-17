@@ -13,6 +13,26 @@ class InventoryApi:
     def __init__(self, transport: Transport):
         self._transport = transport
 
+    def get_merchant_commerce_capacity_by_resource_key(self, resource_key: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/capacity/{resourceKey}`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/capacity/{resourceKey}", {"resourceKey": resource_key}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_capacity_pools(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/capacity/pools`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/capacity/pools", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_capacity_release(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/capacity/release`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/capacity/release", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_capacity_reserve(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/capacity/reserve`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/capacity/reserve", {}, body=body, query=query, headers=headers)
+
     def post_merchant_supply_approve(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/supply/approve`. Permission `settings.write`."""

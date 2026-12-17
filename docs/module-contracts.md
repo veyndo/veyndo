@@ -14,16 +14,16 @@ Required, optional, projection and host describe the target installation contrac
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 5 | 4 | 2 | 130 | 12 | 31 | 6 |
-| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 57 | 6 | 9 | 0 |
+| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 57 | 8 | 17 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 4 | 2 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 18 | 4 | 182 | 44 | 57 | 15 |
-| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 0 | 2 | 1 |
+| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 164 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 4 | 5 | 77 | 13 | 26 | 8 |
-| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 6 | 7 | 42 | 8 | 39 | 22 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 4 | 5 | 77 | 21 | 36 | 8 |
+| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 6 | 7 | 42 | 11 | 42 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
-| [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 7 | 7 | 0 |
+| [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 2 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 5 | 6 | 3 | 164 | 9 | 44 | 4 |
@@ -255,7 +255,7 @@ Accept resource quantities from a resolver and own the final capacity lock.
 - Required · core
 - Optional · catalog, pricing
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `customers`, `host`, `identity`, `inference`, `intelligence`, `marketing`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `shop`, `studio`
-- Owned tables · `inventory_reservations`, `order_inventory_reservations`
+- Owned tables · `capacity_allocations`, `capacity_pools`, `inventory_reservations`, `order_inventory_reservations`
 - Published events · `product.updated.v1.json`
 - UI surfaces · none
 - Checks · `production_foundations`
@@ -293,7 +293,7 @@ Expose immutable terms and independent fulfilment steps. Move optional effects t
 - Optional via `veyndo_orders::ports::OrderAccounts` · customers
 - Optional via `veyndo_orders::ports::ParcelAllocation` · shipping
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `payments`, `pos`, `protocols`, `shipping`, `studio`
-- Owned tables · `company_logos`, `company_overrides`, `order_activity`, `order_daily_totals`, `order_product_sales`, `order_projection_state`, `order_receipts`, `order_state_machines`, `order_total_deltas`, `order_totals`, `order_transition_requests`, `orders`, `receipt_counters`, `receipt_settings`
+- Owned tables · `business_model_agreements`, `business_model_definitions`, `company_logos`, `company_overrides`, `order_activity`, `order_daily_totals`, `order_entitlements`, `order_product_sales`, `order_projection_state`, `order_receipts`, `order_rentals`, `order_state_machines`, `order_total_deltas`, `order_totals`, `order_transition_requests`, `orders`, `receipt_counters`, `receipt_settings`
 - Published events · `delivery.split.v1.json`, `delivery.state_changed.v1.json`, `document.created.v1.json`, `order.custom_fields_changed.v1.json`, `order.state_changed.v1.json`, `order.updated.v1.json`, `payment.state_changed.v1.json`, `settings.master_data_changed.v1.json`
 - UI surfaces · `admin`
 - Checks · `order_projections`
@@ -315,7 +315,7 @@ Separate renewal dates and provider effects from product identity. Keep a single
 - Optional · automation, inventory
 - Optional via `veyndo_payments::ports::PaymentReservations` · inventory
 - Forbidden direct dependencies · `apps`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `pos`, `protocols`, `shipping`, `studio`
-- Owned tables · `agent_payment_approvals`, `agent_payment_policies`, `agent_payments`, `payment_attempts`, `payment_inbox`, `payment_instruments`, `payment_jobs`, `payment_provider_accounts`, `payment_receipt_claims`, `payment_refunds`, `payment_consents`, `payment_disputes`, `payment_subscription_cycles`, `payment_subscription_plans`, `payment_subscriptions`, `payment_terminal_readers`, `payment_risk_policies`, `payment_risk_assessments`
+- Owned tables · `agent_payment_approvals`, `agent_payment_policies`, `agent_payments`, `order_settlement_splits`, `payment_attempts`, `payment_consents`, `payment_disputes`, `payment_inbox`, `payment_instruments`, `payment_jobs`, `payment_provider_accounts`, `payment_receipt_claims`, `payment_refunds`, `payment_risk_assessments`, `payment_risk_policies`, `payment_subscription_cycles`, `payment_subscription_plans`, `payment_subscriptions`, `payment_terminal_readers`
 - Published events · `payment.captured.v1.json`, `payment.dispute.created.v1.json`, `payment.dispute.evidence_submitted.v1.json`, `payment.dispute.lost.v1.json`, `payment.dispute.updated.v1.json`, `payment.dispute.won.v1.json`, `payment.instructions.available.v1.json`, `payment.instrument.revoked.v1.json`, `payment.updated.v1.json`, `risk.approved.v1.json`, `risk.assessed.v1.json`, `risk.chargeback.v1.json`, `risk.claim_submitted.v1.json`, `risk.declined.v1.json`, `risk.review_required.v1.json`, `subscription.action_required.v1.json`, `subscription.cancelled.v1.json`, `subscription.created.v1.json`, `subscription.paused.v1.json`, `subscription.payment_failed.v1.json`, `subscription.renewed.v1.json`, `subscription.resumed.v1.json`
 - UI surfaces · `admin`
 - Checks · `payments`
@@ -352,7 +352,7 @@ Receive the admitted context from the host. Return exact prices and provenance.
 - Required · core
 - Optional · identity
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `shop`, `studio`
-- Owned tables · `commerce_customer_groups`, `currency_price_jobs`
+- Owned tables · `commerce_customer_groups`, `currency_price_jobs`, `usage_measurements`, `usage_period_ratings`
 - Published events · none
 - UI surfaces · none
 - Checks · `currencies`

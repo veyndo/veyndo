@@ -303,6 +303,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/migrations/schema.rs](../src/migrations/schema.rs) | The ordered schema migrations: the cross-cutting foundation, one baseline per component, then the |
 | [src/migrations/selection.rs](../src/migrations/selection.rs) | Separate optional DDL from immutable baseline files. A reduced installation gets its own |
 | [src/migrations.rs](../src/migrations.rs) | Schema setup, separate from serving: applies the component baselines and then the forward |
+| [src/modular_commerce.rs](../src/modular_commerce.rs) | Host HTTP routes uniting PostgreSQL-backed modular commerce primitives (models, agreements, capacities, entitlements, rentals, metered usage, settlement splits, reconciliation, live TaskSpecs, design plans, handover and release checks). |
 | [src/onx/inbound.rs](../src/onx/inbound.rs) | onX write tools: captured orders through the native paid-order intake, shipments and cancellations through the native order workflow, returns as Returns workspace cases. |
 | [src/onx/mapping.rs](../src/onx/mapping.rs) | Explicit onX 1.0.0 ⇄ native conversions without I/O: decimal money ⇄ minor units, addresses, lines, statuses and the fields Veyndo keeps but does not act on. |
 | [src/onx/mapping_tests.rs](../src/onx/mapping_tests.rs) | Unit and conformance tests of the onX mapping: exact money, addresses, captured orders and the onX entity schemas. |
@@ -1675,6 +1676,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/intelligence/ui/admin/scenarios/scenario-types.ts](../components/intelligence/ui/admin/scenarios/scenario-types.ts) | Safe public projections; cart tokens and provider checkpoints are never part of this contract. |
 | [components/intelligence/ui/admin/scenarios/scenarios.css](../components/intelligence/ui/admin/scenarios/scenarios.css) | Private customer lab: compact profiles, scoped progress and evidence comparison. |
 | [components/inventory/migrations/0001-baseline.sql](../components/inventory/migrations/0001-baseline.sql) | Baseline schema of the inventory component (Stock, reservations and supply): its tables, sequences, functions, |
+| [components/inventory/migrations/0017-capacity-allocations.sql](../components/inventory/migrations/0017-capacity-allocations.sql) | Divisible time-window capacity pools and allocations (B03). |
 | [components/inventory/src/domain/allocations.rs](../components/inventory/src/domain/allocations.rs) | Unified reservation state machine for discrete stock, time windows and divisible capacity (B03). |
 | [components/inventory/src/domain/lines.rs](../components/inventory/src/domain/lines.rs) | Checked item quantities for inventory writes. Availability and locks belong to the host. |
 | [components/inventory/src/domain/reorder.rs](../components/inventory/src/domain/reorder.rs) | Whether a supplier's signed offer is the reorder the merchant saved, and within the ceiling. |
@@ -1684,6 +1686,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/inventory/src/ports.rs](../components/inventory/src/ports.rs) | What the inventory component needs from other components. The server implements these; tests use their own. |
 | [components/inventory/src/service/test_stock.rs](../components/inventory/src/service/test_stock.rs) | Bulk test stock for a private sandbox: empty purchasable products get a quantity through the native revision, index sync and event. |
 | [components/inventory/src/service.rs](../components/inventory/src/service.rs) | Operations of the inventory component. |
+| [components/inventory/src/store/allocations.rs](../components/inventory/src/store/allocations.rs) | Transactional PostgreSQL store for time-window capacity pools and allocations (B03). |
 | [components/inventory/src/store/attempt_reservations.rs](../components/inventory/src/store/attempt_reservations.rs) | Stock a pending provider payment attempt holds, written on the payment ledger's connection. |
 | [components/inventory/src/store/reservations.rs](../components/inventory/src/store/reservations.rs) | All-checkout allocation ledger; release is idempotent and always uses persisted quantities, never edited order JSON. |
 | [components/inventory/src/store/test_stock.rs](../components/inventory/src/store/test_stock.rs) | Stock writes for empty purchasable products, in bounded batches. |
@@ -1831,6 +1834,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/migrations/0007-product-sales.sql](../components/orders/migrations/0007-product-sales.sql) | Product sales log (expand, R2): the units of every new order's line items, appended per order |
 | [components/orders/migrations/0008-order-totals.sql](../components/orders/migrations/0008-order-totals.sql) | Incremental order totals for the merchant overview (expand, R2 read-side scaling). |
 | [components/orders/migrations/0013-custom-fields.sql](../components/orders/migrations/0013-custom-fields.sql) | veyndo:no-transaction |
+| [components/orders/migrations/0018-agreements-entitlements-rentals.sql](../components/orders/migrations/0018-agreements-entitlements-rentals.sql) | Compiled business models, version-pinned agreements, entitlements and rental handovers (N05, N06, C01, C02). |
 | [components/orders/src/domain/company_model.rs](../components/orders/src/domain/company_model.rs) | Company profile admission, sparse channel inheritance and structured-address print projection. |
 | [components/orders/src/domain/creation_schema.rs](../components/orders/src/domain/creation_schema.rs) | Domain-owned MCP schemas for safe CRM creation choices and explicitly reviewed manual orders. |
 | [components/orders/src/domain/entitlements.rs](../components/orders/src/domain/entitlements.rs) | Standalone digital entitlements and access rights with payment-gated activation, redemption, renewal and revocation (C01). |
@@ -1865,6 +1869,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/src/store/app_orders.rs](../components/orders/src/store/app_orders.rs) | Order reads of the app platform: whether an order belongs to the shop, an imported order by idempotency key and orders carrying an app's configuration. |
 | [components/orders/src/store/carrier_documents.rs](../components/orders/src/store/carrier_documents.rs) | Immutable private carrier documents belong to the existing order receipt store, never product assets. |
 | [components/orders/src/store/channel_sales.rs](../components/orders/src/store/channel_sales.rs) | The recent orders of one sales channel as a register lists them. Columns checked at compile time. |
+| [components/orders/src/store/commerce_models.rs](../components/orders/src/store/commerce_models.rs) | Transactional PostgreSQL store for business-model definitions, version-pinned agreements, entitlements and rental lifecycles (N05, N06, C01, C02). |
 | [components/orders/src/store/company.rs](../components/orders/src/store/company.rs) | Revisioned tenant company basis and sparse channel overrides, serialized with receipt issuance. |
 | [components/orders/src/store/company_logos.rs](../components/orders/src/store/company_logos.rs) | Tenant-owned company logos: deduplicated immutable PNGs, delivered publicly only while a channel links them. |
 | [components/orders/src/store/company_release.rs](../components/orders/src/store/company_release.rs) | Selective company identity release copies only linked immutable logo bytes and validates the final company aggregate. |
@@ -1918,6 +1923,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/payments/migrations/0004-merchant-payments.sql](../components/payments/migrations/0004-merchant-payments.sql) | Merchant payment operations (expand): disputes with their evidence, customer payment consents, |
 | [components/payments/migrations/0005-agent-payments.sql](../components/payments/migrations/0005-agent-payments.sql) | Agent payments (expand): the shop's policy for purchases agents pay for themselves, the evidence |
 | [components/payments/migrations/0011-risk.sql](../components/payments/migrations/0011-risk.sql) | Fraud and risk (expand): the shop's risk policy (enabled, risk provider apps, score thresholds, |
+| [components/payments/migrations/0019-settlement-splits.sql](../components/payments/migrations/0019-settlement-splits.sql) | Currency-scoped multi-provider settlement splits and payout release tracking (C08, C09). |
 | [components/payments/src/domain/agent_policy.rs](../components/payments/src/domain/agent_policy.rs) | The merchant's policy for agent purchases and its verdict: allowed agents, per-order and per-day limits, a mandate for autonomous purchases, blocked categories and the approval threshold the operations graph marks for irreversible high-risk payments. Pure; it narrows checkout, never grants a right. |
 | [components/payments/src/domain/amounts.rs](../components/payments/src/domain/amounts.rs) | Provider wire amounts: decimal strings at the ISO precision of their currency, exact in minor units. |
 | [components/payments/src/domain/attempt.rs](../components/payments/src/domain/attempt.rs) | One payment attempt of an order as the ledger stores it, with the typed view of its provider context. |
@@ -1987,6 +1993,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/payments/src/store/refund_receipts.rs](../components/payments/src/store/refund_receipts.rs) | Exactly-once provider refund admission, including refunds initiated outside Studio. |
 | [components/payments/src/store/risk.rs](../components/payments/src/store/risk.rs) | SQL of the risk layer: the shop's risk policy under its revision, one assessment per payment attempt, velocity counts, the merchant review queue and the buyer facts a checkout snapshot reads. Columns checked at compile time. |
 | [components/payments/src/store/saved_instruments.rs](../components/payments/src/store/saved_instruments.rs) | Customer-owned saved instruments expose only redacted metadata; immediate revocation and provider cleanup share payment jobs. |
+| [components/payments/src/store/settlement_splits.rs](../components/payments/src/store/settlement_splits.rs) | Transactional PostgreSQL store for multi-provider settlement splits, verified payout releases and proportional refunds (C08, C09). |
 | [components/payments/src/store/settlements.rs](../components/payments/src/store/settlements.rs) | Capture settlement admission: receipt claims, native job matching and the captured total in one transaction. |
 | [components/payments/src/store/subscriptions.rs](../components/payments/src/store/subscriptions.rs) | SQL of core-driven subscriptions: plan terms per product, payment consents, subscriptions and their billing cycles; the worker claims due rows with SKIP LOCKED. Columns checked at compile time. |
 | [components/payments/src/store/terminal_readers.rs](../components/payments/src/store/terminal_readers.rs) | The card readers of the shop's POS channels as the provider reported them; a provider reader belongs to one shop and account. Columns checked at compile time. |
@@ -2061,6 +2068,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/pos/ui/admin/pos/useRegisterViewport.ts](../components/pos/ui/admin/pos/useRegisterViewport.ts) | Size the register pane from its actual header position, including translated toolbars and tablet wraps. |
 | [components/pricing/examples/customer_contract.rs](../components/pricing/examples/customer_contract.rs) | Run contact normalization without a Core process, database, credentials or network. |
 | [components/pricing/migrations/0001-baseline.sql](../components/pricing/migrations/0001-baseline.sql) | Baseline schema of the pricing component (Money, price calculation, discounts, currencies, taxes and customer groups): its tables, sequences, functions, |
+| [components/pricing/migrations/0016-usage-metering.sql](../components/pricing/migrations/0016-usage-metering.sql) | Metered usage measurements and tariffed period ratings (C04, C05). |
 | [components/pricing/src/conversions.rs](../components/pricing/src/conversions.rs) | A rejected pricing input becomes a client error of the shared error contract. |
 | [components/pricing/src/domain/cart.rs](../components/pricing/src/domain/cart.rs) | Persisted cart data with explicit typed host contexts and no credential or storage authority. |
 | [components/pricing/src/domain/catalog.rs](../components/pricing/src/domain/catalog.rs) | Shared product snapshot and tier contracts, without database or transport authority. Prices and the tax |
@@ -2096,6 +2104,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/pricing/src/service.rs](../components/pricing/src/service.rs) | Use cases of the pricing component. |
 | [components/pricing/src/store/currency_usage.rs](../components/pricing/src/store/currency_usage.rs) | Where a shop still refers to a currency: queued price jobs here, product prices, open carts and purchasing units through the references port. |
 | [components/pricing/src/store/group_automation.rs](../components/pricing/src/store/group_automation.rs) | The automation data of a customer group as flows change it: created on first use, locked for the change and stored with the next revision. Columns checked at compile time. |
+| [components/pricing/src/store/metering.rs](../components/pricing/src/store/metering.rs) | Transactional PostgreSQL store for metered usage ingestion and period tariff rating (C04, C05). |
 | [components/pricing/src/store/price_jobs.rs](../components/pricing/src/store/price_jobs.rs) | Reads of the price jobs of one shop. |
 | [components/pricing/src/store.rs](../components/pricing/src/store.rs) | The only place of the pricing component that contains SQL. |
 | [components/pricing/src/types/currency.rs](../components/pricing/src/types/currency.rs) | Explicit currency scales and rational exchange-rate settings, inherited by sales-channel overrides. |
@@ -2469,7 +2478,9 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/kit/api/generated/operations/inputs-16.ts](../frontend/src/kit/api/generated/operations/inputs-16.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/inputs-17.ts](../frontend/src/kit/api/generated/operations/inputs-17.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/inputs-18.ts](../frontend/src/kit/api/generated/operations/inputs-18.ts) | Generated native operation input contracts; do not edit. |
+| [frontend/src/kit/api/generated/operations/inputs-19.ts](../frontend/src/kit/api/generated/operations/inputs-19.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/inputs-2.ts](../frontend/src/kit/api/generated/operations/inputs-2.ts) | Generated native operation input contracts; do not edit. |
+| [frontend/src/kit/api/generated/operations/inputs-20.ts](../frontend/src/kit/api/generated/operations/inputs-20.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/inputs-3.ts](../frontend/src/kit/api/generated/operations/inputs-3.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/inputs-4.ts](../frontend/src/kit/api/generated/operations/inputs-4.ts) | Generated native operation input contracts; do not edit. |
 | [frontend/src/kit/api/generated/operations/inputs-5.ts](../frontend/src/kit/api/generated/operations/inputs-5.ts) | Generated native operation input contracts; do not edit. |
@@ -3592,6 +3603,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/merchant_operations.py](../scripts/merchant_operations.py) | Real HTTP/PostgreSQL CRM, receipt, scoped-access and paid-download regressions. No PSP traffic. |
 | [scripts/merchant_reports.py](../scripts/merchant_reports.py) | Native report aggregation over real checkout/POS/consent flows plus isolated historical fixtures; no external providers. |
 | [scripts/migration_assistant.py](../scripts/migration_assistant.py) | Registered migration verification; provider fixtures and runtime code remain under the app package. |
+| [scripts/modular_commerce_p03.py](../scripts/modular_commerce_p03.py) | Real PostgreSQL/HTTP verification for P0.3 modular commerce primitives, concurrency, idempotency, splits and extensions. |
 | [scripts/module_contracts.py](../scripts/module_contracts.py) | Bind component declarations to measured dependencies, ports, events, UI, HTTP and native operations. |
 | [scripts/native_lifecycles.py](../scripts/native_lifecycles.py) | Native accepted app lifecycles through real HTTP/PostgreSQL/MCP and selected release. Synthetic shops only. |
 | [scripts/onx.py](../scripts/onx.py) | Real isolated PostgreSQL/HTTP onX suite: partner keys, onX 1.0.0 schema conformance, capture → ship → return, replay, events and tenant isolation. |

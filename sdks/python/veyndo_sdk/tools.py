@@ -916,6 +916,70 @@ class MerchantCatalogSaveOutput:
 
 
 @dataclass
+class CommerceCapacityPoolSaveInput:
+    """Input of the `commerce.capacity.pool.save` tool contract."""
+    TOOL: ClassVar[str] = "commerce.capacity.pool.save"
+    resource_key: str = field(metadata={"json": "resourceKey"})
+    total_capacity: int = field(metadata={"json": "totalCapacity"})
+    unit: Optional[str] = field(default=None, metadata={"json": "unit"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceCapacityPoolSaveOutput:
+    """Part of the `CommerceCapacityPoolSaveOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceCapacityReserveInput:
+    """Input of the `commerce.capacity.reserve` tool contract."""
+    TOOL: ClassVar[str] = "commerce.capacity.reserve"
+    ends_at: int = field(metadata={"json": "endsAt"})
+    quantity: int = field(metadata={"json": "quantity"})
+    resource_key: str = field(metadata={"json": "resourceKey"})
+    starts_at: int = field(metadata={"json": "startsAt"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    order_id: Optional[str] = field(default=None, metadata={"json": "orderId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceCapacityReserveOutput:
+    """Part of the `CommerceCapacityReserveOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceCapacityReleaseInput:
+    """Input of the `commerce.capacity.release` tool contract."""
+    TOOL: ClassVar[str] = "commerce.capacity.release"
+    id: str = field(metadata={"json": "id"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceCapacityReleaseOutput:
+    """Part of the `CommerceCapacityReleaseOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CurrencyListInput:
     """Input of the `currency.list` tool contract."""
     TOOL: ClassVar[str] = "currency.list"
@@ -1047,6 +1111,54 @@ class MerchantCustomerGroupsOutput:
     email: Optional[str] = field(default=None, metadata={"json": "email"})
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     roles: Optional[list[Any]] = field(default=None, metadata={"json": "roles"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceMeteringRecordInput:
+    """Input of the `commerce.metering.record` tool contract."""
+    TOOL: ClassVar[str] = "commerce.metering.record"
+    external_event_id: str = field(metadata={"json": "externalEventId"})
+    meter_unit: str = field(metadata={"json": "meterUnit"})
+    period_key: str = field(metadata={"json": "periodKey"})
+    quantity: int = field(metadata={"json": "quantity"})
+    source: str = field(metadata={"json": "source"})
+    subscription_id: str = field(metadata={"json": "subscriptionId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceMeteringRecordOutput:
+    """Part of the `CommerceMeteringRecordOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceMeteringRateInput:
+    """Input of the `commerce.metering.rate` tool contract."""
+    TOOL: ClassVar[str] = "commerce.metering.rate"
+    currency: str = field(metadata={"json": "currency"})
+    meter_unit: str = field(metadata={"json": "meterUnit"})
+    period_key: str = field(metadata={"json": "periodKey"})
+    subscription_id: str = field(metadata={"json": "subscriptionId"})
+    tariff: Any = field(metadata={"json": "tariff"})
+    tariff_version: str = field(metadata={"json": "tariffVersion"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceMeteringRateOutput:
+    """Part of the `CommerceMeteringRateOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
@@ -1946,6 +2058,177 @@ class MerchantOrderCompleteOutput:
 
 
 @dataclass
+class CommerceModelsCompileInput:
+    """Input of the `commerce.models.compile` tool contract."""
+    TOOL: ClassVar[str] = "commerce.models.compile"
+    definitions: list[Any] = field(metadata={"json": "definitions"})
+    root_id: str = field(metadata={"json": "rootId"})
+    version_req: Optional[str] = field(default=None, metadata={"json": "versionReq"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceModelsCompileOutput:
+    """Part of the `CommerceModelsCompileOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceAgreementsBindInput:
+    """Input of the `commerce.agreements.bind` tool contract."""
+    TOOL: ClassVar[str] = "commerce.agreements.bind"
+    compiled_digest: str = field(metadata={"json": "compiledDigest"})
+    model_id: str = field(metadata={"json": "modelId"})
+    model_version: str = field(metadata={"json": "modelVersion"})
+    open_obligations: int = field(metadata={"json": "openObligations"})
+    agreement_id: Optional[str] = field(default=None, metadata={"json": "agreementId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceAgreementsBindOutput:
+    """Part of the `CommerceAgreementsBindOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceAgreementsSettleInput:
+    """Input of the `commerce.agreements.settle` tool contract."""
+    TOOL: ClassVar[str] = "commerce.agreements.settle"
+    agreement_id: str = field(metadata={"json": "agreementId"})
+    revision: int = field(metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceAgreementsSettleOutput:
+    """Part of the `CommerceAgreementsSettleOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEntitlementsGrantInput:
+    """Input of the `commerce.entitlements.grant` tool contract."""
+    TOOL: ClassVar[str] = "commerce.entitlements.grant"
+    holder_id: str = field(metadata={"json": "holderId"})
+    order_id: str = field(metadata={"json": "orderId"})
+    paid: bool = field(metadata={"json": "paid"})
+    subject_id: str = field(metadata={"json": "subjectId"})
+    max_uses: Optional[int] = field(default=None, metadata={"json": "maxUses"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEntitlementsGrantOutput:
+    """Part of the `CommerceEntitlementsGrantOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEntitlementsTransitionInput:
+    """Input of the `commerce.entitlements.transition` tool contract."""
+    TOOL: ClassVar[str] = "commerce.entitlements.transition"
+    action: str = field(metadata={"json": "action"})
+    id: str = field(metadata={"json": "id"})
+    revision: int = field(metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceEntitlementsTransitionOutput:
+    """Part of the `CommerceEntitlementsTransitionOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceRentalsCreateInput:
+    """Input of the `commerce.rentals.create` tool contract."""
+    TOOL: ClassVar[str] = "commerce.rentals.create"
+    deposit_minor: int = field(metadata={"json": "depositMinor"})
+    order_id: str = field(metadata={"json": "orderId"})
+    resource_key: str = field(metadata={"json": "resourceKey"})
+    allocation_id: Optional[str] = field(default=None, metadata={"json": "allocationId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceRentalsCreateOutput:
+    """Part of the `CommerceRentalsCreateOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceRentalsTransitionInput:
+    """Input of the `commerce.rentals.transition` tool contract."""
+    TOOL: ClassVar[str] = "commerce.rentals.transition"
+    action: str = field(metadata={"json": "action"})
+    id: str = field(metadata={"json": "id"})
+    revision: int = field(metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceRentalsTransitionOutput:
+    """Part of the `CommerceRentalsTransitionOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceReconcileInput:
+    """Input of the `commerce.reconcile` tool contract."""
+    TOOL: ClassVar[str] = "commerce.reconcile"
+    order_id: str = field(metadata={"json": "orderId"})
+    open_balance_minor: Optional[int] = field(default=None, metadata={"json": "openBalanceMinor"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceReconcileOutput:
+    """Part of the `CommerceReconcileOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CheckoutPaymentMethodsInput:
     """Input of the `checkout.payment.methods` tool contract."""
     TOOL: ClassVar[str] = "checkout.payment.methods"
@@ -2107,6 +2390,68 @@ class MerchantPaymentOnboardingOutput:
     providers: Optional[list[Any]] = field(default=None, metadata={"json": "providers"})
     settlement: Optional[Any] = field(default=None, metadata={"json": "settlement"})
     state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceSplitsRecordInput:
+    """Input of the `commerce.splits.record` tool contract."""
+    TOOL: ClassVar[str] = "commerce.splits.record"
+    order_id: str = field(metadata={"json": "orderId"})
+    split: Any = field(metadata={"json": "split"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceSplitsRecordOutput:
+    """Part of the `CommerceSplitsRecordOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceSplitsReleaseInput:
+    """Input of the `commerce.splits.release` tool contract."""
+    TOOL: ClassVar[str] = "commerce.splits.release"
+    order_id: str = field(metadata={"json": "orderId"})
+    party_id: str = field(metadata={"json": "partyId"})
+    revision: int = field(metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceSplitsReleaseOutput:
+    """Part of the `CommerceSplitsReleaseOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceSplitsRefundInput:
+    """Input of the `commerce.splits.refund` tool contract."""
+    TOOL: ClassVar[str] = "commerce.splits.refund"
+    order_id: str = field(metadata={"json": "orderId"})
+    refund_minor: int = field(metadata={"json": "refundMinor"})
+    revision: int = field(metadata={"json": "revision"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceSplitsRefundOutput:
+    """Part of the `CommerceSplitsRefundOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
     status: Optional[str] = field(default=None, metadata={"json": "status"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
@@ -5814,6 +6159,44 @@ class MerchantCustomSearchOutput:
 
 
 @dataclass
+class CommerceTasksPlanInput:
+    """Input of the `commerce.tasks.plan` tool contract."""
+    TOOL: ClassVar[str] = "commerce.tasks.plan"
+    channel: Literal["agent", "storefront", "admin", "embed"] = field(metadata={"json": "channel"})
+    profile_id: str = field(metadata={"json": "profileId"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceTasksPlanOutput:
+    """Part of the `CommerceTasksPlanOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceToolsDiscoverInput:
+    """Input of the `commerce.tools.discover` tool contract."""
+    TOOL: ClassVar[str] = "commerce.tools.discover"
+    q: Optional[str] = field(default=None, metadata={"json": "q"})
+
+
+@dataclass
+class CommerceToolsDiscoverOutput:
+    """Part of the `CommerceToolsDiscoverOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantProjectResolveInputDesiredCapabilitiesItem:
     """Part of the `MerchantProjectResolveInputDesiredCapabilitiesItem` tool contract."""
     id: str = field(metadata={"json": "id"})
@@ -6023,6 +6406,9 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.catalog.context": {"component": "catalog", "read_only": True, "input": MerchantCatalogContextInput, "description": "Read current catalogue intake language, currency, taxes and sandbox status"},
     "merchant.catalog.prepare": {"component": "catalog", "read_only": False, "input": MerchantCatalogPrepareInput, "description": "Prepare CSV, public URL or described demo products without saving"},
     "merchant.catalog.save": {"component": "catalog", "read_only": False, "input": MerchantCatalogSaveInput, "description": "Explicitly save one reviewed new product in the current private sandbox"},
+    "commerce.capacity.pool.save": {"component": "inventory", "read_only": False, "input": CommerceCapacityPoolSaveInput, "description": "Create or update a divisible resource capacity pool in PostgreSQL"},
+    "commerce.capacity.reserve": {"component": "inventory", "read_only": False, "input": CommerceCapacityReserveInput, "description": "Atomically reserve a non-overlapping time window capacity allocation with row locking"},
+    "commerce.capacity.release": {"component": "inventory", "read_only": False, "input": CommerceCapacityReleaseInput, "description": "Release a previously reserved capacity allocation idempotently"},
     "currency.list": {"component": "pricing", "read_only": False, "input": CurrencyListInput, "description": "Read currencies and FX context"},
     "currency.select": {"component": "pricing", "read_only": False, "input": CurrencySelectInput, "description": "Select open-cart currency with revision"},
     "merchant.currencies.refresh": {"component": "pricing", "read_only": False, "input": MerchantCurrenciesRefreshInput, "description": "Refresh ECB rates"},
@@ -6030,6 +6416,8 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.currencies.jobs": {"component": "pricing", "read_only": False, "input": MerchantCurrenciesJobsInput, "description": "List currency jobs"},
     "merchant.currencies.job": {"component": "pricing", "read_only": False, "input": MerchantCurrenciesJobInput, "description": "Read currency job"},
     "merchant.customer.groups": {"component": "pricing", "read_only": False, "input": MerchantCustomerGroupsInput, "description": "Read configured customer groups and their pricing basis"},
+    "commerce.metering.record": {"component": "pricing", "read_only": False, "input": CommerceMeteringRecordInput, "description": "Ingest an idempotent metered usage event with deduplication on externalEventId"},
+    "commerce.metering.rate": {"component": "pricing", "read_only": False, "input": CommerceMeteringRateInput, "description": "Rate unrated metered events in a period idempotently using a declared UsageTariff"},
     "merchant.delivery.split": {"component": "shipping", "read_only": False, "input": MerchantDeliverySplitInput, "description": "Move a strict subset of open shipment quantities into another package with revision and requestKey"},
     "checkout.options": {"component": "checkout", "read_only": True, "input": CheckoutOptionsInput, "description": "Read available shipping and payment methods"},
     "checkout.select": {"component": "checkout", "read_only": False, "input": CheckoutSelectInput, "description": "Update country, delivery address, shipping and payment with cart revision"},
@@ -6065,6 +6453,14 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.order.context": {"component": "orders", "read_only": False, "input": MerchantOrderContextInput, "description": "Read configured manual order context"},
     "merchant.order.review": {"component": "orders", "read_only": False, "input": MerchantOrderReviewInput, "description": "Prepare an actor-private authoritative native order quote"},
     "merchant.order.complete": {"component": "orders", "read_only": False, "input": MerchantOrderCompleteInput, "description": "Explicit idempotent admin order checkout bound to reviewed revision and exact total"},
+    "commerce.models.compile": {"component": "orders", "read_only": False, "input": CommerceModelsCompileInput, "description": "Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL"},
+    "commerce.agreements.bind": {"component": "orders", "read_only": False, "input": CommerceAgreementsBindInput, "description": "Bind an immutable version-pinned commercial agreement in PostgreSQL"},
+    "commerce.agreements.settle": {"component": "orders", "read_only": False, "input": CommerceAgreementsSettleInput, "description": "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS"},
+    "commerce.entitlements.grant": {"component": "orders", "read_only": False, "input": CommerceEntitlementsGrantInput, "description": "Grant a time- or quota-bounded digital entitlement bound to an order and holder"},
+    "commerce.entitlements.transition": {"component": "orders", "read_only": False, "input": CommerceEntitlementsTransitionInput, "description": "Transition an entitlement state (activate, redeem, renew, suspend, revoke) with optimistic CAS"},
+    "commerce.rentals.create": {"component": "orders", "read_only": False, "input": CommerceRentalsCreateInput, "description": "Create a rental handover record linked to an optional capacity allocation and deposit"},
+    "commerce.rentals.transition": {"component": "orders", "read_only": False, "input": CommerceRentalsTransitionInput, "description": "Advance a rental handover (handover, record_damage, return_clean, close) and release capacity"},
+    "commerce.reconcile": {"component": "orders", "read_only": True, "input": CommerceReconcileInput, "description": "Reconcile an order's PostgreSQL rentals, entitlements and open payment balance into a settlement plan"},
     "checkout.payment.methods": {"component": "payments", "read_only": True, "input": CheckoutPaymentMethodsInput, "description": "List redacted saved methods for the current owning customer account"},
     "checkout.payment.method.revoke": {"component": "payments", "read_only": False, "input": CheckoutPaymentMethodRevokeInput, "description": "Revoke the owning customer saved method and queue provider cleanup"},
     "checkout.payment.instructions": {"component": "payments", "read_only": True, "input": CheckoutPaymentInstructionsInput, "description": "Read recipient instructions for the original customer checkout"},
@@ -6073,6 +6469,9 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.payment.details": {"component": "payments", "read_only": True, "input": MerchantPaymentDetailsInput, "description": "Read native payment history and provider transaction fees"},
     "merchant.payment.providers": {"component": "payments", "read_only": False, "input": MerchantPaymentProvidersInput, "description": "Read installed payment contracts and merchant account readiness"},
     "merchant.payment.onboarding": {"component": "payments", "read_only": False, "input": MerchantPaymentOnboardingInput, "description": "Approved provider onboarding scoped to merchant and sales channel"},
+    "commerce.splits.record": {"component": "payments", "read_only": False, "input": CommerceSplitsRecordInput, "description": "Record a multi-party settlement split ledger entry in PostgreSQL"},
+    "commerce.splits.release": {"component": "payments", "read_only": False, "input": CommerceSplitsReleaseInput, "description": "Release a party payout after verifying KYC/verification gating"},
+    "commerce.splits.refund": {"component": "payments", "read_only": False, "input": CommerceSplitsRefundInput, "description": "Record a proportional or party-targeted refund split against an order ledger"},
     "automation.catalog": {"component": "marketing", "read_only": True, "input": AutomationCatalogInput, "description": "Read original rule scopes and executable native action contracts"},
     "automation.list": {"component": "marketing", "read_only": True, "input": AutomationListInput, "description": "Read own rule, promotion and flow definitions and jobs"},
     "automation.save": {"component": "marketing", "read_only": False, "input": AutomationSaveInput, "description": "Revision-bound rule, promotion, channel or Flow write"},
@@ -6210,5 +6609,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.custom.values": {"component": "host", "read_only": False, "input": MerchantCustomValuesInput, "description": "Read the custom field values of one object"},
     "merchant.custom.values.set": {"component": "host", "read_only": False, "input": MerchantCustomValuesSetInput, "description": "Set or remove validated custom field values of an object or line item at its revision"},
     "merchant.custom.search": {"component": "host", "read_only": False, "input": MerchantCustomSearchInput, "description": "Find objects by exact indexed custom field values with a keyset cursor"},
+    "commerce.tasks.plan": {"component": "host", "read_only": True, "input": CommerceTasksPlanInput, "description": "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel"},
+    "commerce.tools.discover": {"component": "host", "read_only": True, "input": CommerceToolsDiscoverInput, "description": "Discover goal-relevant permitted native commerce operations without loading all schemas"},
     "merchant.project.resolve": {"component": "host", "read_only": True, "input": MerchantProjectResolveInput, "description": "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything."},
 }

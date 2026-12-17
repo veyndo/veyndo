@@ -1,0 +1,126 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE business_model_agreements\n           SET open_obligations = open_obligations - 1,\n               status = CASE WHEN open_obligations - 1 = 0 THEN 'settled' ELSE 'open' END,\n               revision = revision + 1\n           WHERE tenant=$1 AND agreement_id=$2 AND revision=$3 AND open_obligations > 0\n           RETURNING agreement_id, model_id, model_version, compiled_digest, providers, obligations, open_obligations, status, revision",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "agreement_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "agreement_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "model_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "model_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "model_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "model_version"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "compiled_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "compiled_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "providers",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "providers"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "obligations",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "obligations"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "open_obligations",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "open_obligations"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7f50885ff9545567c8ac4f95f84f10186935996b7a6d5a1012f167415553987a"
+}

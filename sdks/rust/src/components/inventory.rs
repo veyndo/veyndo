@@ -11,6 +11,63 @@ pub struct InventoryApi<'a> {
 }
 
 impl InventoryApi<'_> {
+    /// `GET /api/merchant/commerce/capacity/{resourceKey}` · permission `orders.read`
+    pub async fn get_merchant_commerce_capacity_by_resource_key(
+        &self,
+        resource_key: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/capacity/{resourceKey}",
+                &[("resourceKey", resource_key)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/capacity/pools` · permission `settings.write`
+    pub async fn post_merchant_commerce_capacity_pools(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/capacity/pools",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/capacity/release` · permission `orders.write`
+    pub async fn post_merchant_commerce_capacity_release(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/capacity/release",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/capacity/reserve` · permission `orders.write`
+    pub async fn post_merchant_commerce_capacity_reserve(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/capacity/reserve",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/supply/approve` · permission `settings.write`
     pub async fn post_merchant_supply_approve(
         &self,

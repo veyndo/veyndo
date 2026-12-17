@@ -414,6 +414,26 @@ ALTER TABLE ONLY public.bulk_exports
 
 ALTER TABLE ONLY public.bulk_exports FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.business_model_agreements
+    ADD CONSTRAINT business_model_agreements_pkey PRIMARY KEY (tenant, agreement_id);
+
+ALTER TABLE ONLY public.business_model_agreements FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.business_model_definitions
+    ADD CONSTRAINT business_model_definitions_pkey PRIMARY KEY (tenant, model_id, version);
+
+ALTER TABLE ONLY public.business_model_definitions FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.capacity_allocations
+    ADD CONSTRAINT capacity_allocations_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.capacity_allocations FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.capacity_pools
+    ADD CONSTRAINT capacity_pools_pkey PRIMARY KEY (tenant, resource_key);
+
+ALTER TABLE ONLY public.capacity_pools FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.carts
     ADD CONSTRAINT carts_pkey PRIMARY KEY (id);
 
@@ -1181,6 +1201,11 @@ ALTER TABLE ONLY public.order_downloads
 
 ALTER TABLE ONLY public.order_downloads FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.order_entitlements
+    ADD CONSTRAINT order_entitlements_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.order_entitlements FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.order_inventory_reservations
     ADD CONSTRAINT order_inventory_reservations_pkey PRIMARY KEY (tenant, order_id, product_id);
 
@@ -1226,6 +1251,16 @@ ALTER TABLE ONLY public.order_receipts
     ADD CONSTRAINT receipts_order_scope FOREIGN KEY (tenant, order_id) REFERENCES public.orders(tenant, id);
 
 ALTER TABLE ONLY public.order_receipts FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.order_rentals
+    ADD CONSTRAINT order_rentals_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.order_rentals FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.order_settlement_splits
+    ADD CONSTRAINT order_settlement_splits_pkey PRIMARY KEY (tenant, order_id);
+
+ALTER TABLE ONLY public.order_settlement_splits FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.order_state_machines
     ADD CONSTRAINT order_state_machines_pkey PRIMARY KEY (tenant);
@@ -1885,6 +1920,16 @@ ALTER TABLE ONLY public.translation_jobs
 
 ALTER TABLE ONLY public.translation_jobs FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.usage_measurements
+    ADD CONSTRAINT usage_measurements_pkey PRIMARY KEY (tenant, subscription_id, external_event_id);
+
+ALTER TABLE ONLY public.usage_measurements FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.usage_period_ratings
+    ADD CONSTRAINT usage_period_ratings_pkey PRIMARY KEY (tenant, subscription_id, period_key);
+
+ALTER TABLE ONLY public.usage_period_ratings FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.user_invites
     ADD CONSTRAINT user_invites_digest_key UNIQUE (digest);
 
@@ -2022,6 +2067,14 @@ ALTER TABLE public.b2b_units ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bulk_export_chunks ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.bulk_exports ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.business_model_agreements ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.business_model_definitions ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.capacity_allocations ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.capacity_pools ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.carts ENABLE ROW LEVEL SECURITY;
 
@@ -2199,6 +2252,8 @@ ALTER TABLE public.order_daily_totals ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_downloads ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.order_entitlements ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.order_inventory_reservations ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_product_sales ENABLE ROW LEVEL SECURITY;
@@ -2206,6 +2261,10 @@ ALTER TABLE public.order_product_sales ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_projection_state ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_receipts ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.order_rentals ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.order_settlement_splits ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_state_machines ENABLE ROW LEVEL SECURITY;
 
@@ -2355,6 +2414,10 @@ ALTER TABLE public.tenants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.translation_items ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.translation_jobs ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.usage_measurements ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.usage_period_ratings ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.user_invites ENABLE ROW LEVEL SECURITY;
 
@@ -3785,6 +3848,8 @@ CREATE INDEX behavior_window ON public.session_signal_events USING btree (tenant
 
 CREATE INDEX bulk_exports_runnable ON public.bulk_exports USING btree (updated_at) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
 
+CREATE INDEX capacity_allocations_lookup ON public.capacity_allocations USING btree (tenant, resource_key, state, starts_at, ends_at);
+
 CREATE INDEX carts_completed_with_order ON public.carts USING btree (created_at) WHERE ((status = 'completed'::text) AND ((data -> 'order'::text) ? 'cart'::text));
 
 CREATE INDEX carts_sales_channel_lookup ON public.carts USING btree (tenant, sales_channel_id);
@@ -3928,6 +3993,8 @@ CREATE INDEX order_activity_scope ON public.order_activity USING btree (tenant, 
 CREATE INDEX order_chronological_page ON public.orders USING btree (tenant, created_at DESC, id DESC);
 
 CREATE INDEX order_customer_rule_history ON public.orders USING btree (tenant, (((data -> 'orderCustomer'::text) ->> 'customerId'::text)), created_at);
+
+CREATE INDEX order_entitlements_holder_idx ON public.order_entitlements USING btree (tenant, holder_id);
 
 CREATE INDEX order_guest_contact_text ON public.orders USING gin (lower(((((COALESCE(((data -> 'orderCustomer'::text) ->> 'email'::text), ''::text) || ' '::text) || COALESCE(((
 CASE
@@ -4097,6 +4164,8 @@ CREATE INDEX translation_jobs_work ON public.translation_jobs USING btree (creat
 
 CREATE INDEX translation_search_substring ON public.product_translations USING gin (lower(((COALESCE(name, ''::text) || ' '::text) || COALESCE(description, ''::text))) public.gin_trgm_ops);
 
+CREATE INDEX usage_measurements_period_idx ON public.usage_measurements USING btree (tenant, subscription_id, period_key);
+
 CREATE INDEX webhook_deliveries_due ON public.webhook_deliveries USING btree (available_at) WHERE (state = ANY (ARRAY['queued'::text, 'running'::text]));
 
 CREATE INDEX webhook_deliveries_log ON public.webhook_deliveries USING btree (tenant, subscription_id, event_id DESC);
@@ -4188,6 +4257,14 @@ CREATE POLICY authenticated_scope ON public.b2b_units AS RESTRICTIVE USING ((COA
 CREATE POLICY authenticated_scope ON public.bulk_export_chunks AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.bulk_exports AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.business_model_agreements AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.business_model_definitions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.capacity_allocations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.capacity_pools AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.carts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -4321,6 +4398,8 @@ CREATE POLICY authenticated_scope ON public.order_daily_totals AS RESTRICTIVE US
 
 CREATE POLICY authenticated_scope ON public.order_downloads AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.order_entitlements AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.order_inventory_reservations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.order_product_sales AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -4328,6 +4407,10 @@ CREATE POLICY authenticated_scope ON public.order_product_sales AS RESTRICTIVE U
 CREATE POLICY authenticated_scope ON public.order_projection_state AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.order_receipts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.order_rentals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.order_settlement_splits AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.order_state_machines AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -4467,6 +4550,10 @@ CREATE POLICY authenticated_scope ON public.translation_items AS RESTRICTIVE USI
 
 CREATE POLICY authenticated_scope ON public.translation_jobs AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.usage_measurements AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.usage_period_ratings AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.user_invites AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.vector_index_queue AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -4566,6 +4653,14 @@ CREATE POLICY core_tenant_scope ON public.b2b_units USING (((current_setting('ra
 CREATE POLICY core_tenant_scope ON public.bulk_export_chunks USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.bulk_exports USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.business_model_agreements USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.business_model_definitions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.capacity_allocations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.capacity_pools USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.carts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -4687,6 +4782,8 @@ CREATE POLICY core_tenant_scope ON public.order_daily_totals USING (((current_se
 
 CREATE POLICY core_tenant_scope ON public.order_downloads USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.order_entitlements USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.order_inventory_reservations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_product_sales USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -4694,6 +4791,10 @@ CREATE POLICY core_tenant_scope ON public.order_product_sales USING (((current_s
 CREATE POLICY core_tenant_scope ON public.order_projection_state USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_receipts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.order_rentals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.order_settlement_splits USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_state_machines USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -4828,6 +4929,10 @@ CREATE POLICY core_tenant_scope ON public.tenant_resource_limits USING (((curren
 CREATE POLICY core_tenant_scope ON public.translation_items USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.translation_jobs USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.usage_measurements USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.usage_period_ratings USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.user_invites USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -5514,6 +5619,55 @@ CREATE TABLE public.bulk_exports (
     CONSTRAINT bulk_exports_format_check CHECK ((format = ANY (ARRAY['ndjson'::text, 'csv'::text]))),
     CONSTRAINT bulk_exports_resource_check CHECK ((resource = ANY (ARRAY['products'::text, 'variants'::text, 'categories'::text, 'customers'::text, 'orders'::text]))),
     CONSTRAINT bulk_exports_state_check CHECK ((state = ANY (ARRAY['queued'::text, 'running'::text, 'completed'::text, 'failed'::text, 'cancelled'::text])))
+);
+
+CREATE TABLE public.business_model_agreements (
+    tenant text NOT NULL,
+    agreement_id text NOT NULL,
+    model_id text NOT NULL,
+    model_version text NOT NULL,
+    compiled_digest text NOT NULL,
+    providers jsonb DEFAULT '{}'::jsonb NOT NULL,
+    obligations jsonb DEFAULT '[]'::jsonb NOT NULL,
+    open_obligations bigint DEFAULT 0 NOT NULL,
+    status text DEFAULT 'open'::text NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT business_model_agreements_open_check CHECK ((open_obligations >= 0)),
+    CONSTRAINT business_model_agreements_status_check CHECK ((status = ANY (ARRAY['open'::text, 'settled'::text, 'cancelled'::text])))
+);
+
+CREATE TABLE public.business_model_definitions (
+    tenant text NOT NULL,
+    model_id text NOT NULL,
+    version text NOT NULL,
+    compiled_digest text NOT NULL,
+    definition jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.capacity_allocations (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    resource_key text NOT NULL,
+    order_id text,
+    starts_at bigint NOT NULL,
+    ends_at bigint NOT NULL,
+    quantity integer NOT NULL,
+    state text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT capacity_allocations_quantity_check CHECK ((quantity > 0)),
+    CONSTRAINT capacity_allocations_state_check CHECK ((state = ANY (ARRAY['tentative'::text, 'committed'::text, 'consumed'::text, 'released'::text]))),
+    CONSTRAINT capacity_allocations_window_check CHECK ((ends_at > starts_at))
+);
+
+CREATE TABLE public.capacity_pools (
+    tenant text NOT NULL,
+    resource_key text NOT NULL,
+    total_capacity integer NOT NULL,
+    unit text DEFAULT 'unit'::text NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT capacity_pools_capacity_check CHECK ((total_capacity > 0))
 );
 
 CREATE TABLE public.carts (
@@ -6452,6 +6606,22 @@ CREATE TABLE public.order_downloads (
     asset_id text NOT NULL
 );
 
+CREATE TABLE public.order_entitlements (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    order_id text NOT NULL,
+    subject_id text NOT NULL,
+    holder_id text NOT NULL,
+    state text NOT NULL,
+    valid_from bigint,
+    valid_until bigint,
+    max_uses bigint,
+    used_count bigint DEFAULT 0 NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT order_entitlements_state_check CHECK ((state = ANY (ARRAY['pending'::text, 'active'::text, 'suspended'::text, 'revoked'::text, 'expired'::text])))
+);
+
 CREATE TABLE public.order_inventory_reservations (
     tenant text NOT NULL,
     order_id text NOT NULL,
@@ -6493,6 +6663,35 @@ CREATE TABLE public.order_receipts (
     source_app text,
     customer_visible boolean DEFAULT true NOT NULL,
     CONSTRAINT order_document_size CHECK (((content IS NULL) OR ((octet_length(content) >= 5) AND (octet_length(content) <= 2097152))))
+);
+
+CREATE TABLE public.order_rentals (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    order_id text NOT NULL,
+    resource_key text NOT NULL,
+    allocation_id text,
+    state text NOT NULL,
+    deposit_minor bigint DEFAULT 0 NOT NULL,
+    deposit_captured_minor bigint DEFAULT 0 NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT order_rentals_deposit_check CHECK (((deposit_minor >= 0) AND (deposit_captured_minor >= 0))),
+    CONSTRAINT order_rentals_state_check CHECK ((state = ANY (ARRAY['reserved'::text, 'handed_over'::text, 'returned'::text, 'closed'::text, 'damaged'::text])))
+);
+
+CREATE TABLE public.order_settlement_splits (
+    tenant text NOT NULL,
+    order_id text NOT NULL,
+    currency text NOT NULL,
+    currency_scale smallint NOT NULL,
+    gross_minor bigint NOT NULL,
+    shares jsonb NOT NULL,
+    released_parties jsonb DEFAULT '[]'::jsonb NOT NULL,
+    refunded_minor bigint DEFAULT 0 NOT NULL,
+    revision bigint DEFAULT 1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT order_settlement_splits_gross_check CHECK ((gross_minor >= 0))
 );
 
 CREATE TABLE public.order_state_machines (
@@ -7479,6 +7678,33 @@ CREATE TABLE public.translation_jobs (
     CONSTRAINT translation_selection_budget CHECK (((product_ids IS NULL) OR (((cardinality(product_ids) >= 1) AND (cardinality(product_ids) <= 1000)) AND (array_position(product_ids, NULL::text) IS NULL))))
 );
 
+CREATE TABLE public.usage_measurements (
+    tenant text NOT NULL,
+    subscription_id text NOT NULL,
+    external_event_id text NOT NULL,
+    source text NOT NULL,
+    meter_unit text NOT NULL,
+    quantity bigint NOT NULL,
+    period_key text NOT NULL,
+    recorded_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT usage_measurements_quantity_check CHECK ((quantity >= 0))
+);
+
+CREATE TABLE public.usage_period_ratings (
+    tenant text NOT NULL,
+    subscription_id text NOT NULL,
+    period_key text NOT NULL,
+    tariff_version text NOT NULL,
+    currency text NOT NULL,
+    base_minor bigint NOT NULL,
+    total_units bigint NOT NULL,
+    included_units bigint NOT NULL,
+    overage_units bigint NOT NULL,
+    overage_minor bigint NOT NULL,
+    total_minor bigint NOT NULL,
+    rated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE public.user_invites (
     id text NOT NULL,
     digest text NOT NULL,
@@ -7952,6 +8178,18 @@ COPY public.bulk_export_chunks (tenant, export_id, seq, rows, body) FROM stdin;
 COPY public.bulk_exports (tenant, id, resource, format, state, actor, filter, cursor, rows_written, chunks, bytes, lease, lease_until, error, created_at, updated_at, finished_at, expires_at) FROM stdin;
 
 
+COPY public.business_model_agreements (tenant, agreement_id, model_id, model_version, compiled_digest, providers, obligations, open_obligations, status, revision, created_at) FROM stdin;
+
+
+COPY public.business_model_definitions (tenant, model_id, version, compiled_digest, definition, created_at) FROM stdin;
+
+
+COPY public.capacity_allocations (tenant, id, resource_key, order_id, starts_at, ends_at, quantity, state, created_at) FROM stdin;
+
+
+COPY public.capacity_pools (tenant, resource_key, total_capacity, unit, updated_at) FROM stdin;
+
+
 COPY public.carts (id, tenant, token, data, revision, status, created_at, custom) FROM stdin;
 
 
@@ -8209,6 +8447,9 @@ COPY public.order_daily_totals (tenant, day, currency, orders, revenue) FROM std
 COPY public.order_downloads (tenant, order_id, asset_id) FROM stdin;
 
 
+COPY public.order_entitlements (tenant, id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision, created_at) FROM stdin;
+
+
 COPY public.order_inventory_reservations (tenant, order_id, product_id, quantity, released_at) FROM stdin;
 
 
@@ -8219,6 +8460,12 @@ COPY public.order_projection_state (tenant, status, cursor_created_at, cursor_id
 
 
 COPY public.order_receipts (id, tenant, order_id, kind, number, locale, snapshot, request_key, fingerprint, created_at, content, source_app, customer_visible) FROM stdin;
+
+
+COPY public.order_rentals (tenant, id, order_id, resource_key, allocation_id, state, deposit_minor, deposit_captured_minor, revision, created_at) FROM stdin;
+
+
+COPY public.order_settlement_splits (tenant, order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision, updated_at) FROM stdin;
 
 
 COPY public.order_state_machines (tenant, data, revision) FROM stdin;
@@ -8449,6 +8696,12 @@ COPY public.translation_items (tenant, job_id, product_id, revision, source, res
 
 
 COPY public.translation_jobs (tenant, id, source_locale, target_locale, choice, overwrite, status, cursor, highwater, total, processed, lease, lease_until, error, created_at, product_ids, run_task, error_code) FROM stdin;
+
+
+COPY public.usage_measurements (tenant, subscription_id, external_event_id, source, meter_unit, quantity, period_key, recorded_at) FROM stdin;
+
+
+COPY public.usage_period_ratings (tenant, subscription_id, period_key, tariff_version, currency, base_minor, total_units, included_units, overage_units, overage_minor, total_minor, rated_at) FROM stdin;
 
 
 COPY public.user_invites (id, digest, tenant, email, role, created_by, expires_at, redeemed_at) FROM stdin;

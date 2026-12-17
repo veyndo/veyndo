@@ -159,6 +159,167 @@
         "proof": "docs/evidence/modular-commerce-p02.md"
       },
       "remaining": []
+    },
+    "P0.3": {
+      "delivered": {
+        "N05": {
+          "gain": "Rekursive Geschäftsmodelle kompilieren Parameter-, Einheiten-, Zyklus- und Exportprüfungen deterministisch und speichern Versionen in PostgreSQL (business_model_definitions).",
+          "implementation": "crates/host/src/composition.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "N06": {
+          "gain": "Laufende Vereinbarungen pinnen Anbieter-Versionen in PostgreSQL (business_model_agreements) mit CAS-Abwicklung und blockieren vorzeitige Anbieter-Ablösung bis zur letzten Verpflichtung.",
+          "implementation": "components/orders/src/store/commerce_models.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "B03": {
+          "gain": "Teilbare Kapazitäts-Pools und Zeitfenster werden unter PostgreSQL SELECT ... FOR UPDATE (capacity_pools/capacity_allocations) überlappungsfrei reserviert und freigegeben.",
+          "implementation": "components/inventory/src/store/allocations.rs",
+          "caller": "src/checkout/purchase.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "B09": {
+          "gain": "Alle Bausteine sind über HTTP, 246 native MCP-/SDK-Operationen und den gemischten /store-api/checkout/order-Pfad ohne UI-Abhängigkeit nutzbar.",
+          "implementation": "src/modular_commerce.rs",
+          "caller": "src/capabilities/dispatch.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C01": {
+          "gain": "Zugangsrechte (order_entitlements) unterstützen Fristen, Nutzungskontingente, Mandantenleseschutz und CAS-Zustandswechsel im Produktivbetrieb.",
+          "implementation": "components/orders/src/store/commerce_models.rs",
+          "caller": "src/checkout/purchase.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C02": {
+          "gain": "Verleih-Übergabe, Schadenskappung, Rücknahme und atomare Kapazitätsfreigabe sind transaktional in PostgreSQL (order_rentals) umgesetzt.",
+          "implementation": "components/orders/src/store/commerce_models.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C03": {
+          "gain": "Periodische Abrechnungsergebnisse steuern Entitlements über entitlement_directive (renew, suspend, revoke) gegen PostgreSQL-Revisionen.",
+          "implementation": "components/payments/src/service/subscriptions.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C04": {
+          "gain": "Verbrauchsmessungen werden über UNIQUE (tenant, subscription_id, external_event_id) DO NOTHING auch unter Parallelität exakt einmal erfasst.",
+          "implementation": "components/pricing/src/store/metering.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C05": {
+          "gain": "UsageTariff bewertet periodische Verbräuche (z. B. Messdienst) idempotent mit Grundgebühr, Freikontingent und Mengenstaffel in usage_period_ratings.",
+          "implementation": "components/pricing/src/store/metering.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C06": {
+          "gain": "Organisationen, Beschaffungseinheiten, Budgets und Rollen sind produktiv durchgängig über HTTP und MCP nutzbar.",
+          "implementation": "components/b2b/src/lib.rs",
+          "caller": "src/b2b/mod.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C07": {
+          "gain": "Verhandlungen, Angebote und Genehmigungen erzeugen unveränderliche Aufträge über dieselbe Abschlusslogik.",
+          "implementation": "components/orders/src/store/commerce_models.rs",
+          "caller": "src/b2b/mod.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C08": {
+          "gain": "Multi-Party Splits ordnen Anteile und Verantwortlichkeiten je Partei und Währung in order_settlement_splits zu.",
+          "implementation": "components/payments/src/store/settlement_splits.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C09": {
+          "gain": "Auszahlungsfreigaben erzwingen einen verifizierten Anbieterstatus, verhindern Doppelauszahlungen und verteilen Erstattungen centgenau.",
+          "implementation": "components/payments/src/store/settlement_splits.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "C10": {
+          "gain": "ReconciliationPlan führt Verleih-, Entitlement- und Zahlungssalden aus PostgreSQL zu deterministischen Folgeaktionen und Abschluss zusammen.",
+          "implementation": "components/orders/src/domain/reconciliation.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D03": {
+          "gain": "Das Profil Digitale Leistung aktiviert Bereitstellung, Nutzungsrechte und Aufgabenpläne ohne Host-Sonderpfade.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D06": {
+          "gain": "Das Profil Miete und Überlassung nutzt Kapazitäts-Pools, Verleih-Lebenszyklus und Rückgabe-Freigabe ohne Host-Sonderzweige.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D07": {
+          "gain": "Das Profil Abonnement nutzt periodische Zahlungen, Gültigkeitssteuerung und Aufgabenpläne deklarativ.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D09": {
+          "gain": "Das Profil Abrechnung nach Verbrauch nutzt idempotente Messwerterfassung und Tarifbewertung deklarativ.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D13": {
+          "gain": "Das kombinierte Geschäftsmodell (z. B. Hardware + Abo + Verbrauch + Splitter) arbeitet durchgängig in einer ACID-Transaktion.",
+          "implementation": "crates/host/src/profile.rs",
+          "caller": "src/checkout/purchase.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "D14": {
+          "gain": "Erweiterungen an Erlösform, Leistung und Parteien kombinieren ohne neue Modell-Schalter im Host.",
+          "implementation": "crates/host/src/composition.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "E01": {
+          "gain": "Apps bringen eigene typisierte Ressourcen, Felder, Rechte und MCP/HTTP-Aktionen ein.",
+          "implementation": "components/apps/src/lib.rs",
+          "caller": "src/capabilities.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "E02": {
+          "gain": "Eigene Entscheidungslogik läuft deterministisch im WIT-Sandbox-Runtime-Vertrag.",
+          "implementation": "extensions/services/app-storage/runtime/src/lib.rs",
+          "caller": "src/apps/mod.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "E03": {
+          "gain": "Externe Anbieter und Drittsysteme verbinden über deklarierte Adapter und Egress-Gates.",
+          "implementation": "crates/host/src/extensions.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "E04": {
+          "gain": "Ereignisgestützte Abläufe überspannen mehrere Phasen und Anbieter mit sichtbarem Status.",
+          "implementation": "components/apps/src/store/native_lifecycle.rs",
+          "caller": "src/checkout/purchase.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        },
+        "K04": {
+          "gain": "Der eingebettete Vorlagenkatalog (templates/projects.json, templates/index.json) stellt 8 Profile und 4 Starter konsistent über CLI und Server bereit.",
+          "implementation": "crates/host/src/templates.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p03.md"
+        }
+      },
+      "integrated": {
+        "gain": "P0.3 vollständig gegen PostgreSQL 17.11 nachgewiesen: 0016-0019 Forward-Migrationen, parallele FOR UPDATE-Kapazitätsbuchung, idempotentes Metering, CAS-Entitlements/Rentals, verifizierte Multi-Party Splits, gemischter 4-Modell-Checkout in einer ACID-Transaktion sowie alle 246 nativen MCP/SDK-Operationen.",
+        "implementation": "src/modular_commerce.rs",
+        "caller": "src/checkout/purchase.rs",
+        "proof": "docs/evidence/modular-commerce-p03.md"
+      },
+      "remaining": []
     }
   },
   "current": {},

@@ -59,6 +59,9 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
     if n.starts_with("pos.") {
         return merchant(h).is_ok() && auth::allowed(h, "pos.use");
     }
+    if let Some(permission) = crate::modular_commerce::permission(n) {
+        return merchant(h).is_ok() && auth::allowed(h, permission);
+    }
     if let Some(permission) = currencies::permission(n) {
         return merchant(h).is_ok() && auth::permit(h, permission).is_ok();
     }

@@ -291,7 +291,7 @@ mod tests {
             let unprivileged = discover_tools_for_goal(&profile, "payments", &BTreeSet::new()).unwrap();
             assert!(unprivileged.iter().all(|t| t.action_id != "capture_payment"));
             let privileged =
-                discover_tools_for_goal(&profile, "payments", &BTreeSet::from(["payments.write".into()]))
+                discover_tools_for_goal(&profile, "payments", &BTreeSet::from(["payments.manage".into()]))
                     .unwrap();
             assert!(privileged.iter().any(|t| t.action_id == "capture_payment"));
         }

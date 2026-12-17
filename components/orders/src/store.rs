@@ -3,6 +3,7 @@ pub mod account_orders;
 pub mod app_orders;
 pub mod carrier_documents;
 pub mod channel_sales;
+pub mod commerce_models;
 pub mod company;
 pub mod company_logos;
 pub mod company_release;

@@ -75,6 +75,7 @@ fn modules() -> Router<App> {
         .merge(accounts::router())
         .merge(legal::router())
         .merge(operations::router())
+        .merge(crate::modular_commerce::router())
         .merge(history::router())
         .merge(assets::router())
         .merge(categories::router())

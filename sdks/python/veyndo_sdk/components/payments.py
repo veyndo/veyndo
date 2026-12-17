@@ -133,6 +133,21 @@ class PaymentsApi:
         """`POST /api/agent-payments/approvals/{id}`. Permission `payments.manage`."""
         return self._transport.request("POST", "/api/agent-payments/approvals/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_splits(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/splits`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/splits", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_splits_refund(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/splits/refund`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/splits/refund", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_splits_release(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/splits/release`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/splits/release", {}, body=body, query=query, headers=headers)
+
     def post_payment_providers_by_id_onboarding(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/payment-providers/{id}/onboarding`. Permission `payments.manage`."""

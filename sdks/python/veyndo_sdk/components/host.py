@@ -23,6 +23,21 @@ class HostApi:
         """`GET /health`."""
         return self._transport.request("GET", "/health", {}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_release_status(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/release/status`. Permission `settings.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/release/status", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_tasks_by_profile_by_channel(self, profile: str, channel: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/tasks/{profile}/{channel}`. Permission `settings.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/tasks/{profile}/{channel}", {"profile": profile, "channel": channel}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_tools_discover(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/tools/discover`. Permission `apps.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/tools/discover", {}, body=body, query=query, headers=headers)
+
     def get_merchant_custom_fields_by_resource(self, resource: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/custom-fields/{resource}`. Permission `read`."""
@@ -42,6 +57,31 @@ class HostApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/custom-types/{id}`. Permission `read`."""
         return self._transport.request("GET", "/api/merchant/custom-types/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_store_commerce_entitlements_by_holder(self, holder: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/commerce/entitlements/{holder}`."""
+        return self._transport.request("GET", "/store-api/commerce/entitlements/{holder}", {"holder": holder}, body=body, query=query, headers=headers)
+
+    def get_store_commerce_tasks_by_profile(self, profile: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/commerce/tasks/{profile}`."""
+        return self._transport.request("GET", "/store-api/commerce/tasks/{profile}", {"profile": profile}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_design_plan(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/design/plan`. Permission `settings.read`."""
+        return self._transport.request("POST", "/api/merchant/commerce/design/plan", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_handover_export(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/handover/export`. Permission `settings.read`."""
+        return self._transport.request("POST", "/api/merchant/commerce/handover/export", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_models_compile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/models/compile`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/models/compile", {}, body=body, query=query, headers=headers)
 
     def post_merchant_custom_types(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

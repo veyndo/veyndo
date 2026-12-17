@@ -115,22 +115,20 @@ export interface Inputs18 {
     ruleId: string;
   };
   "automation.validate_flow": { data: JsonValue; id: string; revision: number };
-  "merchant.project.resolve": {
-    desired: {
-      capabilities: Array<{ id: string; provider?: string; version: string }>;
-      format: 1;
-    };
-    expectedLockSha256?: string;
-    previous?: {
-      capabilities: Array<{ id: string; provider?: string; version: string }>;
-      format: 1;
-    };
-  };
-  "merchant.operations.list": {
-    includeUnavailable?: boolean;
-    names?: Array<string>;
-  };
-  "merchant.operations.check": {
-    steps: Array<{ arguments?: JsonValue; name: string }>;
-  };
+  "commerce.models.compile": {
+    definitions: Array<JsonValue>;
+    rootId: string;
+    versionReq?: string;
+  } & Record<string, JsonValue>;
+  "commerce.agreements.bind": {
+    agreementId?: string;
+    compiledDigest: string;
+    modelId: string;
+    modelVersion: string;
+    openObligations: number;
+  } & Record<string, JsonValue>;
+  "commerce.agreements.settle": {
+    agreementId: string;
+    revision: number;
+  } & Record<string, JsonValue>;
 }

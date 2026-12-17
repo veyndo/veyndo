@@ -110,6 +110,10 @@ static PROJECT: LazyLock<(Catalog, veyndo_host::local::Registry)> = LazyLock::ne
     (catalog, local)
 });
 
+pub(crate) fn host_catalog() -> &'static Catalog {
+    &PROJECT.0
+}
+
 /// Resolve the installation before the database, providers and workers are initialized.
 pub(crate) fn start_process() -> bool {
     let mut args: Vec<_> = std::env::args().skip(1).collect();

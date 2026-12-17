@@ -119,6 +119,9 @@ fn assemble(
                     | "knowledge.source.detail"
                     | "merchant.operations.list"
                     | "merchant.operations.check"
+                    | "commerce.reconcile"
+                    | "commerce.tasks.plan"
+                    | "commerce.tools.discover"
             );
             // Unclassified operations deliberately retain conservative mutating hints.
             let read = agent_read

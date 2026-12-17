@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT agreement_id FROM business_model_agreements\n           WHERE tenant=$1 AND status='open' AND (providers ->> $2) = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "agreement_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "business_model_agreements",
+            "name": "agreement_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3fd24681cef60985b748b7c153ea9db0d209c645d9da78d5599e9694e95879c0"
+}

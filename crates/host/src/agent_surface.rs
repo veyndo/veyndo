@@ -161,7 +161,7 @@ mod tests {
             .unwrap();
 
         let customer = BTreeSet::new();
-        let finance = BTreeSet::from(["payments.write".into()]);
+        let finance = BTreeSet::from(["payments.manage".into()]);
 
         let view = AgentView::from_task(pay_task, "open", json!({"amountMinor": 12000}), &customer)
             .unwrap();

@@ -91,6 +91,9 @@ fn owned(name: &str) -> Option<Value> {
     if let Some(schema) = commerce::catalog_intake::schema(name) {
         return Some(schema);
     }
+    if let Some(schema) = crate::modular_commerce::schema(name) {
+        return Some(schema);
+    }
     None
 }
 

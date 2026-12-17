@@ -8,6 +8,22 @@ export class InventoryApi {
   constructor(transport: Transport) {
     this.#transport = transport;
   }
+  /** `GET /api/merchant/commerce/capacity/{resourceKey}` · permission `orders.read` */
+  getMerchantCommerceCapacityByResourceKey(params: { "resourceKey": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/capacity/{resourceKey}", params, options);
+  }
+  /** `POST /api/merchant/commerce/capacity/pools` · permission `settings.write` */
+  postMerchantCommerceCapacityPools(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/capacity/pools", {}, options);
+  }
+  /** `POST /api/merchant/commerce/capacity/release` · permission `orders.write` */
+  postMerchantCommerceCapacityRelease(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/capacity/release", {}, options);
+  }
+  /** `POST /api/merchant/commerce/capacity/reserve` · permission `orders.write` */
+  postMerchantCommerceCapacityReserve(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/capacity/reserve", {}, options);
+  }
   /** `POST /api/merchant/supply/approve` · permission `settings.write` */
   postMerchantSupplyApprove(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/supply/approve", {}, options);

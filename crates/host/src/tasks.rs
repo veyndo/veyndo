@@ -248,7 +248,7 @@ fn default_task_for_capability(cap: &str) -> Option<TaskSpec> {
                     id: "release".into(),
                     operation: "inventory.release".into(),
                     label_key: "title".into(),
-                    required_permissions: vec!["inventory.write".into()],
+                    required_permissions: vec!["orders.write".into()],
                     from_states: vec!["reserved".into()],
                     to_state: "released".into(),
                     requires_approval: false,
@@ -351,7 +351,7 @@ fn default_task_for_capability(cap: &str) -> Option<TaskSpec> {
                     id: "capture_payment".into(),
                     operation: "payments.capture".into(),
                     label_key: "title".into(),
-                    required_permissions: vec!["payments.write".into()],
+                    required_permissions: vec!["payments.manage".into()],
                     from_states: vec!["authorized".into()],
                     to_state: "settled".into(),
                     requires_approval: false,
@@ -488,7 +488,7 @@ mod tests {
         let spec = default_task_for_capability("payments.settlement").unwrap();
         let customer_perms = BTreeSet::new();
         assert!(spec.allowed_actions_for("authorized", &customer_perms).is_empty());
-        let finance_perms = BTreeSet::from(["payments.write".into()]);
+        let finance_perms = BTreeSet::from(["payments.manage".into()]);
         assert_eq!(spec.allowed_actions_for("authorized", &finance_perms).len(), 1);
     }
 }

@@ -1,0 +1,1556 @@
+//! Host HTTP routes uniting PostgreSQL-backed modular commerce primitives (models, agreements, capacities, entitlements, rentals, metered usage, settlement splits, reconciliation, live TaskSpecs, design plans, handover and release checks).
+use crate::auth::SecureRoutes;
+use crate::foundation::{App, merchant};
+use axum::extract::{Path, Query, State};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
+use veyndo_core::document::lenient;
+use veyndo_core::request_context::RequestContext;
+use veyndo_core::shop_scope::tenant;
+use veyndo_core::{Error, Result, StatusCode, bad, uid};
+use veyndo_host::autonomous::{DeveloperRolePolicy, handover_to_production};
+use veyndo_host::composition::{ModelDefinition, ModelRegistry};
+use veyndo_host::design_system::{audit_direction, plan_site_from_tasks, propose_three_directions};
+use veyndo_host::profile::BusinessModelProfile;
+use veyndo_host::tasks::{SurfaceChannel, compile_surface_plan};
+use veyndo_host::templates::TemplateCatalog;
+use veyndo_inventory::store::allocations as cap_store;
+use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation, ObligationState};
+use veyndo_orders::domain::reconciliation::ReconciliationPlan;
+use veyndo_orders::store::commerce_models as order_store;
+use veyndo_payments::domain::payouts::SettlementSplit;
+use veyndo_payments::domain::subscriptions::{Outcome as CycleOutcome, entitlement_directive};
+use veyndo_payments::store::settlement_splits as split_store;
+use veyndo_pricing::domain::metering::UsageTariff;
+use veyndo_pricing::domain::offer::SubjectRef;
+use veyndo_pricing::store::metering as meter_store;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CompileModelReq {
+    root_id: String,
+    #[serde(default = "star")]
+    version_req: String,
+    definitions: Vec<ModelDefinition>,
+}
+fn star() -> String {
+    "*".into()
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BindAgreementReq {
+    agreement_id: Option<String>,
+    model_id: String,
+    model_version: String,
+    compiled_digest: String,
+    #[serde(default)]
+    providers: Value,
+    #[serde(default)]
+    obligations: Value,
+    open_obligations: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SettleAgreementReq {
+    agreement_id: String,
+    revision: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RetireCheckReq {
+    provider: String,
+    version: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PoolReq {
+    resource_key: String,
+    total_capacity: i32,
+    #[serde(default = "unit_default")]
+    unit: String,
+}
+fn unit_default() -> String {
+    "unit".into()
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReserveCapReq {
+    id: Option<String>,
+    resource_key: String,
+    order_id: Option<String>,
+    starts_at: i64,
+    ends_at: i64,
+    quantity: i32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReleaseCapReq {
+    id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GrantEntitlementReq {
+    id: Option<String>,
+    order_id: String,
+    subject_id: String,
+    holder_id: String,
+    #[serde(default)]
+    paid: bool,
+    valid_from: Option<i64>,
+    valid_until: Option<i64>,
+    max_uses: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TransitionEntitlementReq {
+    id: String,
+    action: String,
+    revision: i64,
+    new_valid_until: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CycleDriveReq {
+    entitlement_id: String,
+    revision: i64,
+    subscription_status: String,
+    cycle_outcome: String,
+    new_valid_until: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CreateRentalReq {
+    id: Option<String>,
+    order_id: String,
+    resource_key: String,
+    allocation_id: Option<String>,
+    #[serde(default)]
+    deposit_minor: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TransitionRentalReq {
+    id: String,
+    action: String,
+    revision: i64,
+    #[serde(default)]
+    damage_minor: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RecordMeterReq {
+    subscription_id: String,
+    external_event_id: String,
+    source: String,
+    meter_unit: String,
+    quantity: i64,
+    period_key: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RateMeterReq {
+    subscription_id: String,
+    period_key: String,
+    tariff_version: String,
+    currency: String,
+    meter_unit: String,
+    tariff: UsageTariff,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RecordSplitReq {
+    order_id: String,
+    split: SettlementSplit,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReleasePayoutReq {
+    order_id: String,
+    party_id: String,
+    revision: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RefundSplitReq {
+    order_id: String,
+    refund_minor: i64,
+    revision: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReconcileReq {
+    order_id: String,
+    #[serde(default)]
+    open_balance_minor: i64,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct DiscoverQuery {
+    #[serde(deserialize_with = "lenient")]
+    q: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DesignPlanReq {
+    profile_id: String,
+    brand_name: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HandoverExportReq {
+    profile: BusinessModelProfile,
+    #[serde(default)]
+    operator_approved: bool,
+}
+
+async fn exec_compile_models(a: &App, t: &str, req: CompileModelReq) -> Result<Value> {
+    let mut reg = ModelRegistry::default();
+    for def in &req.definitions {
+        reg.register(def.clone()).map_err(bad)?;
+    }
+    let compiled = reg.compile(&req.root_id, &req.version_req).map_err(bad)?;
+    let mut tx = a.core.db.begin().await?;
+    for def in &req.definitions {
+        let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
+        order_store::save_model_definition(
+            &mut tx,
+            t,
+            &def.id,
+            &def.version,
+            &compiled.digest,
+            &def_val,
+        )
+        .await?;
+    }
+    tx.commit().await?;
+    serde_json::to_value(compiled).map_err(|e| bad(e.to_string()))
+}
+
+async fn compile_models(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<CompileModelReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_compile_models(&a, &t, req).await?))
+}
+
+async fn exec_bind_agreement(a: &App, t: &str, req: BindAgreementReq) -> Result<Value> {
+    let id = req.agreement_id.unwrap_or_else(uid);
+    let mut tx = a.core.db.begin().await?;
+    let stored = order_store::bind_agreement(
+        &mut tx,
+        t,
+        &id,
+        &req.model_id,
+        &req.model_version,
+        &req.compiled_digest,
+        &req.providers,
+        &req.obligations,
+        req.open_obligations,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+}
+
+async fn bind_agreement(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<BindAgreementReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_bind_agreement(&a, &t, req).await?))
+}
+
+async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let stored =
+        order_store::settle_agreement_obligation(&mut tx, t, &req.agreement_id, req.revision)
+            .await?;
+    tx.commit().await?;
+    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+}
+
+async fn settle_agreement(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<SettleAgreementReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_settle_agreement(&a, &t, req).await?))
+}
+
+async fn get_agreement(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(id): Path<String>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let mut tx = a.core.db.begin().await?;
+    let agreement = order_store::get_agreement(&mut tx, &t, &id)
+        .await?
+        .ok_or_else(|| veyndo_core::Error(veyndo_core::StatusCode::NOT_FOUND, "Agreement not found".into()))?;
+    tx.commit().await?;
+    Ok(Json(serde_json::to_value(agreement).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn retire_check(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<RetireCheckReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let mut tx = a.core.db.begin().await?;
+    let blocking =
+        order_store::open_agreements_for_provider(&mut tx, &t, &req.provider, &req.version).await?;
+    tx.commit().await?;
+    if !blocking.is_empty() {
+        return Err(Error(
+            StatusCode::CONFLICT,
+            format!(
+                "Cannot retire {}@{}: pinned by open agreements {}",
+                req.provider,
+                req.version,
+                blocking.join(", ")
+            ),
+        ));
+    }
+    Ok(Json(json!({"retirable": true, "provider": req.provider, "version": req.version})))
+}
+
+async fn exec_upsert_pool(a: &App, t: &str, req: PoolReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    cap_store::upsert_pool(&mut tx, t, &req.resource_key, req.total_capacity, &req.unit).await?;
+    tx.commit().await?;
+    Ok(json!({"resourceKey": req.resource_key, "totalCapacity": req.total_capacity, "unit": req.unit}))
+}
+
+async fn upsert_pool(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<PoolReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_upsert_pool(&a, &t, req).await?))
+}
+
+async fn exec_reserve_capacity(a: &App, t: &str, req: ReserveCapReq) -> Result<Value> {
+    let id = req.id.unwrap_or_else(uid);
+    let mut tx = a.core.db.begin().await?;
+    let alloc = cap_store::reserve_window(
+        &mut tx,
+        t,
+        &id,
+        &req.resource_key,
+        req.order_id.as_deref(),
+        req.starts_at,
+        req.ends_at,
+        req.quantity,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(alloc).map_err(|e| bad(e.to_string()))
+}
+
+async fn reserve_capacity(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<ReserveCapReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_reserve_capacity(&a, &t, req).await?))
+}
+
+async fn exec_release_capacity(a: &App, t: &str, req: ReleaseCapReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let released = cap_store::release_window(&mut tx, t, &req.id).await?;
+    tx.commit().await?;
+    Ok(json!({"id": req.id, "released": released}))
+}
+
+async fn release_capacity(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<ReleaseCapReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_release_capacity(&a, &t, req).await?))
+}
+
+async fn list_capacity(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(resource_key): Path<String>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let mut tx = a.core.db.begin().await?;
+    let rows = cap_store::list_for_resource(&mut tx, &t, &resource_key).await?;
+    tx.commit().await?;
+    Ok(Json(json!({"resourceKey": resource_key, "allocations": rows})))
+}
+
+async fn exec_grant_entitlement(a: &App, t: &str, req: GrantEntitlementReq) -> Result<Value> {
+    let id = req.id.unwrap_or_else(uid);
+    let mut tx = a.core.db.begin().await?;
+    let stored = order_store::grant_entitlement(
+        &mut tx,
+        t,
+        &id,
+        &req.order_id,
+        &req.subject_id,
+        &req.holder_id,
+        req.paid,
+        req.valid_from,
+        req.valid_until,
+        req.max_uses,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+}
+
+async fn grant_entitlement(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<GrantEntitlementReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_grant_entitlement(&a, &t, req).await?))
+}
+
+async fn exec_transition_entitlement(
+    a: &App,
+    t: &str,
+    req: TransitionEntitlementReq,
+) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let stored = order_store::transition_entitlement(
+        &mut tx,
+        t,
+        &req.id,
+        &req.action,
+        req.revision,
+        req.new_valid_until,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+}
+
+async fn transition_entitlement(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<TransitionEntitlementReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_transition_entitlement(&a, &t, req).await?))
+}
+
+async fn drive_entitlement_from_cycle(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<CycleDriveReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let outcome = match req.cycle_outcome.as_str() {
+        "paid" => CycleOutcome::Paid,
+        "declined" => CycleOutcome::Declined,
+        "action_required" => CycleOutcome::ActionRequired,
+        "pending" => CycleOutcome::Pending,
+        _ => return Err(bad("Unknown subscription cycle outcome")),
+    };
+    let directive = entitlement_directive(&req.subscription_status, outcome);
+    let mut tx = a.core.db.begin().await?;
+    let updated = match directive {
+        veyndo_payments::domain::subscriptions::EntitlementDirective::Renew => Some(
+            order_store::transition_entitlement(
+                &mut tx,
+                &t,
+                &req.entitlement_id,
+                "renew",
+                req.revision,
+                req.new_valid_until,
+            )
+            .await?,
+        ),
+        veyndo_payments::domain::subscriptions::EntitlementDirective::Suspend => Some(
+            order_store::transition_entitlement(
+                &mut tx,
+                &t,
+                &req.entitlement_id,
+                "suspend",
+                req.revision,
+                None,
+            )
+            .await?,
+        ),
+        veyndo_payments::domain::subscriptions::EntitlementDirective::Revoke => Some(
+            order_store::transition_entitlement(
+                &mut tx,
+                &t,
+                &req.entitlement_id,
+                "revoke",
+                req.revision,
+                None,
+            )
+            .await?,
+        ),
+        veyndo_payments::domain::subscriptions::EntitlementDirective::NoChange => None,
+    };
+    tx.commit().await?;
+    Ok(Json(json!({"directive": directive, "entitlement": updated})))
+}
+
+async fn list_holder_entitlements(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(holder): Path<String>,
+) -> Result<Json<Value>> {
+    let t = tenant(&h)?;
+    let mut tx = a.core.db.begin().await?;
+    let rows = order_store::list_entitlements_for_holder(&mut tx, &t, &holder).await?;
+    tx.commit().await?;
+    Ok(Json(json!({"holderId": holder, "entitlements": rows})))
+}
+
+async fn exec_create_rental(a: &App, t: &str, req: CreateRentalReq) -> Result<Value> {
+    let id = req.id.unwrap_or_else(uid);
+    let mut tx = a.core.db.begin().await?;
+    let rental = order_store::create_rental(
+        &mut tx,
+        t,
+        &id,
+        &req.order_id,
+        &req.resource_key,
+        req.allocation_id.as_deref(),
+        req.deposit_minor,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(rental).map_err(|e| bad(e.to_string()))
+}
+
+async fn create_rental(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<CreateRentalReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_create_rental(&a, &t, req).await?))
+}
+
+async fn exec_transition_rental(a: &App, t: &str, req: TransitionRentalReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let rental = order_store::transition_rental(
+        &mut tx,
+        t,
+        &req.id,
+        &req.action,
+        req.revision,
+        req.damage_minor,
+    )
+    .await?;
+    let mut capacity_released = false;
+    if matches!(req.action.as_str(), "return_clean" | "close")
+        && let Some(alloc_id) = rental.allocation_id.as_deref()
+    {
+        capacity_released = cap_store::release_window(&mut tx, t, alloc_id).await?;
+    }
+    tx.commit().await?;
+    Ok(json!({
+        "rental": rental,
+        "capacityReleased": capacity_released,
+    }))
+}
+
+async fn transition_rental(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<TransitionRentalReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_transition_rental(&a, &t, req).await?))
+}
+
+async fn exec_record_metering(a: &App, t: &str, req: RecordMeterReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let res = meter_store::record_measurement(
+        &mut tx,
+        t,
+        &req.subscription_id,
+        &req.external_event_id,
+        &req.source,
+        &req.meter_unit,
+        req.quantity,
+        &req.period_key,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(res).map_err(|e| bad(e.to_string()))
+}
+
+async fn record_metering(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<RecordMeterReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_record_metering(&a, &t, req).await?))
+}
+
+async fn exec_rate_metering(a: &App, t: &str, req: RateMeterReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let rated = meter_store::rate_period(
+        &mut tx,
+        t,
+        &req.subscription_id,
+        &req.period_key,
+        &req.tariff_version,
+        &req.currency,
+        &req.meter_unit,
+        &req.tariff,
+    )
+    .await?;
+    tx.commit().await?;
+    serde_json::to_value(rated).map_err(|e| bad(e.to_string()))
+}
+
+async fn rate_metering(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<RateMeterReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_rate_metering(&a, &t, req).await?))
+}
+
+async fn exec_record_split(a: &App, t: &str, req: RecordSplitReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let stored = split_store::record_split(&mut tx, t, &req.order_id, &req.split).await?;
+    tx.commit().await?;
+    serde_json::to_value(stored).map_err(|e| bad(e.to_string()))
+}
+
+async fn record_split(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<RecordSplitReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_record_split(&a, &t, req).await?))
+}
+
+async fn exec_release_payout(a: &App, t: &str, req: ReleasePayoutReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let released_minor =
+        split_store::release_party_payout(&mut tx, t, &req.order_id, &req.party_id, req.revision)
+            .await?;
+    tx.commit().await?;
+    Ok(json!({"orderId": req.order_id, "partyId": req.party_id, "releasedMinor": released_minor}))
+}
+
+async fn release_payout(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<ReleasePayoutReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_release_payout(&a, &t, req).await?))
+}
+
+async fn exec_refund_split(a: &App, t: &str, req: RefundSplitReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let parts =
+        split_store::record_refund_split(&mut tx, t, &req.order_id, req.refund_minor, req.revision)
+            .await?;
+    tx.commit().await?;
+    Ok(json!({"orderId": req.order_id, "refundMinor": req.refund_minor, "parts": parts}))
+}
+
+async fn refund_split(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<RefundSplitReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_refund_split(&a, &t, req).await?))
+}
+
+async fn exec_reconcile_order(a: &App, t: &str, req: ReconcileReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let rentals = order_store::list_rentals_for_order(&mut tx, t, &req.order_id).await?;
+    let mut entitlements =
+        order_store::list_entitlements_for_order(&mut tx, t, &req.order_id).await?;
+    if entitlements.is_empty() {
+        entitlements = order_store::list_entitlements_for_holder(&mut tx, t, &req.order_id).await?;
+    }
+    tx.commit().await?;
+
+    let mut obligations = Vec::new();
+    for r in rentals {
+        let state = if matches!(r.state.as_str(), "closed" | "returned") {
+            ObligationState::Fulfilled
+        } else if r.state == "handed_over" {
+            ObligationState::Active
+        } else {
+            ObligationState::Pending
+        };
+        obligations.push(Obligation {
+            id: r.id,
+            order_id: r.order_id,
+            line_id: r.resource_key.clone(),
+            subject: SubjectRef {
+                tenant: t.into(),
+                source: "inventory".into(),
+                resource_type: "rental".into(),
+                id: r.resource_key,
+                version: "1".into(),
+            },
+            fulfilment: FulfilmentKind::RentalHandover,
+            quantity: 1,
+            fulfilled_quantity: u32::from(state == ObligationState::Fulfilled),
+            state,
+            term: None,
+        });
+    }
+    for e in entitlements {
+        let state = match e.state.as_str() {
+            "active" => ObligationState::Active,
+            "revoked" => ObligationState::Cancelled,
+            "expired" => ObligationState::Fulfilled,
+            _ => ObligationState::Pending,
+        };
+        obligations.push(Obligation {
+            id: e.id,
+            order_id: e.order_id,
+            line_id: e.subject_id.clone(),
+            subject: SubjectRef {
+                tenant: t.into(),
+                source: "orders".into(),
+                resource_type: "entitlement".into(),
+                id: e.subject_id,
+                version: "1".into(),
+            },
+            fulfilment: FulfilmentKind::Entitlement,
+            quantity: 1,
+            fulfilled_quantity: 0,
+            state,
+            term: None,
+        });
+    }
+    let plan = ReconciliationPlan::evaluate(&obligations, req.open_balance_minor);
+    serde_json::to_value(plan).map_err(|e| bad(e.to_string()))
+}
+
+async fn reconcile_order(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<ReconcileReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    Ok(Json(exec_reconcile_order(&a, &t, req).await?))
+}
+
+fn exec_discover_tools(a: &App, h: &RequestContext, q: Option<&str>) -> Value {
+    let kw = q.unwrap_or_default().to_lowercase();
+    let matches: Vec<Value> = crate::capabilities::OPERATIONS
+        .iter()
+        .filter(|op| {
+            crate::project::operation_available(h, op.name)
+                && op.admitted(a, h)
+                && (kw.is_empty()
+                    || op.name.to_lowercase().contains(&kw)
+                    || op.description().to_string().to_lowercase().contains(&kw))
+        })
+        .take(50)
+        .map(|op| op.description())
+        .collect();
+    json!({"query": kw, "tools": matches})
+}
+
+async fn plan_tasks_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Path((profile_id, channel)): Path<(String, String)>,
+) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    let profile = load_profile(&profile_id)?;
+    let ch = parse_channel(&channel)?;
+    let plan = compile_surface_plan(&profile, ch, &[]).map_err(bad)?;
+    Ok(Json(serde_json::to_value(plan).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn storefront_tasks_http(
+    h: RequestContext,
+    Path(profile_id): Path<String>,
+) -> Result<Json<Value>> {
+    let _t = tenant(&h)?;
+    let profile = load_profile(&profile_id)?;
+    let bundle = veyndo_host::surface_channels::build_storefront_bundle(&profile, &[]).map_err(bad)?;
+    Ok(Json(serde_json::to_value(bundle).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn discover_tools_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Query(q): Query<DiscoverQuery>,
+) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    Ok(Json(exec_discover_tools(&a, &h, q.q.as_deref())))
+}
+
+async fn design_plan_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<DesignPlanReq>,
+) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    let profile = load_profile(&req.profile_id)?;
+    let surface =
+        compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).map_err(bad)?;
+    let site_map = plan_site_from_tasks(&surface).map_err(bad)?;
+    let directions = propose_three_directions(&req.brand_name).map_err(bad)?;
+    let audits: Vec<_> = directions
+        .iter()
+        .map(|d| audit_direction(&site_map, d))
+        .collect();
+    Ok(Json(json!({
+        "siteMap": site_map,
+        "directions": directions,
+        "audits": audits,
+    })))
+}
+
+async fn handover_export_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<HandoverExportReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let policy = DeveloperRolePolicy {
+        agent_id: h.principal.user.clone().unwrap_or_else(|| "operator".into()),
+        project_id: t,
+        allowed_sandbox_permissions: BTreeSet::new(),
+        requires_operator_approval_for_publish: true,
+    };
+    let catalog = crate::project::host_catalog();
+    let bundle =
+        handover_to_production(catalog, &req.profile, &policy, req.operator_approved)
+            .map_err(bad)?;
+    Ok(Json(serde_json::to_value(bundle).map_err(|e| bad(e.to_string()))?))
+}
+
+async fn release_status_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    let templates = TemplateCatalog::load_embedded().map_err(bad)?;
+    let report = veyndo_host::operations::run().map_err(bad)?;
+    let parsed: Value = serde_json::from_str(&report).map_err(|e| bad(e.to_string()))?;
+    Ok(Json(json!({
+        "templatesCount": templates.templates.len(),
+        "operationsCount": crate::capabilities::OPERATIONS.len(),
+        "modulesCount": crate::project::host_catalog().len(),
+        "release": parsed,
+    })))
+}
+
+fn load_profile(id: &str) -> Result<BusinessModelProfile> {
+    if let Some(p) = BusinessModelProfile::builtin(id) {
+        return Ok(p);
+    }
+    let derived: Option<&str> = match id {
+        "booking-capacity" => Some(include_str!("../crates/host/profiles/booking-capacity.json")),
+        "services" => Some(include_str!("../crates/host/profiles/services.json")),
+        "membership-access" => Some(include_str!("../crates/host/profiles/membership-access.json")),
+        "b2b-contract" => Some(include_str!("../crates/host/profiles/b2b-contract.json")),
+        "negotiated-deal" => Some(include_str!("../crates/host/profiles/negotiated-deal.json")),
+        "marketplace" => Some(include_str!("../crates/host/profiles/marketplace.json")),
+        _ => None,
+    };
+    match derived {
+        Some(raw) => serde_json::from_str(raw).map_err(|e| bad(e.to_string())),
+        None => Err(bad(format!("Unknown business-model profile {id}"))),
+    }
+}
+
+fn parse_channel(ch: &str) -> Result<SurfaceChannel> {
+    match ch {
+        "agent" => Ok(SurfaceChannel::Agent),
+        "storefront" => Ok(SurfaceChannel::Storefront),
+        "admin" => Ok(SurfaceChannel::Admin),
+        "embed" => Ok(SurfaceChannel::Embed),
+        _ => Err(bad("Unknown surface channel")),
+    }
+}
+
+/// Persist transactional entitlements, capacity reservations, rentals and pinned agreements from checkout offer lines.
+pub(crate) async fn bind_checkout_obligations(
+    tx: &mut sqlx::PgConnection,
+    tenant: &str,
+    order: &mut Value,
+) -> Result<()> {
+    #[derive(Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct PartyRefView {
+        id: String,
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct PartyContextView {
+        economic_party: PartyRefView,
+    }
+    #[derive(Deserialize, Default)]
+    #[serde(default, rename_all = "camelCase")]
+    struct OrderView {
+        id: String,
+        obligations: Vec<Obligation>,
+        party_context: Option<PartyContextView>,
+    }
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct AttachedRecord {
+        kind: &'static str,
+        id: String,
+    }
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct ModularAttachment {
+        modular_commerce: ModularDetails,
+    }
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct ModularDetails {
+        agreement_id: String,
+        records: Vec<AttachedRecord>,
+    }
+
+    let parsed: OrderView = veyndo_core::document::view(order);
+    if parsed.obligations.is_empty() || parsed.id.is_empty() {
+        return Ok(());
+    }
+    let holder_id = parsed
+        .party_context
+        .as_ref()
+        .map(|p| p.economic_party.id.clone())
+        .filter(|id| !id.is_empty())
+        .unwrap_or_else(|| parsed.id.clone());
+
+    let mut records = Vec::new();
+    for ob in &parsed.obligations {
+        let subject_key = format!("{}:{}:{}", ob.subject.source, ob.subject.resource_type, ob.subject.id);
+        match &ob.fulfilment {
+            FulfilmentKind::Entitlement => {
+                let ent_id = format!("ent_{}_{}", parsed.id, ob.line_id);
+                let ent = order_store::grant_entitlement(
+                    &mut *tx,
+                    tenant,
+                    &ent_id,
+                    &parsed.id,
+                    &subject_key,
+                    &holder_id,
+                    true,
+                    ob.term.map(|t| t.start_epoch_secs),
+                    ob.term.map(|t| t.end_epoch_secs),
+                    None,
+                )
+                .await?;
+                records.push(AttachedRecord {
+                    kind: "entitlement",
+                    id: ent.id,
+                });
+            }
+            FulfilmentKind::CapacityReservation => {
+                let term = ob
+                    .term
+                    .ok_or_else(|| bad("Capacity reservation line requires term window"))?;
+                let cap_id = format!("cap_{}_{}", parsed.id, ob.line_id);
+                let qty = i32::try_from(ob.quantity).unwrap_or(1);
+                let alloc = cap_store::reserve_window(
+                    &mut *tx,
+                    tenant,
+                    &cap_id,
+                    &ob.subject.id,
+                    Some(&parsed.id),
+                    term.start_epoch_secs,
+                    term.end_epoch_secs,
+                    qty,
+                )
+                .await?;
+                records.push(AttachedRecord {
+                    kind: "capacity_allocation",
+                    id: alloc.id,
+                });
+            }
+            FulfilmentKind::RentalHandover => {
+                let alloc_id = if let Some(term) = ob.term
+                    && cap_store::pool_exists(&mut *tx, tenant, &ob.subject.id).await?
+                {
+                    let cap_id = format!("cap_{}_{}", parsed.id, ob.line_id);
+                    let qty = i32::try_from(ob.quantity).unwrap_or(1);
+                    let alloc = cap_store::reserve_window(
+                        &mut *tx,
+                        tenant,
+                        &cap_id,
+                        &ob.subject.id,
+                        Some(&parsed.id),
+                        term.start_epoch_secs,
+                        term.end_epoch_secs,
+                        qty,
+                    )
+                    .await?;
+                    Some(alloc.id)
+                } else {
+                    None
+                };
+                let rent_id = format!("rent_{}_{}", parsed.id, ob.line_id);
+                let rental = order_store::create_rental(
+                    &mut *tx,
+                    tenant,
+                    &rent_id,
+                    &parsed.id,
+                    &ob.subject.id,
+                    alloc_id.as_deref(),
+                    0,
+                )
+                .await?;
+                records.push(AttachedRecord {
+                    kind: "rental",
+                    id: rental.id,
+                });
+            }
+            FulfilmentKind::Shipment
+            | FulfilmentKind::MeteredSettlement
+            | FulfilmentKind::Extension { .. } => {}
+        }
+    }
+    let agreement_id = format!("agr_{}", parsed.id);
+    let obligations_val =
+        serde_json::to_value(&parsed.obligations).map_err(|e| bad(e.to_string()))?;
+    order_store::bind_agreement(
+        &mut *tx,
+        tenant,
+        &agreement_id,
+        "checkout-mixed-offer",
+        "1.0.0",
+        &format!("order:{}", parsed.id),
+        &json!({"catalog": "1"}),
+        &obligations_val,
+        parsed.obligations.len() as i64,
+    )
+    .await?;
+    veyndo_core::document::merge(
+        order,
+        ModularAttachment {
+            modular_commerce: ModularDetails {
+                agreement_id,
+                records,
+            },
+        },
+    )?;
+    Ok(())
+}
+
+/// Native MCP and SDK operations exposed by modular commerce primitives.
+pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
+    (
+        "commerce.models.compile",
+        "Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL",
+    ),
+    (
+        "commerce.agreements.bind",
+        "Bind an immutable version-pinned commercial agreement in PostgreSQL",
+    ),
+    (
+        "commerce.agreements.settle",
+        "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS",
+    ),
+    (
+        "commerce.capacity.pool.save",
+        "Create or update a divisible resource capacity pool in PostgreSQL",
+    ),
+    (
+        "commerce.capacity.reserve",
+        "Atomically reserve a non-overlapping time window capacity allocation with row locking",
+    ),
+    (
+        "commerce.capacity.release",
+        "Release a previously reserved capacity allocation idempotently",
+    ),
+    (
+        "commerce.entitlements.grant",
+        "Grant a time- or quota-bounded digital entitlement bound to an order and holder",
+    ),
+    (
+        "commerce.entitlements.transition",
+        "Transition an entitlement state (activate, redeem, renew, suspend, revoke) with optimistic CAS",
+    ),
+    (
+        "commerce.rentals.create",
+        "Create a rental handover record linked to an optional capacity allocation and deposit",
+    ),
+    (
+        "commerce.rentals.transition",
+        "Advance a rental handover (handover, record_damage, return_clean, close) and release capacity",
+    ),
+    (
+        "commerce.metering.record",
+        "Ingest an idempotent metered usage event with deduplication on externalEventId",
+    ),
+    (
+        "commerce.metering.rate",
+        "Rate unrated metered events in a period idempotently using a declared UsageTariff",
+    ),
+    (
+        "commerce.splits.record",
+        "Record a multi-party settlement split ledger entry in PostgreSQL",
+    ),
+    (
+        "commerce.splits.release",
+        "Release a party payout after verifying KYC/verification gating",
+    ),
+    (
+        "commerce.splits.refund",
+        "Record a proportional or party-targeted refund split against an order ledger",
+    ),
+    (
+        "commerce.reconcile",
+        "Reconcile an order's PostgreSQL rentals, entitlements and open payment balance into a settlement plan",
+    ),
+    (
+        "commerce.tasks.plan",
+        "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel",
+    ),
+    (
+        "commerce.tools.discover",
+        "Discover goal-relevant permitted native commerce operations without loading all schemas",
+    ),
+];
+
+/// Required merchant permission scope for each modular commerce native operation.
+pub(crate) fn permission(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "commerce.models.compile" | "commerce.capacity.pool.save" => "settings.write",
+        "commerce.agreements.bind"
+        | "commerce.agreements.settle"
+        | "commerce.capacity.reserve"
+        | "commerce.capacity.release"
+        | "commerce.entitlements.grant"
+        | "commerce.entitlements.transition"
+        | "commerce.rentals.create"
+        | "commerce.rentals.transition"
+        | "commerce.metering.record"
+        | "commerce.metering.rate" => "orders.write",
+        "commerce.splits.record"
+        | "commerce.splits.release"
+        | "commerce.splits.refund" => "payments.manage",
+        "commerce.reconcile" => "orders.read",
+        "commerce.tasks.plan" => "settings.read",
+        "commerce.tools.discover" => "apps.read",
+        _ => return None,
+    })
+}
+
+/// JSON Schema input contract for modular commerce native operations.
+pub(crate) fn schema(name: &str) -> Option<Value> {
+    permission(name)?;
+    Some(match name {
+        "commerce.models.compile" => json!({
+            "type": "object",
+            "properties": {
+                "rootId": {"type": "string", "minLength": 1},
+                "versionReq": {"type": "string"},
+                "definitions": {"type": "array", "items": {"type": "object"}}
+            },
+            "required": ["rootId", "definitions"]
+        }),
+        "commerce.agreements.bind" => json!({
+            "type": "object",
+            "properties": {
+                "agreementId": {"type": "string"},
+                "modelId": {"type": "string", "minLength": 1},
+                "modelVersion": {"type": "string", "minLength": 1},
+                "compiledDigest": {"type": "string", "minLength": 1},
+                "openObligations": {"type": "integer", "minimum": 0}
+            },
+            "required": ["modelId", "modelVersion", "compiledDigest", "openObligations"]
+        }),
+        "commerce.agreements.settle" => json!({
+            "type": "object",
+            "properties": {
+                "agreementId": {"type": "string", "minLength": 1},
+                "revision": {"type": "integer", "minimum": 1}
+            },
+            "required": ["agreementId", "revision"]
+        }),
+        "commerce.capacity.pool.save" => json!({
+            "type": "object",
+            "properties": {
+                "resourceKey": {"type": "string", "minLength": 1},
+                "totalCapacity": {"type": "integer", "minimum": 1},
+                "unit": {"type": "string"}
+            },
+            "required": ["resourceKey", "totalCapacity"]
+        }),
+        "commerce.capacity.reserve" => json!({
+            "type": "object",
+            "properties": {
+                "id": {"type": "string"},
+                "resourceKey": {"type": "string", "minLength": 1},
+                "orderId": {"type": "string"},
+                "startsAt": {"type": "integer"},
+                "endsAt": {"type": "integer"},
+                "quantity": {"type": "integer", "minimum": 1}
+            },
+            "required": ["resourceKey", "startsAt", "endsAt", "quantity"]
+        }),
+        "commerce.capacity.release" => json!({
+            "type": "object",
+            "properties": {"id": {"type": "string", "minLength": 1}},
+            "required": ["id"]
+        }),
+        "commerce.entitlements.grant" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "subjectId": {"type": "string", "minLength": 1},
+                "holderId": {"type": "string", "minLength": 1},
+                "paid": {"type": "boolean"},
+                "maxUses": {"type": "integer", "minimum": 1}
+            },
+            "required": ["orderId", "subjectId", "holderId", "paid"]
+        }),
+        "commerce.entitlements.transition" | "commerce.rentals.transition" => json!({
+            "type": "object",
+            "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "action": {"type": "string", "minLength": 1},
+                "revision": {"type": "integer", "minimum": 1}
+            },
+            "required": ["id", "action", "revision"]
+        }),
+        "commerce.rentals.create" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "resourceKey": {"type": "string", "minLength": 1},
+                "allocationId": {"type": "string"},
+                "depositMinor": {"type": "integer", "minimum": 0}
+            },
+            "required": ["orderId", "resourceKey", "depositMinor"]
+        }),
+        "commerce.metering.record" => json!({
+            "type": "object",
+            "properties": {
+                "subscriptionId": {"type": "string", "minLength": 1},
+                "externalEventId": {"type": "string", "minLength": 1},
+                "source": {"type": "string", "minLength": 1},
+                "meterUnit": {"type": "string", "minLength": 1},
+                "quantity": {"type": "integer", "minimum": 0},
+                "periodKey": {"type": "string", "minLength": 1}
+            },
+            "required": ["subscriptionId", "externalEventId", "source", "meterUnit", "quantity", "periodKey"]
+        }),
+        "commerce.metering.rate" => json!({
+            "type": "object",
+            "properties": {
+                "subscriptionId": {"type": "string", "minLength": 1},
+                "periodKey": {"type": "string", "minLength": 1},
+                "tariffVersion": {"type": "string", "minLength": 1},
+                "currency": {"type": "string", "minLength": 1},
+                "meterUnit": {"type": "string", "minLength": 1},
+                "tariff": {"type": "object"}
+            },
+            "required": ["subscriptionId", "periodKey", "tariffVersion", "currency", "meterUnit", "tariff"]
+        }),
+        "commerce.splits.record" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "split": {"type": "object"}
+            },
+            "required": ["orderId", "split"]
+        }),
+        "commerce.splits.release" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "partyId": {"type": "string", "minLength": 1},
+                "revision": {"type": "integer", "minimum": 1}
+            },
+            "required": ["orderId", "partyId", "revision"]
+        }),
+        "commerce.splits.refund" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "refundMinor": {"type": "integer", "minimum": 0},
+                "revision": {"type": "integer", "minimum": 1}
+            },
+            "required": ["orderId", "refundMinor", "revision"]
+        }),
+        "commerce.reconcile" => json!({
+            "type": "object",
+            "properties": {
+                "orderId": {"type": "string", "minLength": 1},
+                "openBalanceMinor": {"type": "integer"}
+            },
+            "required": ["orderId"]
+        }),
+        "commerce.tasks.plan" => json!({
+            "type": "object",
+            "properties": {
+                "profileId": {"type": "string", "minLength": 1},
+                "channel": {"type": "string", "enum": ["agent", "storefront", "admin", "embed"]}
+            },
+            "required": ["profileId", "channel"]
+        }),
+        "commerce.tools.discover" => json!({
+            "type": "object",
+            "properties": {
+                "q": {"type": "string"}
+            },
+            "additionalProperties": false
+        }),
+        _ => return None,
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TaskPlanReq {
+    profile_id: String,
+    channel: String,
+}
+
+/// Dispatch native MCP/SDK invocations to the same PostgreSQL stores as HTTP routes.
+pub(crate) async fn invoke_capability(
+    a: &App,
+    h: &RequestContext,
+    name: &str,
+    v: &Value,
+) -> Result<Value> {
+    let t = merchant(a, h)?;
+    match name {
+        "commerce.models.compile" => {
+            exec_compile_models(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.agreements.bind" => {
+            exec_bind_agreement(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.agreements.settle" => {
+            exec_settle_agreement(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.capacity.pool.save" => {
+            exec_upsert_pool(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.capacity.reserve" => {
+            exec_reserve_capacity(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.capacity.release" => {
+            exec_release_capacity(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.entitlements.grant" => {
+            exec_grant_entitlement(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.entitlements.transition" => {
+            exec_transition_entitlement(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.rentals.create" => {
+            exec_create_rental(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.rentals.transition" => {
+            exec_transition_rental(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.metering.record" => {
+            exec_record_metering(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.metering.rate" => {
+            exec_rate_metering(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.splits.record" => {
+            exec_record_split(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.splits.release" => {
+            exec_release_payout(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.splits.refund" => {
+            exec_refund_split(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.reconcile" => {
+            exec_reconcile_order(a, &t, serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?).await
+        }
+        "commerce.tasks.plan" => {
+            let req: TaskPlanReq = serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?;
+            let profile = load_profile(&req.profile_id)?;
+            let ch = parse_channel(&req.channel)?;
+            let plan = compile_surface_plan(&profile, ch, &[]).map_err(bad)?;
+            serde_json::to_value(plan).map_err(|e| bad(e.to_string()))
+        }
+        "commerce.tools.discover" => {
+            let q: DiscoverQuery = veyndo_core::document::view(v);
+            Ok(exec_discover_tools(a, h, q.q.as_deref()))
+        }
+        _ => Err(bad("Unknown modular commerce capability")),
+    }
+}
+
+/// Mount all modular commerce routes with explicit RBAC guards.
+pub(crate) fn router() -> Router<App> {
+    Router::new()
+        .secure_route(
+            "/api/merchant/commerce/models/compile",
+            &[("POST", "settings.write")],
+            post(compile_models),
+        )
+        .secure_route(
+            "/api/merchant/commerce/agreements",
+            &[("POST", "orders.write")],
+            post(bind_agreement),
+        )
+        .secure_route(
+            "/api/merchant/commerce/agreements/{id}",
+            &[("GET", "orders.read")],
+            get(get_agreement),
+        )
+        .secure_route(
+            "/api/merchant/commerce/agreements/settle",
+            &[("POST", "orders.write")],
+            post(settle_agreement),
+        )
+        .secure_route(
+            "/api/merchant/commerce/agreements/retire-check",
+            &[("POST", "settings.read")],
+            post(retire_check),
+        )
+        .secure_route(
+            "/api/merchant/commerce/capacity/pools",
+            &[("POST", "settings.write")],
+            post(upsert_pool),
+        )
+        .secure_route(
+            "/api/merchant/commerce/capacity/reserve",
+            &[("POST", "orders.write")],
+            post(reserve_capacity),
+        )
+        .secure_route(
+            "/api/merchant/commerce/capacity/release",
+            &[("POST", "orders.write")],
+            post(release_capacity),
+        )
+        .secure_route(
+            "/api/merchant/commerce/capacity/{resourceKey}",
+            &[("GET", "orders.read")],
+            get(list_capacity),
+        )
+        .secure_route(
+            "/api/merchant/commerce/entitlements",
+            &[("POST", "orders.write")],
+            post(grant_entitlement),
+        )
+        .secure_route(
+            "/api/merchant/commerce/entitlements/transition",
+            &[("POST", "orders.write")],
+            post(transition_entitlement),
+        )
+        .secure_route(
+            "/api/merchant/commerce/entitlements/cycle",
+            &[("POST", "orders.write")],
+            post(drive_entitlement_from_cycle),
+        )
+        .route(
+            "/store-api/commerce/entitlements/{holder}",
+            get(list_holder_entitlements),
+        )
+        .secure_route(
+            "/api/merchant/commerce/rentals",
+            &[("POST", "orders.write")],
+            post(create_rental),
+        )
+        .secure_route(
+            "/api/merchant/commerce/rentals/transition",
+            &[("POST", "orders.write")],
+            post(transition_rental),
+        )
+        .secure_route(
+            "/api/merchant/commerce/metering/record",
+            &[("POST", "orders.write")],
+            post(record_metering),
+        )
+        .secure_route(
+            "/api/merchant/commerce/metering/rate",
+            &[("POST", "orders.write")],
+            post(rate_metering),
+        )
+        .secure_route(
+            "/api/merchant/commerce/splits",
+            &[("POST", "payments.manage")],
+            post(record_split),
+        )
+        .secure_route(
+            "/api/merchant/commerce/splits/release",
+            &[("POST", "payments.manage")],
+            post(release_payout),
+        )
+        .secure_route(
+            "/api/merchant/commerce/splits/refund",
+            &[("POST", "payments.manage")],
+            post(refund_split),
+        )
+        .secure_route(
+            "/api/merchant/commerce/reconcile",
+            &[("POST", "orders.read")],
+            post(reconcile_order),
+        )
+        .secure_route(
+            "/api/merchant/commerce/tasks/{profile}/{channel}",
+            &[("GET", "settings.read")],
+            get(plan_tasks_http),
+        )
+        .route(
+            "/store-api/commerce/tasks/{profile}",
+            get(storefront_tasks_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/tools/discover",
+            &[("GET", "apps.read")],
+            get(discover_tools_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/design/plan",
+            &[("POST", "settings.read")],
+            post(design_plan_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/handover/export",
+            &[("POST", "settings.read")],
+            post(handover_export_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/release/status",
+            &[("GET", "settings.read")],
+            get(release_status_http),
+        )
+}

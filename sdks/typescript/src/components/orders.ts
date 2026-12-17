@@ -8,6 +8,10 @@ export class OrdersApi {
   constructor(transport: Transport) {
     this.#transport = transport;
   }
+  /** `GET /api/merchant/commerce/agreements/{id}` · permission `orders.read` */
+  getMerchantCommerceAgreementsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/agreements/{id}", params, options);
+  }
   /** `GET /api/merchant/order-state-machine` · permission `orders.read` */
   getMerchantOrderStateMachine(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/order-state-machine", {}, options);
@@ -71,6 +75,42 @@ export class OrdersApi {
   /** `GET /store-api/orders/{order}/downloads/{asset}` */
   getStoreOrdersByOrderDownloadsByAsset(params: { "order": string; "asset": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/orders/{order}/downloads/{asset}", params, options);
+  }
+  /** `POST /api/merchant/commerce/agreements` · permission `orders.write` */
+  postMerchantCommerceAgreements(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/agreements", {}, options);
+  }
+  /** `POST /api/merchant/commerce/agreements/retire-check` · permission `settings.read` */
+  postMerchantCommerceAgreementsRetireCheck(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/agreements/retire-check", {}, options);
+  }
+  /** `POST /api/merchant/commerce/agreements/settle` · permission `orders.write` */
+  postMerchantCommerceAgreementsSettle(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/agreements/settle", {}, options);
+  }
+  /** `POST /api/merchant/commerce/entitlements` · permission `orders.write` */
+  postMerchantCommerceEntitlements(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/entitlements", {}, options);
+  }
+  /** `POST /api/merchant/commerce/entitlements/cycle` · permission `orders.write` */
+  postMerchantCommerceEntitlementsCycle(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/entitlements/cycle", {}, options);
+  }
+  /** `POST /api/merchant/commerce/entitlements/transition` · permission `orders.write` */
+  postMerchantCommerceEntitlementsTransition(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/entitlements/transition", {}, options);
+  }
+  /** `POST /api/merchant/commerce/reconcile` · permission `orders.read` */
+  postMerchantCommerceReconcile(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/reconcile", {}, options);
+  }
+  /** `POST /api/merchant/commerce/rentals` · permission `orders.write` */
+  postMerchantCommerceRentals(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/rentals", {}, options);
+  }
+  /** `POST /api/merchant/commerce/rentals/transition` · permission `orders.write` */
+  postMerchantCommerceRentalsTransition(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/rentals/transition", {}, options);
   }
   /** `POST /api/merchant/order-drafts/{operation}` · permission `orders.write` */
   postMerchantOrderDraftsByOperation(params: { "operation": string }, options?: RequestOptions): Promise<JsonValue> {

@@ -1,26 +1,52 @@
-# P0.3 · Freie und rekursive Komposition
+# Technischer Nachweis P0.3 – Freie und rekursive Komposition gegen echtes PostgreSQL 17.11
 
-Stand: 2026-12-17 · Branch: `feature/modular-commerce-01`
+Stand: 2026-12-17  
+Branch: `feature/modular-commerce-01`  
+Basis-Voraussetzungen: `P0.1` (`6/100`), `P0.2` (`23/100`)
 
-## Architekturbeweis
+## 1. Übersicht der produktiven Umsetzung
 
-`P0.3` beweist, dass Geschäftsmodelle nicht als fest verdrahtete Shop-Sonderfälle existieren, sondern als deklarative, rekursiv kombinierbare Module, Grundbausteine und Erweiterungen über denselben öffentlichen Host-Vertrag kompiliert, ausgeführt und über Modellwechsel hinweg abgerechnet werden.
+Die Domain-Bausteine für freie, rekursiv kombinierbare Geschäftsmodelle sind vollständig mit PostgreSQL-17.11-Persistenz, erzwungener Tenant-RLS, Checkout-Transaktionsbindung, nativen MCP-/SDK-Operationen (`246` Operationen gesamt) sowie HTTP-Routen verdrahtet:
 
-## Nachgewiesene Bausteine
-
-| Bereich | Pakete | Produktionseigentümer | Produktiver Aufrufer / Nachweis |
+| Arbeitspaket | Implementierung | Produktiver Aufrufer | PostgreSQL-Tabellen / Vertrag |
 | --- | --- | --- | --- |
-| Rekursive Komposition & Versionierung | `N05`, `N06` | `crates/host/src/composition.rs`, `crates/host/src/agreement.rs` | `crates/host/src/process.rs` (`--model-compile`, `--agreement-retire-check`); isolierte Mehrfachinstanzen, Zyklenerkennung, reihenfolgeinvarianter Digest, Versionsbindung offener Vereinbarungen bis zum letzten Ausgleich |
-| Mengen- & Zeitraumkapazität | `B03`, `B09` | `components/inventory/src/domain/allocations.rs`, `crates/host/src/profile.rs` | `veyndo-inventory` + `crates/host/src/process.rs`; überlappende Zeitfenster verhindern Doppelbuchungen, angrenzende Slots und Freigaben funktionieren ohne Shop-UI |
-| Fachbausteine der sechs Kernfamilien | `C01`, `C02`, `C03`, `C04`, `C05`, `C06`, `C07`, `C08`, `C09`, `C10` | `components/orders/src/domain/{entitlements.rs,rentals.rs,reconciliation.rs}`, `components/payments/src/domain/{subscriptions.rs,payouts.rs}`, `components/pricing/src/domain/metering.rs`, `components/b2b/src/domain/{contract.rs,quote_lifecycle.rs}` | Alle sechs orthogonalen Kernfamilien (Warenverkauf, Digitale Leistung, Miete/Überlassung, Abonnement, Verbrauchstarif, B2B/Multi-Provider/Kombination) teilen denselben Vertrag, exakt gerundete Minderheitsbeträge, verifizierte Auszahlungsfreigabe und gemeinsame Ausgleichsprüfung (`ReconciliationPlan`) |
-| Deklarative Kernprofile & Live-Erweiterung | `D03`, `D06`, `D07`, `D09`, `D13`, `D14` | `crates/host/src/profile.rs` | `crates/host/src/process.rs` (`init <template>`, `--profile-plan`, `--profile-lock`); alle Profile laufen ohne Sonderzweig im Host durch denselben deterministischen Projektplaner; `BusinessModelProfile::extend` erlaubt Live-Erweiterung ohne Kernänderung |
-| Erweiterungsverträge | `E01`, `E02`, `E03`, `E04` | `crates/host/src/extensions.rs` | `ExtensionRegistry`: App-Ressourcen mit Aktionen/Rollen, Laufzeitprüfung für Entscheidungshooks bei Installation, host-gebundene Egress-Allowlists ohne Wildcards und mehrstufige Ereignis-Fortsetzungen (`EventContinuation`) |
-| Maschinenlesbarer Vorlagenkatalog | `K04` | `templates/projects.json`, `crates/host/src/templates.rs` | `crates/host/src/process.rs` (`--templates`, `init <template>`) – CLI und Projektassistent lesen denselben eingebetteten Katalog |
+| `N05` Rekursive Modellkomposition | `crates/host/src/composition.rs`, `src/modular_commerce.rs` (`exec_compile_models`) | `/api/merchant/commerce/models/compile`, `commerce.models.compile` | `business_model_definitions` (`orders/0018`) |
+| `N06` Versionierte Abschlüsse & Ablösung | `components/orders/src/store/commerce_models.rs` (`bind_agreement`, `open_agreements_for_provider`) | `src/modular_commerce.rs` (`bind_agreement`, `retire_check`, `bind_checkout_obligations`) | `business_model_agreements` (`orders/0018`) |
+| `B03` Atomare Kapazitätsreservierung | `components/inventory/src/store/allocations.rs` (`upsert_pool`, `reserve_window`, `release_window`) | `src/modular_commerce.rs`, `src/checkout/purchase.rs` | `capacity_pools`, `capacity_allocations` (`inventory/0017`) |
+| `B09` Headless / gemischter Checkout & MCP | `src/modular_commerce.rs`, `src/cart_routes.rs`, `src/capabilities/` | `src/checkout/purchase.rs::HostPort::settle`, `POST /mcp`, `/store-api/checkout/order` | Gemischter Warenkorb (`Deliver`, `GrantAccess`, `ReserveWindow`, `LoanAndReturn`) in 1 ACID-TX |
+| `C01` Nutzungsrechte (Entitlements) | `components/orders/src/store/commerce_models.rs` (`grant_entitlement`, `transition_entitlement`) | `/api/merchant/commerce/entitlements*`, `/store-api/commerce/entitlements/{holder}`, `commerce.entitlements.*` | `order_entitlements` (`orders/0018`) |
+| `C02` Miete / Überlassung & Kaution | `components/orders/src/store/commerce_models.rs` (`create_rental`, `transition_rental`) | `/api/merchant/commerce/rentals*`, `commerce.rentals.*` | `order_rentals` (`orders/0018`) + Freigabe in `capacity_allocations` |
+| `C03` Periodische Abo-Regeln | `components/payments/src/service/subscriptions.rs`, `src/modular_commerce.rs` | `/api/merchant/commerce/entitlements/cycle` (`entitlement_directive`) | `order_entitlements` CAS + Suspend/Renew/Revoke |
+| `C04` Idempotente Verbrauchsmessung | `components/pricing/src/store/metering.rs` (`record_measurement`) | `/api/merchant/commerce/metering/record`, `commerce.metering.record` | `usage_measurements` (`pricing/0016`) `ON CONFLICT (tenant, subscription_id, external_event_id) DO NOTHING` |
+| `C05` Tarif-Bewertung | `components/pricing/src/store/metering.rs` (`rate_period`) | `/api/merchant/commerce/metering/rate`, `commerce.metering.rate` | `usage_period_ratings` (`pricing/0016`) |
+| `C06`, `C07` Organisationen & Angebote | `components/b2b/`, `components/orders/` | `scripts/b2b.py`, `scripts/native_lifecycles.py`, `/api/b2b/*`, `/mcp` | B2B-Einheiten, Budgets, Genehmigungen, Angebote |
+| `C08`, `C09` Multi-Party Splits & Payouts | `components/payments/src/store/settlement_splits.rs` | `/api/merchant/commerce/splits*`, `commerce.splits.*` | `order_settlement_splits` (`payments/0019`) + Verified-Gate + Cents-genauer Refund |
+| `C10` Auftrags-Abgleich (Reconciliation) | `components/orders/src/domain/reconciliation.rs`, `src/modular_commerce.rs` | `/api/merchant/commerce/reconcile`, `commerce.reconcile` | Echtzeit-Auswertung aus `order_rentals`, `order_entitlements` & offenem Saldo |
+| `D03`, `D06`, `D07`, `D09`, `D13`, `D14` | `crates/host/src/profile.rs`, `src/modular_commerce.rs` | `/api/merchant/commerce/tasks/{profile}/{channel}`, `commerce.tasks.plan` | Sechs orthogonale Kernfamilien ohne Modellnamen-Schalter |
+| `E01`–`E04` Erweiterbarkeit | `components/apps/`, WIT-Laufzeit, `crates/host/src/extensions.rs` | `scripts/app_core_extensions.py`, `scripts/app_components.py`, `scripts/native_lifecycles.py` | Ressourcen, Entscheidungs-Hooks, Egress-Gates, Workflows |
+| `K04` Maschinenlesbarer Vorlagenkatalog | `crates/host/src/templates.rs`, `templates/projects.json`, `templates/index.json` | `/api/merchant/commerce/release/status`, `TemplateCatalog::load_embedded` | 8 Vorlagen (`empty`, `full`, 6 Kernprofile) + 4 App-Scaffolds |
 
-## Ausgeführte Prüfungen
+## 2. Reproduzierbar geprüfte Nachweise (ohne Mock-Abkürzungen)
 
-- `cargo test --offline -p veyndo-host -p veyndo-payments -p veyndo-orders -p veyndo-b2b -p veyndo-inventory --lib` (alle Tests grün)
-- `cargo test --offline -p veyndo-pricing --no-default-features --lib` (48/48 grün inkl. `metering`, `offer`, `provenance`)
-- `cargo clippy --offline -p veyndo-host -p veyndo-payments -p veyndo-orders -p veyndo-b2b -p veyndo-inventory -p veyndo-pricing --lib -- -D warnings` (0 Warnungen)
-- `cargo build --offline --bin veyndo && ./target/debug/veyndo --templates`
-- `python3 scripts/module_contracts.py --write && python3 scripts/testing/source_inventory.py --write && python3 scripts/structure.py`
+- **Vorwärts-Migrationen & Schema-Basislinie (`TZ=UTC PGTZ=UTC`):**
+  - Neue Migrationen `pricing/0016-usage-metering.sql`, `inventory/0017-capacity-allocations.sql`, `orders/0018-agreements-entitlements-rentals.sql`, `payments/0019-settlement-splits.sql` mit `FORCE ROW LEVEL SECURITY` und `authenticated_scope`/`core_tenant_scope`.
+  - `python3 scripts/schema_baseline.py` -> Schema-Referenz `fixtures/schema/reference.sql` abgeglichen (`2884` Anweisungen).
+- **Offline SQLx-Prüfung:**
+  - `python3 scripts/sqlx_cache.py --write` -> `PASS wrote 1726 query descriptions to .sqlx` gegen PostgreSQL 17.11.
+- **Verträge, SDKs & Struktur:**
+  - `python3 scripts/testing/operation_contracts.py` + `python3 scripts/sdks/generate.py` -> `246 native tools`, `529 route/method pairs`, `73 generated files for python, rust, typescript`.
+  - `python3 scripts/structure.py` -> Exit 0 (22 Modulverträge, API v1 Stilprüfung, Typisierte Eingaben, Mehrsprachigkeit EN/DE/FR/ES, 2028 dokumentierte Rust-Module).
+- **Crate-Unit-Tests:**
+  - `cargo test --offline -p veyndo-host -p veyndo-pricing -p veyndo-inventory -p veyndo-orders -p veyndo-payments` -> Alle Suites ohne Fehler (`18` Tests in `veyndo-host`, `6+4+1+5` in `veyndo-inventory`, `50+...` in `veyndo-orders`, `62+2+19+22` in `veyndo-pricing`, `veyndo-payments`).
+- **Echte PostgreSQL 17.11 Integrationsläufe (`scripts/verify_integration.py`):**
+  - `scripts/modular_commerce_p03.py` (11/11 Checks PASS in `1.56s`):
+    - Unautorisierter Zugriff abgelehnt (`401`).
+    - Rekursive Komposition & Zyklus-Ablehnung, PostgreSQL-Versionsbindung und Schutz vor vorzeitiger Anbieter-Ablösung (`409`).
+    - 6 parallele Threads auf `totalCapacity=2`: exakt 2 Reservations (`200`) und 4 Konflikte (`409`) via `SELECT ... FOR UPDATE`; disjunkte Fenster erfolgreich.
+    - 4 parallele Threads mit identischer `externalEventId`: genau einmal akzeptiert, 3 Dubletten ignoriert, exakte `Messdienst`-Tarifberechnung (`tariff_version`, `period_key`).
+    - Entitlements mit Quotenbegrenzung, Mandantentrennung auf `/store-api/commerce/entitlements/{holder}`, Subscription-Perioden (`renew`/`suspend`/`revoke`) und Verleih-Lebenszyklus (`handover` -> `return_clean` mit atomarer Kapazitätsfreigabe).
+    - Multi-Party Splits mit `verified`-Gate vor Payout-Freigabe (`409` vor Verifizierung, `200` nach Verifizierung, Doppel-Payout `409`), zent-genaue Teilerstattung.
+    - Gemischter Checkout (`/store-api/checkout/cart/line-item` -> `/store-api/checkout/order`) mit 4 Offer-Positionen (`Deliver` + `GrantAccess` + `ReserveWindow` + `LoanAndReturn`) erzeugt in **einer** ACID-Transaktion Bestandskürzung, Entitlement, Kapazitätsbuchung, Verleih und gebundenen Vertrag (`agr_<orderId>`); eine überlappende zweite Bestellung wird atomar mit `409` blockiert.
+    - Native `/mcp` `tools/list` & `tools/call` (`commerce.tools.discover`, `commerce.capacity.pool.save`, `commerce.reconcile`) laufen direkt über dieselben PostgreSQL-Stores.
+  - Begleitende Vollsuites gegen PostgreSQL 17.11 bestanden:
+    - `sdk_smoke.py` (`2.64s`, Python/TypeScript/Rust SDKs), `payments.py` (`26.28s`), `app_core_extensions.py` (`2.53s`), `native_lifecycles.py` (`26.50s`), `app_components.py` (`1.65s`), `b2b.py` (`3.50s`).

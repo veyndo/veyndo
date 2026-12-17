@@ -37,6 +37,8 @@ struct AddedItem {
     id: Option<String>,
     #[serde(deserialize_with = "lenient")]
     quantity: Option<u64>,
+    #[serde(default)]
+    offer: Option<veyndo_pricing::offer::OfferLineRef>,
 }
 
 pub(crate) async fn create_cart(
@@ -124,8 +126,19 @@ pub(crate) async fn add_items(
         if qty > 10000 {
             return Err(bad("Quantity too large"));
         }
-        if let Some(i) = items.iter_mut().find(|i| i.id == id) {
-            i.quantity = i
+        if let Some(offer) = &row.offer {
+            offer.validate().map_err(|e| bad(e.to_string()))?;
+        }
+        let match_idx = items.iter().position(|i| {
+            i.id == id
+                && match (&i.offer, &row.offer) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => a.line_id == b.line_id,
+                    _ => false,
+                }
+        });
+        if let Some(idx) = match_idx {
+            items[idx].quantity = items[idx]
                 .quantity
                 .checked_add(qty as u32)
                 .ok_or(bad("Quantity overflow"))?;
@@ -133,7 +146,7 @@ pub(crate) async fn add_items(
             items.push(Item {
                 id: id.into(),
                 quantity: qty as u32,
-                offer: None,
+                offer: row.offer.clone(),
             });
         }
     }

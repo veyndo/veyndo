@@ -16,6 +16,18 @@ export class HostApi {
   getHealth(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/health", {}, options);
   }
+  /** `GET /api/merchant/commerce/release/status` · permission `settings.read` */
+  getMerchantCommerceReleaseStatus(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/release/status", {}, options);
+  }
+  /** `GET /api/merchant/commerce/tasks/{profile}/{channel}` · permission `settings.read` */
+  getMerchantCommerceTasksByProfileByChannel(params: { "profile": string; "channel": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/tasks/{profile}/{channel}", params, options);
+  }
+  /** `GET /api/merchant/commerce/tools/discover` · permission `apps.read` */
+  getMerchantCommerceToolsDiscover(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/tools/discover", {}, options);
+  }
   /** `GET /api/merchant/custom-fields/{resource}` · permission `read` */
   getMerchantCustomFieldsByResource(params: { "resource": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/custom-fields/{resource}", params, options);
@@ -31,6 +43,26 @@ export class HostApi {
   /** `GET /api/merchant/custom-types/{id}` · permission `read` */
   getMerchantCustomTypesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/custom-types/{id}", params, options);
+  }
+  /** `GET /store-api/commerce/entitlements/{holder}` */
+  getStoreCommerceEntitlementsByHolder(params: { "holder": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/entitlements/{holder}", params, options);
+  }
+  /** `GET /store-api/commerce/tasks/{profile}` */
+  getStoreCommerceTasksByProfile(params: { "profile": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/commerce/tasks/{profile}", params, options);
+  }
+  /** `POST /api/merchant/commerce/design/plan` · permission `settings.read` */
+  postMerchantCommerceDesignPlan(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/design/plan", {}, options);
+  }
+  /** `POST /api/merchant/commerce/handover/export` · permission `settings.read` */
+  postMerchantCommerceHandoverExport(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/handover/export", {}, options);
+  }
+  /** `POST /api/merchant/commerce/models/compile` · permission `settings.write` */
+  postMerchantCommerceModelsCompile(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/models/compile", {}, options);
   }
   /** `POST /api/merchant/custom-types` · permission `developer.manage` */
   postMerchantCustomTypes(options?: RequestOptions): Promise<JsonValue> {

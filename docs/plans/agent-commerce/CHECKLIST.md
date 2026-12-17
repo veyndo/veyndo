@@ -2,7 +2,7 @@
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**23 von 100 Paketen** · 2 von 6 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
+**48 von 100 Paketen** · 3 von 6 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
@@ -45,32 +45,32 @@ Vom leeren Prozess über ein einzelnes zustandsbehaftetes Modul bis zum heutigen
 
 Eine unabhängige Person setzt aus vorhandenen Fähigkeiten und Erweiterungen (`E01–E04`) ein bisher unbekanntes Modell zusammen und verwendet es in einem weiteren Modell. Änderungen an Host, Checkout, zentralen Routen oder Werkzeugen sind ausgeschlossen. Die sechs orthogonalen Kernfamilien (`D02`, `D03`, `D06`, `D07`, `D09`, `D13`) funktionieren einzeln ohne Vollshop und kombiniert im selben Vertrag. Geänderte Fassungen betreffen neue Abschlüsse, alte Ansprüche bleiben erfüllbar. Der Test umfasst Konkurrenz, Wiederholung, Konflikte, teilweise Erfüllung und Ausgleich gegen echtes PostgreSQL.
 
-- [ ] N05 · Modelle als wiederverwendbare Module kompilieren
-- [ ] N06 · Vereinbarungen über Modellwechsel hinweg ausführen
-- [ ] B03 · Mengen und Zeiträume reservieren
-- [ ] B09 · Alle Grundbausteine öffentlich nutzbar machen
-- [ ] C01 · Nutzungsrechte als eigenen Baustein führen
-- [ ] C02 · Überlassung und Rückgabe verwalten
-- [ ] C03 · Wiederkehrende Leistungen aktivierbar machen
-- [ ] C04 · Verbrauch nachweisbar erfassen
-- [ ] C05 · Zeit, Tarife und Kontingente kombinieren
-- [ ] C06 · Organisationen und Beschaffungswege ermöglichen
-- [ ] C07 · Verhandlungen als Vertragsversionen führen
-- [ ] C08 · Mehrere Leistungserbringer abbilden
-- [ ] C09 · Anteile und Rückerstattungen abrechnen
-- [ ] C10 · Erfüllung und Ausgleich herstellen
-- [ ] D03 · Digitale Leistung als Profil ausliefern
-- [ ] D06 · Miete und Überlassung als Profil ausliefern
-- [ ] D07 · Abonnement als Profil ausliefern
-- [ ] D09 · Abrechnung nach Verbrauch als Profil ausliefern
-- [ ] D13 · Kombinierte Geschäftsmodelle als Profil ausliefern
-- [ ] D14 · Modelländerung und freie Kombination bedienen
-- [ ] E01 · Eigene Daten und Aktionen freigeben
-- [ ] E02 · Eigene Entscheidungslogik anschließen
-- [ ] E03 · Anbieter und Drittsysteme verbinden
-- [ ] E04 · Abläufe über Ereignisse fortsetzen
-- [ ] K04 · Einen Vorlagenkatalog verwenden
-- [ ] Gesamtabnahme P0.3
+- [x] N05 · Modelle als wiederverwendbare Module kompilieren · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] N06 · Vereinbarungen über Modellwechsel hinweg ausführen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] B03 · Mengen und Zeiträume reservieren · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] B09 · Alle Grundbausteine öffentlich nutzbar machen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] C01 · Nutzungsrechte als eigenen Baustein führen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] C02 · Überlassung und Rückgabe verwalten · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] C03 · Wiederkehrende Leistungen aktivierbar machen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] C04 · Verbrauch nachweisbar erfassen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] C05 · Zeit, Tarife und Kontingente kombinieren · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] C06 · Organisationen und Beschaffungswege ermöglichen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] C07 · Verhandlungen als Vertragsversionen führen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] C08 · Mehrere Leistungserbringer abbilden · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] C09 · Anteile und Rückerstattungen abrechnen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] C10 · Erfüllung und Ausgleich herstellen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] D03 · Digitale Leistung als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] D06 · Miete und Überlassung als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] D07 · Abonnement als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] D09 · Abrechnung nach Verbrauch als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] D13 · Kombinierte Geschäftsmodelle als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] D14 · Modelländerung und freie Kombination bedienen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] E01 · Eigene Daten und Aktionen freigeben · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] E02 · Eigene Entscheidungslogik anschließen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] E03 · Anbieter und Drittsysteme verbinden · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] E04 · Abläufe über Ereignisse fortsetzen · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] K04 · Einen Vorlagenkatalog verwenden · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
+- [x] Gesamtabnahme P0.3 · [Nachweis](../../../docs/evidence/modular-commerce-p03.md)
 
 ## P1.1a · Deterministische Bedienbarkeit aus TaskSpec
 

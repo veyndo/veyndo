@@ -127,7 +127,10 @@ impl Purchase for Server<'_> {
         cart: &'a StoredCart,
         order: &'a mut Value,
     ) -> PortFuture<'a, ()> {
-        Box::pin(pos::settle(tx, h, cart, order))
+        Box::pin(async move {
+            pos::settle(tx, h, cart, order).await?;
+            crate::modular_commerce::bind_checkout_obligations(tx, &cart.tenant, order).await
+        })
     }
     fn fence<'a, 'c: 'a>(&'a self, tx: &'a mut Tx<'c>) -> PortFuture<'a, ()> {
         Box::pin(agent_runs::checkpoint::fence_commit(self.0, tx))

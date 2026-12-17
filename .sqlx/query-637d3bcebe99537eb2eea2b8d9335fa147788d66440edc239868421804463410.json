@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO usage_measurements(tenant, subscription_id, external_event_id, source, meter_unit, quantity, period_key)\n           VALUES($1, $2, $3, $4, $5, $6, $7)\n           ON CONFLICT (tenant, subscription_id, external_event_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "637d3bcebe99537eb2eea2b8d9335fa147788d66440edc239868421804463410"
+}

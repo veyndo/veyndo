@@ -782,6 +782,61 @@ export interface MerchantCatalogSaveOutput {
   [key: string]: unknown;
 }
 
+/** Input of `commerce.capacity.pool.save`. */
+export interface CommerceCapacityPoolSaveInput {
+  "resourceKey": string;
+  "totalCapacity": number;
+  "unit"?: string;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.capacity.pool.save`. */
+export interface CommerceCapacityPoolSaveOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.capacity.reserve`. */
+export interface CommerceCapacityReserveInput {
+  "endsAt": number;
+  "id"?: string;
+  "orderId"?: string;
+  "quantity": number;
+  "resourceKey": string;
+  "startsAt": number;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.capacity.reserve`. */
+export interface CommerceCapacityReserveOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.capacity.release`. */
+export interface CommerceCapacityReleaseInput {
+  "id": string;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.capacity.release`. */
+export interface CommerceCapacityReleaseOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `currency.list`. */
 export interface CurrencyListInput {
 }
@@ -890,6 +945,48 @@ export interface MerchantCustomerGroupsOutput {
   "email"?: string;
   "id"?: string;
   "roles"?: Array<JsonValue>;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.metering.record`. */
+export interface CommerceMeteringRecordInput {
+  "externalEventId": string;
+  "meterUnit": string;
+  "periodKey": string;
+  "quantity": number;
+  "source": string;
+  "subscriptionId": string;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.metering.record`. */
+export interface CommerceMeteringRecordOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.metering.rate`. */
+export interface CommerceMeteringRateInput {
+  "currency": string;
+  "meterUnit": string;
+  "periodKey": string;
+  "subscriptionId": string;
+  "tariff": JsonValue;
+  "tariffVersion": string;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.metering.rate`. */
+export interface CommerceMeteringRateOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
   [key: string]: unknown;
 }
 
@@ -1673,6 +1770,153 @@ export interface MerchantOrderCompleteOutput {
   [key: string]: unknown;
 }
 
+/** Input of `commerce.models.compile`. */
+export interface CommerceModelsCompileInput {
+  "definitions": Array<JsonValue>;
+  "rootId": string;
+  "versionReq"?: string;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.models.compile`. */
+export interface CommerceModelsCompileOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.agreements.bind`. */
+export interface CommerceAgreementsBindInput {
+  "agreementId"?: string;
+  "compiledDigest": string;
+  "modelId": string;
+  "modelVersion": string;
+  "openObligations": number;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.agreements.bind`. */
+export interface CommerceAgreementsBindOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.agreements.settle`. */
+export interface CommerceAgreementsSettleInput {
+  "agreementId": string;
+  "revision": number;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.agreements.settle`. */
+export interface CommerceAgreementsSettleOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.entitlements.grant`. */
+export interface CommerceEntitlementsGrantInput {
+  "holderId": string;
+  "maxUses"?: number;
+  "orderId": string;
+  "paid": boolean;
+  "subjectId": string;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.entitlements.grant`. */
+export interface CommerceEntitlementsGrantOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.entitlements.transition`. */
+export interface CommerceEntitlementsTransitionInput {
+  "action": string;
+  "id": string;
+  "revision": number;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.entitlements.transition`. */
+export interface CommerceEntitlementsTransitionOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.rentals.create`. */
+export interface CommerceRentalsCreateInput {
+  "allocationId"?: string;
+  "depositMinor": number;
+  "orderId": string;
+  "resourceKey": string;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.rentals.create`. */
+export interface CommerceRentalsCreateOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.rentals.transition`. */
+export interface CommerceRentalsTransitionInput {
+  "action": string;
+  "id": string;
+  "revision": number;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.rentals.transition`. */
+export interface CommerceRentalsTransitionOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.reconcile`. */
+export interface CommerceReconcileInput {
+  "openBalanceMinor"?: number;
+  "orderId": string;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.reconcile`. */
+export interface CommerceReconcileOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `checkout.payment.methods`. */
 export interface CheckoutPaymentMethodsInput {
 }
@@ -1809,6 +2053,59 @@ export interface MerchantPaymentOnboardingOutput {
   "providers"?: Array<JsonValue>;
   "settlement"?: JsonValue;
   "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.splits.record`. */
+export interface CommerceSplitsRecordInput {
+  "orderId": string;
+  "split": JsonValue;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.splits.record`. */
+export interface CommerceSplitsRecordOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.splits.release`. */
+export interface CommerceSplitsReleaseInput {
+  "orderId": string;
+  "partyId": string;
+  "revision": number;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.splits.release`. */
+export interface CommerceSplitsReleaseOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.splits.refund`. */
+export interface CommerceSplitsRefundInput {
+  "orderId": string;
+  "refundMinor": number;
+  "revision": number;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.splits.refund`. */
+export interface CommerceSplitsRefundOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
   "status"?: string;
   [key: string]: unknown;
 }
@@ -5023,6 +5320,38 @@ export interface MerchantCustomSearchOutput {
   [key: string]: unknown;
 }
 
+/** Input of `commerce.tasks.plan`. */
+export interface CommerceTasksPlanInput {
+  "channel": "agent" | "storefront" | "admin" | "embed";
+  "profileId": string;
+  [key: string]: unknown;
+}
+
+/** Output of `commerce.tasks.plan`. */
+export interface CommerceTasksPlanOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.tools.discover`. */
+export interface CommerceToolsDiscoverInput {
+  "q"?: string;
+}
+
+/** Output of `commerce.tools.discover`. */
+export interface CommerceToolsDiscoverOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.project.resolve`. */
 export interface MerchantProjectResolveInputDesiredCapabilitiesItem {
   "id": string;
@@ -5216,6 +5545,9 @@ export interface ToolInputs {
   "merchant.catalog.context": MerchantCatalogContextInput;
   "merchant.catalog.prepare": MerchantCatalogPrepareInput;
   "merchant.catalog.save": MerchantCatalogSaveInput;
+  "commerce.capacity.pool.save": CommerceCapacityPoolSaveInput;
+  "commerce.capacity.reserve": CommerceCapacityReserveInput;
+  "commerce.capacity.release": CommerceCapacityReleaseInput;
   "currency.list": CurrencyListInput;
   "currency.select": CurrencySelectInput;
   "merchant.currencies.refresh": MerchantCurrenciesRefreshInput;
@@ -5223,6 +5555,8 @@ export interface ToolInputs {
   "merchant.currencies.jobs": MerchantCurrenciesJobsInput;
   "merchant.currencies.job": MerchantCurrenciesJobInput;
   "merchant.customer.groups": MerchantCustomerGroupsInput;
+  "commerce.metering.record": CommerceMeteringRecordInput;
+  "commerce.metering.rate": CommerceMeteringRateInput;
   "merchant.delivery.split": MerchantDeliverySplitInput;
   "checkout.options": CheckoutOptionsInput;
   "checkout.select": CheckoutSelectInput;
@@ -5258,6 +5592,14 @@ export interface ToolInputs {
   "merchant.order.context": MerchantOrderContextInput;
   "merchant.order.review": MerchantOrderReviewInput;
   "merchant.order.complete": MerchantOrderCompleteInput;
+  "commerce.models.compile": CommerceModelsCompileInput;
+  "commerce.agreements.bind": CommerceAgreementsBindInput;
+  "commerce.agreements.settle": CommerceAgreementsSettleInput;
+  "commerce.entitlements.grant": CommerceEntitlementsGrantInput;
+  "commerce.entitlements.transition": CommerceEntitlementsTransitionInput;
+  "commerce.rentals.create": CommerceRentalsCreateInput;
+  "commerce.rentals.transition": CommerceRentalsTransitionInput;
+  "commerce.reconcile": CommerceReconcileInput;
   "checkout.payment.methods": CheckoutPaymentMethodsInput;
   "checkout.payment.method.revoke": CheckoutPaymentMethodRevokeInput;
   "checkout.payment.instructions": CheckoutPaymentInstructionsInput;
@@ -5266,6 +5608,9 @@ export interface ToolInputs {
   "merchant.payment.details": MerchantPaymentDetailsInput;
   "merchant.payment.providers": MerchantPaymentProvidersInput;
   "merchant.payment.onboarding": MerchantPaymentOnboardingInput;
+  "commerce.splits.record": CommerceSplitsRecordInput;
+  "commerce.splits.release": CommerceSplitsReleaseInput;
+  "commerce.splits.refund": CommerceSplitsRefundInput;
   "automation.catalog": AutomationCatalogInput;
   "automation.list": AutomationListInput;
   "automation.save": AutomationSaveInput;
@@ -5403,6 +5748,8 @@ export interface ToolInputs {
   "merchant.custom.values": MerchantCustomValuesInput;
   "merchant.custom.values.set": MerchantCustomValuesSetInput;
   "merchant.custom.search": MerchantCustomSearchInput;
+  "commerce.tasks.plan": CommerceTasksPlanInput;
+  "commerce.tools.discover": CommerceToolsDiscoverInput;
   "merchant.project.resolve": MerchantProjectResolveInput;
 }
 
@@ -5448,6 +5795,9 @@ export interface ToolOutputs {
   "merchant.catalog.context": MerchantCatalogContextOutput;
   "merchant.catalog.prepare": MerchantCatalogPrepareOutput;
   "merchant.catalog.save": MerchantCatalogSaveOutput;
+  "commerce.capacity.pool.save": CommerceCapacityPoolSaveOutput;
+  "commerce.capacity.reserve": CommerceCapacityReserveOutput;
+  "commerce.capacity.release": CommerceCapacityReleaseOutput;
   "currency.list": CurrencyListOutput;
   "currency.select": CurrencySelectOutput;
   "merchant.currencies.refresh": MerchantCurrenciesRefreshOutput;
@@ -5455,6 +5805,8 @@ export interface ToolOutputs {
   "merchant.currencies.jobs": MerchantCurrenciesJobsOutput;
   "merchant.currencies.job": MerchantCurrenciesJobOutput;
   "merchant.customer.groups": MerchantCustomerGroupsOutput;
+  "commerce.metering.record": CommerceMeteringRecordOutput;
+  "commerce.metering.rate": CommerceMeteringRateOutput;
   "merchant.delivery.split": MerchantDeliverySplitOutput;
   "checkout.options": CheckoutOptionsOutput;
   "checkout.select": CheckoutSelectOutput;
@@ -5490,6 +5842,14 @@ export interface ToolOutputs {
   "merchant.order.context": MerchantOrderContextOutput;
   "merchant.order.review": MerchantOrderReviewOutput;
   "merchant.order.complete": MerchantOrderCompleteOutput;
+  "commerce.models.compile": CommerceModelsCompileOutput;
+  "commerce.agreements.bind": CommerceAgreementsBindOutput;
+  "commerce.agreements.settle": CommerceAgreementsSettleOutput;
+  "commerce.entitlements.grant": CommerceEntitlementsGrantOutput;
+  "commerce.entitlements.transition": CommerceEntitlementsTransitionOutput;
+  "commerce.rentals.create": CommerceRentalsCreateOutput;
+  "commerce.rentals.transition": CommerceRentalsTransitionOutput;
+  "commerce.reconcile": CommerceReconcileOutput;
   "checkout.payment.methods": CheckoutPaymentMethodsOutput;
   "checkout.payment.method.revoke": CheckoutPaymentMethodRevokeOutput;
   "checkout.payment.instructions": CheckoutPaymentInstructionsOutput;
@@ -5498,6 +5858,9 @@ export interface ToolOutputs {
   "merchant.payment.details": MerchantPaymentDetailsOutput;
   "merchant.payment.providers": MerchantPaymentProvidersOutput;
   "merchant.payment.onboarding": MerchantPaymentOnboardingOutput;
+  "commerce.splits.record": CommerceSplitsRecordOutput;
+  "commerce.splits.release": CommerceSplitsReleaseOutput;
+  "commerce.splits.refund": CommerceSplitsRefundOutput;
   "automation.catalog": AutomationCatalogOutput;
   "automation.list": AutomationListOutput;
   "automation.save": AutomationSaveOutput;
@@ -5635,6 +5998,8 @@ export interface ToolOutputs {
   "merchant.custom.values": MerchantCustomValuesOutput;
   "merchant.custom.values.set": MerchantCustomValuesSetOutput;
   "merchant.custom.search": MerchantCustomSearchOutput;
+  "commerce.tasks.plan": CommerceTasksPlanOutput;
+  "commerce.tools.discover": CommerceToolsDiscoverOutput;
   "merchant.project.resolve": MerchantProjectResolveOutput;
 }
 
@@ -5682,6 +6047,9 @@ export const toolCatalog = {
   "merchant.catalog.context": { component: "catalog", readOnly: true, description: "Read current catalogue intake language, currency, taxes and sandbox status" },
   "merchant.catalog.prepare": { component: "catalog", readOnly: false, description: "Prepare CSV, public URL or described demo products without saving" },
   "merchant.catalog.save": { component: "catalog", readOnly: false, description: "Explicitly save one reviewed new product in the current private sandbox" },
+  "commerce.capacity.pool.save": { component: "inventory", readOnly: false, description: "Create or update a divisible resource capacity pool in PostgreSQL" },
+  "commerce.capacity.reserve": { component: "inventory", readOnly: false, description: "Atomically reserve a non-overlapping time window capacity allocation with row locking" },
+  "commerce.capacity.release": { component: "inventory", readOnly: false, description: "Release a previously reserved capacity allocation idempotently" },
   "currency.list": { component: "pricing", readOnly: false, description: "Read currencies and FX context" },
   "currency.select": { component: "pricing", readOnly: false, description: "Select open-cart currency with revision" },
   "merchant.currencies.refresh": { component: "pricing", readOnly: false, description: "Refresh ECB rates" },
@@ -5689,6 +6057,8 @@ export const toolCatalog = {
   "merchant.currencies.jobs": { component: "pricing", readOnly: false, description: "List currency jobs" },
   "merchant.currencies.job": { component: "pricing", readOnly: false, description: "Read currency job" },
   "merchant.customer.groups": { component: "pricing", readOnly: false, description: "Read configured customer groups and their pricing basis" },
+  "commerce.metering.record": { component: "pricing", readOnly: false, description: "Ingest an idempotent metered usage event with deduplication on externalEventId" },
+  "commerce.metering.rate": { component: "pricing", readOnly: false, description: "Rate unrated metered events in a period idempotently using a declared UsageTariff" },
   "merchant.delivery.split": { component: "shipping", readOnly: false, description: "Move a strict subset of open shipment quantities into another package with revision and requestKey" },
   "checkout.options": { component: "checkout", readOnly: true, description: "Read available shipping and payment methods" },
   "checkout.select": { component: "checkout", readOnly: false, description: "Update country, delivery address, shipping and payment with cart revision" },
@@ -5724,6 +6094,14 @@ export const toolCatalog = {
   "merchant.order.context": { component: "orders", readOnly: false, description: "Read configured manual order context" },
   "merchant.order.review": { component: "orders", readOnly: false, description: "Prepare an actor-private authoritative native order quote" },
   "merchant.order.complete": { component: "orders", readOnly: false, description: "Explicit idempotent admin order checkout bound to reviewed revision and exact total" },
+  "commerce.models.compile": { component: "orders", readOnly: false, description: "Compile versioned business-model definitions, reject dependency cycles, and persist them in PostgreSQL" },
+  "commerce.agreements.bind": { component: "orders", readOnly: false, description: "Bind an immutable version-pinned commercial agreement in PostgreSQL" },
+  "commerce.agreements.settle": { component: "orders", readOnly: false, description: "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS" },
+  "commerce.entitlements.grant": { component: "orders", readOnly: false, description: "Grant a time- or quota-bounded digital entitlement bound to an order and holder" },
+  "commerce.entitlements.transition": { component: "orders", readOnly: false, description: "Transition an entitlement state (activate, redeem, renew, suspend, revoke) with optimistic CAS" },
+  "commerce.rentals.create": { component: "orders", readOnly: false, description: "Create a rental handover record linked to an optional capacity allocation and deposit" },
+  "commerce.rentals.transition": { component: "orders", readOnly: false, description: "Advance a rental handover (handover, record_damage, return_clean, close) and release capacity" },
+  "commerce.reconcile": { component: "orders", readOnly: true, description: "Reconcile an order's PostgreSQL rentals, entitlements and open payment balance into a settlement plan" },
   "checkout.payment.methods": { component: "payments", readOnly: true, description: "List redacted saved methods for the current owning customer account" },
   "checkout.payment.method.revoke": { component: "payments", readOnly: false, description: "Revoke the owning customer saved method and queue provider cleanup" },
   "checkout.payment.instructions": { component: "payments", readOnly: true, description: "Read recipient instructions for the original customer checkout" },
@@ -5732,6 +6110,9 @@ export const toolCatalog = {
   "merchant.payment.details": { component: "payments", readOnly: true, description: "Read native payment history and provider transaction fees" },
   "merchant.payment.providers": { component: "payments", readOnly: false, description: "Read installed payment contracts and merchant account readiness" },
   "merchant.payment.onboarding": { component: "payments", readOnly: false, description: "Approved provider onboarding scoped to merchant and sales channel" },
+  "commerce.splits.record": { component: "payments", readOnly: false, description: "Record a multi-party settlement split ledger entry in PostgreSQL" },
+  "commerce.splits.release": { component: "payments", readOnly: false, description: "Release a party payout after verifying KYC/verification gating" },
+  "commerce.splits.refund": { component: "payments", readOnly: false, description: "Record a proportional or party-targeted refund split against an order ledger" },
   "automation.catalog": { component: "marketing", readOnly: true, description: "Read original rule scopes and executable native action contracts" },
   "automation.list": { component: "marketing", readOnly: true, description: "Read own rule, promotion and flow definitions and jobs" },
   "automation.save": { component: "marketing", readOnly: false, description: "Revision-bound rule, promotion, channel or Flow write" },
@@ -5869,6 +6250,8 @@ export const toolCatalog = {
   "merchant.custom.values": { component: "host", readOnly: false, description: "Read the custom field values of one object" },
   "merchant.custom.values.set": { component: "host", readOnly: false, description: "Set or remove validated custom field values of an object or line item at its revision" },
   "merchant.custom.search": { component: "host", readOnly: false, description: "Find objects by exact indexed custom field values with a keyset cursor" },
+  "commerce.tasks.plan": { component: "host", readOnly: true, description: "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel" },
+  "commerce.tools.discover": { component: "host", readOnly: true, description: "Discover goal-relevant permitted native commerce operations without loading all schemas" },
   "merchant.project.resolve": { component: "host", readOnly: true, description: "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything." },
 } as const;
 

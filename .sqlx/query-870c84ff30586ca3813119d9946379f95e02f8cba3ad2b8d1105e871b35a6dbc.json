@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT total_capacity FROM capacity_pools WHERE tenant=$1 AND resource_key=$2 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total_capacity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "capacity_pools",
+            "name": "total_capacity"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "870c84ff30586ca3813119d9946379f95e02f8cba3ad2b8d1105e871b35a6dbc"
+}
