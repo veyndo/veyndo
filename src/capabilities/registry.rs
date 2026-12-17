@@ -215,6 +215,30 @@ impl Operation {
     pub(crate) fn input_schema(&self) -> Value {
         self.input.clone()
     }
+    /// Bind the offline module contract to the schemas actually served by this build.
+    pub(crate) fn matches_contract(
+        &self,
+        permissions: &[String],
+        requires: &[String],
+        has_output: bool,
+        schema_hash: &str,
+    ) -> bool {
+        use sha2::{Digest, Sha256};
+        if permissions != self.facts.permissions
+            || requires != self.facts.requires
+            || has_output != self.output.is_some()
+        {
+            return false;
+        }
+        let mut schemas = match &self.output {
+            Some(output) => json!({"inputSchema": &self.input, "outputSchema": output}),
+            None => json!({"inputSchema": &self.input}),
+        };
+        schemas.sort_all_objects();
+        let bytes = serde_json::to_vec(&schemas).expect("native schemas");
+        format!("{:x}", Sha256::digest(bytes)) == schema_hash
+    }
+
     pub(super) fn check_output(&self, value: Value) -> Result<Value> {
         if let Some(schema) = &self.output {
             apps::validate_native_input(schema, &value).map_err(|_| Error::output_contract())?;

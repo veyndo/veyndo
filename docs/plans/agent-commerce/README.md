@@ -1,6 +1,6 @@
 # Veyndo · Commerce in jeder Anwendung
 
-[Checkliste mit Nachweisen](CHECKLIST.md) · [Umbauplan mit den ersten sechs Änderungen](UMBAUPLAN.md)
+[Checkliste mit Nachweisen](CHECKLIST.md) · [Umbauplan mit den ersten sechs Änderungen](UMBAUPLAN.md) · [Modulverträge](../../module-contracts.md) · [Projektvorschau ausführen](../../evidence/modular-commerce-a01.md#beispiele-ausführen)
 
 `progress.json` ist die einzige Quelle für abgeschlossene Punkte. Nach dem Eintragen geprüfter Arbeit `python3 scripts/commerce_plan.py checklist` ausführen. `python3 scripts/commerce_plan.py check` und die Strukturprüfung lehnen abweichende Häkchen ab. Eine abgenommene Phase benötigt zusätzlich einen eigenen Integrationsnachweis.
 

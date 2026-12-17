@@ -1,0 +1,3647 @@
+{
+  "apps": {
+    "bindings": {
+      "b2b": "optional",
+      "catalog": "optional",
+      "checkout": "optional",
+      "core": "required",
+      "identity": "required",
+      "inference": "optional",
+      "intelligence": "optional",
+      "inventory": "optional",
+      "marketing": "optional",
+      "orders": "optional",
+      "pricing": "optional",
+      "shipping": "optional",
+      "shop": "required"
+    },
+    "contractHash": "3d515c42f1ef0316d782b02f5f809efd082a59716dcf5c4dab286de096a5e60f",
+    "events": [
+      "app.activated.v1.json",
+      "app.callback_approved.v1.json",
+      "app.configuration.changed.v1.json",
+      "app.replay_requested.v1.json",
+      "app.{app}.source_imported.v1.json",
+      "app.{app}.submitted.v1.json",
+      "app.{app}.{event}.v1.json",
+      "delivery.booking_released.v1.json",
+      "delivery.booking_reserved.v1.json",
+      "frontend.configured.v1.json",
+      "frontend.disconnected.v1.json",
+      "order.placed.v1.json"
+    ],
+    "id": "apps.extensions",
+    "migrations": [
+      "components/apps/migrations/0001-baseline.sql",
+      "components/apps/migrations/0002-package-contracts.sql",
+      "components/apps/migrations/0003-named-versions.sql",
+      "components/apps/migrations/0011-onx-partners.sql",
+      "components/apps/migrations/0012-onx-system-lane.sql",
+      "components/apps/migrations/0013-webhook-subscriptions.sql"
+    ],
+    "operations": {
+      "developer.archive": {
+        "hasOutput": false,
+        "permissions": [
+          "developer.manage"
+        ],
+        "requires": [],
+        "schemaHash": "71c5985dc15b61b091e7290aa328b89a48318414edc3d793ebc361e173fb2624"
+      },
+      "developer.builds": {
+        "hasOutput": false,
+        "permissions": [
+          "developer.read"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "developer.import": {
+        "hasOutput": false,
+        "permissions": [
+          "developer.manage"
+        ],
+        "requires": [],
+        "schemaHash": "26caa819aaae1ec7687ebbd00435a47a363126ab16c563ac02e1312d0587cbdf"
+      },
+      "developer.stage": {
+        "hasOutput": false,
+        "permissions": [
+          "developer.manage"
+        ],
+        "requires": [
+          "developer.import"
+        ],
+        "schemaHash": "6f3cb89919d1c045459d06da6cff33b814263bc0fb3bd31cb3e58eb92cc001d1"
+      },
+      "developer.task": {
+        "hasOutput": false,
+        "permissions": [
+          "developer.manage"
+        ],
+        "requires": [],
+        "schemaHash": "0f58fb48661d9f13d23b3fd4897d7dc840af1b69e2dc43f28558f9ba13691a26"
+      },
+      "merchant.app.history": {
+        "hasOutput": false,
+        "permissions": [
+          "apps.read",
+          "catalog.read"
+        ],
+        "requires": [],
+        "schemaHash": "8577c27afb475691edf14b6ab0b255f6d7c7773e0743c5afc0bbe29631b1726d"
+      },
+      "merchant.app.restore": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read",
+          "apps.manage"
+        ],
+        "requires": [
+          "merchant.app.history"
+        ],
+        "schemaHash": "0b2af1276ec7bf3e38d10cc21d4bca0177f44d9a356fb9c30d44244b2ea8fc22"
+      },
+      "merchant.apps.read": {
+        "hasOutput": false,
+        "permissions": [
+          "apps.read"
+        ],
+        "requires": [
+          "merchant.apps.search"
+        ],
+        "schemaHash": "33379531511cab30d2e1f2aae2e2c5c353fc1dce79c6d571cc644d49290d6592"
+      },
+      "merchant.apps.search": {
+        "hasOutput": false,
+        "permissions": [
+          "apps.read"
+        ],
+        "requires": [],
+        "schemaHash": "66d368db0667a59c915a5f56b30996d0dc3dc2d66903c05d5d5062d5a61f5bc6"
+      }
+    },
+    "ports": [
+      "veyndo_app_platform::ports::CommerceInstall",
+      "veyndo_app_platform::ports::Directory",
+      "veyndo_app_platform::ports::HostActions",
+      "veyndo_app_platform::ports::HostedInstall",
+      "veyndo_app_platform::ports::RecordRules"
+    ],
+    "routes": [
+      "POST /api/agent/apps/read",
+      "POST /api/agent/apps/search",
+      "GET /api/apps",
+      "POST /api/apps",
+      "POST /api/apps/review",
+      "GET /api/apps/surfaces",
+      "GET /api/apps/{app}/entities/{entity}/{record}/history",
+      "PUT /api/apps/{app}/entities/{entity}/{record}/history/{revision}/label",
+      "POST /api/apps/{app}/entities/{entity}/{record}/history/{revision}/restore",
+      "PUT /api/apps/{id}",
+      "POST /api/apps/{id}/actions/{action}",
+      "GET /api/apps/{id}/activity",
+      "POST /api/apps/{id}/core/asset_upload",
+      "POST /api/apps/{id}/core/document_upload",
+      "POST /api/apps/{id}/core/{operation}",
+      "GET /api/apps/{id}/credentials",
+      "POST /api/apps/{id}/credentials",
+      "DELETE /api/apps/{id}/credentials/{key}",
+      "GET /api/apps/{id}/entities/{entity}",
+      "POST /api/apps/{id}/entities/{entity}",
+      "POST /api/apps/{id}/events/replay",
+      "GET /api/apps/{id}/http/{route}",
+      "POST /api/apps/{id}/http/{route}",
+      "GET /api/apps/{id}/jobs",
+      "GET /api/apps/{id}/jobs/{job}",
+      "POST /api/apps/{id}/jobs/{job}",
+      "POST /api/apps/{id}/ports/{port}",
+      "POST /api/apps/{id}/rollback",
+      "GET /api/apps/{id}/sandbox",
+      "GET /api/apps/{id}/secrets",
+      "PUT /api/apps/{id}/secrets/{kind}",
+      "GET /api/apps/{id}/settings",
+      "PUT /api/apps/{id}/settings",
+      "POST /api/apps/{id}/surfaces/{surface}/actions/{action}",
+      "POST /api/apps/{id}/surfaces/{surface}/assets",
+      "POST /api/apps/{id}/surfaces/{surface}/bundle",
+      "POST /api/apps/{id}/surfaces/{surface}/grant",
+      "GET /api/developer",
+      "DELETE /api/developer/apps/{id}",
+      "POST /api/developer/apps/{id}/restore",
+      "POST /api/developer/builds/{id}/stage",
+      "GET /api/developer/drafts",
+      "DELETE /api/developer/drafts/{id}",
+      "PUT /api/developer/drafts/{id}",
+      "POST /api/developer/generate",
+      "POST /api/developer/import",
+      "POST /api/developer/preview",
+      "GET /api/developer/schema",
+      "POST /api/developer/task",
+      "GET /api/extensions",
+      "POST /api/extensions/activate",
+      "GET /api/merchant/webhooks",
+      "POST /api/merchant/webhooks",
+      "DELETE /api/merchant/webhooks/{id}",
+      "GET /api/merchant/webhooks/{id}",
+      "PUT /api/merchant/webhooks/{id}",
+      "GET /api/merchant/webhooks/{id}/deliveries",
+      "POST /api/merchant/webhooks/{id}/deliveries/{event}/replay",
+      "POST /api/merchant/webhooks/{id}/rotate-secret",
+      "POST /api/merchant/webhooks/{id}/test",
+      "GET /api/onx/partners",
+      "POST /api/onx/partners",
+      "DELETE /api/onx/partners/{id}",
+      "PUT /api/onx/partners/{id}",
+      "GET /api/onx/partners/{id}/events",
+      "POST /api/onx/partners/{id}/events/{event}/redeliver",
+      "GET /app-ui/mcp-view",
+      "GET /app-ui/{id}/{digest}",
+      "GET /store-api/apps/analytics.js",
+      "GET /store-api/apps/slots",
+      "GET /store-api/apps/surfaces",
+      "POST /store-api/apps/{id}/actions/{action}",
+      "POST /store-api/apps/{id}/configure",
+      "GET /store-api/apps/{id}/http/{route}",
+      "POST /store-api/apps/{id}/http/{route}",
+      "POST /store-api/apps/{id}/surfaces/{surface}/actions/{action}",
+      "POST /store-api/apps/{id}/surfaces/{surface}/bundle",
+      "POST /store-api/apps/{id}/surfaces/{surface}/grant",
+      "POST /webhooks/apps/{tenant}/{app}/{webhook}"
+    ],
+    "studio": [
+      "components/apps/ui/admin/apps/studio-extension.ts",
+      "components/apps/ui/admin/developer/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin"
+    ],
+    "tables": [
+      "app_action_log",
+      "app_deliveries",
+      "app_evidence",
+      "app_export_cursors",
+      "app_jobs",
+      "app_models",
+      "app_packages",
+      "app_record_indexes",
+      "app_record_named_versions",
+      "app_record_references",
+      "app_record_versions",
+      "app_records",
+      "app_schedule_runs",
+      "app_schedules",
+      "app_schema_history",
+      "app_service_secrets",
+      "app_storage_usage",
+      "app_surface_grants",
+      "app_versions",
+      "app_webhook_receipts",
+      "developer_builds",
+      "developer_drafts",
+      "extensions",
+      "onx_deliveries",
+      "onx_partners",
+      "onx_receipts",
+      "webhook_deliveries",
+      "webhook_subscriptions"
+    ],
+    "tests": [
+      "apps"
+    ],
+    "version": "1.0.0"
+  },
+  "automation": {
+    "bindings": {
+      "core": "required"
+    },
+    "contractHash": "aa56b2b10c4389517b73930be6f011ab7aea28f8604fc83b3204296ac176d9af",
+    "events": [],
+    "id": "automation.evaluation",
+    "migrations": [],
+    "operations": {},
+    "ports": [],
+    "routes": [],
+    "studio": [],
+    "surfaces": [],
+    "tables": [],
+    "tests": [
+      "automation"
+    ],
+    "version": "1.0.0"
+  },
+  "b2b": {
+    "bindings": {
+      "core": "required",
+      "identity": "required",
+      "pricing": "required",
+      "shop": "required"
+    },
+    "contractHash": "5a1210ad22df41d258c7ec6a6a63b04610b79cd07363cdb7f884d7972ac32c30",
+    "events": [
+      "b2b.approval_decided.v1.json",
+      "b2b.approval_requested.v1.json",
+      "b2b.catalog_changed.v1.json",
+      "b2b.employee_changed.v1.json",
+      "b2b.list_changed.v1.json",
+      "b2b.organization_changed.v1.json",
+      "b2b.purchase_completed.v1.json",
+      "b2b.quote_changed.v1.json",
+      "b2b.quote_requested.v1.json",
+      "b2b.quote_selected.v1.json"
+    ],
+    "id": "procurement.approval",
+    "migrations": [
+      "components/b2b/migrations/0001-baseline.sql"
+    ],
+    "operations": {
+      "b2b.approval.decide": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "b2b.approval.request"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.approval.request": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "b2b.quote.get"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.approvals": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.catalog.save": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.companies": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.read"
+        ],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.company": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.read"
+        ],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.company.create": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.company.save": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [
+          "b2b.company"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.configuration": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.read"
+        ],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.contexts": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.list.apply": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "b2b.lists"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.list.delete": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "b2b.lists"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.list.save": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.lists": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.member.save": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [
+          "b2b.company"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.quick-order": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.quote.accept": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "b2b.quote.offer"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.quote.current": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.quote.get": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.quote.message": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "b2b.quote.request"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.quote.offer": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [
+          "b2b.quote.request"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.quote.reject": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "b2b.quote.request"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.quote.release": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "b2b.quote.accept"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.quote.request": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.quote.transition": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [
+          "b2b.quote.accept"
+        ],
+        "schemaHash": "e41a3b7723be33f1fac95a52acf09a890ed9f23432ac3aaefce931e1b592eb97"
+      },
+      "b2b.quotes": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.quotes.merchant": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.requisition.import": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.select": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "b2b.contexts"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.settings.save": {
+        "hasOutput": false,
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.unit.orders": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      },
+      "b2b.unit.save": {
+        "hasOutput": false,
+        "permissions": [
+          "b2b.manage"
+        ],
+        "requires": [
+          "b2b.company"
+        ],
+        "schemaHash": "d0918081a0b0e4f8809604ffa937d0a40e794c332caef7b7cd6639cb6440c9fd"
+      }
+    },
+    "ports": [
+      "veyndo_b2b::ports::ListCarts",
+      "veyndo_b2b::ports::Procurement",
+      "veyndo_b2b::ports::QuoteLifecycle",
+      "veyndo_b2b::ports::Records"
+    ],
+    "routes": [
+      "POST /api/b2b/{operation}",
+      "GET /store-api/b2b/units/{unit}/orders/{id}/receipts/{receipt}/pdf",
+      "POST /store-api/b2b/{operation}"
+    ],
+    "studio": [
+      "components/b2b/ui/admin/b2b/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin"
+    ],
+    "tables": [
+      "b2b_approvals",
+      "b2b_budget_allocations",
+      "b2b_catalog",
+      "b2b_companies",
+      "b2b_lists",
+      "b2b_members",
+      "b2b_quotes",
+      "b2b_units"
+    ],
+    "tests": [
+      "b2b"
+    ],
+    "version": "1.0.0"
+  },
+  "catalog": {
+    "bindings": {
+      "core": "required",
+      "identity": "required",
+      "pricing": "optional"
+    },
+    "contractHash": "7ec47a44edf58580c8da9f492672e5794aa57678871671f75c30bede357bd0bd",
+    "events": [
+      "category.custom_fields_changed.v1.json",
+      "migration.record.imported.v1.json",
+      "product.custom_fields_changed.v1.json",
+      "product.updated.v1.json",
+      "variant.custom_fields_changed.v1.json"
+    ],
+    "id": "catalog.resources",
+    "migrations": [
+      "components/catalog/migrations/0001-baseline.sql",
+      "components/catalog/migrations/0002-exact-product-prices.sql",
+      "components/catalog/migrations/0003-page-media.sql",
+      "components/catalog/migrations/0006-category-tree.sql",
+      "components/catalog/migrations/0007-storefront-listing.sql",
+      "components/catalog/migrations/0008-review-stats.sql",
+      "components/catalog/migrations/0009-media-objects.sql",
+      "components/catalog/migrations/0010-product-embedding-intake.sql",
+      "components/catalog/migrations/0011-product-feeds.sql",
+      "components/catalog/migrations/0013-custom-fields.sql"
+    ],
+    "operations": {
+      "catalog.detail": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "1846428b895f517971c8c9f01c3efd3b65a55d4e536efef672f0e55bab2a00ab"
+      },
+      "catalog.facts": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "b1f50fde6413ba38fbeb9261c82c5975ecbabae192f37821b17a937f357ab7c1"
+      },
+      "catalog.lookup": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "ba9d5a3f66e92b7906d48d1e7b75f7dab3a5337d9096403f1d4451e64b829ce8"
+      },
+      "catalog.search": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "4afe31eaf2a2fbf6b8b8218334c97b6f4de017108d4c72b18702d8414ea2313f"
+      },
+      "merchant.asset.publish": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write"
+        ],
+        "requires": [],
+        "schemaHash": "a098f762c066f43a1c57720f4337664381de89852c31e9e4f37e36e00a9dcb50"
+      },
+      "merchant.catalog.context": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "merchant.catalog.prepare": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read",
+          "catalog.write"
+        ],
+        "requires": [],
+        "schemaHash": "17756562647275871c70069b82a8ac013d853a94dc7f9802798fc48b3e859efa"
+      },
+      "merchant.catalog.save": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read",
+          "catalog.write"
+        ],
+        "requires": [
+          "merchant.catalog.prepare"
+        ],
+        "schemaHash": "8e7ac915fbc427b9f32c4648a161c6c297156db1848fb8ddb2a1c1ec021fefbf"
+      },
+      "merchant.categories": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [],
+        "schemaHash": "2349c6ed2f0727a6330034835089a128a9df0a52d8371afa7355a7121adacad1"
+      },
+      "merchant.category.create": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write"
+        ],
+        "requires": [],
+        "schemaHash": "bb005054b412dce7131452792d5c885eee4f86a8c97abd7d596122b2696e2e38"
+      },
+      "merchant.category.save": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write"
+        ],
+        "requires": [],
+        "schemaHash": "42d9da106aff7f46f46ac42e1d81fd5f5e200940db299af4ce73564e0cb17ff1"
+      },
+      "merchant.media.apply": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write"
+        ],
+        "requires": [
+          "merchant.media.create"
+        ],
+        "schemaHash": "3f68aa06e4726185ef690b0a8de173c391cb8947c1275d2594026b5742e51772"
+      },
+      "merchant.media.caption": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use"
+        ],
+        "requires": [],
+        "schemaHash": "0daf4a63bcd898ba04fc36e012c804cc1629414a9336dca891c19f57e55c337b"
+      },
+      "merchant.media.create": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write"
+        ],
+        "requires": [],
+        "schemaHash": "0d5f8d68ea13745f2ccedb1ed216679e9bb46c97aa1d3c88784cd39013f34631"
+      },
+      "merchant.media.detail": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [
+          "merchant.media.create"
+        ],
+        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+      },
+      "merchant.media.list": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [],
+        "schemaHash": "00ed5a9f0b6e310cbc1b638186971f45205dce472e60e635293c37fe3a7aaaf8"
+      },
+      "merchant.media.provider": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "merchant.product.assets": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [],
+        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+      },
+      "merchant.product.content": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [],
+        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+      },
+      "merchant.product.create": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write"
+        ],
+        "requires": [],
+        "schemaHash": "b3318b44466d9f021a33e1ea2a096fa5ed33ab46dc3aa5362fa02fe51c0a93ea"
+      },
+      "merchant.product.save": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write"
+        ],
+        "requires": [
+          "merchant.product.content"
+        ],
+        "schemaHash": "dd0af225316c3546d302034963a5231d41dfe63ccdb88f6a977a353de669d82c"
+      },
+      "merchant.products": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [],
+        "schemaHash": "321d83ccb0f2ffc1ccd0db6301f8640f1f59f1963ab1f9463ad72246d51cdae6"
+      },
+      "merchant.translations.apply": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write"
+        ],
+        "requires": [
+          "merchant.translations.create"
+        ],
+        "schemaHash": "40a89845d5f6567db938d9c3bf45c582b2b4f94168b2c5ee300c240f5d57a43b"
+      },
+      "merchant.translations.control": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write"
+        ],
+        "requires": [
+          "merchant.translations.create"
+        ],
+        "schemaHash": "6f4880da3978a881e007f1547e416c0c3be2f850d0290e8dd4e051dda156359e"
+      },
+      "merchant.translations.create": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write"
+        ],
+        "requires": [],
+        "schemaHash": "695c646bd627dc7255adfadb47a77dc8086b61dbe38bb34645bc2124a925c1b6"
+      },
+      "merchant.translations.detail": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [
+          "merchant.translations.create"
+        ],
+        "schemaHash": "1188a47893c058c8ff20f6811fa911b7ce1750ee872d980d3838bbafce2c955c"
+      },
+      "merchant.translations.list": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      }
+    },
+    "ports": [
+      "veyndo_catalog::ports::FeedModel",
+      "veyndo_catalog::ports::FeedSurfaces",
+      "veyndo_catalog::ports::Images",
+      "veyndo_catalog::ports::ListingSettings",
+      "veyndo_catalog::ports::Registries",
+      "veyndo_catalog::ports::Shop",
+      "veyndo_catalog::ports::Shoppers"
+    ],
+    "routes": [
+      "GET /api/merchant/assets/{id}",
+      "PUT /api/merchant/assets/{id}",
+      "GET /api/merchant/catalog/intake",
+      "POST /api/merchant/catalog/intake",
+      "POST /api/merchant/catalog/intake/save",
+      "GET /api/merchant/categories",
+      "POST /api/merchant/categories",
+      "PUT /api/merchant/categories/{id}",
+      "GET /api/merchant/feeds",
+      "POST /api/merchant/feeds",
+      "DELETE /api/merchant/feeds/{id}",
+      "GET /api/merchant/feeds/{id}",
+      "PUT /api/merchant/feeds/{id}",
+      "POST /api/merchant/feeds/{id}/enrich",
+      "GET /api/merchant/feeds/{id}/export",
+      "GET /api/merchant/feeds/{id}/items",
+      "GET /api/merchant/feeds/{id}/products",
+      "PUT /api/merchant/feeds/{id}/products",
+      "POST /api/merchant/feeds/{id}/rotate",
+      "GET /api/merchant/feeds/{id}/suggestions",
+      "PUT /api/merchant/feeds/{id}/suggestions",
+      "POST /api/merchant/feeds/{id}/sync",
+      "POST /api/merchant/media/caption",
+      "GET /api/merchant/media/jobs/{id}",
+      "POST /api/merchant/media/jobs/{id}/apply",
+      "GET /api/merchant/media/provider",
+      "GET /api/merchant/products",
+      "POST /api/merchant/products",
+      "GET /api/merchant/products/{id}",
+      "PUT /api/merchant/products/{id}",
+      "GET /api/merchant/products/{id}/assets",
+      "POST /api/merchant/products/{id}/assets",
+      "GET /api/merchant/products/{id}/media/jobs",
+      "POST /api/merchant/products/{id}/media/jobs",
+      "PUT /api/merchant/reviews/{id}",
+      "GET /api/merchant/site/media",
+      "POST /api/merchant/site/media",
+      "GET /api/merchant/translations",
+      "POST /api/merchant/translations",
+      "GET /api/merchant/translations/{id}",
+      "PUT /api/merchant/translations/{id}",
+      "POST /api/merchant/translations/{id}/apply",
+      "GET /feeds/{tenant}/{id}/{token}",
+      "GET /products/{id}",
+      "GET /products/{id}/{slug}",
+      "GET /store-api/assets/{id}",
+      "GET /store-api/navigation",
+      "POST /store-api/navigation",
+      "POST /store-api/product",
+      "GET /store-api/product/{id}",
+      "POST /store-api/product/{id}",
+      "GET /store-api/product/{id}/attachments",
+      "GET /store-api/product/{id}/facts",
+      "POST /store-api/product/{id}/facts/compile",
+      "GET /store-api/product/{id}/facts/signed",
+      "POST /store-api/product/{id}/questions",
+      "POST /store-api/product/{id}/reviews",
+      "GET /store-api/site-media/{id}"
+    ],
+    "studio": [
+      "components/catalog/ui/admin/catalog/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin",
+      "storefront"
+    ],
+    "tables": [
+      "categories",
+      "category_tree",
+      "media_jobs",
+      "order_downloads",
+      "page_media",
+      "product_assets",
+      "product_categories",
+      "product_channel_visibility",
+      "product_feed_dirty",
+      "product_feed_items",
+      "product_feed_products",
+      "product_feed_runs",
+      "product_feed_suggestions",
+      "product_feeds",
+      "product_review_stats",
+      "product_reviews",
+      "product_translations",
+      "products",
+      "storefront_listing",
+      "storefront_listing_dirty",
+      "storefront_listing_names",
+      "storefront_listing_sales",
+      "storefront_listing_state",
+      "translation_items",
+      "translation_jobs"
+    ],
+    "tests": [
+      "catalog_management"
+    ],
+    "version": "1.0.0"
+  },
+  "checkout": {
+    "bindings": {
+      "b2b": "optional",
+      "catalog": "optional",
+      "core": "required",
+      "customers": "optional",
+      "identity": "required",
+      "inventory": "optional",
+      "marketing": "optional",
+      "orders": "required",
+      "payments": "optional",
+      "pricing": "required",
+      "shipping": "optional",
+      "shop": "required"
+    },
+    "contractHash": "7943796b0df69d013898a3e401f3d9d24591a4f29d174926593a7e1f78cc7291",
+    "events": [
+      "cart.custom_fields_changed.v1.json",
+      "order.placed.v1.json"
+    ],
+    "id": "checkout.purchase",
+    "migrations": [
+      "components/checkout/migrations/0001-baseline.sql",
+      "components/checkout/migrations/0007-completed-cart-compaction.sql",
+      "components/checkout/migrations/0008-exposure-reward-order.sql",
+      "components/checkout/migrations/0013-custom-fields.sql"
+    ],
+    "operations": {
+      "cart.create": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "50bc243cb752e45e0769400cb6a3af56c46953fb87c997f624632cad57fa2c08"
+      },
+      "cart.offer": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "cart.create"
+        ],
+        "schemaHash": "ba6d6c1ab181e2eb506cd1a5d78a5e41bf71eecb5314a75b4e97153116b43422"
+      },
+      "cart.quote": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "cart.create"
+        ],
+        "schemaHash": "ba6d6c1ab181e2eb506cd1a5d78a5e41bf71eecb5314a75b4e97153116b43422"
+      },
+      "cart.replace": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "cart.create"
+        ],
+        "schemaHash": "c5fdcc997cfcff2846bc85237c39ac2c760f933e077f3997ccb71e65801aee63"
+      },
+      "checkout.complete": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "cart.create",
+          "checkout.select"
+        ],
+        "schemaHash": "e3899381eb1ce09026266545beb92ba0693a9dc6b1a66750e8f06f42f345fe7a"
+      },
+      "checkout.continue": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "cart.create"
+        ],
+        "schemaHash": "f23ee72a8c8a1b5f0d526d1eea4ea0e9d716bebcb86fa726d1787b0c317a9c7d"
+      },
+      "checkout.options": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "ba6d6c1ab181e2eb506cd1a5d78a5e41bf71eecb5314a75b4e97153116b43422"
+      },
+      "checkout.select": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "cart.create"
+        ],
+        "schemaHash": "63822ed40548adc88789340252a84d63d3cbfc6576ad837ea6eedc3ca657783e"
+      },
+      "offer.verify": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "cart.offer"
+        ],
+        "schemaHash": "d46e3d6ee9bb015d2d42b904ec11614b2cdefea0e1a93305771210709f6b1a90"
+      }
+    },
+    "ports": [
+      "veyndo_checkout::ports::CartEdits",
+      "veyndo_checkout::ports::Purchase",
+      "veyndo_checkout::ports::PurchaseRecords",
+      "veyndo_checkout::ports::Quotes"
+    ],
+    "routes": [
+      "GET /api/policy",
+      "GET /checkout",
+      "GET /store-api/checkout/cart",
+      "POST /store-api/checkout/cart",
+      "PUT /store-api/checkout/cart",
+      "POST /store-api/checkout/cart/line-item",
+      "GET /store-api/checkout/cart/offer",
+      "POST /store-api/checkout/cart/preview",
+      "PUT /store-api/checkout/context",
+      "PUT /store-api/checkout/coupons",
+      "PUT /store-api/checkout/currency",
+      "POST /store-api/checkout/handoff",
+      "POST /store-api/checkout/handoff/consume",
+      "POST /store-api/checkout/handoff/recover",
+      "POST /store-api/checkout/independent/confirm",
+      "POST /store-api/checkout/independent/create",
+      "POST /store-api/checkout/offer/verify",
+      "GET /store-api/checkout/options",
+      "POST /store-api/checkout/order",
+      "POST /store-api/checkout/session-access",
+      "POST /store-api/checkout/session-order",
+      "POST /store-api/checkout/session-quote",
+      "POST /store-api/checkout/session-receipt"
+    ],
+    "studio": [],
+    "surfaces": [
+      "storefront"
+    ],
+    "tables": [
+      "carts",
+      "checkout_handoffs",
+      "exposures"
+    ],
+    "tests": [
+      "checkout_review"
+    ],
+    "version": "1.0.0"
+  },
+  "connectors": {
+    "bindings": {},
+    "contractHash": "60c4181730d7431a54a72c597101a567672e02a847c715bf1fcf393c2d717b40",
+    "events": [],
+    "id": "connectors.delivery",
+    "migrations": [
+      "extensions/services/connectors/migrations/0001-baseline.sql",
+      "extensions/services/connectors/migrations/0004-stripe-payments.sql"
+    ],
+    "operations": {},
+    "ports": [],
+    "routes": [],
+    "studio": [],
+    "surfaces": [],
+    "tables": [
+      "connector_changes",
+      "connector_config",
+      "connector_jobs",
+      "connector_limits",
+      "connector_oauth",
+      "connector_sources",
+      "connector_stripe_accounts",
+      "connector_stripe_events",
+      "connector_stripe_instruments",
+      "connector_stripe_intents",
+      "connector_stripe_operations"
+    ],
+    "tests": [
+      "rust_connectors"
+    ],
+    "version": "1.0.0"
+  },
+  "core": {
+    "bindings": {},
+    "contractHash": "6879be845d1595b62f26e2265ad56f1aeae982a4f33b89ea877f14d5c16cfd66",
+    "events": [],
+    "id": "runtime.transactions",
+    "migrations": [
+      "components/core/migrations/0000-foundation.sql",
+      "components/core/migrations/0001-baseline.sql",
+      "components/core/migrations/0007-rate-limits.sql",
+      "components/core/migrations/0008-outbox-insert-wake.sql",
+      "components/core/migrations/0013-custom-types.sql",
+      "components/core/migrations/0014-api-idempotency.sql",
+      "components/core/migrations/0015-operations-telemetry.sql"
+    ],
+    "operations": {},
+    "ports": [],
+    "routes": [],
+    "studio": [],
+    "surfaces": [],
+    "tables": [
+      "api_idempotency_keys",
+      "channel_metrics",
+      "channel_metrics_hourly",
+      "custom_types",
+      "outbox",
+      "outbox_checkpoints",
+      "outbox_subscriber_failures",
+      "outbox_tenant_dispatch",
+      "platform_capacity_samples",
+      "projections",
+      "read_context_versions",
+      "resource_leases",
+      "shop_environments",
+      "tenant_ai_usage",
+      "tenant_rate_limits",
+      "tenant_resource_limits",
+      "tenants",
+      "veyndo_authority"
+    ],
+    "tests": [
+      "schema_contracts"
+    ],
+    "version": "1.0.0"
+  },
+  "customers": {
+    "bindings": {
+      "core": "required",
+      "identity": "required",
+      "marketing": "optional",
+      "pricing": "optional",
+      "shipping": "optional",
+      "shop": "required"
+    },
+    "contractHash": "b0637a46ba8dbbd895ae8a17b288eb05ef55c6117bb1b4cb637528981c1e3387",
+    "events": [
+      "customer.address_changed.v1.json",
+      "customer.address_deleted.v1.json",
+      "customer.created.v1.json",
+      "customer.custom_fields_changed.v1.json",
+      "customer.updated.v1.json",
+      "migration.record.imported.v1.json"
+    ],
+    "id": "customers.accounts",
+    "migrations": [
+      "components/customers/migrations/0001-baseline.sql",
+      "components/customers/migrations/0006-customer-search.sql",
+      "components/customers/migrations/0011-agent-links.sql",
+      "components/customers/migrations/0013-custom-fields.sql"
+    ],
+    "operations": {
+      "account.orders": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "b30d1c8d3991046b1e34f525c4bec19bf35251ef5e30e169cb04bf424d47138e"
+      },
+      "account.profile": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+      },
+      "account.reorder": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "cart.create",
+          "account.orders"
+        ],
+        "schemaHash": "bb3bf4f0514f06a6d681248c6c83b0dc426e0e984f4f3da1ffa4c5a2f65d3de0"
+      },
+      "merchant.customer": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.read",
+          "customers.pii"
+        ],
+        "requires": [],
+        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+      },
+      "merchant.customer.address.delete": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.pii",
+          "customers.write"
+        ],
+        "requires": [
+          "merchant.customer.addresses"
+        ],
+        "schemaHash": "440492ebca16db66a612611cb9163aea6b5a57472fdb78ecfaf7baf3b0f65988"
+      },
+      "merchant.customer.address.save": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.pii",
+          "customers.write"
+        ],
+        "requires": [],
+        "schemaHash": "a69e93355619f99f308be6bd7454e4eba8848f64534d98c0c507f7b4632c8ca2"
+      },
+      "merchant.customer.addresses": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.read",
+          "customers.pii"
+        ],
+        "requires": [],
+        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+      },
+      "merchant.customer.create": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.pii",
+          "customers.write"
+        ],
+        "requires": [
+          "merchant.customer.creation"
+        ],
+        "schemaHash": "0c28c5320d376e4d6f3b7e466b4277188d0d40672d151fdf9b086e89fa7c099d"
+      },
+      "merchant.customer.creation": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.pii",
+          "customers.write"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "merchant.customer.lookup": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.read",
+          "customers.pii"
+        ],
+        "requires": [],
+        "schemaHash": "2e99d17ea2ca036bc5b07a97daac424a6d60ccd906677065e2ee7416a9f0657b"
+      },
+      "merchant.customer.save": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.pii",
+          "customers.write"
+        ],
+        "requires": [
+          "merchant.customer"
+        ],
+        "schemaHash": "f1a37f567db5f211db9f52a70e984a074ad05ee68be709700be0df131cb1cf08"
+      },
+      "merchant.customers": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.read",
+          "customers.pii"
+        ],
+        "requires": [],
+        "schemaHash": "167f37e28e7418e2dae2daf5c2217bc66fb28736b08ffc71cdd6c67bf2f74f52"
+      }
+    },
+    "ports": [
+      "veyndo_customers::ports::Purchases",
+      "veyndo_customers::ports::SignIn"
+    ],
+    "routes": [
+      "GET /api/merchant/customers",
+      "POST /api/merchant/customers",
+      "GET /api/merchant/customers/create-context",
+      "GET /api/merchant/customers/lookup",
+      "GET /api/merchant/customers/{email}",
+      "PUT /api/merchant/customers/{email}",
+      "GET /api/merchant/customers/{email}/addresses",
+      "POST /api/merchant/customers/{email}/addresses",
+      "DELETE /api/merchant/customers/{email}/addresses/{id}",
+      "PUT /api/merchant/customers/{email}/addresses/{id}",
+      "GET /api/personal-agents",
+      "POST /api/personal-agents/links/{id}/revoke",
+      "PUT /api/personal-agents/settings",
+      "PUT /api/personal-agents/{id}",
+      "GET /store-api/account/addresses",
+      "POST /store-api/account/addresses",
+      "DELETE /store-api/account/addresses/{id}",
+      "PUT /store-api/account/addresses/{id}",
+      "GET /store-api/account/agent-links",
+      "POST /store-api/account/agent-links/purchases/{id}",
+      "GET /store-api/account/agent-links/requests/{id}",
+      "POST /store-api/account/agent-links/requests/{id}",
+      "DELETE /store-api/account/agent-links/{id}",
+      "PUT /store-api/account/agent-links/{id}",
+      "POST /store-api/account/agent-links/{id}/revoke",
+      "POST /store-api/account/login",
+      "POST /store-api/account/logout",
+      "POST /store-api/account/password",
+      "GET /store-api/account/profile",
+      "PUT /store-api/account/profile",
+      "POST /store-api/account/register"
+    ],
+    "studio": [
+      "components/customers/ui/admin/customers/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin",
+      "storefront"
+    ],
+    "tables": [
+      "agent_gateway_settings",
+      "agent_link_purchases",
+      "agent_links",
+      "customer_addresses",
+      "customer_sessions",
+      "customers",
+      "personal_agents"
+    ],
+    "tests": [
+      "customer_accounts"
+    ],
+    "version": "1.0.0"
+  },
+  "host": {
+    "bindings": {
+      "apps": "host",
+      "b2b": "host",
+      "catalog": "host",
+      "checkout": "host",
+      "core": "required",
+      "customers": "host",
+      "identity": "host",
+      "inference": "host",
+      "intelligence": "host",
+      "inventory": "host",
+      "marketing": "host",
+      "orders": "host",
+      "payments": "host",
+      "pricing": "host",
+      "shipping": "host",
+      "shop": "host",
+      "studio": "host"
+    },
+    "contractHash": "1e6c4ad91f44fe599770bfda912e4043cc99e58d34b264f7e33d7e89df55898b",
+    "events": [],
+    "id": "host.composition",
+    "migrations": [],
+    "operations": {
+      "merchant.custom.search": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "ed63df9242f8baee2534ca1cbd9b37f51c4a70dfe7a86ddeff013b4dd0517973"
+      },
+      "merchant.custom.type.save": {
+        "hasOutput": false,
+        "permissions": [
+          "developer.manage"
+        ],
+        "requires": [],
+        "schemaHash": "8ab1523556c948f5a6d842e92df2d28cb69fb554e2ff5534be1fd01b449fd43f"
+      },
+      "merchant.custom.types": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "9d37023a1f15cd504bbe66133d4b9fed50430acbace51631b25813f0a2576e36"
+      },
+      "merchant.custom.values": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "02894b362f39f353adc4008fa83722e9c8de4fbd5f28936846d9c84b4e38b516"
+      },
+      "merchant.custom.values.set": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "0ac234e4f0a59ef302d7d7e8e3aeb21241d73948e4ee4e727e6186e727330175"
+      }
+    },
+    "ports": [],
+    "routes": [
+      "GET /api/merchant/custom-fields/{resource}",
+      "GET /api/merchant/custom-fields/{resource}/{id}",
+      "PUT /api/merchant/custom-fields/{resource}/{id}",
+      "GET /api/merchant/custom-types",
+      "POST /api/merchant/custom-types",
+      "DELETE /api/merchant/custom-types/{id}",
+      "GET /api/merchant/custom-types/{id}",
+      "PUT /api/merchant/custom-types/{id}",
+      "GET /health"
+    ],
+    "studio": [],
+    "surfaces": [],
+    "tables": [
+      "seed_versions"
+    ],
+    "tests": [
+      "platform_setup"
+    ],
+    "version": "1.0.0"
+  },
+  "identity": {
+    "bindings": {
+      "core": "required",
+      "inference": "optional"
+    },
+    "contractHash": "c52bfafcd8f97deecbe1bafc3f838f1e9f33f0c0ea5bc83aeb6db936479c6f1c",
+    "events": [
+      "account.security.updated.v1.json",
+      "membership.updated.v1.json",
+      "oauth_client.created.v1.json",
+      "oauth_client.revoked.v1.json",
+      "oauth_client.rotated.v1.json",
+      "oauth_client.token_issued.v1.json",
+      "team.role_changed.v1.json"
+    ],
+    "id": "identity.principal",
+    "migrations": [
+      "components/identity/migrations/0001-baseline.sql",
+      "components/identity/migrations/0004-agent-identity.sql",
+      "components/identity/migrations/0013-oauth-clients.sql"
+    ],
+    "operations": {
+      "team.role.delete": {
+        "hasOutput": false,
+        "permissions": [
+          "team.manage"
+        ],
+        "requires": [
+          "team.role.dependencies"
+        ],
+        "schemaHash": "cdaa83696d45a09e7675b59ab52dab07ea073b9d1736a4990a70793bd826043e"
+      },
+      "team.role.dependencies": {
+        "hasOutput": false,
+        "permissions": [
+          "team.manage"
+        ],
+        "requires": [],
+        "schemaHash": "cdaa83696d45a09e7675b59ab52dab07ea073b9d1736a4990a70793bd826043e"
+      },
+      "team.role.save": {
+        "hasOutput": false,
+        "permissions": [
+          "team.manage"
+        ],
+        "requires": [],
+        "schemaHash": "cdaa83696d45a09e7675b59ab52dab07ea073b9d1736a4990a70793bd826043e"
+      },
+      "team.roles": {
+        "hasOutput": false,
+        "permissions": [
+          "team.manage"
+        ],
+        "requires": [],
+        "schemaHash": "cdaa83696d45a09e7675b59ab52dab07ea073b9d1736a4990a70793bd826043e"
+      }
+    },
+    "ports": [
+      "veyndo_identity::ports::KeyDirectories",
+      "veyndo_identity::ports::RoleLanguages"
+    ],
+    "routes": [
+      "POST /api/auth/accept",
+      "GET /api/auth/access",
+      "POST /api/auth/handoff",
+      "POST /api/auth/login",
+      "POST /api/auth/logout",
+      "GET /api/auth/mfa",
+      "POST /api/auth/mfa/confirm",
+      "POST /api/auth/mfa/disable",
+      "POST /api/auth/mfa/enroll",
+      "POST /api/auth/mfa/verify",
+      "GET /api/auth/recovery",
+      "POST /api/auth/redeem",
+      "POST /api/auth/register",
+      "GET /api/auth/session",
+      "GET /api/auth/sessions",
+      "DELETE /api/auth/sessions/{id}",
+      "POST /api/identity/checkout/introspect",
+      "POST /api/identity/credentials",
+      "POST /api/identity/exchange",
+      "POST /api/identity/inference",
+      "POST /api/identity/knowledge/introspect",
+      "POST /api/identity/recovery",
+      "POST /api/identity/session",
+      "POST /api/oauth/token",
+      "GET /api/workspace/integrations",
+      "POST /api/workspace/integrations",
+      "DELETE /api/workspace/integrations/{id}",
+      "POST /api/workspace/invitations",
+      "DELETE /api/workspace/invitations/{id}",
+      "GET /api/workspace/members",
+      "PUT /api/workspace/members/{id}",
+      "GET /api/workspace/oauth-clients",
+      "POST /api/workspace/oauth-clients",
+      "DELETE /api/workspace/oauth-clients/{id}",
+      "POST /api/workspace/oauth-clients/{id}/rotate",
+      "GET /api/workspace/roles",
+      "DELETE /api/workspace/roles/{id}",
+      "PUT /api/workspace/roles/{id}",
+      "GET /api/workspace/roles/{id}/dependencies",
+      "POST /api/workspaces"
+    ],
+    "studio": [
+      "components/identity/ui/admin/team/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin"
+    ],
+    "tables": [
+      "agent_identity_keys",
+      "agent_signature_nonces",
+      "auth_attempt_buckets",
+      "identity_inference_daily",
+      "identity_nonces",
+      "integration_keys",
+      "memberships",
+      "merchant_handoffs",
+      "merchant_identities",
+      "merchant_mfa",
+      "merchant_mfa_challenges",
+      "merchant_users",
+      "oauth_clients",
+      "oauth_tokens",
+      "user_invites",
+      "user_sessions",
+      "workspace_roles"
+    ],
+    "tests": [
+      "account_security"
+    ],
+    "version": "1.0.0"
+  },
+  "inference": {
+    "bindings": {
+      "core": "required"
+    },
+    "contractHash": "81a0e06b07f8cc363e42001f1c7e82cda2fc84affc7314e8f16ec4e49cff32ad",
+    "events": [
+      "intelligence.agent.allocated.v1.json"
+    ],
+    "id": "inference.models",
+    "migrations": [],
+    "operations": {},
+    "ports": [
+      "veyndo_cognition::ports::InferenceHost"
+    ],
+    "routes": [],
+    "studio": [],
+    "surfaces": [],
+    "tables": [],
+    "tests": [
+      "image_jobs"
+    ],
+    "version": "1.0.0"
+  },
+  "intelligence": {
+    "bindings": {
+      "catalog": "projection",
+      "checkout": "optional",
+      "core": "required",
+      "customers": "projection",
+      "identity": "required",
+      "inference": "required",
+      "inventory": "projection",
+      "marketing": "projection",
+      "pricing": "projection",
+      "shipping": "projection",
+      "shop": "required"
+    },
+    "contractHash": "5772caf2feba4dccabe103981fea22cffdda2225cb022f91b564871094cb2126",
+    "events": [
+      "ai.autonomy.reverted.v1.json",
+      "intelligence.agents.controlled.v1.json",
+      "intelligence.claim.reviewed.v1.json",
+      "intelligence.decision.v1.json",
+      "intelligence.experiment.changed.v1.json",
+      "intelligence.experiment.result.v1.json",
+      "intelligence.run.changed.v1.json",
+      "knowledge.document.archived.v1.json",
+      "knowledge.document.ingested.v1.json",
+      "knowledge.document.restored.v1.json",
+      "knowledge.document.updated.v1.json",
+      "knowledge.document.visibility.v1.json",
+      "privacy.consent_changed.v1.json",
+      "product.updated.v1.json",
+      "supply.reorder.approved.v1.json"
+    ],
+    "id": "intelligence.proposals",
+    "migrations": [
+      "components/intelligence/migrations/0001-baseline.sql",
+      "components/intelligence/migrations/0007-index-status-deltas.sql"
+    ],
+    "operations": {
+      "knowledge.autonomy.apply": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write",
+          "settings.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.autonomy.status"
+        ],
+        "schemaHash": "e9741280c8dcd5062cc765e417acdd74b2e53ca4ff0594b354962e0ddd9b2fba"
+      },
+      "knowledge.autonomy.revert": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write",
+          "settings.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.autonomy.apply"
+        ],
+        "schemaHash": "f9d0302774bbd71d82d2eb0cc95efa7178a8e989971a1afaf7f4591e8de60e59"
+      },
+      "knowledge.autonomy.status": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+      },
+      "knowledge.behavior": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "0090c4c1a17bbbe4ceef5263f40a1c2a9bd670dc6b829212330e458bf32087ac"
+      },
+      "knowledge.behavior.journey": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.pii"
+        ],
+        "requires": [],
+        "schemaHash": "8eea8958083b8ecb2765123e2da6e2e8354139f26109dfa82d65bd8108cc2762"
+      },
+      "knowledge.claim.propose": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.write",
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "54db538fe0bc3cd5cbca6c8310772fcb28a5dbb68d5c76d9fa4102766677cdab"
+      },
+      "knowledge.claim.review": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.claim.propose"
+        ],
+        "schemaHash": "216799528233de8de41541ef052f52bd499fc047818e7765413fbe8c3e3e1f68"
+      },
+      "knowledge.claims": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "b1f50fde6413ba38fbeb9261c82c5975ecbabae192f37821b17a937f357ab7c1"
+      },
+      "knowledge.compile": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.claim.review"
+        ],
+        "schemaHash": "3bcf06f94b4aaf13e6e484646cfd0c4c99dda6e126c8c6d8b7beabe1e8f0a46d"
+      },
+      "knowledge.experiment.create": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "d3014582bb4dbb27e58a99f1488122e8aaab3a273a9f3feccc51b88c5c4cd99d"
+      },
+      "knowledge.experiment.finish": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.experiment.start"
+        ],
+        "schemaHash": "91cf9f0c49bbec039aa837ba95d34dd049c1c0b418e258ef1b0d5c5c8d90c513"
+      },
+      "knowledge.experiment.report": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.experiment.create"
+        ],
+        "schemaHash": "a95460e626d844efe2cdc21672bb20f9d1432e6754b106ad254c2a706d281a41"
+      },
+      "knowledge.experiment.start": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.experiment.create"
+        ],
+        "schemaHash": "91cf9f0c49bbec039aa837ba95d34dd049c1c0b418e258ef1b0d5c5c8d90c513"
+      },
+      "knowledge.experiment.stop": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.experiment.start"
+        ],
+        "schemaHash": "91cf9f0c49bbec039aa837ba95d34dd049c1c0b418e258ef1b0d5c5c8d90c513"
+      },
+      "knowledge.experiment.suggest": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+      },
+      "knowledge.experiments": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+      },
+      "knowledge.external": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "6192012fb0a4208360914d9c396177e813366674210331ddb3b89d7f8df03a7c"
+      },
+      "knowledge.extract": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.source.detail"
+        ],
+        "schemaHash": "087b8990ca141caeca46e16b90eaea11999d9314a0b1db314c6c3541e5a50a54"
+      },
+      "knowledge.graph": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "knowledge.preview": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "e791ab62b2740ef148d2e7d0c82319f68dcb7a9351d6da8dbf064f94b67439cb"
+      },
+      "knowledge.product": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "a95460e626d844efe2cdc21672bb20f9d1432e6754b106ad254c2a706d281a41"
+      },
+      "knowledge.search": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "6192012fb0a4208360914d9c396177e813366674210331ddb3b89d7f8df03a7c"
+      },
+      "knowledge.source.archive": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.source.detail"
+        ],
+        "schemaHash": "521247f619882292c9be4c7fc825c79d44b207cc5dccece31fdd2e6cd4e1c3d0"
+      },
+      "knowledge.source.create": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.write",
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "f885df6ad82857d048df9b01339991150602d45d73f8a36db0f19912157e32fb"
+      },
+      "knowledge.source.detail": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "a95460e626d844efe2cdc21672bb20f9d1432e6754b106ad254c2a706d281a41"
+      },
+      "knowledge.source.edit": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.source.detail"
+        ],
+        "schemaHash": "f885df6ad82857d048df9b01339991150602d45d73f8a36db0f19912157e32fb"
+      },
+      "knowledge.source.visibility": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "knowledge.source.detail"
+        ],
+        "schemaHash": "4a64816800f888fad5312dbaf171029b3685d246fc523cacea1a458248928fcb"
+      },
+      "knowledge.workspace": {
+        "hasOutput": false,
+        "permissions": [
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "18bf72a4a79fbccf43f5b6fa19a20699cc50ced8dd2c68c32dfbeb03c9ad0261"
+      },
+      "merchant.agents.control": {
+        "hasOutput": false,
+        "permissions": [
+          "ai.manage"
+        ],
+        "requires": [
+          "merchant.agents.status"
+        ],
+        "schemaHash": "3f4c71e33a0ab6d3593babf142bb908b9a3142958b6cf02955a25574696c7411"
+      },
+      "merchant.agents.status": {
+        "hasOutput": false,
+        "permissions": [
+          "ai.manage"
+        ],
+        "requires": [],
+        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+      },
+      "merchant.apply": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "catalog.write",
+          "orders.read",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.plan"
+        ],
+        "schemaHash": "01f36e70f25c9e57ea8970f72e8d8cf023adfef7f4dcf63043d33653b5195319"
+      },
+      "merchant.plan": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "d4969e8d71b498cc96ed34b7a3ee940964dd990f6bc244b0971941702393a85b"
+      },
+      "merchant.run.cancel": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.run.create"
+        ],
+        "schemaHash": "704e48161ca225aadf5f69063d264f931794d981429ccff3aa637917a1d398fa"
+      },
+      "merchant.run.create": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "cf526923ece08b3425c1455ea47f5df98d82b0146875512b7d3571935b50e6f9"
+      },
+      "merchant.run.explain": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.run.create"
+        ],
+        "schemaHash": "3fe1ae87f483b72d70d71ed038d44cc3f4d8b3fc91a82a7d5ad061407e1c04b5"
+      },
+      "merchant.run.resume": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.run.create"
+        ],
+        "schemaHash": "704e48161ca225aadf5f69063d264f931794d981429ccff3aa637917a1d398fa"
+      },
+      "merchant.run.status": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "catalog.read",
+          "orders.read",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.run.create"
+        ],
+        "schemaHash": "3fe1ae87f483b72d70d71ed038d44cc3f4d8b3fc91a82a7d5ad061407e1c04b5"
+      },
+      "merchant.scenario.attacks": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.probe"
+        ],
+        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+      },
+      "merchant.scenario.create": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.readiness"
+        ],
+        "schemaHash": "710743b36377cdbf484df55dbc152234a415934812a0e161042fd2d24736b913"
+      },
+      "merchant.scenario.list": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+      },
+      "merchant.scenario.probe": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.readiness"
+        ],
+        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+      },
+      "merchant.scenario.readiness": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [],
+        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+      },
+      "merchant.scenario.status": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.create"
+        ],
+        "schemaHash": "b2137537238738ab570cd77d9ac79eb9ed7332efbf66f80fcb7f822dccf64c2e"
+      },
+      "merchant.scenario.stock": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "environments.manage",
+          "catalog.read",
+          "orders.read",
+          "orders.write",
+          "knowledge.read"
+        ],
+        "requires": [
+          "merchant.scenario.readiness"
+        ],
+        "schemaHash": "c69a4ee42476501210b04319e31ef3f6fea43701fdd3590dfa133552011bca33"
+      }
+    },
+    "ports": [
+      "veyndo_intelligence::ports::AgentHost",
+      "veyndo_intelligence::ports::IntakeHost",
+      "veyndo_intelligence::ports::KnowledgeHost",
+      "veyndo_intelligence::ports::PublicEgress"
+    ],
+    "routes": [
+      "GET /.well-known/commerce-facts.json",
+      "POST /api/agent/chat",
+      "POST /api/agent/chat/stream",
+      "GET /api/agent/control",
+      "POST /api/agent/control",
+      "GET /api/agent/conversations",
+      "GET /api/agent/conversations/{id}",
+      "POST /api/agent/plan",
+      "GET /api/agent/providers",
+      "POST /api/agent/runs",
+      "GET /api/agent/runs/{id}",
+      "POST /api/agent/runs/{id}/cancel",
+      "GET /api/agent/runs/{id}/explanation",
+      "POST /api/agent/runs/{id}/resume",
+      "GET /api/agent/scenario-probes",
+      "POST /api/agent/scenario-probes",
+      "GET /api/agent/scenario-readiness",
+      "POST /api/agent/scenario-stock",
+      "GET /api/agent/scenarios",
+      "POST /api/agent/scenarios",
+      "GET /api/agent/scenarios/{id}",
+      "GET /api/agent/tasks",
+      "POST /api/agent/tasks/{id}/apply",
+      "POST /api/concierge",
+      "POST /api/experience",
+      "GET /api/intelligence",
+      "PUT /api/intelligence/hypotheses/{id}",
+      "POST /api/intelligence/{name}",
+      "GET /api/knowledge",
+      "POST /api/knowledge/behavior",
+      "POST /api/knowledge/behavior/journey",
+      "GET /api/knowledge/documents",
+      "POST /api/knowledge/documents",
+      "POST /api/knowledge/documents/upload",
+      "GET /api/knowledge/documents/{id}",
+      "PATCH /api/knowledge/documents/{id}",
+      "PUT /api/knowledge/documents/{id}",
+      "POST /api/knowledge/documents/{id}/index",
+      "POST /api/knowledge/documents/{id}/lifecycle",
+      "GET /api/knowledge/external",
+      "POST /api/knowledge/preview",
+      "GET /api/knowledge/product/{id}",
+      "POST /api/knowledge/reindex",
+      "POST /api/knowledge/search",
+      "GET /api/knowledge/status",
+      "GET /api/knowledge/workspace",
+      "DELETE /store-api/behavior/events",
+      "GET /store-api/behavior/events",
+      "POST /store-api/behavior/events",
+      "POST /store-api/intelligence/claims",
+      "POST /store-api/intelligence/claims/compile",
+      "DELETE /store-api/intelligence/preferences",
+      "GET /store-api/intelligence/preferences",
+      "PUT /store-api/intelligence/preferences",
+      "GET /store-api/intelligence/recommendations/{id}",
+      "DELETE /store-api/personalization",
+      "POST /store-api/personalization/events"
+    ],
+    "studio": [
+      "components/intelligence/ui/admin/agents/studio-extension.ts",
+      "components/intelligence/ui/admin/assistant/studio-extension.ts",
+      "components/intelligence/ui/admin/intelligence/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin",
+      "storefront"
+    ],
+    "tables": [
+      "ai_price_budget",
+      "chat_messages",
+      "conversations",
+      "embedding_generations",
+      "embedding_jobs",
+      "embedding_turns",
+      "experiences",
+      "intelligence_assignments",
+      "intelligence_experiments",
+      "knowledge_chunk_lexemes",
+      "knowledge_chunks",
+      "knowledge_documents",
+      "knowledge_hypotheses",
+      "knowledge_index_deltas",
+      "knowledge_index_status",
+      "knowledge_nodes",
+      "knowledge_product_lexemes",
+      "knowledge_receipts",
+      "knowledge_relation_history",
+      "knowledge_relations",
+      "observed_pairs",
+      "pair_evidence",
+      "policy",
+      "private_preferences",
+      "semantic_products",
+      "session_signal_events",
+      "session_signals",
+      "tasks",
+      "vector_index_queue"
+    ],
+    "tests": [
+      "intelligence"
+    ],
+    "version": "1.0.0"
+  },
+  "inventory": {
+    "bindings": {
+      "catalog": "optional",
+      "core": "required",
+      "pricing": "optional"
+    },
+    "contractHash": "f6660bf3cf8e944748cbddf90b612724fee3daeee54a9bb6978da7a0d118af3e",
+    "events": [
+      "product.updated.v1.json"
+    ],
+    "id": "inventory.reservations",
+    "migrations": [
+      "components/inventory/migrations/0001-baseline.sql"
+    ],
+    "operations": {},
+    "ports": [
+      "veyndo_inventory::ports::Environments",
+      "veyndo_inventory::ports::ProductIndex"
+    ],
+    "routes": [
+      "POST /api/merchant/supply/approve",
+      "POST /api/merchant/supply/proposal"
+    ],
+    "studio": [],
+    "surfaces": [],
+    "tables": [
+      "inventory_reservations",
+      "order_inventory_reservations"
+    ],
+    "tests": [
+      "production_foundations"
+    ],
+    "version": "1.0.0"
+  },
+  "marketing": {
+    "bindings": {
+      "automation": "required",
+      "b2b": "optional",
+      "catalog": "optional",
+      "core": "required",
+      "identity": "required",
+      "inference": "optional",
+      "pricing": "optional",
+      "shop": "required"
+    },
+    "contractHash": "d66588b57e2af6ad03d8433c6a4f368320fe653de92c403819b49c7aa0a6d275",
+    "events": [],
+    "id": "marketing.rules",
+    "migrations": [
+      "components/marketing/migrations/0001-baseline.sql"
+    ],
+    "operations": {
+      "automation.catalog": {
+        "hasOutput": false,
+        "permissions": [
+          "automation.read"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "automation.compare_history": {
+        "hasOutput": false,
+        "permissions": [
+          "automation.read",
+          "b2b.read",
+          "catalog.read",
+          "orders.read",
+          "customers.read",
+          "customers.pii",
+          "documents.read",
+          "payments.read"
+        ],
+        "requires": [],
+        "schemaHash": "d7256fb1390658a69b35eefd47544719d1e17bcda40bf0568c0f1741b863d6f5"
+      },
+      "automation.delete": {
+        "hasOutput": false,
+        "permissions": [
+          "automation.manage"
+        ],
+        "requires": [
+          "automation.dependencies"
+        ],
+        "schemaHash": "bfdaf06263bfd7a3473e2c683b0c819c0be1b62abc27bc9b12198b5ef300007a"
+      },
+      "automation.dependencies": {
+        "hasOutput": false,
+        "permissions": [
+          "automation.read"
+        ],
+        "requires": [],
+        "schemaHash": "970f996c10e18944a777a60086a6740dc243946a30eebcab7949f80270c0f8b4"
+      },
+      "automation.import": {
+        "hasOutput": false,
+        "permissions": [
+          "automation.manage"
+        ],
+        "requires": [],
+        "schemaHash": "50d1a85545540d47cd7c963970ee865006d1bee65b8eb34b3f9dccdfe88eb22d"
+      },
+      "automation.list": {
+        "hasOutput": false,
+        "permissions": [
+          "automation.read"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "automation.preview": {
+        "hasOutput": false,
+        "permissions": [
+          "automation.read"
+        ],
+        "requires": [],
+        "schemaHash": "50d1a85545540d47cd7c963970ee865006d1bee65b8eb34b3f9dccdfe88eb22d"
+      },
+      "automation.save": {
+        "hasOutput": false,
+        "permissions": [
+          "automation.manage"
+        ],
+        "requires": [],
+        "schemaHash": "db8150378bf0e03af380b5b6e7b799c9a458fb57328234c2e5a0349b5b05a82c"
+      },
+      "automation.validate_flow": {
+        "hasOutput": true,
+        "permissions": [
+          "automation.manage"
+        ],
+        "requires": [],
+        "schemaHash": "c246ba7a0809e5fe44bec84dd34dba67c4dce8b360591ff7b4c8da58ad8566c3"
+      }
+    },
+    "ports": [
+      "veyndo_marketing::ports::ConfigurationHost",
+      "veyndo_marketing::ports::FlowEffects",
+      "veyndo_marketing::ports::Records"
+    ],
+    "routes": [
+      "GET /api/automation",
+      "GET /api/automation/catalog",
+      "POST /api/automation/channels/{id}/preview",
+      "PUT /api/automation/entities/{entity}/{id}",
+      "GET /api/automation/executions",
+      "POST /api/automation/flows/{id}/validate",
+      "POST /api/automation/import-condition",
+      "POST /api/automation/rules/compare-history",
+      "POST /api/automation/rules/preview",
+      "DELETE /api/automation/{kind}/{id}",
+      "PUT /api/automation/{kind}/{id}",
+      "GET /api/automation/{kind}/{id}/dependencies",
+      "POST /channel-preview/end",
+      "GET /channel-preview/{ticket}"
+    ],
+    "studio": [
+      "components/marketing/ui/admin/automation/studio-extension.ts",
+      "components/marketing/ui/admin/channels/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin"
+    ],
+    "tables": [
+      "channel_previews",
+      "commerce_flows",
+      "commerce_promotions",
+      "commerce_rules",
+      "flow_jobs",
+      "flow_steps",
+      "promotion_uses",
+      "sales_channels"
+    ],
+    "tests": [
+      "marketing_accounts"
+    ],
+    "version": "1.0.0"
+  },
+  "orders": {
+    "bindings": {
+      "b2b": "optional",
+      "catalog": "optional",
+      "core": "required",
+      "customers": "optional",
+      "identity": "required",
+      "inventory": "optional",
+      "pricing": "required",
+      "shipping": "optional",
+      "shop": "required"
+    },
+    "contractHash": "e8a8893e28ee76828a78562c21b2a4867757137deaed16a1a6959a926d95d9d2",
+    "events": [
+      "delivery.split.v1.json",
+      "delivery.state_changed.v1.json",
+      "document.created.v1.json",
+      "order.custom_fields_changed.v1.json",
+      "order.state_changed.v1.json",
+      "order.updated.v1.json",
+      "payment.state_changed.v1.json",
+      "settings.master_data_changed.v1.json"
+    ],
+    "id": "orders.fulfilment",
+    "migrations": [
+      "components/orders/migrations/0001-baseline.sql",
+      "components/orders/migrations/0006-order-search.sql",
+      "components/orders/migrations/0007-product-sales.sql",
+      "components/orders/migrations/0008-order-totals.sql",
+      "components/orders/migrations/0013-custom-fields.sql"
+    ],
+    "operations": {
+      "merchant.company": {
+        "hasOutput": false,
+        "permissions": [
+          "settings.read"
+        ],
+        "requires": [],
+        "schemaHash": "6c93a5be40336c7493cbd47896ee0322c64ca197a0faaebd5daebab19c1a9aae"
+      },
+      "merchant.company.save": {
+        "hasOutput": false,
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "schemaHash": "00034c63c64da97555a3cbb637bde1ae464c20178f9e32710cfb3ffd1db12b96"
+      },
+      "merchant.order": {
+        "hasOutput": false,
+        "permissions": [
+          "orders.read",
+          "customers.pii"
+        ],
+        "requires": [],
+        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+      },
+      "merchant.order.complete": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read",
+          "orders.write",
+          "customers.read",
+          "customers.pii"
+        ],
+        "requires": [
+          "merchant.order.review"
+        ],
+        "schemaHash": "cd144411b81231003a6d73c801db6b893b335874674c44b05141e22bdfdb95ca"
+      },
+      "merchant.order.context": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read",
+          "orders.write",
+          "customers.read",
+          "customers.pii"
+        ],
+        "requires": [],
+        "schemaHash": "62be074a90464c4e634a01b26f2a07498a108ad0729d487347b447af7dfc075d"
+      },
+      "merchant.order.note": {
+        "hasOutput": false,
+        "permissions": [
+          "orders.write",
+          "customers.pii"
+        ],
+        "requires": [
+          "merchant.order"
+        ],
+        "schemaHash": "6a7631031e2d6d3f83a9e59d8be2c3215a1a1da5e9eb2af9688025ffdba8d123"
+      },
+      "merchant.order.review": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read",
+          "orders.write",
+          "customers.read",
+          "customers.pii"
+        ],
+        "requires": [
+          "merchant.order.context"
+        ],
+        "schemaHash": "7320a8cb993e733797b5f25f1f73b29080cf3c6e47bb855f2431b49dad9323cc"
+      },
+      "merchant.order.transition": {
+        "hasOutput": false,
+        "permissions": [
+          "orders.write",
+          "customers.pii"
+        ],
+        "requires": [
+          "merchant.order"
+        ],
+        "schemaHash": "30ea2bd1653323dc2fccbcc4a031e1d13e57d674c18841baed479a83f5863708"
+      },
+      "merchant.orders": {
+        "hasOutput": false,
+        "permissions": [
+          "orders.read",
+          "customers.pii"
+        ],
+        "requires": [],
+        "schemaHash": "bca991b78162c2ce79b703ce55c063f0897b4871e3f64e164f3fbccbbd705c16"
+      },
+      "merchant.receipt.create": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.pii",
+          "documents.create"
+        ],
+        "requires": [
+          "merchant.order"
+        ],
+        "schemaHash": "48a7e700f4f0425c03f25ae382fc656bf842a9bebab219d8dc74ca92418c677b"
+      },
+      "merchant.receipts": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.pii",
+          "documents.read"
+        ],
+        "requires": [],
+        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+      },
+      "merchant.workflow": {
+        "hasOutput": false,
+        "permissions": [
+          "orders.read"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "merchant.workflow.save": {
+        "hasOutput": false,
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "schemaHash": "7b094167173e8b60cb24a06fe214350148bba7c3ccc121188ca17832ab150bea"
+      }
+    },
+    "ports": [
+      "veyndo_orders::ports::Payments"
+    ],
+    "routes": [
+      "POST /api/merchant/order-drafts/{operation}",
+      "GET /api/merchant/order-state-machine",
+      "PUT /api/merchant/order-state-machine",
+      "GET /api/merchant/orders",
+      "GET /api/merchant/orders/{id}",
+      "POST /api/merchant/orders/{id}/deliveries/split",
+      "POST /api/merchant/orders/{id}/notes",
+      "GET /api/merchant/orders/{id}/receipts",
+      "POST /api/merchant/orders/{id}/receipts",
+      "POST /api/merchant/orders/{id}/transition",
+      "GET /api/merchant/receipts/settings",
+      "PUT /api/merchant/receipts/settings",
+      "GET /api/merchant/receipts/{id}/pdf",
+      "POST /api/settings/company-logo",
+      "GET /api/settings/company-logo/{id}",
+      "GET /api/settings/master-data",
+      "PUT /api/settings/master-data",
+      "GET /api/settings/master-data/channels/{id}",
+      "PUT /api/settings/master-data/channels/{id}",
+      "GET /store-api/account/downloads",
+      "GET /store-api/account/orders",
+      "GET /store-api/account/orders/{id}",
+      "GET /store-api/account/orders/{order}/receipts/{id}/pdf",
+      "GET /store-api/company",
+      "GET /store-api/company-logo/{id}",
+      "GET /store-api/orders/{order}/downloads/{asset}"
+    ],
+    "studio": [
+      "components/orders/ui/admin/orders/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin"
+    ],
+    "tables": [
+      "company_logos",
+      "company_overrides",
+      "order_activity",
+      "order_daily_totals",
+      "order_product_sales",
+      "order_projection_state",
+      "order_receipts",
+      "order_state_machines",
+      "order_total_deltas",
+      "order_totals",
+      "order_transition_requests",
+      "orders",
+      "receipt_counters",
+      "receipt_settings"
+    ],
+    "tests": [
+      "order_projections"
+    ],
+    "version": "1.0.0"
+  },
+  "payments": {
+    "bindings": {
+      "automation": "optional",
+      "core": "required",
+      "identity": "required",
+      "inventory": "optional",
+      "orders": "required",
+      "pricing": "required",
+      "shop": "required"
+    },
+    "contractHash": "9937ec3e5c0074f53cf68324cd04b849cea12d911b4cdb05db4111c4bd3c5e44",
+    "events": [
+      "payment.captured.v1.json",
+      "payment.dispute.created.v1.json",
+      "payment.dispute.evidence_submitted.v1.json",
+      "payment.dispute.lost.v1.json",
+      "payment.dispute.updated.v1.json",
+      "payment.dispute.won.v1.json",
+      "payment.instructions.available.v1.json",
+      "payment.instrument.revoked.v1.json",
+      "payment.updated.v1.json",
+      "risk.approved.v1.json",
+      "risk.assessed.v1.json",
+      "risk.chargeback.v1.json",
+      "risk.claim_submitted.v1.json",
+      "risk.declined.v1.json",
+      "risk.review_required.v1.json",
+      "subscription.action_required.v1.json",
+      "subscription.cancelled.v1.json",
+      "subscription.created.v1.json",
+      "subscription.paused.v1.json",
+      "subscription.payment_failed.v1.json",
+      "subscription.renewed.v1.json",
+      "subscription.resumed.v1.json"
+    ],
+    "id": "payments.settlement",
+    "migrations": [
+      "components/payments/migrations/0001-baseline.sql",
+      "components/payments/migrations/0004-merchant-payments.sql",
+      "components/payments/migrations/0005-agent-payments.sql",
+      "components/payments/migrations/0011-risk.sql"
+    ],
+    "operations": {
+      "checkout.payment.instructions": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+      },
+      "checkout.payment.method.revoke": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "checkout.payment.methods"
+        ],
+        "schemaHash": "d037bd1c4209e8d71c28893004eab3b297a102bfa9cfe273efae119c9669f296"
+      },
+      "checkout.payment.methods": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "merchant.payment": {
+        "hasOutput": false,
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [
+          "merchant.payment.details"
+        ],
+        "schemaHash": "38d61a16db25bba8285557e67c785dba93d1ac3461ce6a49200072ddf15702f2"
+      },
+      "merchant.payment.details": {
+        "hasOutput": false,
+        "permissions": [
+          "payments.read"
+        ],
+        "requires": [],
+        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+      },
+      "merchant.payment.instructions": {
+        "hasOutput": false,
+        "permissions": [
+          "orders.read",
+          "customers.pii",
+          "payments.read"
+        ],
+        "requires": [],
+        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+      },
+      "merchant.payment.onboarding": {
+        "hasOutput": false,
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [
+          "merchant.payment.providers"
+        ],
+        "schemaHash": "35ad029552e209ba60beda25b3566628ad452a3a99c9bd0f8e62660f9e42293e"
+      },
+      "merchant.payment.providers": {
+        "hasOutput": false,
+        "permissions": [
+          "payments.read"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      }
+    },
+    "ports": [
+      "veyndo_payments::ports::Buyers",
+      "veyndo_payments::ports::Gateway",
+      "veyndo_payments::ports::Host",
+      "veyndo_payments::ports::LedgerRecords",
+      "veyndo_payments::ports::MerchantRecords",
+      "veyndo_payments::ports::Renewals"
+    ],
+    "routes": [
+      "GET /api/agent-payments",
+      "PUT /api/agent-payments/agents",
+      "POST /api/agent-payments/approvals/{id}",
+      "DELETE /api/agent-payments/policies/{agent}",
+      "PUT /api/agent-payments/policies/{agent}",
+      "GET /api/payment-providers",
+      "POST /api/payment-providers/{id}/onboarding",
+      "GET /api/payments",
+      "GET /api/payments/balances",
+      "GET /api/payments/disputes",
+      "GET /api/payments/disputes/{id}",
+      "PUT /api/payments/disputes/{id}/evidence",
+      "POST /api/payments/disputes/{id}/{operation}",
+      "GET /api/payments/jobs/{id}",
+      "GET /api/payments/payouts",
+      "GET /api/payments/payouts/{id}",
+      "GET /api/payments/payouts/{id}/export",
+      "GET /api/payments/risk",
+      "GET /api/payments/risk/settings",
+      "PUT /api/payments/risk/settings",
+      "GET /api/payments/risk/{id}",
+      "POST /api/payments/risk/{id}/review",
+      "GET /api/payments/subscription-plans",
+      "PUT /api/payments/subscription-plans/{id}",
+      "GET /api/payments/subscriptions",
+      "POST /api/payments/subscriptions/{id}/{operation}",
+      "GET /api/payments/{id}/details",
+      "GET /api/payments/{id}/instructions",
+      "POST /api/payments/{id}/{operation}",
+      "GET /store-api/account/payment-methods",
+      "POST /store-api/account/payment-methods/{id}/revoke",
+      "GET /store-api/account/subscriptions",
+      "POST /store-api/account/subscriptions/{id}/{operation}",
+      "POST /store-api/payment-providers/{id}/webhooks",
+      "POST /store-api/payments/paypal/webhooks",
+      "GET /store-api/payments/{id}",
+      "GET /store-api/payments/{id}/instructions",
+      "GET /store-api/payments/{id}/session",
+      "POST /store-api/payments/{id}/{operation}"
+    ],
+    "studio": [
+      "components/payments/ui/admin/payments/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin"
+    ],
+    "tables": [
+      "agent_payment_approvals",
+      "agent_payment_policies",
+      "agent_payments",
+      "payment_attempts",
+      "payment_inbox",
+      "payment_instruments",
+      "payment_jobs",
+      "payment_provider_accounts",
+      "payment_receipt_claims",
+      "payment_refunds",
+      "payment_consents",
+      "payment_disputes",
+      "payment_subscription_cycles",
+      "payment_subscription_plans",
+      "payment_subscriptions",
+      "payment_terminal_readers",
+      "payment_risk_policies",
+      "payment_risk_assessments"
+    ],
+    "tests": [
+      "payments"
+    ],
+    "version": "1.0.0"
+  },
+  "pos": {
+    "bindings": {
+      "catalog": "optional",
+      "checkout": "required",
+      "core": "required",
+      "customers": "optional",
+      "identity": "required",
+      "intelligence": "optional",
+      "marketing": "optional",
+      "orders": "optional",
+      "payments": "optional",
+      "pricing": "optional",
+      "shop": "required"
+    },
+    "contractHash": "e524c3d36486f506fdc007085badfb5097936da246e9752642d40be024da65d4",
+    "events": [
+      "payment.state_changed.v1.json",
+      "pos.customer_selected.v1.json",
+      "pos.discount_changed.v1.json",
+      "pos.sale_completed.v1.json",
+      "pos.sale_created.v1.json"
+    ],
+    "id": "pos.register",
+    "migrations": [],
+    "operations": {
+      "pos.accept": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [
+          "pos.create"
+        ],
+        "schemaHash": "ec9c171c31b9e81884fc51089ed1c910368566d59c587e6aeacc4e05aec3eb13"
+      },
+      "pos.cart": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [
+          "pos.create"
+        ],
+        "schemaHash": "d9b0dc421cec53ded075ddf7b9c167a98e3c22c74b28f7764dadf28d86b99f08"
+      },
+      "pos.catalog": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [],
+        "schemaHash": "78894829b3da31636346301fcb2fdde8bcdbd77535497e2952358f1ed94dc234"
+      },
+      "pos.channels": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "pos.complete": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [
+          "pos.select"
+        ],
+        "schemaHash": "1dcd652a9cc3eedd2e7a4014d7f81e811e25b6fe3d82ebd45ae9aab6b90c045f"
+      },
+      "pos.context": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [],
+        "schemaHash": "c030a6087b31ded1da6cef20bc2f4245b0277446d33709266e976a9a114190da"
+      },
+      "pos.coupons": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [
+          "pos.create"
+        ],
+        "schemaHash": "47b484b959d7f0dd914c0e5d09385a2b798235b78cee5f9397055b3840bdef57"
+      },
+      "pos.create": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [],
+        "schemaHash": "c030a6087b31ded1da6cef20bc2f4245b0277446d33709266e976a9a114190da"
+      },
+      "pos.currency": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [
+          "pos.create"
+        ],
+        "schemaHash": "1ff9da0ac456ec185f2b080e0466abab33147380936e6416de5f2c8d317ece9f"
+      },
+      "pos.customer": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [
+          "pos.create"
+        ],
+        "schemaHash": "9d457c086c8e1075b152a07d8a1cb9dc6b9fd5759875331580f0347778a6ba66"
+      },
+      "pos.customers": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [],
+        "schemaHash": "e1fbf069f173d50819f083c1aef8f9e9c10a51f6e52ae0245ec61cd686addfbd"
+      },
+      "pos.detail": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [],
+        "schemaHash": "6b2cb37c632874668f78ed78a1644d0bcdff209766b172dfa25794534d4870e1"
+      },
+      "pos.discount": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [
+          "pos.create"
+        ],
+        "schemaHash": "4aa0f8db079e07cc08ece2e75c8c558ddcc86b9fb4db58fdc0e97187ea76be37"
+      },
+      "pos.held": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [],
+        "schemaHash": "c030a6087b31ded1da6cef20bc2f4245b0277446d33709266e976a9a114190da"
+      },
+      "pos.payment": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [],
+        "schemaHash": "d9b0dc421cec53ded075ddf7b9c167a98e3c22c74b28f7764dadf28d86b99f08"
+      },
+      "pos.receipt": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [],
+        "schemaHash": "bbb7f15d1f34c19ffb17ff4d692da4452381564f442c9ec0681409b7630df909"
+      },
+      "pos.reconcile": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [
+          "pos.payment"
+        ],
+        "schemaHash": "af751e21af34cbc63b923301bd371d66856f35b1d04b20062c2e0df885cdfe59"
+      },
+      "pos.replace": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [
+          "pos.create"
+        ],
+        "schemaHash": "d80c672fedfda5c975d37a4c19b75fcdc719fb3bf3adad170b24cfcc11b00c7b"
+      },
+      "pos.sales": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [],
+        "schemaHash": "c030a6087b31ded1da6cef20bc2f4245b0277446d33709266e976a9a114190da"
+      },
+      "pos.select": {
+        "hasOutput": false,
+        "permissions": [
+          "pos.use"
+        ],
+        "requires": [
+          "pos.create"
+        ],
+        "schemaHash": "30b9e5e00a6d2f0c19736ea32fad6ce3c45a6d797bc97f9cbdc31c0b05833182"
+      }
+    },
+    "ports": [
+      "veyndo_pos::ports::Register"
+    ],
+    "routes": [
+      "GET /api/pos/channels",
+      "POST /api/pos/{channel}/{operation}"
+    ],
+    "studio": [
+      "components/pos/ui/admin/pos/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin"
+    ],
+    "tables": [],
+    "tests": [
+      "pos"
+    ],
+    "version": "1.0.0"
+  },
+  "pricing": {
+    "bindings": {
+      "core": "required",
+      "identity": "optional"
+    },
+    "contractHash": "81e8f960fb490dfe1a0dfd2b519167ff327b3790bc16e8de8cdd3bc0f0e8dc3d",
+    "events": [],
+    "id": "pricing.quote",
+    "migrations": [
+      "components/pricing/migrations/0001-baseline.sql"
+    ],
+    "operations": {
+      "currency.list": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "currency.select": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "88aee2e5ef677bc73f4cb330cdf244438f4bf5294bd703315cac903f123c808f"
+      },
+      "merchant.currencies.generate": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.write"
+        ],
+        "requires": [],
+        "schemaHash": "a4651e0d5cca94e7abcd6d3d6b4e703be4ea9a1a5e7638b4fa364b840ba08aa1"
+      },
+      "merchant.currencies.job": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [
+          "merchant.currencies.generate"
+        ],
+        "schemaHash": "345efc81916c698c81b7e05510075790c1588090bbedc42c2a72a5a2626e0d2c"
+      },
+      "merchant.currencies.jobs": {
+        "hasOutput": false,
+        "permissions": [
+          "catalog.read"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "merchant.currencies.refresh": {
+        "hasOutput": false,
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "schemaHash": "c2a71803b661773f4cd30005c44ae6b96bcb90f834137dd89777467bba60ac31"
+      },
+      "merchant.customer.groups": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.read"
+        ],
+        "requires": [],
+        "schemaHash": "c940b0d2322ccfe8801d86eb3b4ac4c235465efd2effbccb20bda43f7a85fea9"
+      }
+    },
+    "ports": [
+      "veyndo_pricing::ports::Carts",
+      "veyndo_pricing::ports::Catalogue",
+      "veyndo_pricing::ports::References",
+      "veyndo_pricing::ports::ShopSettings"
+    ],
+    "routes": [
+      "GET /api/merchant/currencies/price-jobs",
+      "POST /api/merchant/currencies/price-jobs",
+      "GET /api/merchant/currencies/price-jobs/{id}",
+      "POST /api/merchant/currencies/rates/refresh",
+      "GET /api/merchant/customer-groups",
+      "POST /api/merchant/quote",
+      "GET /store-api/currencies"
+    ],
+    "studio": [],
+    "surfaces": [],
+    "tables": [
+      "commerce_customer_groups",
+      "currency_price_jobs"
+    ],
+    "tests": [
+      "currencies"
+    ],
+    "version": "1.0.0"
+  },
+  "protocols": {
+    "bindings": {
+      "apps": "host",
+      "catalog": "host",
+      "checkout": "host",
+      "core": "required",
+      "customers": "host",
+      "host": "host",
+      "identity": "required",
+      "inference": "host",
+      "intelligence": "host",
+      "orders": "host",
+      "pricing": "host",
+      "shop": "host"
+    },
+    "contractHash": "93573bd7279670f1f398857b35de4568369c50c302c2f4224fd9f58a0fcdc3ea",
+    "events": [],
+    "id": "protocols.dispatch",
+    "migrations": [],
+    "operations": {
+      "merchant.operations.check": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "merchant.operations.list"
+        ],
+        "schemaHash": "53afe1c84fd4169437ed30013a60c313b1a466f2801ccd86aefc1995a4cd69a5"
+      },
+      "merchant.operations.list": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "3ff2309b99e383e95bd2d26ec6cee66d368b7f6c26551c9d1dbdc486f2532716"
+      }
+    },
+    "ports": [],
+    "routes": [
+      "GET /.well-known/ucp",
+      "GET /api/capabilities",
+      "GET /api/graphql",
+      "POST /api/graphql",
+      "GET /api/graphql/schema.graphql",
+      "GET /mcp",
+      "POST /mcp",
+      "GET /onx/mcp",
+      "POST /onx/mcp",
+      "POST /store-api/acp/checkout_sessions",
+      "GET /store-api/acp/checkout_sessions/{id}",
+      "POST /store-api/acp/checkout_sessions/{id}",
+      "POST /store-api/acp/checkout_sessions/{id}/cancel",
+      "POST /store-api/acp/checkout_sessions/{id}/complete",
+      "GET /store-api/graphql",
+      "POST /store-api/graphql",
+      "GET /store-api/graphql/schema.graphql",
+      "GET /ucp/2026-10-13/b2b-negotiation.json",
+      "POST /ucp/v1/carts",
+      "POST /ucp/v1/checkout-sessions",
+      "GET /ucp/v1/checkout-sessions/{id}",
+      "PUT /ucp/v1/checkout-sessions/{id}",
+      "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}",
+      "POST /ucp/v1/checkout-sessions/{id}/cancel",
+      "POST /ucp/v1/checkout-sessions/{id}/complete",
+      "GET /ucp/v1/products/{id}/facts"
+    ],
+    "studio": [],
+    "surfaces": [],
+    "tables": [],
+    "tests": [
+      "protocols"
+    ],
+    "version": "1.0.0"
+  },
+  "shipping": {
+    "bindings": {
+      "core": "required",
+      "identity": "optional",
+      "pricing": "required"
+    },
+    "contractHash": "f10bfcf48c2ea220459f741090b3234f83064a8b0082dbcea29390f708928825",
+    "events": [],
+    "id": "shipping.delivery",
+    "migrations": [],
+    "operations": {
+      "merchant.delivery.split": {
+        "hasOutput": false,
+        "permissions": [
+          "orders.write",
+          "customers.pii"
+        ],
+        "requires": [
+          "merchant.order"
+        ],
+        "schemaHash": "bc4e1c84445514f188e5c85973f7ed27739fd562a6ef489f1025033451686879"
+      }
+    },
+    "ports": [
+      "veyndo_shipping::ports::MethodReferences"
+    ],
+    "routes": [
+      "GET /store-api/countries"
+    ],
+    "studio": [],
+    "surfaces": [],
+    "tables": [],
+    "tests": [
+      "shipment_workflows"
+    ],
+    "version": "1.0.0"
+  },
+  "shop": {
+    "bindings": {
+      "catalog": "optional",
+      "core": "required",
+      "identity": "required",
+      "inventory": "optional",
+      "pricing": "optional",
+      "shipping": "optional"
+    },
+    "contractHash": "4a6289f8374ad7090f5078bb28aafd645f75899976032d19899042a1795b8bdb",
+    "events": [
+      "cache.invalidate.v1.json",
+      "commerce.configured.v1.json",
+      "consumer.request.reviewed.v1.json",
+      "consumer.{kind}.requested.v1.json"
+    ],
+    "id": "shop.configuration",
+    "migrations": [
+      "components/shop/migrations/0001-baseline.sql"
+    ],
+    "operations": {
+      "legal.accept": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "b58e2a9ce24c922153c7aefa61954fa81d40c8b0e3ef9767e9f80788bd75a9bd"
+      },
+      "legal.request": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "844a671e113e3bd54da7434dffbc2c33c12860183ac27800606d4ca6753c9b8b"
+      },
+      "merchant.commerce.dependencies": {
+        "hasOutput": false,
+        "permissions": [
+          "settings.read"
+        ],
+        "requires": [],
+        "schemaHash": "8a6c3a97dfc14d6c7cfc9e6a4a91142a117e1dd3567329389d2b6a140298e823"
+      },
+      "merchant.commerce.read": {
+        "hasOutput": false,
+        "permissions": [
+          "settings.read"
+        ],
+        "requires": [],
+        "schemaHash": "b645a0c0e2549e0ba061149947b6a0ccfc5e7724bfe54282ee07cca67d567c85"
+      },
+      "merchant.commerce.save": {
+        "hasOutput": false,
+        "permissions": [
+          "settings.write"
+        ],
+        "requires": [],
+        "schemaHash": "00034c63c64da97555a3cbb637bde1ae464c20178f9e32710cfb3ffd1db12b96"
+      },
+      "merchant.legal.requests": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.read"
+        ],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "merchant.legal.review": {
+        "hasOutput": false,
+        "permissions": [
+          "customers.write"
+        ],
+        "requires": [
+          "merchant.legal.requests"
+        ],
+        "schemaHash": "67a247c22458bafb0a84789e4bdb0b0aa49db0bac1ccba1b672616e0f661b387"
+      },
+      "privacy.consent": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "76c6a56336738cda41ea3782fa9298d34563efc0889b248781135d2d6eae9ba7"
+      },
+      "privacy.policy": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      }
+    },
+    "ports": [
+      "veyndo_shop::ports::Carts",
+      "veyndo_shop::ports::Dependants",
+      "veyndo_shop::ports::SettingsGuards"
+    ],
+    "routes": [
+      "GET /api/merchant/commerce",
+      "PUT /api/merchant/commerce",
+      "GET /api/merchant/commerce/channels/{channel}",
+      "PUT /api/merchant/commerce/channels/{channel}",
+      "GET /api/merchant/commerce/methods/{area}/{id}/dependencies",
+      "GET /api/merchant/legal/requests",
+      "PUT /api/merchant/legal/requests/{id}",
+      "GET /api/platform/ai",
+      "PUT /api/platform/ai",
+      "POST /api/platform/ai/test",
+      "GET /api/platform/audit",
+      "GET /api/platform/backlogs",
+      "GET /api/platform/capacity",
+      "GET /api/platform/feeds",
+      "GET /api/platform/infrastructure",
+      "GET /api/platform/metrics",
+      "GET /api/platform/operations",
+      "GET /api/platform/outbox",
+      "POST /api/platform/outbox/{tenant}/replay",
+      "POST /api/platform/outbox/{tenant}/{id}/replay",
+      "GET /api/platform/overview",
+      "GET /api/platform/quality",
+      "GET /api/platform/risk",
+      "GET /api/platform/session",
+      "GET /api/platform/shops",
+      "POST /api/platform/shops",
+      "GET /api/platform/shops/{id}",
+      "POST /api/platform/shops/{id}/cache/purge",
+      "GET /api/platform/shops/{id}/quotas",
+      "PUT /api/platform/shops/{id}/quotas",
+      "GET /api/platform/shops/{id}/rate-limits",
+      "PUT /api/platform/shops/{id}/rate-limits",
+      "POST /api/platform/shops/{id}/status",
+      "GET /api/platform/statements",
+      "GET /api/settings/frontends",
+      "PUT /api/settings/frontends",
+      "DELETE /api/settings/frontends/{alias}",
+      "GET /store-api/context",
+      "GET /store-api/legal",
+      "PUT /store-api/legal/acceptance",
+      "POST /store-api/legal/requests",
+      "GET /store-api/legal/requests/{id}",
+      "GET /store-api/privacy/consent",
+      "PUT /store-api/privacy/consent"
+    ],
+    "studio": [
+      "components/shop/ui/admin/settings/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin",
+      "storefront"
+    ],
+    "tables": [
+      "commerce_overrides",
+      "commerce_settings",
+      "consumer_request_reviews",
+      "consumer_requests",
+      "hosted_frontends",
+      "languages",
+      "legal_acceptances",
+      "platform_ai",
+      "platform_audit",
+      "platform_operators",
+      "privacy_consent_log",
+      "privacy_consents"
+    ],
+    "tests": [
+      "company_settings"
+    ],
+    "version": "1.0.0"
+  },
+  "studio": {
+    "bindings": {
+      "apps": "optional",
+      "b2b": "projection",
+      "catalog": "projection",
+      "checkout": "optional",
+      "core": "required",
+      "customers": "projection",
+      "identity": "required",
+      "inference": "projection",
+      "intelligence": "optional",
+      "marketing": "projection",
+      "orders": "projection",
+      "pos": "projection",
+      "pricing": "projection",
+      "shop": "required"
+    },
+    "contractHash": "a2a3908402126ab1eae232489b861e61d4d6ca7ebe4c37cbdcacfc8571388567",
+    "events": [
+      "catalog.import.completed.v1.json",
+      "catalog.import.progressed.v1.json",
+      "merchant.change.applied.v1.json",
+      "migration.record.imported.v1.json",
+      "order.workflow.updated.v1.json",
+      "product.created.v1.json",
+      "product.published.v1.json",
+      "product.updated.v1.json",
+      "shop.release.published.v1.json"
+    ],
+    "id": "studio.workspace",
+    "migrations": [
+      "components/studio/migrations/0001-baseline.sql",
+      "components/studio/migrations/0007-compact-history.sql",
+      "components/studio/migrations/0008-catalog-imports.sql",
+      "components/studio/migrations/0013-bulk-exports.sql"
+    ],
+    "operations": {
+      "merchant.grid.plan": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "catalog.read"
+        ],
+        "requires": [],
+        "schemaHash": "9f2b54ac53a7a69ac2df46e512ed16c36ae1d5edc517dd87928ee4b677eea4c0"
+      },
+      "merchant.history": {
+        "hasOutput": false,
+        "permissions": [
+          "automation.read"
+        ],
+        "requires": [],
+        "schemaHash": "acb8fca44b8178924a9bdce313d2fe7e41e65a233d78cce4657d879e8dcb82b4"
+      },
+      "merchant.history.restore": {
+        "hasOutput": false,
+        "permissions": [
+          "automation.read",
+          "automation.manage"
+        ],
+        "requires": [
+          "merchant.history.version"
+        ],
+        "schemaHash": "2f04e857506a793b75d4d2b6194f0a9fd2df967ad66ba4a529d118d48e1c4a8c"
+      },
+      "merchant.history.version": {
+        "hasOutput": false,
+        "permissions": [
+          "automation.read"
+        ],
+        "requires": [],
+        "schemaHash": "1c5810d4699e86b548aab42cbe6e5fc197118075dc4f112196713c93950d3e6c"
+      },
+      "merchant.import.inspect": {
+        "hasOutput": false,
+        "permissions": [
+          "apps.manage"
+        ],
+        "requires": [],
+        "schemaHash": "76b530c821272685c9d982cd12266aaf71ac113dadcccd85c9fdb8dc564a7ffc"
+      },
+      "merchant.import.record": {
+        "hasOutput": false,
+        "permissions": [
+          "apps.manage"
+        ],
+        "requires": [
+          "merchant.import.inspect"
+        ],
+        "schemaHash": "797d6b7636d9ed5ab920ae1ac1cfdac7958f3106e959f07a65fbb7d82719a27a"
+      },
+      "merchant.reports.read": {
+        "hasOutput": false,
+        "permissions": [
+          "overview.read"
+        ],
+        "requires": [],
+        "schemaHash": "bb95e87fa746d1538233829a87b36ac7b793d39484f22c661ea62633534070e0"
+      },
+      "merchant.site.apply": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "channels.manage"
+        ],
+        "requires": [
+          "merchant.site.plan"
+        ],
+        "schemaHash": "283830d417260cbb68fd421a2d80f54551563c76b8fbd1fec17df769eb7160b4"
+      },
+      "merchant.site.commands": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "channels.manage"
+        ],
+        "requires": [],
+        "schemaHash": "ee6ab9eb9b8f9369350e4cd8d0651df102c89ea2a6bc69ab6ce3c38cd00b0484"
+      },
+      "merchant.site.edit": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "channels.manage"
+        ],
+        "requires": [],
+        "schemaHash": "a6faa4398a256fd7ebf349ef1130390b141dd1972909fefc2c79433ee271c8a6"
+      },
+      "merchant.site.plan": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "channels.manage"
+        ],
+        "requires": [],
+        "schemaHash": "bd1436e9956af5bda82bcb4b91d84bec81dbd08a9141b7374334af84fac1fbea"
+      },
+      "merchant.site.propose": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "channels.manage"
+        ],
+        "requires": [
+          "merchant.site.task"
+        ],
+        "schemaHash": "5c115d77757d0eae79f37f62cd1a5e9b0ba517fb6d2ac68c530efad077c8d094"
+      },
+      "merchant.site.task": {
+        "hasOutput": false,
+        "permissions": [
+          "assistant.use",
+          "channels.read",
+          "channels.manage"
+        ],
+        "requires": [],
+        "schemaHash": "84553ab88021844dee798d96bf73e36423b230328f07aa5e88c642c7456be3d4"
+      },
+      "studio.workspace.read": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      },
+      "studio.workspace.save": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [
+          "studio.workspace.read"
+        ],
+        "schemaHash": "560e3d557caf619e8b8f5ffaff825d2360d36c9c259ca228a2337754d3f28b1d"
+      },
+      "studio.workspace.work.read": {
+        "hasOutput": false,
+        "permissions": [],
+        "requires": [],
+        "schemaHash": "05378c2cb3b666e7847605c25de1d75b4852347ce34272087a22df12bed5babe"
+      }
+    },
+    "ports": [
+      "veyndo_studio::ports::ImportHost",
+      "veyndo_studio::ports::ReleaseHost",
+      "veyndo_studio::ports::WorkHost"
+    ],
+    "routes": [
+      "GET /api/environments",
+      "POST /api/environments",
+      "GET /api/environments/{id}/diff",
+      "POST /api/environments/{id}/release",
+      "GET /api/history/{entity}/{id}",
+      "GET /api/history/{entity}/{id}/{version}",
+      "POST /api/history/{entity}/{id}/{version}/restore",
+      "GET /api/merchant/catalog-imports",
+      "POST /api/merchant/catalog-imports",
+      "GET /api/merchant/catalog-imports/{id}",
+      "POST /api/merchant/catalog-imports/{id}/cancel",
+      "GET /api/merchant/catalog-imports/{id}/errors",
+      "POST /api/merchant/catalog-imports/{id}/publish",
+      "POST /api/merchant/catalog-imports/{id}/rows",
+      "POST /api/merchant/catalog-imports/{id}/validate",
+      "GET /api/merchant/exports",
+      "POST /api/merchant/exports",
+      "GET /api/merchant/exports/{id}",
+      "POST /api/merchant/exports/{id}/cancel",
+      "GET /api/merchant/exports/{id}/download",
+      "POST /api/merchant/grid/plan",
+      "GET /api/merchant/health",
+      "POST /api/merchant/imports",
+      "POST /api/merchant/imports/inspect",
+      "GET /api/merchant/overview",
+      "POST /api/merchant/reports",
+      "POST /api/merchant/site/apply",
+      "POST /api/merchant/site/commands",
+      "GET /api/merchant/site/context",
+      "POST /api/merchant/site/edit",
+      "POST /api/merchant/site/plan",
+      "POST /api/merchant/site/propose",
+      "POST /api/merchant/site/task",
+      "GET /api/runtime",
+      "GET /api/runtime/outbox/quarantine",
+      "POST /api/runtime/outbox/{id}/retry",
+      "POST /api/search/order",
+      "POST /api/search/product",
+      "GET /api/studio/work",
+      "GET /api/studio/workspace",
+      "PUT /api/studio/workspace"
+    ],
+    "studio": [
+      "components/studio/ui/admin/dashboard/studio-extension.ts",
+      "components/studio/ui/admin/environments/studio-extension.ts",
+      "components/studio/ui/admin/extensibility/studio-extension.ts",
+      "components/studio/ui/admin/health/studio-extension.ts",
+      "components/studio/ui/admin/imports/studio-extension.ts",
+      "components/studio/ui/admin/reports/studio-extension.ts",
+      "components/studio/ui/admin/setup/studio-extension.ts",
+      "components/studio/ui/admin/workspace/studio-extension.ts"
+    ],
+    "surfaces": [
+      "admin"
+    ],
+    "tables": [
+      "bulk_export_chunks",
+      "bulk_exports",
+      "catalog_import_rows",
+      "catalog_imports",
+      "entity_history",
+      "shop_releases",
+      "studio_workspace_versions",
+      "studio_workspaces"
+    ],
+    "tests": [
+      "workspace_roles"
+    ],
+    "version": "1.0.0"
+  }
+}

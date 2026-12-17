@@ -124,5 +124,8 @@ def main():
         path=ROOT/name
         if args.check:assert path.exists() and path.read_text()==text,'Generated contract drift: '+name
         else:path.parent.mkdir(parents=True,exist_ok=True);path.write_text(text)
+    if args.check:
+        import sys
+        subprocess.run([sys.executable, ROOT/'scripts/testing/project_profiles.py'], cwd=ROOT, check=True)
     print('PASS compiled registry -> typed facts (negative controls rejected), TS/WIT inputs and declared outputs, and OpenAPI')
 if __name__=='__main__':main()

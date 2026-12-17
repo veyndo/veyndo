@@ -9072,8 +9072,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "6fb3b9b1e1ed692e8ac411561b646088dbff36efa32ea70e13f7dfc22ad55fa4",
-      "review": "Serving runtime gets an 8 MiB worker stack; no contract or authority change"
+      "sha256": "677cda322c071992d97bd7bfafe5f0be6261e33b63c60d70473ff5389b1d0b91",
+      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -9117,8 +9117,8 @@
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "7d39d3feec2cd1a264868a0f9f14d0fa12b37e087e132439988011f76800a998",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "873a6c7517d6ac069fadd8eb95961c083834a9c6d9671607c66773e269b64b81",
+      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -9687,8 +9687,8 @@
     },
     "src/main.rs": {
       "status": "unproved",
-      "sha256": "26fe51ffacceaa9720d9dc0582569efc770275ec97212059b16e17233583447d",
-      "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
+      "sha256": "0d3295518b2449ad6d5360d7c55ae10b540ccd426bb09db65163087b4ea5a4c4",
+      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
     },
     "src/marketing/app_flows.rs": {
       "status": "unproved",
@@ -10350,6 +10350,16 @@
       "sha256": "bdeae03cfb21a7fd36e7dab262b646af1949682d4d544eb2efa021b8f84743df",
       "review": "POS guard, customer, discount and settlement and the checkout session review moved into components"
     },
+    "src/project/plan.rs": {
+      "status": "unproved",
+      "sha256": "d651889878ff6b8788e33dafffd703e241d0df7a09fcc2711e9d1d643f1dea0a",
+      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+    },
+    "src/project.rs": {
+      "status": "unproved",
+      "sha256": "0469aa98b71501b390a9d15d54f1d1487f99cabcd7466a05a3bf93871f4d3949",
+      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+    },
     "src/proposal_apply.rs": {
       "status": "unproved",
       "sha256": "136b636417ebfde951f9bec1774754cf6346e041b7236c93038dfcbcd429851b",
@@ -10815,6 +10825,10 @@
       "sha256": "74c48f2de830f324f9e426218c9f145b30a00c6deb1bd3bb6696b8bc4830803f",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "components.json": {
+      "sha256": "ae1a54074c4c860b0bf1b1045e12bc584e997291f244aa745dcdc731004e69ac",
+      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+    },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
@@ -11140,8 +11154,8 @@
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
     },
     "scripts/formal/registry.py": {
-      "sha256": "3dd0c46e90f7ef256e3627f0e6f72a9b063edef0786e16d7b585f2b8c7f8cd9f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c92756b3b046c6d451e8df86bb38de20ff493235ac3a197d03b781919106d5a9",
+      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
     },
     "scripts/formal/runners.py": {
       "sha256": "ab2bf3dd6e82a774d7b912a841442ea724f908a51e5cf58770c00d43422dae92",
@@ -11151,9 +11165,17 @@
       "sha256": "622ad1147e41cad1a9d4339056dddc2211a758ba138823947bf34f1bcb22eed4",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "scripts/module_contracts.py": {
+      "sha256": "054fb436488073e889685c4151b853bf79de053bf40d9e720b46ebc23adc6981",
+      "review": "Codex review of module catalog generator: reject unknown UI and event owners and empty producers. The 100 event files and 2102 UI boundary imports resolve to declared owners. No generated runtime change."
+    },
     "scripts/testing/prompt_governance.py": {
       "sha256": "a9ece67d4975e6c5e44cf26f4d6e397a3780449d8e3f8fbb3860627211b9fda5",
       "review": "Designer acceptance: app-owned versioned style prompt, bounded style-only schema preserving native page content/structure, shared proposal validation unchanged for content edits. Registered visual_workspace RED to GREEN and real Qwen screenshot returns three review-only alternatives. Prompt registry/governance extends app-owned version files. SQL/inference/rendering remain unproved."
+    },
+    "src/project/catalog.json": {
+      "sha256": "387ec0cd377be0aeac0d097c258ea3a01114514ad6e843f6645628953bb71d26",
+      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

@@ -1,6 +1,13 @@
 {
   "reviews": {},
-  "current": {},
+  "current": {
+    "A01": {
+      "gain": "Der Host prüft die Verträge aller 22 Komponenten vor dem Start. Die Strukturprüfung bindet Abhängigkeiten, Tabellen, Ereignisse, Ports und UI Importe an die vorhandenen Eigentümer.",
+      "implementation": "src/project.rs",
+      "caller": "src/bootstrap.rs",
+      "proof": "docs/evidence/modular-commerce-a01.md"
+    }
+  },
   "coverage": {},
   "blocker": null
 }

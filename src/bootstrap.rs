@@ -24,6 +24,8 @@ pub(crate) async fn bootstrap() -> App {
     veyndo_catalog::service::media_objects::validate();
     // An invalid GRAPHQL_* value stops startup here, before the fleet connection lease is taken.
     crate::graphql::runtime::settings();
+    // Refuse a stale build before opening a pool, starting a worker or serving a request.
+    crate::project::compiled();
     crate::ports::install();
     let mode = env::var("BOOTSTRAP_MODE").unwrap_or("auto".into());
     assert!(
@@ -254,6 +256,9 @@ async fn shutdown() -> bool {
 }
 
 pub(crate) fn entry() {
+    if crate::project::command() {
+        return;
+    }
     if env::args().nth(1).as_deref() == Some("--operation-contracts") {
         println!("{}", capabilities::export());
         return;

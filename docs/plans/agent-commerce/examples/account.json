@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "capabilities": [
+    {
+      "id": "customers.accounts",
+      "version": "^1"
+    }
+  ]
+}

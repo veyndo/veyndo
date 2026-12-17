@@ -26,7 +26,7 @@ subprocess.run(['python3', 'scripts/components.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/typed_inputs.py'], cwd=root, check=True)
 print(f'PASS {len(files)} Rust modules: responsibility documented; main <=120; every WAT example documented')
 
-subprocess.run(["node", "frontend/scripts/architecture.mjs"], cwd=root, check=True)
+subprocess.run(["python3", "scripts/module_contracts.py"], cwd=root, check=True)
 subprocess.run(["node", "frontend/scripts/localization.mjs"], cwd=root, check=True)
 subprocess.run(["python3", "scripts/testing/source_inventory.py"], cwd=root, check=True)
 subprocess.run(["python3", "scripts/api_catalogue.py", "--check"], cwd=root, check=True)

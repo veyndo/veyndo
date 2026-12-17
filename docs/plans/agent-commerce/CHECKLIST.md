@@ -2,13 +2,13 @@
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**0 von 92 Paketen** · 0 von 12 Phasen abgenommen · 0 von 36 Bedienwegen geprüft
+**1 von 92 Paketen** · 0 von 12 Phasen abgenommen · 0 von 36 Bedienwegen geprüft
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
 ## A · Modulare Architektur
 
-- [ ] A01 · Modulverträge aus der laufenden Anwendung ableiten
+- [x] A01 · Modulverträge aus der laufenden Anwendung ableiten · [Nachweis](../../../docs/evidence/modular-commerce-a01.md)
 - [ ] A02 · Fähigkeiten versionieren
 - [ ] A03 · Ein Projekt deterministisch zusammensetzen
 - [ ] A04 · Modulgrenzen physisch durchsetzen

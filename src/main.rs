@@ -60,6 +60,7 @@ mod platform;
 mod port_contracts_tests;
 mod ports;
 mod pos;
+mod project;
 mod proposal_apply;
 mod proposal_routes;
 mod provision;
