@@ -22,6 +22,13 @@ export default function ChannelType({
   countryError?: string;
 }) {
   const t = useChannelText();
+  const access = useRead<{ disabledModules?: string[] }>(
+    request,
+    "/api/auth/access",
+    { staleMs: 30_000 },
+  );
+  const register =
+    !!access.data && !access.data.disabledModules?.includes("pos");
   const catalogue = useRead(request, "/store-api/countries").data?.countries;
   const world: Country[] = Array.isArray(catalogue) ? catalogue : [];
   const config = draft.data.pos ?? {
@@ -33,8 +40,9 @@ export default function ChannelType({
   return (
     <>
       <div className="channel-kind-grid" role="group" aria-label={t("type")}>
-        {(["storefront", "headless", "pos", "marketplace"] as const).map(
-          (kind) => (
+        {(["storefront", "headless", "pos", "marketplace"] as const)
+          .filter((kind) => kind !== "pos" || register)
+          .map((kind) => (
             <button
               type="button"
               key={kind}
@@ -83,10 +91,9 @@ export default function ChannelType({
                 </span>
               )}
             </button>
-          ),
-        )}
+          ))}
       </div>
-      {draft.data.kind === "pos" && (
+      {register && draft.data.kind === "pos" && (
         <section className="commerce-fields">
           <div className={countryError ? "field-invalid" : ""}>
             <CountryPicker

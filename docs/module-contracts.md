@@ -19,7 +19,7 @@ Required, optional, projection and host describe the target installation contrac
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 11 | 18 | 4 | 182 | 44 | 57 | 15 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 0 | 2 | 1 |
-| [marketing](#marketing) | `marketing.rules@1.0.0` | 8 | 3 | 3 | 164 | 9 | 14 | 0 |
+| [marketing](#marketing) | `marketing.rules@1.1.0` | 8 | 3 | 3 | 164 | 9 | 14 | 0 |
 | [orders](#orders) | `orders.fulfilment@1.0.0` | 9 | 4 | 1 | 77 | 13 | 26 | 8 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 7 | 6 | 6 | 42 | 8 | 39 | 22 |
 | [pos](#pos) | `pos.register@1.0.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |

@@ -3,7 +3,7 @@ use super::{COMPILED, Check, plan};
 use crate::foundation::App;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 use veyndo::tenant_scope::{Scope, scoped};
 use veyndo_core::{Error, RequestContext, Result, StatusCode, shop_scope::tenant};
@@ -16,6 +16,29 @@ struct Installation {
 }
 
 type Profiles = BTreeMap<String, plan::Contributions>;
+
+/// Only module-exclusive menu scopes belong here. Shared rights such as settings.write survive.
+struct OptionalOwner {
+    module: &'static str,
+    menu_scopes: &'static [&'static str],
+    unused: for<'a> fn(&'a App, &'a str) -> veyndo_core::PortFuture<'a, bool>,
+    retained_for: &'static str,
+}
+
+const OPTIONAL: &[OptionalOwner] = &[
+    OptionalOwner {
+        module: "b2b",
+        menu_scopes: &["b2b.read", "b2b.manage"],
+        unused: |a, shop| Box::pin(crate::b2b::unused(a, shop)),
+        retained_for: "existing companies",
+    },
+    OptionalOwner {
+        module: "pos",
+        menu_scopes: &["pos.use"],
+        unused: |a, shop| Box::pin(crate::pos::unused(a, shop)),
+        retained_for: "existing registers",
+    },
+];
 
 /// Only owners with working ingress guards and a check for outstanding business can be omitted.
 /// Never turn a plan for a yet unsupported partial installation into a running full installation.
@@ -30,7 +53,9 @@ fn parse(data: &[u8]) -> Check<Profiles> {
         veyndo_core::validate_tenant(&shop).map_err(|_| "invalid project tenant")?;
         let selected = plan::verified(&COMPILED, installation.project)?.selected;
         for name in COMPILED.keys() {
-            if !selected.modules.contains(name) && name != "b2b" {
+            if !selected.modules.contains(name)
+                && !OPTIONAL.iter().any(|owner| owner.module == name)
+            {
                 return Err(format!("{shop}: cannot yet run without {name}"));
             }
         }
@@ -52,11 +77,18 @@ static PROFILES: LazyLock<Profiles> = LazyLock::new(|| {
 /// Run after migration, before any worker or HTTP listener. Fail closed on unavailable storage.
 pub(crate) async fn prepare(a: &App) {
     for (shop, profile) in PROFILES.iter() {
-        if !profile.modules.contains("b2b") {
-            let unused = scoped(Scope::Tenant(shop.clone()), crate::b2b::unused(a, shop))
+        for owner in OPTIONAL
+            .iter()
+            .filter(|o| !profile.modules.contains(o.module))
+        {
+            let unused = scoped(Scope::Tenant(shop.clone()), (owner.unused)(a, shop))
                 .await
-                .expect("Cannot check existing B2B obligations");
-            assert!(unused, "{shop}: keep B2B installed for existing companies");
+                .expect("Cannot check existing project obligations");
+            assert!(
+                unused,
+                "{shop}: keep {} installed for {}",
+                owner.module, owner.retained_for
+            );
         }
     }
 }
@@ -100,6 +132,27 @@ pub(crate) fn operation_available(h: &RequestContext, name: &str) -> bool {
     available(h, |p| p.operations.contains(name))
 }
 
+/// A trigger remains selectable while any installed producer supplies it. Unknown and app
+/// events still go through their existing validators. This never discards queued deliveries.
+static EVENT_OWNERS: LazyLock<BTreeMap<&'static str, BTreeSet<&'static str>>> =
+    LazyLock::new(|| {
+        let mut owners = BTreeMap::<_, BTreeSet<_>>::new();
+        for (name, module) in COMPILED.iter() {
+            for file in &module.events {
+                let (kind, _) = file.rsplit_once(".v").expect("versioned event contract");
+                owners.entry(kind).or_default().insert(name.as_str());
+            }
+        }
+        owners
+    });
+
+pub(crate) fn event_available(h: &RequestContext, kind: &str) -> bool {
+    PROFILES.is_empty()
+        || EVENT_OWNERS
+            .get(kind)
+            .is_none_or(|owners| owners.iter().any(|name| module_available(h, name)))
+}
+
 pub(crate) fn require(h: &RequestContext, module: &str) -> Result<()> {
     if !module_available(h, module) {
         return Err(Error(
@@ -108,6 +161,21 @@ pub(crate) fn require(h: &RequestContext, module: &str) -> Result<()> {
         ));
     }
     Ok(())
+}
+
+/// Remove module-exclusive menu scopes from the projected response. Stored grants never change.
+pub(crate) fn project_access(h: &RequestContext, value: &mut Value) {
+    for owner in OPTIONAL
+        .iter()
+        .filter(|owner| !module_available(h, owner.module))
+    {
+        for key in ["permissions", "available"] {
+            if let Some(scopes) = value.get_mut(key).and_then(Value::as_array_mut) {
+                scopes.retain(|s| !s.as_str().is_some_and(|s| owner.menu_scopes.contains(&s)));
+            }
+        }
+    }
+    project_surface(h, value);
 }
 
 /// Only expose absent modules. Leave every existing full-profile response unchanged.
@@ -142,6 +210,20 @@ mod tests {
 
     #[test]
     fn only_a_verified_supported_profile_can_be_installed_once() {
+        for excluded in [&[][..], &["b2b"], &["pos"], &["pos", "b2b"]] {
+            let profiles = parse(&serde_json::to_vec(&[entry(excluded)]).unwrap()).unwrap();
+            let active = &profiles["plain-shop"];
+            for (name, module) in COMPILED.iter() {
+                let present = !excluded.contains(&name.as_str());
+                assert_eq!(active.modules.contains(name), present);
+                assert!(
+                    module
+                        .operations
+                        .keys()
+                        .all(|op| active.operations.contains(op) == present)
+                );
+            }
+        }
         let one = entry(&["b2b"]);
         let profiles = parse(&serde_json::to_vec(&[&one]).unwrap()).unwrap();
         assert!(

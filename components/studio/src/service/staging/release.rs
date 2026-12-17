@@ -373,6 +373,15 @@ pub async fn release<H: ReleaseHost>(
         host.authorize_flow(&h, &current[key])?;
     }
     admit_selections(&req.selections, &keys, &current, &actual, &base)?;
+    if !host.module_installed(&t, "pos")
+        && keys
+            .iter()
+            .filter(|k| k.starts_with("channel:"))
+            .filter_map(|k| current.get(k))
+            .any(|v| view::<ChannelUnit>(v).kind.as_deref() == Some("pos"))
+    {
+        return Err(bad("POS is not installed in the target project"));
+    }
     categories::publish(&mut tx, &t, &current, &keys).await?;
     products::publish(&mut tx, &t, &current, &keys).await?;
     // App records validate current native references (languages, channels, packages).

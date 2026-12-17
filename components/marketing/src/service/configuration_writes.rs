@@ -308,7 +308,7 @@ pub async fn save<H: ConfigurationHost>(
     }
     write(&mut tx, (&t, kind), id, &data).await?;
     if kind == "channels" {
-        host.configure_channel(&mut tx, &t, id, &data, rev.is_none())
+        host.configure_channel(&mut tx, &t, h, id, &data, rev.is_none())
             .await?;
     }
     tx.commit().await?;

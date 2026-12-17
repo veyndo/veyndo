@@ -47,6 +47,7 @@ pub trait ConfigurationHost: Send + Sync {
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         tenant: &'a str,
+        actor: &'a veyndo_core::RequestContext,
         id: &'a str,
         data: &'a Value,
         created: bool,

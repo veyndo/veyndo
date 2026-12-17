@@ -4152,8 +4152,8 @@
     },
     "components/marketing/src/ports.rs": {
       "status": "unproved",
-      "sha256": "bae5b8eff623a40058b33a12e0bc0ea92392e0beee19b366b8c3417b1b5de9d2",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "5effc2f0a42c99d88c6518a37dacfabec2171454ba9b50fd6d11529320d93e61",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "components/marketing/src/service/channel_access.rs": {
       "status": "reviewed-binding",
@@ -4177,8 +4177,8 @@
     },
     "components/marketing/src/service/configuration_writes.rs": {
       "status": "unproved",
-      "sha256": "7b009c3874c9a1911edb215889e0786a5d04fe9e9a8f899a065db8d04502bcbc",
-      "review": "Batch K typed operations graph: new OperationFacts vocabulary (core), native facts table, planner reads and UCP surfaces (protocols), flow action facts and admission via declared permissions (marketing), admission without App; no kernel policy or binding changed, adapters stay unproved"
+      "sha256": "10b524c3bbe65ce608379f93d2e51c3f8a8d545143104fb4be5dabf3d151e29f",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "components/marketing/src/service/coupons.rs": {
       "status": "unproved",
@@ -4402,8 +4402,8 @@
     },
     "components/marketing/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "b08dc5800ddb97240606154fb9bee425d94140bac04a0e9cc31d551839067132",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "40b802738a809d891d36140696f6c8f9a720d5df3fb2f4070edf414c3512add2",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "components/orders/src/domain/company_model.rs": {
       "status": "unproved",
@@ -6082,8 +6082,8 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "4e793475253db0506aa3c4bde0c59e1c164d2db377aa9ea0baa86f4378fea4c3",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "b366b62f1d8e6d898a7177a057819b65d92a2c1d8a87da4c7052b9480c943926",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -8947,8 +8947,8 @@
     },
     "src/auth/permissions.rs": {
       "status": "unproved",
-      "sha256": "ec065a8845e6e204a1fedfee3ca2dd05d29f952f7651ad6dc6664ce096b47feb",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "c558d483b11b83671a57bf6872057cdba54e05b0159100db73bb5b3d590c6a00",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "src/auth/provision.rs": {
       "status": "unproved",
@@ -9702,8 +9702,8 @@
     },
     "src/marketing/catalog.rs": {
       "status": "unproved",
-      "sha256": "1868ff741a1faa7f3dbf1efe285e8aab88367125f7efe1e2c7537ee86196940a",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "ef871723505521073730251fac5c67589fc565ce98b8b0eb4c0668171d9fee25",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "src/marketing/channel_access.rs": {
       "status": "unproved",
@@ -9727,8 +9727,8 @@
     },
     "src/marketing/configuration_host.rs": {
       "status": "unproved",
-      "sha256": "75f7e2c0a44ed30a043423e2ff8c7b967c6e46311cdf54c5aa76439b3ece980a",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "712271c102a08cbedf7264b2f12ee8c556db0cd8481faab74c8bd8b592c3aa38",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "src/marketing/coupons.rs": {
       "status": "unproved",
@@ -10332,13 +10332,13 @@
     },
     "src/pos/gateway.rs": {
       "status": "unproved",
-      "sha256": "e83c353800c0398466578e49412f913adc7788b955a44a71d703fe3e789d9bf5",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "48b4ace7a44d5f64ee2bb3c94a4411db214730f2bd0d8062a0b0de556ee6c0ef",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "src/pos/mod.rs": {
       "status": "unproved",
-      "sha256": "2e4ce66221e4153ce8001d4d9d1a80d77c89c3c91d6dcdc2f47fd3772fed52c4",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "585c16f39bdfeb91a1cd2c2d7830c2ef007a87645e53b651d09fef234d5a768a",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "src/pos/register_host.rs": {
       "status": "unproved",
@@ -10367,8 +10367,8 @@
     },
     "src/project/runtime.rs": {
       "status": "unproved",
-      "sha256": "e6083bc7fd262ce7b8037ca0572bb9dc12de73d572abd16a751285d073870935",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "08dce0673b57494adc5125d0e01308810ae381347b1e0af6d18c894b7ee55bd2",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "src/project/schema.rs": {
       "status": "unproved",
@@ -10377,8 +10377,8 @@
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "5d39390a4506a914ad902892767a1986956ff5f959e0bc494a2cd7a9433e0be9",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "c7ff08355823b0f0038df59948b2d5b417926b0cad196e8377cd6ddcf4f41c26",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -10846,8 +10846,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "5426e9fcc5c27682fe29a6b8092ba2d9f3a6c420837072d5d5624557203994b4",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "76320db564e3b84cb095b62664da7eeaf07eb3cd653c4cc54688705f6a2f38cf",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11194,8 +11194,8 @@
       "review": "Designer acceptance: app-owned versioned style prompt, bounded style-only schema preserving native page content/structure, shared proposal validation unchanged for content edits. Registered visual_workspace RED to GREEN and real Qwen screenshot returns three review-only alternatives. Prompt registry/governance extends app-owned version files. SQL/inference/rendering remain unproved."
     },
     "src/project/catalog.json": {
-      "sha256": "cb19acf536aebffe2c98466ff66bef5ef41d5b6f1229319b8ca6c32397594ad6",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "590766578ba3cd87749a798611f9de35fa77502b4a1eea2f882ba677635bf7d7",
+      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

@@ -1528,7 +1528,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "65b493e2e7cb496eb4793e149abba5fba627903af39d16c376efbd0c253e3610",
+    "sourceHash": "efecf958ca0fbda163c203ed462f578158e6d60470ab493a156fead7fc9f8be2",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2414,7 +2414,7 @@
       "pricing": "optional",
       "shop": "required"
     },
-    "contractHash": "d66588b57e2af6ad03d8433c6a4f368320fe653de92c403819b49c7aa0a6d275",
+    "contractHash": "cc08279e994817e12dbb6535210af37708274a6d420e298c153a24452d482c35",
     "events": [],
     "id": "marketing.rules",
     "migrations": [
@@ -2533,7 +2533,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "6893a276da9f45a1eea21ce71c91394030ef290c3f363e66f9c23a131dd9de1e",
+    "sourceHash": "3fddecbbf4d67a1a26bbcc35b59542b5e2e9344364743c1f5d828aa177659463",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -2554,7 +2554,7 @@
     "tests": [
       "marketing_accounts"
     ],
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "orders": {
     "bindings": {
@@ -3873,7 +3873,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "862b19e52d34798c0c0089a2817b4d2b83305af7bc31c25cb7a52adc5f8c369e",
+    "sourceHash": "6993222a0345453e2150274211c175c71f8df75132fc9bb97d75cd7bb9a4523a",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

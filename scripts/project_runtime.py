@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise two native installations in one process, then refuse removal with outstanding companies."""
+"""Exercise four module combinations in one process and refuse removal with companies or registers."""
 import json
 import os
 import socket
@@ -19,8 +19,8 @@ with socket.socket() as port:
     address = f'127.0.0.1:{port.getsockname()[1]}'
 
 
-def request(headers, path, body=None, expected=200):
-    req = urllib.request.Request('http://'+address+path, headers={'Content-Type': 'application/json', **headers},
+def request(headers, path, body=None, expected=200, method=None):
+    req = urllib.request.Request('http://'+address+path, method=method, headers={'Content-Type': 'application/json', **headers},
                                  data=json.dumps(body).encode() if body is not None else None)
     try:
         with urllib.request.urlopen(req, timeout=30) as response:
@@ -42,38 +42,77 @@ def rpc(headers, method, params):
     return request(headers, '/mcp', {'jsonrpc': '2.0', 'id': 42, 'method': method, 'params': params})['result']
 
 
-def inspect(headers, installed):
+def inspect(headers, disabled):
     access = request(headers, '/api/auth/access')
-    assert ('b2b.manage' in access['permissions']) == installed
-    assert ('b2b' not in access.get('disabledModules', [])) == installed
+    assert set(access.get('disabledModules', [])) == disabled
+    assert ('b2b.manage' in access['permissions']) == ('b2b' not in disabled)
+    assert ('pos.use' in access['permissions']) == ('pos' not in disabled)
     public = {'x-tenant': headers['x-tenant']}
     options = request(public, '/store-api/checkout/options')
-    assert ('b2b' not in options.get('disabledModules', [])) == installed
+    assert set(options.get('disabledModules', [])) == disabled
     profile = request(public, '/.well-known/ucp')['ucp']
-    assert (B2B in profile['capabilities']) == installed
+    assert (B2B in profile['capabilities']) == ('b2b' not in disabled)
     described = request(public, '/api/capabilities')
     resource = rpc(headers, 'resources/read', {'uri': 'commerce://capabilities'})
     assert json.loads(resource['contents'][0]['text']) == described
     tools = rpc(headers, 'tools/list', {})['tools']
     listing = rpc(headers, 'tools/call', {'name': 'merchant.operations.list',
                                            'arguments': {'includeUnavailable': True}})['structuredContent']
-    assert any(c['id'] == B2B for c in listing['ucpCapabilities']) == installed
-    for collection in [tools, described['capabilities'], listing['operations']]:
-        names = {row['name'] for row in collection}
-        assert 'cart.create' in names
-        assert ('b2b.companies' in names) == installed
-        if not installed:
-            assert not any(name.startswith('b2b.') for name in names)
-    check = rpc(headers, 'tools/call', {'name': 'merchant.operations.check',
-                'arguments': {'steps': [{'name': 'b2b.companies', 'arguments': {}}]}})
-    assert check['structuredContent']['executable'] == installed
-    call = rpc(headers, 'tools/call', {'name': 'b2b.companies', 'arguments': {}})
-    assert call['isError'] != installed
-    request(headers, '/api/b2b/companies', {}, 200 if installed else 403)
-    if not installed:
+    assert any(c['id'] == B2B for c in listing['ucpCapabilities']) == ('b2b' not in disabled)
+    for name in ['b2b.companies', 'pos.channels']:
+        module = name.split('.')[0]
+        installed = module not in disabled
+        for collection in [tools, described['capabilities'], listing['operations']]:
+            names = {row['name'] for row in collection}
+            assert 'cart.create' in names
+            assert (name in names) == installed
+            if not installed:
+                assert not any(n.startswith(module+'.') for n in names)
+        check = rpc(headers, 'tools/call', {'name': 'merchant.operations.check',
+                    'arguments': {'steps': [{'name': name, 'arguments': {}}]}})
+        assert check['structuredContent']['executable'] == installed
+        call = rpc(headers, 'tools/call', {'name': name, 'arguments': {}})
+        assert call['isError'] != installed, (name, installed, str(call)[:200])
+    request(headers, '/api/b2b/companies', {}, 403 if 'b2b' in disabled else 200)
+    request(headers, '/api/pos/channels', expected=403 if 'pos' in disabled else 200)
+    if 'b2b' in disabled:
         request(public, '/store-api/b2b/contexts', {}, 403)
         request(headers, '/api/b2b/company.create', {'id': 'blocked'}, 403)
         request(headers, '/api/b2b/settings.save', {}, 403)
+    if 'pos' in disabled:
+        request(headers, '/api/pos/register/create', {}, 403)
+
+
+def open_register(headers, permitted):
+    channel = {'name': {'en-GB': 'Register', 'de-DE': 'Kasse'}, 'kind': 'pos', 'active': True,
+               'locales': ['en-GB', 'de-DE'], 'productIds': [],
+               'pos': {'country': 'DE', 'columns': 4, 'compact': False, 'receiptMessage': {}}}
+    request(headers, '/api/automation/channels/register', {'revision': 0, 'data': channel},
+            expected=200 if permitted else 403, method='PUT')
+    saved = request(headers, '/api/automation')['channels']
+    assert any(c['id'] == 'register' for c in saved) == permitted, 'failed channel write did not roll back'
+    if permitted:
+        cart = request(headers, '/api/pos/register/create', {})['cart']
+        assert cart['checkout']['paymentMethodId'] == 'pos-cash'
+
+
+def triggers(headers, disabled):
+    advertised = request(headers, '/api/automation/catalog')['events']
+    tool = rpc(headers, 'tools/call', {'name': 'automation.catalog', 'arguments': {}})
+    assert set(tool['structuredContent']['events']) == set(advertised)
+    assert 'payment.state_changed' in advertised, 'the orders module still provides payment changes'
+    for module, event in [('pos', 'pos.discount_changed'), ('b2b', 'b2b.organization_changed')]:
+        assert (event in advertised) == (module not in disabled)
+        flow = {'name': {'en-GB': 'Audit'}, 'event': event, 'active': True,
+                'condition': {'type': 'alwaysValid'}, 'action': 'note',
+                'instruction': {'en-GB': 'Reviewed'}, 'locale': 'en-GB'}
+        result = request(headers, '/api/automation/flows/audit_'+module, {'revision': 0, 'data': flow},
+                         expected=400 if module in disabled else 200, method='PUT')
+        if module in disabled:
+            assert 'Flow trigger is unavailable' in json.dumps(result)
+    saved = {f['id'] for f in request(headers, '/api/automation')['flows']}
+    for module in ['pos', 'b2b']:
+        assert ('audit_'+module in saved) == (module not in disabled)
 
 
 def company(headers):
@@ -89,30 +128,40 @@ def company(headers):
 
 def main():
     suffix = uuid.uuid4().hex[:12]
-    plain, full = 'plain-'+suffix, 'full-'+suffix
+    profiles = {'full': set(), 'plain': {'b2b', 'pos'}, 'retail': {'b2b'}, 'wholesale': {'pos'}}
+    tenants = {key: key+'-'+suffix for key in profiles}
     with tempfile.TemporaryDirectory() as directory:
         spec, installations = Path(directory)/'desired.json', Path(directory)/'projects.json'
         catalog = json.loads(subprocess.check_output([HOST, '--capability-contracts']))['capabilities']
-        spec.write_text(json.dumps({'format': 1, 'capabilities': [
-            entry['select'] for entry in catalog.values() if entry['provider'] != 'b2b']}))
-        frozen = json.loads(subprocess.check_output([HOST, '--project-lock', spec]))
-        installations.write_text(json.dumps([{'tenant': plain, 'project': frozen}]))
+        locks = {}
+        for key, disabled in profiles.items():
+            if not disabled:
+                continue  # Exercise the unchanged full-profile default.
+            spec.write_text(json.dumps({'format': 1, 'capabilities': [
+                entry['select'] for entry in catalog.values() if entry['provider'] not in disabled]}))
+            locks[key] = json.loads(subprocess.check_output([HOST, '--project-lock', spec]))
+        installations.write_text(json.dumps([{'tenant': tenants[k], 'project': lock} for k, lock in locks.items()]))
         env = {**os.environ, 'BIND_ADDR': address, 'VEYNDO_PROJECTS_FILE': str(installations)}
         with artifact_path('project-runtime.log').open('wb') as log:
             process = serve(env, 'http://'+address, log)
             try:
-                reduced, normal = register(plain), register(full)
-                inspect(reduced, False)
-                inspect(normal, True)
-                company(normal)
-                inspect(reduced, False)
-                print('PASS two tenants, HTTP, MCP tools, resources, planning, UCP, Studio and customer options')
+                owners = {key: register(shop) for key, shop in tenants.items()}
+                for key, disabled in profiles.items():
+                    inspect(owners[key], disabled)
+                    triggers(owners[key], disabled)
+                    open_register(owners[key], 'pos' not in disabled)
+                    if 'b2b' not in disabled:
+                        company(owners[key])
+                    print(f'PASS {key} with disabled modules {sorted(disabled)}', flush=True)
+                inspect(owners['plain'], profiles['plain'])
+                print('PASS HTTP, MCP tools, resources, planning, UCP, Studio and customer options')
             finally:
                 stop(process)
-        installations.write_text(json.dumps([{'tenant': full, 'project': frozen}]))
-        refused = subprocess.run([HOST], cwd=ROOT, env=env, capture_output=True, timeout=30)
-        assert refused.returncode != 0 and b'keep B2B installed for existing companies' in refused.stderr
-        print('PASS refusing to remove company purchasing with existing companies')
+        for key, reason in [('wholesale', 'existing companies'), ('retail', 'existing registers')]:
+            installations.write_text(json.dumps([{'tenant': tenants[key], 'project': locks['plain']}]))
+            refused = subprocess.run([HOST], cwd=ROOT, env=env, capture_output=True, timeout=30)
+            assert refused.returncode != 0 and reason.encode() in refused.stderr, reason
+            print(f'PASS refusing removal with {reason}')
 
 
 if __name__ == '__main__':

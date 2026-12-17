@@ -16,6 +16,15 @@ pub(crate) use gateway::invoke;
 pub(crate) use schema::CAPABILITIES;
 pub(crate) use schema::schema;
 pub(crate) use settlement::{check_locked, payment_captured, settle, validate_settlement};
+/// Any register, including an inactive one, may have existing sales and receipts.
+pub(crate) async fn unused(a: &App, tenant: &str) -> veyndo_core::Result<bool> {
+    Ok(
+        veyndo_marketing::store::pos_channels::channels(&a.core, tenant)
+            .await?
+            .is_empty(),
+    )
+}
+
 pub(crate) fn router() -> Router<App> {
     Router::new()
         .secure_route(

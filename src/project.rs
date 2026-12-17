@@ -3,7 +3,8 @@ mod installed;
 mod plan;
 mod runtime;
 pub(crate) use runtime::{
-    module_available, module_for_shop, operation_available, prepare, project_surface, require,
+    event_available, module_available, module_for_shop, operation_available, prepare,
+    project_access, project_surface, require,
 };
 mod schema;
 

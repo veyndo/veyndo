@@ -19,6 +19,13 @@ impl ConfigurationHost for Configuration<'_> {
         flow: &'a Flow,
     ) -> veyndo_core::PortFuture<'a, ()> {
         Box::pin(async move {
+            // Validate draft, direct save and staged publication against the same project.
+            // A disabled old definition may still be retired without reactivating its owner.
+            if flow.active && !crate::project::event_available(actor, &flow.event) {
+                return Err(veyndo_core::bad(
+                    "Flow trigger is unavailable in this project",
+                ));
+            }
             if let Some(template) = &flow.work_template {
                 veyndo_studio::service::flow_templates::load(tx, tenant, actor, template).await?;
             }
@@ -41,10 +48,17 @@ impl ConfigurationHost for Configuration<'_> {
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         tenant: &'a str,
+        actor: &'a veyndo_core::RequestContext,
         id: &'a str,
         data: &'a Value,
         created: bool,
     ) -> veyndo_core::PortFuture<'a, ()> {
-        Box::pin(crate::pos::configure(tx, tenant, id, data, created))
+        Box::pin(async move {
+            if data.get("kind").and_then(Value::as_str) == Some("pos") {
+                crate::project::require(actor, "pos")?;
+                crate::pos::configure(tx, tenant, id, data, created).await?;
+            }
+            Ok(())
+        })
     }
 }
