@@ -4,6 +4,10 @@ import { productSummary } from "./ProductSummary";
 import { cartSummary } from "./CartSummary";
 import { checkoutSteps } from "./CheckoutSteps";
 import { accountOverview, orderList } from "./AccountOverview";
+import { offerBundle } from "./OfferBundle";
+import { capacitySlot } from "./CapacitySlot";
+import { entitlementList } from "./EntitlementList";
+import { usageMeter } from "./UsageMeter";
 import type { AnyPart } from "./contract";
 /** Every storefront part, in builder order. */
 export const parts = [
@@ -13,6 +17,10 @@ export const parts = [
   checkoutSteps,
   accountOverview,
   orderList,
+  offerBundle,
+  capacitySlot,
+  entitlementList,
+  usageMeter,
 ] as const;
 export type PartId = (typeof parts)[number]["id"];
 /** The part with `id`, if it exists. */

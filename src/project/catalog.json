@@ -1477,7 +1477,7 @@
       "shop": "host",
       "studio": "host"
     },
-    "contractHash": "8b494406dc5728b42f6b1b2a8129c7c7242bae6890a75b62b213965a3458a615",
+    "contractHash": "029cee20f8f15c3eb2f12c5531bd0b825361cb5035d52740c7f66cb77e88bc80",
     "events": [],
     "id": "host.composition",
     "migrations": [],
@@ -1550,7 +1550,9 @@
     "ports": [],
     "routes": [
       "POST /api/merchant/commerce/design/plan",
+      "POST /api/merchant/commerce/design/publish",
       "POST /api/merchant/commerce/handover/export",
+      "POST /api/merchant/commerce/handover/import",
       "POST /api/merchant/commerce/models/compile",
       "GET /api/merchant/commerce/release/status",
       "GET /api/merchant/commerce/tasks/{profile}/{channel}",
@@ -1567,7 +1569,7 @@
       "GET /store-api/commerce/entitlements/{holder}",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "b56dbae272c261377873ab6c69fc1a521b4aa760a81f2fef58889bfcdfa9c671",
+    "sourceHash": "f846dc1d653d17c426ce497d61f1568ebdcce0b0cd3f2315005c66b1b19b332f",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2642,7 +2644,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "5565bffdb8e0b7646141d29e4107651d0e79752b377f5ed00bfe97ecb37c739d",
+    "contractHash": "1bcff285779a5bc1002c500b7c90bdfc48b9c81f77ee9af09ac7c85e6a3a2e69",
     "events": [
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
@@ -2923,8 +2925,9 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "70e0caa3fd3249986ae2712acd241b779294edeb24183bc791aa8469785b7b12",
+    "sourceHash": "b541a1ea3aed190d0f3faa5b648cce5ce332eb9606983e7effd3eaaf48f7d5fa",
     "studio": [
+      "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
     ],
     "surfaces": [

@@ -14,6 +14,7 @@ const order = [
   "imports",
   "orders",
   "payments",
+  "modularCommerce",
   "customers",
   "b2b",
   "pos",

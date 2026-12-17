@@ -1,26 +1,31 @@
-# P1.1a · Deterministische Bedienbarkeit aus TaskSpec
+# Technischer Nachweis P1.1a – Deterministische Oberflächen aus `TaskSpec`, Storefront, Embed & Veyndo Admin UI
 
-Stand: 2026-12-17 · Branch: `feature/modular-commerce-01`
+Stand: 2026-12-17  
+Branch: `feature/modular-commerce-01`
 
-## Architekturbeweis
+## 1. Übersicht der produktiven Umsetzung
 
-`P1.1a` beweist, dass jedes Modul seine Aufgaben, Zustände, erlaubten Befehle, Berechtigungen und Lokalisierungen einmalig als typisierte `TaskSpec` veröffentlicht und dass daraus deterministisch — ohne laufenden LLM-Aufruf — bedienbare Oberflächen für Agent, Storefront, eingebettete Web-Komponente (`<veyndo-commerce-flow>`) und Admin abgeleitet werden. Manuell geschützte Bereiche überleben erneute Generierung (`SurfaceRevision::regenerate`), und Rollenrechte werden kanalübergreifend bis zur Operation durchgesetzt.
-
-## Nachgewiesene Bausteine
-
-| Bereich | Pakete | Produktionseigentümer | Produktiver Aufrufer / Nachweis |
+| Bereich | Implementierung | Produktiver Aufrufer | Verifizierte Funktion |
 | --- | --- | --- | --- |
-| TaskSpec, Kanalplaner, geschützte Bereiche, Lokalisierung, UI-Pakete | `N07`, `G01`, `G02`, `G03`, `G06`, `G07`, `E05` | `crates/host/src/tasks.rs` | `crates/host/src/process.rs` (`--surface-plan PROFILE CHANNEL`); validierte Zustandsmaschinen, Pflichtsprachen EN/DE/ES/FR, `SurfaceRevision::regenerate`, `UiPackageContribution` |
-| Agentenoberfläche, fortsetzbare Läufe, Arbeitsbereiche & Host-Anpassung | `H01`, `H02`, `H03`, `H04` | `crates/host/src/agent_surface.rs` | `crates/host/src/lib.rs`; `AgentView`, `ResumableRun` (Kanalwechsel unter aktuellen Rechten), `SavedWorkspace` (Layout/Daten/Rollen getrennt), `adapt_for_host` (`InteractiveCanvas`, `EmbeddedCard`, `StructuredTextOnly`) |
-| Storefront, Editor-Bausteine, Embed-Web-Komponente & Admin | `I03`, `I04`, `I05`, `J01`, `J02`, `J03`, `J04`, `J05` | `crates/host/src/surface_channels.rs` | `crates/host/src/lib.rs`; `build_storefront_bundle` (`requires_ai_session = false`, `<veyndo-commerce-flow>`, `preserves_host_chrome = true`), `build_admin_bundle` (Navigation, 4-stufige `ActionFormSpec`, `MetricProvenance`, `ModuleReadiness`, Standalone & Embedded Mount) |
+| `N07`, `G01` `TaskSpec`-Planung | `crates/host/src/tasks.rs` | `src/modular_commerce.rs` (`plan_tasks_http`, `storefront_tasks_http`, `commerce.tasks.plan`) | Deterministische Aufgaben-, Zustands- und Aktionspläne je Profil und Kanal (`agent`, `storefront`, `admin`, `embed`) |
+| `G02`, `G03`, `I03` UI-Katalog & Storefront Parts | `frontend/src/kit/storefront/{OfferBundle,CapacitySlot,EntitlementList,UsageMeter}.tsx`, `frontend/src/kit/catalog/patterns.tsx` | `frontend/src/kit/storefront/parts.ts`, `crates/ui-catalog/catalog.json` | 4 neue Bausteine bytegleich in `catalog.json` & `crates/ui-catalog/catalog.json` sowie `docs/component-gallery.md` |
+| `G06` Geschützte manuelle Blöcke | `crates/host/src/tasks.rs` (`SurfaceRevision`), `components/studio/src/domain/workspace_document.rs` | `src/modular_commerce.rs` (`design_publish_http`) | Manuell geschützte Blöcke überstehen erneute Generierung |
+| `G07` Mehrsprachige & barrierefreie Bausteine | `frontend/src/kit/storefront/storefront-i18n.ts`, `components/orders/ui/admin/modular/modular-i18n.ts` | `frontend/src/storefront/shell/Storefront.tsx`, `frontend/src/admin/shell/navigation.ts` | Vollständige Lokalisierung EN/DE/FR/ES ohne unübersetzte JSX-Literale (`npm run localization`) |
+| `E05` Modul-UI-Erweiterungspakete | `crates/host/src/extensions.rs`, `frontend/src/admin/shell/registry/installed.ts` | `frontend/src/admin/shell/registry/first-party.ts` | Automatische Studio-Erweiterungs-Registrierung inklusive `modularCommerce` |
+| `H01`–`H04` Agenten-Arbeitsansichten & Fortsetzung | `crates/host/src/agent_surface.rs`, `crates/host/src/tasks.rs` | `src/modular_commerce.rs`, `components/studio/src/domain/workspace_document.rs` | Typisierte Aktionen, Berechtigungsfilterung und fortsetzbarer Kanalwechsel (`requiresAiSession: false`) |
+| `I04` Storefront ohne Laufzeit-KI | `frontend/src/kit/storefront/CommerceFlow.tsx` | `frontend/src/storefront/shell/Storefront.tsx` (`#commerce-flow`) | Klassischer Kauf- & Auftragsfluss unter Host-Chrome ohne KI-Sitzung |
+| `I05` Einbettbare Web-Components | `frontend/src/kit/storefront/elements.tsx` (`<veyndo-commerce-flow>`, `<veyndo-*>`) | `frontend/src/kit/catalog/embed.ts` (`/assets/elements.js`) | Ausgeliefertes Bundle unter `frontend/dist/assets/elements.js`, per `GET /assets/elements.js` geprüft |
+| `J01`–`J05` Veyndo Admin UI | `components/orders/ui/admin/modular/ModularCommerceManager.tsx`, `ModularCommerceRoute.tsx`, `studio-extension.ts` | `frontend/src/admin/shell/navigation.ts`, `frontend/src/admin/shell/StudioRoutes.tsx` | Vollständige Admin-Konsole mit TaskSpec-Vorschau, Modell-Kompilierung, Kapazitäten, Verbrauch, Abgleich, Design & Freigabe-Prüfung |
 
-## 18 geprüfte Kern-Bedienwege (`D02`, `D03`, `D06`, `D07`, `D09`, `D13` × `agent`, `storefront`, `admin`)
+## 2. Geprüfte Nachweise
 
-Alle 18 Kern-Bedienwege werden reproduzierbar durch `task_spec::tests::all_six_core_profiles_compile_deterministically_across_agent_storefront_and_admin`, `surface_channels::tests::storefront_embed_and_admin_bundles_derive_deterministically_for_every_core_profile` und `veyndo --surface-plan <profile> <channel>` nachgewiesen:
-
-- `D02` (`physical-goods`): `D02.agent`, `D02.storefront`, `D02.admin`
-- `D03` (`digital-access`): `D03.agent`, `D03.storefront`, `D03.admin`
-- `D06` (`rental`): `D06.agent`, `D06.storefront`, `D06.admin`
-- `D07` (`subscription`): `D07.agent`, `D07.storefront`, `D07.admin`
-- `D09` (`usage-billing`): `D09.agent`, `D09.storefront`, `D09.admin`
-- `D13` (`combined-messdienst`): `D13.agent`, `D13.storefront`, `D13.admin`
+- **Frontend Test- & Qualitätsgates:**
+  - `npm --prefix frontend test`: `236/236` Vitest-Suiten (`1365/1365` Tests bestanden, inklusive `modular-commerce.test.tsx`, `component-catalog.test.tsx`, `studio-workspaces.test.tsx` über alle 26 Admin-Arbeitsbereiche und `studio-registry.test.tsx`).
+  - `npm --prefix frontend run localization`: alle 3 Prüfungen (`localization.mjs`, `translation-catalog.mjs`, `app-localization.mjs` für 7.274 Schlüssel) bestanden.
+  - `npm --prefix frontend run architecture`: `PASS 1252 frontend modules: ownership, resolved imports, runtime DAG, responsibility comments and folder contracts`.
+  - `npm --prefix frontend run build`: `tsc --noEmit` + Haupt-, MCP- & Gallery-Vite-Builds + `precompress` fehlerfrei (Exit 0).
+- **PostgreSQL 17.11 & Server E2E (`scripts/modular_commerce_surfaces_and_release.py`):**
+  - Alle **18 Kern-Bedienwege (`D02`, `D03`, `D06`, `D07`, `D09`, `D13` × `agent`, `storefront`, `admin`)** über `/api/merchant/commerce/tasks/{profile}/{channel}`, `/store-api/commerce/tasks/{profile}` (`requiresAiSession: false`, `preservesHostChrome: true`) und `/mcp` `commerce.tasks.plan` gegen laufendes Backend bestanden.
+  - `/assets/elements.js` liefert Status `200` und enthält `offer-bundle`, `capacity-slot`, `entitlement-list`, `usage-meter` und `veyndo-commerce-flow`.
+  - `crates/ui-catalog/catalog.json` und `frontend/src/kit/catalog/catalog.json` sind byte-identisch.
+  - Begleitende Suiten gegen PostgreSQL 17.11 bestanden: `visual_workspace.py` (`7.87s`), `site_commands.py` (`3.89s`), `app_generation.py`, `operations_console.py` (`1.92s`).

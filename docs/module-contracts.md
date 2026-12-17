@@ -14,13 +14,13 @@ Required, optional, projection and host describe the target installation contrac
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 5 | 4 | 2 | 130 | 12 | 31 | 6 |
-| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 57 | 8 | 17 | 0 |
+| [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 58 | 8 | 19 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 4 | 2 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 18 | 4 | 182 | 44 | 57 | 15 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 164 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 4 | 5 | 77 | 21 | 36 | 8 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 4 | 5 | 82 | 21 | 36 | 8 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 6 | 6 | 7 | 42 | 11 | 42 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 9 | 9 | 0 |

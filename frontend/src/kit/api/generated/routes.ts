@@ -193,11 +193,13 @@ export const routeSources = {
   "GET /api/merchant/commerce/channels/{channel}": "src/routes.rs",
   "PUT /api/merchant/commerce/channels/{channel}": "src/routes.rs",
   "POST /api/merchant/commerce/design/plan": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/design/publish": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/entitlements": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/entitlements/cycle": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/entitlements/transition":
     "src/modular_commerce.rs",
   "POST /api/merchant/commerce/handover/export": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/handover/import": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/metering/rate": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/metering/record": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/methods/{area}/{id}/dependencies":

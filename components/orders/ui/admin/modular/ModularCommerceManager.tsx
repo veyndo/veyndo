@@ -1,0 +1,426 @@
+/** Modular commerce operator console: TaskSpec surface generation, model composition, live PostgreSQL operations, design preview and release checks. */
+import { useState } from "react";
+import { Button, Notice, TextInput } from "../../../../../frontend/src/kit/ui";
+import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
+import {
+  useModularText,
+  type ChannelOptionId,
+  type ProfileOptionId,
+} from "./modular-i18n";
+
+const PROFILES: ProfileOptionId[] = [
+  "physical-goods",
+  "digital-access",
+  "rental",
+  "subscription",
+  "usage-billing",
+  "combined-messdienst",
+  "booking-capacity",
+  "services",
+  "membership-access",
+  "b2b-contract",
+  "negotiated-deal",
+  "marketplace",
+];
+
+const CHANNELS: ChannelOptionId[] = ["storefront", "admin", "agent", "embed"];
+
+type TaskPlanView = {
+  profileId: string;
+  channel: string;
+  tasks: Array<{ id: string; capability: string; goal: string; state: string }>;
+};
+
+type DiscoverView = {
+  tools: Array<{ name: string; description: string }>;
+};
+
+type DesignView = {
+  directions: Array<{
+    id: string;
+    label: string;
+    rhythm: string;
+    tokens: { displayFont: string; contrastRatioBody: number };
+  }>;
+  audits: Array<{ passed: boolean; openDecisions: string[] }>;
+};
+
+export default function ModularCommerceManager({
+  request,
+  headers,
+}: {
+  request: RequestFn;
+  headers: Record<string, string>;
+}) {
+  const { m, profileName, channelName } = useModularText();
+  const [profile, setProfile] = useState<ProfileOptionId>("combined-messdienst");
+  const [channel, setChannel] = useState<ChannelOptionId>("storefront");
+  const [keyword, setKeyword] = useState("commerce");
+  const [brandName, setBrandName] = useState("NordMess");
+  const [resourceKey, setResourceKey] = useState("sensor-kit");
+  const [capacity, setCapacity] = useState("4");
+  const [orderId, setOrderId] = useState("ord-1");
+  const [subId, setSubId] = useState("sub-1");
+  const [meterQty, setMeterQty] = useState("150");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [summary, setSummary] = useState("");
+  const [tasks, setTasks] = useState<TaskPlanView | null>(null);
+  const [tools, setTools] = useState<DiscoverView | null>(null);
+  const [design, setDesign] = useState<DesignView | null>(null);
+
+  async function run<T>(fn: () => Promise<T>, onOk: (val: T) => void) {
+    setBusy(true);
+    setError("");
+    try {
+      const val = await fn();
+      onOk(val);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="studio-page workbench operations">
+      <div className="page-intro">
+        <h1>{m("title")}</h1>
+        <p>{m("subtitle")}</p>
+      </div>
+
+      {error && <Notice tone="danger">{error}</Notice>}
+      {summary && <Notice tone="neutral">{summary}</Notice>}
+
+      <section className="panel" aria-label={m("profileLabel")}>
+        <div className="field-row">
+          <label>
+            <span>{m("profileLabel")}</span>
+            <select
+              value={profile}
+              onChange={(e) => setProfile(e.target.value as ProfileOptionId)}
+            >
+              {PROFILES.map((id) => (
+                <option key={id} value={id}>
+                  {profileName(id)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>{m("channelLabel")}</span>
+            <select
+              value={channel}
+              onChange={(e) => setChannel(e.target.value as ChannelOptionId)}
+            >
+              {CHANNELS.map((ch) => (
+                <option key={ch} value={ch}>
+                  {channelName(ch)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button
+            type="button"
+            tone="primary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                () =>
+                  request(
+                    `/api/merchant/commerce/tasks/${encodeURIComponent(profile)}/${encodeURIComponent(channel)}`,
+                    { headers },
+                  ) as Promise<TaskPlanView>,
+                (plan) => {
+                  setTasks(plan);
+                  setSummary(`${plan.profileId} · ${plan.channel} (${plan.tasks.length})`);
+                },
+              )
+            }
+          >
+            {busy ? m("statusBusy") : m("loadTasks")}
+          </Button>
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                () =>
+                  request("/api/merchant/commerce/models/compile", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", ...headers },
+                    body: JSON.stringify({
+                      rootId: profile,
+                      versionReq: "^1.0.0",
+                      definitions: [
+                        {
+                          id: profile,
+                          version: "1.0.0",
+                          parameters: {},
+                          entries: [
+                            {
+                              kind: "capability",
+                              entryId: "core",
+                              capability: "orders.fulfilment",
+                              version: "^1.0.0",
+                            },
+                          ],
+                          exports: ["core"],
+                        },
+                      ],
+                    }),
+                  }) as Promise<{ digest: string }>,
+                (compiled) => setSummary(`${profile} · ${compiled.digest.slice(0, 12)}`),
+              )
+            }
+          >
+            {m("compileDemoModel")}
+          </Button>
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                () =>
+                  request("/api/merchant/commerce/release/status", { headers }) as Promise<{
+                    operationsCount: number;
+                    modulesCount: number;
+                  }>,
+                (rel) => setSummary(`${rel.operationsCount} / ${rel.modulesCount}`),
+              )
+            }
+          >
+            {m("checkRelease")}
+          </Button>
+        </div>
+
+        <div className="field-row">
+          <label>
+            <span>{m("searchQueryLabel")}</span>
+            <TextInput
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+            />
+          </label>
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                () =>
+                  request(
+                    `/api/merchant/commerce/tools/discover?q=${encodeURIComponent(keyword)}`,
+                    { headers },
+                  ) as Promise<DiscoverView>,
+                (res) => setTools(res),
+              )
+            }
+          >
+            {m("discoverTools")}
+          </Button>
+          <label>
+            <span>{m("brandLabel")}</span>
+            <TextInput
+              value={brandName}
+              onChange={(e) => setBrandName(e.target.value)}
+            />
+          </label>
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                () =>
+                  request("/api/merchant/commerce/design/plan", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", ...headers },
+                    body: JSON.stringify({ profileId: profile, brandName }),
+                  }) as Promise<DesignView>,
+                (res) => setDesign(res),
+              )
+            }
+          >
+            {m("previewDesign")}
+          </Button>
+        </div>
+      </section>
+
+      <section className="panel" aria-label={m("opsHeading")}>
+        <h2>{m("opsHeading")}</h2>
+        <div className="field-row">
+          <label>
+            <span>{m("resourceKey")}</span>
+            <TextInput
+              value={resourceKey}
+              onChange={(e) => setResourceKey(e.target.value)}
+            />
+          </label>
+          <label>
+            <span>{m("capacityCount")}</span>
+            <TextInput
+              type="number"
+              value={capacity}
+              onChange={(e) => setCapacity(e.target.value)}
+            />
+          </label>
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                () =>
+                  request("/api/merchant/commerce/capacity/pools", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", ...headers },
+                    body: JSON.stringify({
+                      resourceKey,
+                      totalCapacity: Math.max(1, Number.parseInt(capacity, 10) || 1),
+                      unit: "unit",
+                    }),
+                  }),
+                () => setSummary(`${resourceKey} (${capacity})`),
+              )
+            }
+          >
+            {m("savePool")}
+          </Button>
+        </div>
+
+        <div className="field-row">
+          <label>
+            <span>{m("meterSubLabel")}</span>
+            <TextInput value={subId} onChange={(e) => setSubId(e.target.value)} />
+          </label>
+          <label>
+            <span>{m("meterQtyLabel")}</span>
+            <TextInput
+              type="number"
+              value={meterQty}
+              onChange={(e) => setMeterQty(e.target.value)}
+            />
+          </label>
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                async () => {
+                  const qty = Math.max(0, Number.parseInt(meterQty, 10) || 0);
+                  await request("/api/merchant/commerce/metering/record", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", ...headers },
+                    body: JSON.stringify({
+                      subscriptionId: subId,
+                      externalEventId: `adm-${Date.now()}`,
+                      source: "admin-console",
+                      meterUnit: "unit",
+                      quantity: qty,
+                      periodKey: "2026-12",
+                    }),
+                  });
+                  return (await request("/api/merchant/commerce/metering/rate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", ...headers },
+                    body: JSON.stringify({
+                      subscriptionId: subId,
+                      periodKey: "2026-12",
+                      tariffVersion: "v1",
+                      currency: "EUR",
+                      meterUnit: "unit",
+                      tariff: {
+                        id: "admin-tariff",
+                        version: "v1",
+                        unit: "unit",
+                        baseFeeMinor: 500,
+                        includedUnits: 100,
+                        tiers: [{ upToUnits: null, unitPriceMinor: 5 }],
+                      },
+                    }),
+                  })) as { totalChargeMinor: number };
+                },
+                (rated) => setSummary(`${subId}: ${rated.totalChargeMinor}`),
+              )
+            }
+          >
+            {m("recordAndRate")}
+          </Button>
+        </div>
+
+        <div className="field-row">
+          <label>
+            <span>{m("orderIdLabel")}</span>
+            <TextInput value={orderId} onChange={(e) => setOrderId(e.target.value)} />
+          </label>
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                () =>
+                  request("/api/merchant/commerce/reconcile", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", ...headers },
+                    body: JSON.stringify({ orderId, openBalanceMinor: 0 }),
+                  }) as Promise<{ settled: boolean; openObligations: number }>,
+                (rec) =>
+                  setSummary(
+                    `${orderId} · ${rec.openObligations} · ${String(rec.settled)}`,
+                  ),
+              )
+            }
+          >
+            {m("reconcileBtn")}
+          </Button>
+        </div>
+      </section>
+
+      {tasks && (
+        <section className="panel" aria-label={m("tasksHeading")}>
+          <h2>{m("tasksHeading")}</h2>
+          <ul>
+            {tasks.tasks.map((task) => (
+              <li key={task.id}>
+                <strong>{task.goal}</strong> · {task.capability} ({task.state})
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {tools && (
+        <section className="panel" aria-label={m("toolsHeading")}>
+          <h2>{m("toolsHeading")}</h2>
+          <ul>
+            {tools.tools.map((tool) => (
+              <li key={tool.name}>
+                <code>{tool.name}</code>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {design && (
+        <section className="panel" aria-label={m("designHeading")}>
+          <h2>{m("designHeading")}</h2>
+          <ul>
+            {design.directions.map((dir, i) => (
+              <li key={dir.id}>
+                <strong>{dir.label}</strong> ({dir.rhythm} · {dir.tokens.displayFont} ·{" "}
+                {dir.tokens.contrastRatioBody}) ·{" "}
+                {design.audits[i]?.passed ? m("statusReady") : m("statusBusy")}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

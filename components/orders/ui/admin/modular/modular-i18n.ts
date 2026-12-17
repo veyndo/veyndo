@@ -1,0 +1,255 @@
+/** Localized operator vocabulary for the Modular Commerce Admin workspace (EN/DE/FR/ES). */
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+
+const text = {
+  title: {
+    en: "Business Models",
+    de: "Geschäftsmodelle",
+    fr: "Modèles économiques",
+    es: "Modelos de negocio",
+  },
+  subtitle: {
+    en: "Compose atomic commerce modules, inspect generated TaskSpec flows, manage live capacity/entitlements/rentals/metering/splits and preview brand designs.",
+    de: "Atomare Bausteine kombinieren, generierte TaskSpec-Oberflächen prüfen, Kapazitäten/Rechte/Mieten/Verbrauch/Splits steuern und Designpläne testen.",
+    fr: "Composez les modules atomiques, inspectez les flux TaskSpec, pilotez capacités/droits/locations/consommation/répartitions et aperçus design.",
+    es: "Compón módulos atómicos, inspecciona flujos TaskSpec, gestiona capacidad/accesos/alquileres/consumo/repartos y previsualiza diseños.",
+  },
+  profileLabel: {
+    en: "Business model profile",
+    de: "Geschäftsmodell-Profil",
+    fr: "Profil économique",
+    es: "Perfil de negocio",
+  },
+  channelLabel: {
+    en: "Surface channel",
+    de: "Oberflächenkanal",
+    fr: "Canal de surface",
+    es: "Canal de superficie",
+  },
+  loadTasks: {
+    en: "Generate TaskSpec plan",
+    de: "TaskSpec-Plan erzeugen",
+    fr: "Générer le plan TaskSpec",
+    es: "Generar plan TaskSpec",
+  },
+  compileDemoModel: {
+    en: "Compile & store combined model",
+    de: "Kombiniertes Modell kompilieren",
+    fr: "Compiler et enregistrer le modèle",
+    es: "Compilar y guardar modelo",
+  },
+  discoverTools: {
+    en: "Discover permitted tools",
+    de: "Zulässige Werkzeuge finden",
+    fr: "Découvrir les outils autorisés",
+    es: "Descubrir herramientas permitidas",
+  },
+  previewDesign: {
+    en: "Generate 3 brand directions",
+    de: "3 Design-Richtungen erzeugen",
+    fr: "Générer 3 directions design",
+    es: "Generar 3 direcciones de diseño",
+  },
+  checkRelease: {
+    en: "Inspect release gates",
+    de: "Freigabe-Tore prüfen",
+    fr: "Vérifier les critères de publication",
+    es: "Revisar puertas de publicación",
+  },
+  opsHeading: {
+    en: "Live PostgreSQL operations",
+    de: "Produktive PostgreSQL-Operationen",
+    fr: "Opérations PostgreSQL en direct",
+    es: "Operaciones PostgreSQL en vivo",
+  },
+  resourceKey: {
+    en: "Capacity resource key",
+    de: "Kapazitäts-Ressource",
+    fr: "Clé de ressource",
+    es: "Clave de recurso",
+  },
+  capacityCount: {
+    en: "Total capacity",
+    de: "Gesamtkapazität",
+    fr: "Capacité totale",
+    es: "Capacidad total",
+  },
+  savePool: {
+    en: "Upsert capacity pool",
+    de: "Kapazitäts-Pool speichern",
+    fr: "Enregistrer le pool",
+    es: "Guardar grupo de capacidad",
+  },
+  orderIdLabel: {
+    en: "Order ID",
+    de: "Auftrags-ID",
+    fr: "ID de commande",
+    es: "ID de pedido",
+  },
+  reconcileBtn: {
+    en: "Reconcile obligations",
+    de: "Pflichten abgleichen",
+    fr: "Réconcilier les obligations",
+    es: "Conciliar obligaciones",
+  },
+  meterSubLabel: {
+    en: "Subscription / meter ID",
+    de: "Abo- / Zähler-ID",
+    fr: "ID d’abonnement / compteur",
+    es: "ID de suscripción / medidor",
+  },
+  meterQtyLabel: {
+    en: "Meter quantity (units)",
+    de: "Verbrauchsmenge (Einheiten)",
+    fr: "Quantité mesurée",
+    es: "Cantidad medida",
+  },
+  recordAndRate: {
+    en: "Record & rate Messdienst period",
+    de: "Messwert erfassen & bewerten",
+    fr: "Enregistrer et tarifer la période",
+    es: "Registrar y tarificar periodo",
+  },
+  tasksHeading: {
+    en: "Generated tasks",
+    de: "Erzeugte Aufgaben",
+    fr: "Tâches générées",
+    es: "Tareas generadas",
+  },
+  toolsHeading: {
+    en: "Admitted tools",
+    de: "Zulässige Werkzeuge",
+    fr: "Outils admis",
+    es: "Herramientas admitidas",
+  },
+  designHeading: {
+    en: "Design & WCAG audit",
+    de: "Design- & WCAG-Prüfung",
+    fr: "Design et audit WCAG",
+    es: "Diseño y auditoría WCAG",
+  },
+  statusReady: {
+    en: "Ready",
+    de: "Bereit",
+    fr: "Prêt",
+    es: "Listo",
+  },
+  statusBusy: {
+    en: "Executing …",
+    de: "Wird ausgeführt …",
+    fr: "Exécution …",
+    es: "Ejecutando …",
+  },
+  searchQueryLabel: {
+    en: "Tool filter keyword",
+    de: "Werkzeug-Suchbegriff",
+    fr: "Mot-clé d’outil",
+    es: "Palabra clave",
+  },
+  brandLabel: {
+    en: "Brand name",
+    de: "Markenname",
+    fr: "Nom de marque",
+    es: "Nombre de marca",
+  },
+  profiles: {
+    "physical-goods": {
+      en: "Physical goods",
+      de: "Warenverkauf",
+      fr: "Biens physiques",
+      es: "Bienes físicos",
+    },
+    "digital-access": {
+      en: "Digital access & entitlements",
+      de: "Digitale Leistung & Rechte",
+      fr: "Accès numériques",
+      es: "Acceso digital",
+    },
+    rental: {
+      en: "Rental & handover",
+      de: "Miete & Überlassung",
+      fr: "Location et remise",
+      es: "Alquiler y entrega",
+    },
+    subscription: {
+      en: "Subscription cycles",
+      de: "Abonnement",
+      fr: "Abonnement",
+      es: "Suscripción",
+    },
+    "usage-billing": {
+      en: "Metered usage billing",
+      de: "Verbrauchsabrechnung",
+      fr: "Facturation à l’usage",
+      es: "Facturación por consumo",
+    },
+    "combined-messdienst": {
+      en: "Combined business model (Hardware + Sub + Usage + Splits)",
+      de: "Kombiniertes Geschäftsmodell (Hardware + Abo + Verbrauch + Splits)",
+      fr: "Modèle combiné",
+      es: "Modelo combinado",
+    },
+    "booking-capacity": {
+      en: "Booking & time-slot capacity",
+      de: "Termin- & Kapazitätsbuchung",
+      fr: "Réservation de capacité",
+      es: "Reserva de capacidad",
+    },
+    services: {
+      en: "Services & SLA",
+      de: "Dienstleistungen",
+      fr: "Services",
+      es: "Servicios",
+    },
+    "membership-access": {
+      en: "Membership access",
+      de: "Mitgliedschaft",
+      fr: "Adhésion",
+      es: "Membresía",
+    },
+    "b2b-contract": {
+      en: "B2B contract",
+      de: "B2B-Rahmenvertrag",
+      fr: "Contrat B2B",
+      es: "Contrato B2B",
+    },
+    "negotiated-deal": {
+      en: "Negotiated deal / Quote",
+      de: "Verhandeltes Angebot",
+      fr: "Devis négocié",
+      es: "Acuerdo negociado",
+    },
+    marketplace: {
+      en: "Multi-party marketplace",
+      de: "Marktplatz (Splits & Payouts)",
+      fr: "Place de marché",
+      es: "Mercado multiparte",
+    },
+  },
+  channels: {
+    agent: { en: "Agent", de: "Agent", fr: "Agent", es: "Agente" },
+    storefront: { en: "Storefront", de: "Storefront", fr: "Boutique", es: "Tienda" },
+    admin: { en: "Admin", de: "Admin", fr: "Admin", es: "Admin" },
+    embed: { en: "Embed", de: "Einbettung", fr: "Intégré", es: "Incrustado" },
+  },
+} as const;
+
+export type ModularWord = Exclude<keyof typeof text, "profiles" | "channels">;
+export type ProfileOptionId = keyof typeof text.profiles;
+export type ChannelOptionId = keyof typeof text.channels;
+
+export function useModularText() {
+  const { locale } = useLocale();
+  const lang = locale.startsWith("de")
+    ? "de"
+    : locale.startsWith("fr")
+      ? "fr"
+      : locale.startsWith("es")
+        ? "es"
+        : "en";
+  return {
+    m: (key: ModularWord) => text[key][lang],
+    profileName: (id: ProfileOptionId) => text.profiles[id][lang],
+    channelName: (id: ChannelOptionId) => text.channels[id][lang],
+  };
+}

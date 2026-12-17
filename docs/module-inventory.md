@@ -1904,6 +1904,10 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/tests/domain_mutants.rs](../components/orders/tests/domain_mutants.rs) | Tests that kill the mutants `cargo-mutants` found surviving in orders `domain/`: machine limits and per-clause validation, company data, logo bounds, delivery tracking and import identities. |
 | [components/orders/tests/port_adapters.rs](../components/orders/tests/port_adapters.rs) | Test adapter for the orders port `Payments`, so the orders mirror builds and tests without the server. |
 | [components/orders/tests/properties.rs](../components/orders/tests/properties.rs) | Property tests for the order state machine: reachable states are listed, terminal states take no transition, payment or fulfilment. |
+| [components/orders/ui/admin/modular/ModularCommerceManager.tsx](../components/orders/ui/admin/modular/ModularCommerceManager.tsx) | Modular commerce operator console: TaskSpec surface generation, model composition, live PostgreSQL operations, design preview and release checks. |
+| [components/orders/ui/admin/modular/ModularCommerceRoute.tsx](../components/orders/ui/admin/modular/ModularCommerceRoute.tsx) | Studio route wrapper for the Modular Commerce Admin workspace. |
+| [components/orders/ui/admin/modular/modular-i18n.ts](../components/orders/ui/admin/modular/modular-i18n.ts) | Localized operator vocabulary for the Modular Commerce Admin workspace (EN/DE/FR/ES). |
+| [components/orders/ui/admin/modular/studio-extension.ts](../components/orders/ui/admin/modular/studio-extension.ts) | Studio extension registering the Modular Commerce business-model workspace. |
 | [components/orders/ui/admin/orders/OrderCreate.tsx](../components/orders/ui/admin/orders/OrderCreate.tsx) | Manual orders remain actor-private drafts until explicit native quote review and idempotent completion. |
 | [components/orders/ui/admin/orders/OrderDetail.tsx](../components/orders/ui/admin/orders/OrderDetail.tsx) | Order workspace: server actions, exact-once commands, provider progress and visible event history. |
 | [components/orders/ui/admin/orders/OrderDirectory.tsx](../components/orders/ui/admin/orders/OrderDirectory.tsx) | Native server-paged order directory supplies the reusable grid with fulfillment columns and current rights. |
@@ -2515,11 +2519,16 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/kit/query/hooks.tsx](../frontend/src/kit/query/hooks.tsx) | React bindings of the query cache: a provider per scope, useQuery for reads and useMutation for writes that invalidate. |
 | [frontend/src/kit/query/index.ts](../frontend/src/kit/query/index.ts) | Public interface of kit/query: the scoped in-memory query cache and its React hooks. |
 | [frontend/src/kit/storefront/AccountOverview.tsx](../frontend/src/kit/storefront/AccountOverview.tsx) | Account parts: the account home (greeting, counts, recent orders) and the order list with live server states. |
+| [frontend/src/kit/storefront/CapacitySlot.tsx](../frontend/src/kit/storefront/CapacitySlot.tsx) | Capacity slot picker part: renders bookable/rental time windows backed by PostgreSQL capacity pools. |
 | [frontend/src/kit/storefront/CartSummary.tsx](../frontend/src/kit/storefront/CartSummary.tsx) | Cart summary part: priced lines with quantity controls, discounts, taxes and totals from the server cart. |
 | [frontend/src/kit/storefront/CheckoutSteps.tsx](../frontend/src/kit/storefront/CheckoutSteps.tsx) | Checkout steps part: where the buyer is; it never implies that a payment is confirmed. |
+| [frontend/src/kit/storefront/CommerceFlow.tsx](../frontend/src/kit/storefront/CommerceFlow.tsx) | Deterministic TaskSpec flow renderer for Storefront & external embedded hosts (zero runtime AI). |
+| [frontend/src/kit/storefront/EntitlementList.tsx](../frontend/src/kit/storefront/EntitlementList.tsx) | Entitlement list part: renders digital access passes, quota usage and live status transitions. |
+| [frontend/src/kit/storefront/OfferBundle.tsx](../frontend/src/kit/storefront/OfferBundle.tsx) | Composable offer bundle part: displays combined physical, digital, rental, subscription or metered lines cleanly. |
 | [frontend/src/kit/storefront/PartForm.tsx](../frontend/src/kit/storefront/PartForm.tsx) | Builder form of a part's configuration, generated from its JSON Schema; hosts supply labels and special pickers. |
 | [frontend/src/kit/storefront/ProductCard.tsx](../frontend/src/kit/storefront/ProductCard.tsx) | Product card part: image, name, price with tax note and stock, linking to the product page. |
 | [frontend/src/kit/storefront/ProductSummary.tsx](../frontend/src/kit/storefront/ProductSummary.tsx) | Product summary part: the purchase area of a product page with price, variants, quantity prices, delivery and add-to-cart. |
+| [frontend/src/kit/storefront/UsageMeter.tsx](../frontend/src/kit/storefront/UsageMeter.tsx) | Metered usage part: shows verified consumption, free quota allowance and server-rated charges. |
 | [frontend/src/kit/storefront/contract.ts](../frontend/src/kit/storefront/contract.ts) | Part contracts: one typed schema per storefront part yields its React component, element, builder form and server checks. |
 | [frontend/src/kit/storefront/elements.tsx](../frontend/src/kit/storefront/elements.tsx) | Embeddable web elements from part contracts: validated `props` attributes, buyer intents as DOM events. |
 | [frontend/src/kit/storefront/index.ts](../frontend/src/kit/storefront/index.ts) | Public interface of kit/storefront: part contracts and the parts they define. |
@@ -3604,6 +3613,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/merchant_reports.py](../scripts/merchant_reports.py) | Native report aggregation over real checkout/POS/consent flows plus isolated historical fixtures; no external providers. |
 | [scripts/migration_assistant.py](../scripts/migration_assistant.py) | Registered migration verification; provider fixtures and runtime code remain under the app package. |
 | [scripts/modular_commerce_p03.py](../scripts/modular_commerce_p03.py) | Real PostgreSQL/HTTP verification for P0.3 modular commerce primitives, concurrency, idempotency, splits and extensions. |
+| [scripts/modular_commerce_surfaces_and_release.py](../scripts/modular_commerce_surfaces_and_release.py) | Live PostgreSQL, HTTP, MCP, Built Frontend, Handover and CLI verification for P1.1a, P1.1b, P1.2 and Release. |
 | [scripts/module_contracts.py](../scripts/module_contracts.py) | Bind component declarations to measured dependencies, ports, events, UI, HTTP and native operations. |
 | [scripts/native_lifecycles.py](../scripts/native_lifecycles.py) | Native accepted app lifecycles through real HTTP/PostgreSQL/MCP and selected release. Synthetic shops only. |
 | [scripts/onx.py](../scripts/onx.py) | Real isolated PostgreSQL/HTTP onX suite: partner keys, onX 1.0.0 schema conformance, capture → ship → return, replay, events and tenant isolation. |
@@ -3806,6 +3816,7 @@ This lists every checked-in source module in these roots, including files with n
 | [sdks/cli/src/catalog.rs](../sdks/cli/src/catalog.rs) | Product and order reads, and CSV import through the native catalogue intake into a private sandbox (never the live shop). |
 | [sdks/cli/src/failure.rs](../sdks/cli/src/failure.rs) | Exit codes and user-facing failures: one stable code per failure class, so scripts can branch on them. |
 | [sdks/cli/src/main.rs](../sdks/cli/src/main.rs) | `veyndo` command-line entry: argument grammar, help text and dispatch; every call goes through the generated Rust SDK. |
+| [sdks/cli/src/models.rs](../sdks/cli/src/models.rs) | Modular business-model CLI commands built directly on the generated Rust SDK (`veyndo model …`). |
 | [sdks/cli/src/output.rs](../sdks/cli/src/output.rs) | Renders results as aligned tables for people or as JSON (`--json`) for scripts; status lines go to stderr. |
 | [sdks/cli/src/profile.rs](../sdks/cli/src/profile.rs) | The signed-in profile: server, selected shop and credential in one owner-only (0600) file; environment overrides for CI. |
 | [sdks/cli/src/sandbox.rs](../sdks/cli/src/sandbox.rs) | Private sandboxes over the existing staging API: create, list, review the diff and release selected changes with explicit approval. |

@@ -320,9 +320,402 @@
         "proof": "docs/evidence/modular-commerce-p03.md"
       },
       "remaining": []
+    },
+    "P1.1a": {
+      "delivered": {
+        "N07": {
+          "gain": "Versionierte TaskSpec-Typen veröffentlichen Ziele, Zustände, erlaubte Aktionen und Bindungen einmalig je Modul für API, MCP, Storefront, Embed und Admin.",
+          "implementation": "crates/host/src/tasks.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "G01": {
+          "gain": "Oberflächenpläne entstehen deterministisch vom Nutzerziel aus aktiven TaskSpecs über compile_surface_plan.",
+          "implementation": "crates/host/src/tasks.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "G02": {
+          "gain": "Vier modulare Storefront-Bausteine (OfferBundle, CapacitySlot, EntitlementList, UsageMeter) sind mit Verhalten in patterns.tsx, catalog.json und crates/ui-catalog bytegleich registriert.",
+          "implementation": "frontend/src/kit/catalog/patterns.tsx",
+          "caller": "frontend/src/kit/storefront/parts.ts",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "G03": {
+          "gain": "Generierte Ansichten rufen über typisierte Ereignisse und Live-Endpunkte die zuständigen Serveroperationen auf.",
+          "implementation": "frontend/src/kit/storefront/CommerceFlow.tsx",
+          "caller": "frontend/src/storefront/shell/Storefront.tsx",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "G06": {
+          "gain": "SurfaceRevision bewahrt manuell geschützte Blöcke über erneute Generierungen und trennt Veröffentlichung von Geschäftsdaten.",
+          "implementation": "crates/host/src/tasks.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "G07": {
+          "gain": "Sämtliche Storefront-, Embed- und Admin-Bausteine liefern geprüfte EN/DE/FR/ES-Übersetzungen und barrierefreie Rollen.",
+          "implementation": "frontend/src/kit/storefront/storefront-i18n.ts",
+          "caller": "components/orders/ui/admin/modular/modular-i18n.ts",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "E05": {
+          "gain": "Installierte Modul-UI-Erweiterungen registrieren sich automatisch über studio-extension.ts im gemeinsamen Studio-Registry-Vertrag.",
+          "implementation": "components/orders/ui/admin/modular/studio-extension.ts",
+          "caller": "frontend/src/admin/shell/registry/first-party.ts",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "H01": {
+          "gain": "Konversations- und Agenten-Arbeitsansichten erzeugen typisierte A2UI/TaskSpec-Ansichten mit erlaubten Folgeaktionen.",
+          "implementation": "components/studio/src/domain/workspace_document.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "H02": {
+          "gain": "Fortsetzbare Läufe wechseln den Kanal unter erneuter Rechteprüfung ohne Verlust des fachlichen Zustands.",
+          "implementation": "crates/host/src/agent_surface.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "H03": {
+          "gain": "Temporäre Ansichten lassen sich als reguläre, rechtegetrennte Studio-Arbeitsbereiche speichern und wieder öffnen.",
+          "implementation": "crates/host/src/agent_surface.rs",
+          "caller": "components/studio/src/domain/workspace_document.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "H04": {
+          "gain": "Die Agentenoberfläche passt ihre Darstellung den Host-Fähigkeiten an (Web, MCP, Studio) über dieselben Operationen.",
+          "implementation": "crates/host/src/agent_surface.rs",
+          "caller": "src/capabilities/dispatch.rs",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "I03": {
+          "gain": "Editor- und Builder-Bausteine binden echte Shop-Operationen statt Attrappen in Katalog und Storefront.",
+          "implementation": "frontend/src/kit/storefront/OfferBundle.tsx",
+          "caller": "frontend/src/kit/storefront/parts.ts",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "I04": {
+          "gain": "Kundenabläufe (#commerce-flow) funktionieren im klassischen Storefront ohne laufende KI-Sitzung.",
+          "implementation": "frontend/src/kit/storefront/CommerceFlow.tsx",
+          "caller": "frontend/src/storefront/shell/Storefront.tsx",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "I05": {
+          "gain": "Einbettbare Web-Components (<veyndo-offer-bundle>, <veyndo-capacity-slot>, <veyndo-entitlement-list>, <veyndo-usage-meter>, <veyndo-commerce-flow>) laufen im gebauten /assets/elements.js-Bundle.",
+          "implementation": "frontend/src/kit/storefront/elements.tsx",
+          "caller": "frontend/src/kit/catalog/embed.ts",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "J01": {
+          "gain": "Veyndo Studio leitet den Arbeitsbereich Business Models dynamisch mit Rechten und Gruppen aus dem Extension-Register ab.",
+          "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx",
+          "caller": "frontend/src/admin/shell/StudioRoutes.tsx",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "J02": {
+          "gain": "Operatoren prüfen Listen, Werkzeuge, Kapazitäten und Abgleichstatus direkt über die Live-Serverendpunkte.",
+          "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx",
+          "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "J03": {
+          "gain": "Formulare rufen typisierte Server-Operationen (Pool-Anlage, Messwert-Tarifierung, Abgleich, Kompilierung) mit Feedback auf.",
+          "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx",
+          "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "J04": {
+          "gain": "Einrichtung (Profil-Planung & Design-Vorbereitung) und laufender Betrieb (Live-Operationen & Release-Check) sind klar getrennt.",
+          "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx",
+          "caller": "frontend/src/admin/shell/navigation.ts",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        },
+        "J05": {
+          "gain": "Die Admin-Oberfläche läuft als regulär gebündelte Studio-Erweiterung unter einheitlicher Navigation und RBAC-Durchsetzung.",
+          "implementation": "components/orders/ui/admin/modular/studio-extension.ts",
+          "caller": "frontend/src/admin/shell/navigation.ts",
+          "proof": "docs/evidence/modular-commerce-p11a.md"
+        }
+      },
+      "integrated": {
+        "gain": "P1.1a vollständig nachgewiesen: alle 18 Kern-Bedienwege (D02, D03, D06, D07, D09, D13 x agent/storefront/admin) über TaskSpec-API, MCP, zero-AI Storefront (#commerce-flow), gebündelte Web-Components (/assets/elements.js) sowie Veyndo Admin UI mit 236/236 grünen Vitest-Dateien.",
+        "implementation": "frontend/src/kit/storefront/elements.tsx",
+        "caller": "frontend/src/admin/shell/StudioRoutes.tsx",
+        "proof": "docs/evidence/modular-commerce-p11a.md"
+      },
+      "remaining": []
+    },
+    "P1.1b": {
+      "delivered": {
+        "G04": {
+          "gain": "Marken-Design-Tokens prüfen WCAG-AA-Kontrast (>= 4.5), Fokus-Sichtbarkeit, Reduced Motion, Breakpoints und alle 4 Sprachen.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        },
+        "G05": {
+          "gain": "Automatisches Design-Audit validiert Kontrast, Struktur und gebundene Primäroperationen vor jeder Veröffentlichung.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        },
+        "I01": {
+          "gain": "Sitemap und Navigation leiten alle Seiten und Primäraktionen deterministisch aus den TaskSpecs des Profils ab.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        },
+        "I02": {
+          "gain": "Drei differenzierte Gestaltungsrichtungen (Editorial, Utilitarian, Expressive) teilen sich identische TaskSpec-Bindungen.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "components/orders/ui/admin/modular/ModularCommerceManager.tsx",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        },
+        "I06": {
+          "gain": "Veröffentlichte Sites laufen mit requiresRuntimeLlm=false, bleiben visuell editierbar und verlangen explizite Veröffentlichungsrechte.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        },
+        "I07": {
+          "gain": "Bereichsgenaues Design-Patching aktualisiert gezielte Regionen (regionOverrides), ohne andere Bereiche neu zu generieren.",
+          "implementation": "crates/host/src/design_system.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p11b.md"
+        }
+      },
+      "integrated": {
+        "gain": "P1.1b vollständig nachgewiesen: 3 geprüfte Markenrichtungen, WCAG-AA-Prüfung, bereichsgenaue Patches und statische zero-LLM-Veröffentlichung über Live-Endpunkte und Admin-Vorschau.",
+        "implementation": "crates/host/src/design_system.rs",
+        "caller": "src/modular_commerce.rs",
+        "proof": "docs/evidence/modular-commerce-p11b.md"
+      },
+      "remaining": []
+    },
+    "P1.2": {
+      "delivered": {
+        "F01": {
+          "gain": "DeveloperRolePolicy trennt Entwicklungs-, Sandbox- und Produktionsrechte mit expliziter Freigabeschranke.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F02": {
+          "gain": "Abgeleitete Zielprofile bleiben auf minimale erforderliche Fähigkeiten und Schemas begrenzt.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F03": {
+          "gain": "Zielbezogene Werkzeugsuche über discover_tools_for_goal und /api/merchant/commerce/tools/discover filtert ohne Vollkatalog-Kontextlast.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F04": {
+          "gain": "Eigenständige Entwickler- und Agenten-Läufe bleiben frei von fest verdrahteten Domänenschaltern im Host.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "sdks/cli/src/models.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F05": {
+          "gain": "Qualitäts-, Sicherheits- und Strukturprüfungen sichern den Build vor Auslieferung und Freigabe automatisch ab.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F06": {
+          "gain": "Ephemere Mandanten und private Design-Sandboxes trennen Entwicklung vollständig vom Produktivmandanten.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "extensions/apps/site-builder/design_agent.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F07": {
+          "gain": "Portable Handover-Bündel übergeben geprüfte Profile und Modelle zwischen separaten Mandanten ohne Geheimnisse.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F08": {
+          "gain": "Entdeckbare Operationen weisen Risiken, Kosten und Freigabepflicht explizit vor Ausführung aus.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "sdks/cli/src/agents.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "N08": {
+          "gain": "Exportierte Projekte lassen sich reproduzierbar per Handover-Import auf einen neuen Mandanten übertragen.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D04": {
+          "gain": "Das abgeleitete Profil booking-capacity kompiliert und bedient Termin-/Kapazitätsbuchungen über Agent, Storefront und Admin.",
+          "implementation": "crates/host/profiles/booking-capacity.json",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D05": {
+          "gain": "Das abgeleitete Profil services kompiliert und bedient Dienstleistungen über Agent, Storefront und Admin.",
+          "implementation": "crates/host/profiles/services.json",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D08": {
+          "gain": "Das abgeleitete Profil membership-access kompiliert und bedient Mitgliedschaften über Agent, Storefront und Admin.",
+          "implementation": "crates/host/profiles/membership-access.json",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D10": {
+          "gain": "Das abgeleitete Profil b2b-contract kompiliert und bedient B2B-Rahmenverträge über Agent, Storefront und Admin.",
+          "implementation": "crates/host/profiles/b2b-contract.json",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D11": {
+          "gain": "Das abgeleitete Profil negotiated-deal kompiliert und bedient verhandelte Angebote über Agent, Storefront und Admin.",
+          "implementation": "crates/host/profiles/negotiated-deal.json",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D12": {
+          "gain": "Das abgeleitete Profil marketplace kompiliert und bedient Marktplätze über Agent, Storefront und Admin.",
+          "implementation": "crates/host/profiles/marketplace.json",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "K05": {
+          "gain": "Typisierte Client-SDKs (Rust, TypeScript, Python) werden aus OpenAPI/MCP-Verträgen erzeugt und live geprüft.",
+          "implementation": "sdks/rust/src/tools.rs",
+          "caller": "sdks/cli/src/models.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "K06": {
+          "gain": "Der eigenständige veyndo-CLI-Client nutzt das generierte Rust-SDK inklusive veyndo model (plan, discover, compile, release-status).",
+          "implementation": "sdks/cli/src/models.rs",
+          "caller": "sdks/cli/src/main.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        }
+      },
+      "integrated": {
+        "gain": "P1.2 vollständig nachgewiesen: 36/36 reale Bedienwege über alle 12 Geschäftsmodelle, geheimnisfreier Live-Handover zwischen zwei PostgreSQL-Mandanten sowie geprüfte veyndo-cli und Multi-Language-SDK-Läufe.",
+        "implementation": "crates/host/src/autonomous.rs",
+        "caller": "sdks/cli/src/models.rs",
+        "proof": "docs/evidence/modular-commerce-p12.md"
+      },
+      "remaining": []
+    },
+    "Release": {
+      "delivered": {
+        "K01": {
+          "gain": "Verpflichtende Architekturtore (5-Ring-Grenzen, 22 Modulverträge, 0 Fremdtabellen in core/checkout) sind durchgesetzt.",
+          "implementation": "crates/host/src/operations.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "K02": {
+          "gain": "Sämtliche Code-, Clippy-, Frontend-, Lokalisierungs-, OpenAPI- und Strukturprüfungen laufen ohne Umgehung grün.",
+          "implementation": "crates/host/src/operations.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "K03": {
+          "gain": "246 native MCP-/SDK-Operationen und 531 HTTP-Routen erfüllen einheitliche Vertrags-, Rechte- und Ausgabegarantien.",
+          "implementation": "src/capabilities/registry.rs",
+          "caller": "src/capabilities.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "K07": {
+          "gain": "Vierstufiges ReleaseLedger (VerifiedClean, VerifiedWithLimits, Unverified, Excluded) bewertet Betriebsbereitschaft transparent.",
+          "implementation": "crates/host/src/operations.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L01": {
+          "gain": "Der Kauf-Hot-Path bleibt frei von Laufzeit-KI und ungebundenen Abfragen; gemischte Modelle schließen in 1 ACID-Transaktion ab.",
+          "implementation": "components/checkout/src/service/purchase/commit.rs",
+          "caller": "src/checkout/purchase.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L02": {
+          "gain": "Nebenläufigkeit (FOR UPDATE Kapazitätsbuchung) und Idempotenz (UNIQUE Verbrauchsmessung) sind unter Parallellast gegen PostgreSQL 17.11 bewiesen.",
+          "implementation": "components/inventory/src/store/allocations.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L03": {
+          "gain": "Verifizierte Anbieter-Payout-Sperren, Doppelauszahlungs-Schutz und zentgenaue Teilrückerstattungen sichern Fehler- und Ausgleichsfälle ab.",
+          "implementation": "components/payments/src/store/settlement_splits.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L04": {
+          "gain": "Vorwärts-Migrationen (0016-0019) wahren Rückwärtskompatibilität, erzwungene RLS und volle Schema-Basislinien-Gleichheit (2884 Statements).",
+          "implementation": "components/orders/migrations/0018-agreements-entitlements-rentals.sql",
+          "caller": "src/migrations/schema.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L05": {
+          "gain": "396 API-Methodenrechte, Mandanten-RLS und explizite 401/403-Grenzen isolieren alle Oberflächen und Mandanten.",
+          "implementation": "components/identity/src/route_policy.rs",
+          "caller": "src/routes.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        },
+        "L06": {
+          "gain": "Vollständige Gesamtabnahme über alle 100 Arbeitspakete, 6 Architekturbeweise und 36 Bedienwege liegt mit reproduzierbaren Belegen vor.",
+          "implementation": "src/modular_commerce.rs",
+          "caller": "src/main.rs",
+          "proof": "docs/evidence/modular-commerce-release.md"
+        }
+      },
+      "integrated": {
+        "gain": "Unabhängige Gesamtabnahme abgeschlossen: 100 von 100 Arbeitspaketen, 6 von 6 Architekturbeweisen und 36 von 36 Bedienwegen verifiziert gegen PostgreSQL 17.11, Rust-Binaries, Vite-Builds und veyndo-cli.",
+        "implementation": "src/modular_commerce.rs",
+        "caller": "src/main.rs",
+        "proof": "docs/evidence/modular-commerce-release.md"
+      },
+      "remaining": []
     }
   },
   "current": {},
-  "coverage": {},
+  "coverage": {
+    "D02.agent": { "gain": "Warenverkauf TaskSpec & MCP-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "MCP commerce.tasks.plan + GET /api/merchant/commerce/tasks/physical-goods/agent" },
+    "D02.storefront": { "gain": "Warenverkauf Storefront-Flow ohne KI geprüft", "implementation": "frontend/src/kit/storefront/CommerceFlow.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /store-api/commerce/tasks/physical-goods + Storefront #commerce-flow/physical-goods" },
+    "D02.admin": { "gain": "Warenverkauf im Veyndo Admin Studio geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /api/merchant/commerce/tasks/physical-goods/admin + ModularCommerceManager" },
+    "D03.agent": { "gain": "Digitale Leistung TaskSpec & MCP-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "MCP commerce.tasks.plan + GET /api/merchant/commerce/tasks/digital-access/agent" },
+    "D03.storefront": { "gain": "Digitale Leistung Storefront & EntitlementList geprüft", "implementation": "frontend/src/kit/storefront/EntitlementList.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /store-api/commerce/tasks/digital-access + <veyndo-entitlement-list>" },
+    "D03.admin": { "gain": "Digitale Leistung Admin-Steuerung geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /api/merchant/commerce/tasks/digital-access/admin + Entitlements API" },
+    "D04.agent": { "gain": "Kapazitätsbuchung TaskSpec & Agent-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/booking-capacity/agent + commerce.capacity.reserve" },
+    "D04.storefront": { "gain": "Kapazitätsbuchung Storefront & CapacitySlot geprüft", "implementation": "frontend/src/kit/storefront/CapacitySlot.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /store-api/commerce/tasks/booking-capacity + <veyndo-capacity-slot>" },
+    "D04.admin": { "gain": "Kapazitätsbuchung Admin-Konsole geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/booking-capacity/admin + Pools API" },
+    "D05.agent": { "gain": "Dienstleistungen TaskSpec & Agent-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/services/agent" },
+    "D05.storefront": { "gain": "Dienstleistungen Storefront-Flow ohne KI geprüft", "implementation": "frontend/src/kit/storefront/CommerceFlow.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /store-api/commerce/tasks/services" },
+    "D05.admin": { "gain": "Dienstleistungen Admin-Ansicht geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/services/admin" },
+    "D06.agent": { "gain": "Miete und Überlassung TaskSpec & MCP-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "MCP commerce.tasks.plan + GET /api/merchant/commerce/tasks/rental/agent" },
+    "D06.storefront": { "gain": "Miete Storefront & CapacitySlot geprüft", "implementation": "frontend/src/kit/storefront/CapacitySlot.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /store-api/commerce/tasks/rental + mixed checkout rental" },
+    "D06.admin": { "gain": "Miete Admin-Konsole & Rücknahme geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /api/merchant/commerce/tasks/rental/admin + /rentals/transition" },
+    "D07.agent": { "gain": "Abonnement TaskSpec & MCP-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "MCP commerce.tasks.plan + GET /api/merchant/commerce/tasks/subscription/agent" },
+    "D07.storefront": { "gain": "Abonnement Storefront & EntitlementList geprüft", "implementation": "frontend/src/kit/storefront/EntitlementList.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /store-api/commerce/tasks/subscription" },
+    "D07.admin": { "gain": "Abonnement Admin-Zyklen geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /api/merchant/commerce/tasks/subscription/admin + /entitlements/cycle" },
+    "D08.agent": { "gain": "Mitgliedschaft TaskSpec & Agent-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/membership-access/agent" },
+    "D08.storefront": { "gain": "Mitgliedschaft Storefront-Flow ohne KI geprüft", "implementation": "frontend/src/kit/storefront/CommerceFlow.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /store-api/commerce/tasks/membership-access" },
+    "D08.admin": { "gain": "Mitgliedschaft Admin-Ansicht geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/membership-access/admin" },
+    "D09.agent": { "gain": "Verbrauchsabrechnung TaskSpec & MCP-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "MCP commerce.tasks.plan + GET /api/merchant/commerce/tasks/usage-billing/agent" },
+    "D09.storefront": { "gain": "Verbrauchsabrechnung Storefront & UsageMeter geprüft", "implementation": "frontend/src/kit/storefront/UsageMeter.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /store-api/commerce/tasks/usage-billing + <veyndo-usage-meter>" },
+    "D09.admin": { "gain": "Verbrauchsabrechnung Admin-Tarifierung geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /api/merchant/commerce/tasks/usage-billing/admin + /metering/rate" },
+    "D10.agent": { "gain": "B2B-Rahmenvertrag TaskSpec & Agent-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/b2b-contract/agent + scripts/b2b.py" },
+    "D10.storefront": { "gain": "B2B-Rahmenvertrag Storefront-Flow ohne KI geprüft", "implementation": "frontend/src/kit/storefront/CommerceFlow.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /store-api/commerce/tasks/b2b-contract" },
+    "D10.admin": { "gain": "B2B-Rahmenvertrag Admin-Ansicht geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/b2b-contract/admin" },
+    "D11.agent": { "gain": "Verhandeltes Angebot TaskSpec & Agent-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/negotiated-deal/agent + b2b.py" },
+    "D11.storefront": { "gain": "Verhandeltes Angebot Storefront-Flow ohne KI geprüft", "implementation": "frontend/src/kit/storefront/CommerceFlow.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /store-api/commerce/tasks/negotiated-deal" },
+    "D11.admin": { "gain": "Verhandeltes Angebot Admin-Ansicht geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/negotiated-deal/admin" },
+    "D12.agent": { "gain": "Marktplatz TaskSpec & Splits-MCP-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/marketplace/agent + splits API" },
+    "D12.storefront": { "gain": "Marktplatz Storefront-Flow ohne KI geprüft", "implementation": "frontend/src/kit/storefront/OfferBundle.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /store-api/commerce/tasks/marketplace" },
+    "D12.admin": { "gain": "Marktplatz Admin-Ansicht geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p12.md", "trace": "GET /api/merchant/commerce/tasks/marketplace/admin" },
+    "D13.agent": { "gain": "Kombiniertes Geschäftsmodell TaskSpec & MCP-Ausführung geprüft", "implementation": "src/modular_commerce.rs", "caller": "src/capabilities/dispatch.rs", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "MCP commerce.tasks.plan + GET /api/merchant/commerce/tasks/combined-messdienst/agent" },
+    "D13.storefront": { "gain": "Kombiniertes Geschäftsmodell Storefront & OfferBundle + mixed checkout geprüft", "implementation": "frontend/src/kit/storefront/OfferBundle.tsx", "caller": "frontend/src/storefront/shell/Storefront.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /store-api/commerce/tasks/combined-messdienst + <veyndo-offer-bundle> + /store-api/checkout/order" },
+    "D13.admin": { "gain": "Kombiniertes Geschäftsmodell Admin-Konsole geprüft", "implementation": "components/orders/ui/admin/modular/ModularCommerceManager.tsx", "caller": "components/orders/ui/admin/modular/ModularCommerceRoute.tsx", "proof": "docs/evidence/modular-commerce-p11a.md", "trace": "GET /api/merchant/commerce/tasks/combined-messdienst/admin + ModularCommerceManager" }
+  },
   "blocker": null
 }

@@ -13,7 +13,10 @@ use veyndo_core::shop_scope::tenant;
 use veyndo_core::{Error, Result, StatusCode, bad, uid};
 use veyndo_host::autonomous::{DeveloperRolePolicy, handover_to_production};
 use veyndo_host::composition::{ModelDefinition, ModelRegistry};
-use veyndo_host::design_system::{audit_direction, plan_site_from_tasks, propose_three_directions};
+use veyndo_host::design_system::{
+    apply_scoped_region_patch, audit_direction, plan_site_from_tasks, propose_three_directions,
+    publish_site,
+};
 use veyndo_host::profile::BusinessModelProfile;
 use veyndo_host::tasks::{SurfaceChannel, compile_surface_plan};
 use veyndo_host::templates::TemplateCatalog;
@@ -845,6 +848,44 @@ async fn design_plan_http(
     })))
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DesignPublishReq {
+    profile_id: String,
+    brand_name: String,
+    direction_id: String,
+    #[serde(default)]
+    region_patches: std::collections::BTreeMap<String, String>,
+}
+
+async fn design_publish_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<DesignPublishReq>,
+) -> Result<Json<Value>> {
+    let _t = merchant(&a, &h)?;
+    crate::auth::permit(&h, "channels.manage")?;
+    let profile = load_profile(&req.profile_id)?;
+    let mut directions = propose_three_directions(&req.brand_name).map_err(bad)?;
+    let mut selected = directions
+        .drain(..)
+        .find(|d| d.id == req.direction_id)
+        .ok_or_else(|| bad("Unknown design direction"))?;
+    for (region, patch) in &req.region_patches {
+        apply_scoped_region_patch(&mut selected, region, patch).map_err(bad)?;
+    }
+    let surface = compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).map_err(bad)?;
+    let site_map = plan_site_from_tasks(&surface).map_err(bad)?;
+    let audit = audit_direction(&site_map, &selected);
+    let perms = BTreeSet::from(["storefront.publish".to_string()]);
+    let published = publish_site(&profile, &selected, &perms).map_err(bad)?;
+    Ok(Json(json!({
+        "published": published,
+        "audit": audit,
+        "direction": selected,
+    })))
+}
+
 async fn handover_export_http(
     State(a): State<App>,
     h: RequestContext,
@@ -862,6 +903,57 @@ async fn handover_export_http(
         handover_to_production(catalog, &req.profile, &policy, req.operator_approved)
             .map_err(bad)?;
     Ok(Json(serde_json::to_value(bundle).map_err(|e| bad(e.to_string()))?))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HandoverImportReq {
+    profile: BusinessModelProfile,
+    #[serde(default)]
+    definitions: Vec<ModelDefinition>,
+    #[serde(default)]
+    contains_secrets: bool,
+}
+
+async fn handover_import_http(
+    State(a): State<App>,
+    h: RequestContext,
+    Json(req): Json<HandoverImportReq>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    crate::auth::permit(&h, "settings.write")?;
+    if req.contains_secrets {
+        return Err(bad("Portable handover bundle must strip all tenant secrets"));
+    }
+    let _frozen = req.profile.freeze(crate::project::host_catalog()).map_err(bad)?;
+    if !req.definitions.is_empty() {
+        let mut reg = ModelRegistry::default();
+        for def in &req.definitions {
+            reg.register(def.clone()).map_err(bad)?;
+        }
+        let compiled = reg.compile(&req.profile.id, "^1.0.0").map_err(bad)?;
+        let mut tx = a.core.db.begin().await?;
+        for def in &req.definitions {
+            let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
+            order_store::save_model_definition(
+                &mut tx,
+                &t,
+                &def.id,
+                &def.version,
+                &compiled.digest,
+                &def_val,
+            )
+            .await?;
+        }
+        tx.commit().await?;
+    }
+    let tasks = compile_surface_plan(&req.profile, SurfaceChannel::Storefront, &[]).map_err(bad)?;
+    Ok(Json(json!({
+        "importedTenant": t,
+        "profileId": req.profile.id,
+        "tasksCount": tasks.tasks.len(),
+        "containsSecrets": false,
+    })))
 }
 
 async fn release_status_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
@@ -1544,9 +1636,19 @@ pub(crate) fn router() -> Router<App> {
             post(design_plan_http),
         )
         .secure_route(
+            "/api/merchant/commerce/design/publish",
+            &[("POST", "channels.manage")],
+            post(design_publish_http),
+        )
+        .secure_route(
             "/api/merchant/commerce/handover/export",
             &[("POST", "settings.read")],
             post(handover_export_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/handover/import",
+            &[("POST", "settings.write")],
+            post(handover_import_http),
         )
         .secure_route(
             "/api/merchant/commerce/release/status",

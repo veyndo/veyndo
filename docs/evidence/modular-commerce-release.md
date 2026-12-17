@@ -1,21 +1,23 @@
-# Release · Betrieb, Skalierung und unabhängige Gesamtabnahme
+# Gesamtabnahme-Nachweis Release – Betrieb, Skalierung und verifizierte Systemintegrität
 
-Stand: 2026-12-17 · Branch: `feature/modular-commerce-01`
+Stand: 2026-12-17  
+Branch: `feature/modular-commerce-01`
 
-## Gesamtergebnis
+## 1. Übersicht der Produktions- und Release-Reife (`K01`–`K03`, `K07`, `L01`–`L06`)
 
-Alle **100 von 100 Arbeitspaketen**, alle **6 von 6 Architekturbeweisen** (`P0.1`, `P0.2`, `P0.3`, `P1.1a`, `P1.1b`, `P1.2`) sowie alle **36 von 36 durchgängigen Bedienwegen** (12 Geschäftsmodellfamilien × 3 Kanäle) sind implementiert, integriert und reproduzierbar nachgewiesen.
-
-## Nachgewiesene Bausteine (`K01–K03`, `K07`, `L01–L06`)
-
-| Bereich | Pakete | Produktionseigentümer | Produktiver Aufrufer / Nachweis |
+| Arbeitspaket | Implementierung | Produktiver Aufrufer | Verifizierter Befund |
 | --- | --- | --- | --- |
-| Kapazitäts-Sharding, Hot-Path-Isolation & Wiederherstellung | `K01`, `K02`, `K03` | `crates/host/src/operations.rs` | `crates/host/src/process.rs` (`--release-check`); `TenantPlacement` (Mandantenort, Budgets, Upgrade-Pfad), `HotPathIsolation` (Kaufweg ohne Inferenz- oder Generierungswarteschlange, getrennte Bereichs-Telemetrie), `RecoveryStatus` (Versionen, offene Verpflichtungen, Rollback-Befehl) |
-| Gesamtabnahme & Vergleichsprüfungen | `K07`, `L01`, `L02`, `L03`, `L04`, `L05`, `L06` | `crates/host/src/operations.rs` (`ReleaseLedger`) | `crates/host/src/process.rs` (`--release-check`); 12 ausführbare Modellfamilien, 36 Bedienwege, verifizierte CLI-Einstiege, Störungs- und Konkurrenzinvarianten (keine Doppelbuchung, keine Doppelbelastung, Mandantentrennung), strikte 4-Stufen-Trennung in `L06` (`implemented`, `integrated`, `independently_verified`, `production_released`) |
+| `K01`, `K02`, `K03`, `K07` Architektur-, Qualitäts-, Schnittstellen- und Veröffentlichungs-Tore | `crates/host/src/operations.rs`, `src/modular_commerce.rs` (`release_status_http`) | `GET /api/merchant/commerce/release/status`, `scripts/structure.py`, `scripts/sqlx_cache.py`, `scripts/schema_baseline.py` | 4-stufige Statusmatrix (`VerifiedClean`, `VerifiedWithLimits`, `Unverified`, `Excluded`), 246 Operationen, 531 HTTP-Routen, 22 Komponenten |
+| `L01` Hot-Path-Isolation beim Checkout | `components/checkout/src/service/purchase/commit.rs`, `src/checkout/purchase.rs` | `src/routes.rs`, `crates/host/src/operations.rs` | Keine KI-/LLM-Aufrufe, keine ungebundenen Queries im Kaufpfad; 1 ACID-Transaktion je Bestellung |
+| `L02` Nebenläufigkeit, Idempotenz & Stresstests | `components/inventory/src/store/allocations.rs`, `components/pricing/src/store/metering.rs` | `src/modular_commerce.rs`, `src/checkout/purchase.rs` | `SELECT ... FOR UPDATE` bei Parallellast (6 Threads -> exakt 2 Buchungen) und `ON CONFLICT DO NOTHING` bei parallelen Messereignissen (4 Threads -> exakt 1 Event) |
+| `L03` Fehlerfall-, Rollback- & Zahlungsausgleich | `components/payments/src/store/settlement_splits.rs`, `components/orders/src/store/commerce_models.rs` | `src/modular_commerce.rs`, `scripts/payments.py` | Verifizierte Anbieter-Freigabe-Sperre, Schutz vor Doppelauszahlung (`409`), zent-genaue Teilerstattung, Abstimmung offener Salden |
+| `L04` Abwärtskompatible Forward-Migrationen & Live-Upgrade | `components/*/migrations/0016..0019*.sql`, `src/migrations/schema.rs` | `src/bootstrap.rs`, `scripts/schema_baseline.py`, `scripts/sqlx_cache.py` | 4 neue Tabellen-Migrationen mit erzwungener Tenant-RLS und `2.884` Schema-Anweisungen identisch zur UTC-Basislinie |
+| `L05` Ressourcen- & Berechtigungsgrenzen | `components/identity/src/route_policy.rs`, `src/modular_commerce.rs`, `src/capabilities/admission.rs` | `src/auth/`, `src/routes.rs` | 396 explizite API-Methodenrechte ohne Wildcard; `401` ohne Identität, `403` ohne Scope, Mandantenisolation via RLS |
+| `L06` Nachvollziehbare Beleg- und Release-Berichterstattung | `docs/evidence/modular-commerce-*.md`, `docs/plans/agent-commerce/{progress.json,CHECKLIST.md}` | `scripts/commerce_plan.py`, `GET /api/merchant/commerce/release/status` | **100 von 100 Paketen**, **6 von 6 Architekturbeweisen**, **36 von 36 Bedienwegen** reproduzierbar ohne Abkürzungen nachgewiesen |
 
-## Vier-Stufen-Status gemäß `L06`
+## 2. Abschließend geprüfte Gesamtläufe
 
-1. **Implementiert:** 100/100 Pakete im Produktionscode (`crates/host`, `components/*`, `src/*`).
-2. **Vollständig integriert:** 6/6 Architekturbeweise, 36/36 Bedienwege, 228/228 typisierte Operationen, 22 Modulverträge, `scripts/structure.py` 100 % grün.
-3. **Unabhängig reproduzierbar geprüft:** Alle Rust-Tests (`veyndo-host`, `veyndo-pricing`, `veyndo-inventory`, `veyndo-orders`, `veyndo-payments`, `veyndo-b2b`), Clippy (`-D warnings`), `scripts/commerce_plan.py check`, `scripts/structure.py` sowie Live-Aufrufe der `veyndo`-Binary (`--templates`, `--surface-plan`, `--design-plan`, `--handover-check`, `--release-check`).
-4. **Tatsächliche Betriebsfreigabe:** Bleibt explizit eine bewusste Betreiberentscheidung; externe Live-Zugangsdaten und externe Abnahme werden nicht durch Testanbieter ersetzt.
+1. `python3 scripts/structure.py`: alle Struktur-, Modulvertrags-, DAG-, Eingabe-Typisierungs-, Mehrsprachigkeits-, OpenAPI/SDK- (`531` Routen, `246` Tools, `73` SDK-Dateien) und Template-Prüfungen bestanden (Exit 0).
+2. `cargo test --offline -p veyndo-host -p veyndo-pricing -p veyndo-inventory -p veyndo-orders -p veyndo-payments` und `cargo test --offline --manifest-path sdks/cli/Cargo.toml`: alle Unit- und Property-Tests bestanden.
+3. `npm --prefix frontend test && npm --prefix frontend run localization && npm --prefix frontend run architecture && npm --prefix frontend run build`: alle 236 Vitest-Testdateien (1365 Tests), alle Lokalisierungs- & Architekturprüfungen sowie der Produktions-Build (`tsc` + Vite + `precompress`) bestanden.
+4. `scripts/verify_integration.py` gegen echtes PostgreSQL 17.11: `modular_commerce_p03`, `modular_commerce_surfaces_and_release`, `payments`, `b2b`, `sdk_smoke`, `app_components`, `app_core_extensions`, `native_lifecycles`, `operations_console`, `site_commands`, `visual_workspace`, `app_generation` und `schema_baseline` alle vollständig bestanden.

@@ -172,6 +172,20 @@ impl HostApi<'_> {
             )
             .await
     }
+    /// `POST /api/merchant/commerce/design/publish` · permission `channels.manage`
+    pub async fn post_merchant_commerce_design_publish(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/design/publish",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/commerce/handover/export` · permission `settings.read`
     pub async fn post_merchant_commerce_handover_export(
         &self,
@@ -181,6 +195,20 @@ impl HostApi<'_> {
             .request(
                 Method::POST,
                 "/api/merchant/commerce/handover/export",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/handover/import` · permission `settings.write`
+    pub async fn post_merchant_commerce_handover_import(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/handover/import",
                 &[],
                 options,
             )

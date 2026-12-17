@@ -56,9 +56,17 @@ export class HostApi {
   postMerchantCommerceDesignPlan(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/design/plan", {}, options);
   }
+  /** `POST /api/merchant/commerce/design/publish` · permission `channels.manage` */
+  postMerchantCommerceDesignPublish(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/design/publish", {}, options);
+  }
   /** `POST /api/merchant/commerce/handover/export` · permission `settings.read` */
   postMerchantCommerceHandoverExport(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/handover/export", {}, options);
+  }
+  /** `POST /api/merchant/commerce/handover/import` · permission `settings.write` */
+  postMerchantCommerceHandoverImport(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/handover/import", {}, options);
   }
   /** `POST /api/merchant/commerce/models/compile` · permission `settings.write` */
   postMerchantCommerceModelsCompile(options?: RequestOptions): Promise<JsonValue> {

@@ -73,10 +73,20 @@ class HostApi:
         """`POST /api/merchant/commerce/design/plan`. Permission `settings.read`."""
         return self._transport.request("POST", "/api/merchant/commerce/design/plan", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_design_publish(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/design/publish`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/design/publish", {}, body=body, query=query, headers=headers)
+
     def post_merchant_commerce_handover_export(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/handover/export`. Permission `settings.read`."""
         return self._transport.request("POST", "/api/merchant/commerce/handover/export", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_handover_import(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/handover/import`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/handover/import", {}, body=body, query=query, headers=headers)
 
     def post_merchant_commerce_models_compile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

@@ -1191,6 +1191,16 @@ a.vy-button {
 .vy-sf-summary button:active:not(:disabled) {
   transform: scale(var(--vy-motion-press));
 }
+.vy-sf-bundle,.vy-sf-slots,.vy-sf-entitlements,.vy-sf-meter,.vy-sf-flow{display:flex;flex-direction:column;gap:.75rem;padding:1rem;border:1px solid var(--vy-color-border);border-radius:var(--vy-radius-lg);background:var(--vy-color-surface);color:var(--vy-color-text);font-family:var(--vy-font-family)}
+.vy-sf-bundle-head,.vy-sf-slots-head,.vy-sf-entitlements-head,.vy-sf-flow-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.5rem}
+.vy-sf-bundle-lines,.vy-sf-entitlement-rows,.vy-sf-flow-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
+.vy-sf-bundle-line,.vy-sf-entitlement-row,.vy-sf-meter-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem}
+.vy-sf-slot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.5rem}
+.vy-sf-slot-card{display:flex;flex-direction:column;gap:.35rem;padding:.75rem;border:1px solid var(--vy-color-border);border-radius:var(--vy-radius-md,8px)}
+.vy-sf-flow-step{padding:.75rem;border:1px solid var(--vy-color-border);border-radius:var(--vy-radius-md,8px);display:flex;flex-direction:column;gap:.4rem}
+.vy-sf-flow-actions{display:flex;flex-wrap:wrap;gap:.4rem}
+.vy-sf-line-link{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.vy-sf-meter-values{display:flex;flex-direction:column;align-items:flex-end;gap:.2rem}
 .vy-doc {
   display: grid;
   gap: var(--vy-space-3);
@@ -2522,3 +2532,200 @@ The signed-in customer's orders.
 
 - Event `open`: The customer opened an order.
 - Accessibility: role `list`; Personal data; only the storefront account host admits it.
+
+## OfferBundle
+
+Combined offer bundle uniting physical, digital, rental, subscription or metered lines.
+
+**Kind** pattern · **Source** `kit/storefront#offer-bundle` · **Since** 1.0.0 · **Surfaces** storefront, mcp-app
+
+| Prop | Type | Required | Default |
+| --- | --- | --- | --- |
+| `bundleId` (host data) | string | yes |  |
+| `title` (host data) | string | yes |  |
+| `lines` (host data) | object[] | yes |  |
+| `totalPrice` (host data) | number | yes |  |
+| `currency` (host data) | string | yes |  |
+
+- Event `addToCart`: The buyer added the combined offer bundle.
+- Event `open`: The buyer inspected a component line.
+- Accessibility: role `region`; Each bundle line states its fulfilment commitment and pricing cadence.
+
+### OfferBundle: combined offer
+
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="OfferBundle" data-node="root"><section class="vy-sf-bundle" aria-label="Sensor kit + portal"><div class="vy-sf-bundle-head"><span class="vy-sf-kicker">Combined offer</span><h3>Sensor kit + portal</h3><strong>€129.00</strong></div><ul class="vy-sf-bundle-lines"><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Sensor kit + portal</button><span class="vy-sf-badge">Physical · One-time</span><strong>€99.00</strong></li><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Analytics Pro Pass</button><span class="vy-sf-badge">Digital · Recurring</span><strong>€30.00</strong></li></ul><button type="button" class="vy-button" data-tone="primary" data-size="md">Add to cart</button></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="OfferBundle" data-node="root"><section class="vy-sf-bundle" aria-label="Sensor-Paket + Portal"><div class="vy-sf-bundle-head"><span class="vy-sf-kicker">Kombiniertes Angebot</span><h3>Sensor-Paket + Portal</h3><strong>129,00 €</strong></div><ul class="vy-sf-bundle-lines"><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Sensor-Paket + Portal</button><span class="vy-sf-badge">Physisch · Einmalig</span><strong>99,00 €</strong></li><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Analytics-Pro-Zugang</button><span class="vy-sf-badge">Digital · Wiederkehrend</span><strong>30,00 €</strong></li></ul><button type="button" class="vy-button" data-tone="primary" data-size="md">In den Warenkorb</button></section></div></div></div></div>
+
+<details><summary>Document</summary>
+
+```json
+{
+  "format": "veyndo-ui/1",
+  "catalog": "veyndo:components/1",
+  "root": {
+    "component": "OfferBundle",
+    "props": {
+      "bundleId": {
+        "path": "/offer/bundleId"
+      },
+      "title": {
+        "path": "/offer/title"
+      },
+      "currency": {
+        "path": "/offer/currency"
+      },
+      "totalPrice": {
+        "path": "/offer/totalPrice"
+      },
+      "lines": {
+        "path": "/offer/lines"
+      }
+    },
+    "action": "cart"
+  }
+}
+```
+
+</details>
+
+## CapacitySlot
+
+Bookable time-window capacity slots backed by PostgreSQL FOR UPDATE pools.
+
+**Kind** pattern · **Source** `kit/storefront#capacity-slot` · **Since** 1.0.0 · **Surfaces** storefront, mcp-app
+
+| Prop | Type | Required | Default |
+| --- | --- | --- | --- |
+| `resourceKey` (host data) | string | yes |  |
+| `title` (host data) | string | yes |  |
+| `slots` (host data) | object[] | yes |  |
+
+- Event `select`: The buyer chose an available time slot.
+- Accessibility: role `list`; Exhausted slots are explicitly disabled.
+
+### CapacitySlot: available slots
+
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="CapacitySlot" data-node="root"><section class="vy-sf-slots" aria-label="Studio desk A"><div class="vy-sf-slots-head"><span class="vy-sf-kicker">studio-desk-a</span><h3>Studio desk A</h3></div><div class="vy-sf-slot-grid" role="list"><div role="listitem" class="vy-sf-slot-card" data-selected="true"><strong>09:00 - 11:00</strong><small>3 of 5 free</small></div></div></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="CapacitySlot" data-node="root"><section class="vy-sf-slots" aria-label="Studio-Arbeitsplatz A"><div class="vy-sf-slots-head"><span class="vy-sf-kicker">studio-desk-a</span><h3>Studio-Arbeitsplatz A</h3></div><div class="vy-sf-slot-grid" role="list"><div role="listitem" class="vy-sf-slot-card" data-selected="true"><strong>09:00 - 11:00</strong><small>3 von 5 frei</small></div></div></section></div></div></div></div>
+
+<details><summary>Document</summary>
+
+```json
+{
+  "format": "veyndo-ui/1",
+  "catalog": "veyndo:components/1",
+  "root": {
+    "component": "CapacitySlot",
+    "props": {
+      "resourceKey": {
+        "path": "/capacity/resourceKey"
+      },
+      "title": {
+        "path": "/capacity/title"
+      },
+      "slots": {
+        "path": "/capacity/slots"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+## EntitlementList
+
+Customer access passes, quota counters and current entitlement lifecycle states.
+
+**Kind** pattern · **Source** `kit/storefront#entitlement-list` · **Since** 1.0.0 · **Surfaces** storefront, mcp-app
+
+| Prop | Type | Required | Default |
+| --- | --- | --- | --- |
+| `holderLabel` (host data) | string | yes |  |
+| `entitlements` (host data) | object[] | yes |  |
+
+- Event `open`: The holder activated or redeemed an entitlement.
+- Accessibility: role `region`; Inactive or suspended passes disable redemption controls.
+
+### EntitlementList: active entitlement
+
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="EntitlementList" data-node="root"><section class="vy-sf-entitlements" aria-label="Access &amp; entitlements"><div class="vy-sf-entitlements-head"><span class="vy-sf-kicker">ACME GmbH</span><h3>Access &amp; entitlements</h3></div><ul class="vy-sf-entitlement-rows"><li class="vy-sf-entitlement-row"><div><strong>Analytics Pro Pass</strong><small>2 of 10 used</small></div><span class="vy-sf-badge">Active</span></li></ul></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="EntitlementList" data-node="root"><section class="vy-sf-entitlements" aria-label="Rechte &amp; Zugänge"><div class="vy-sf-entitlements-head"><span class="vy-sf-kicker">ACME GmbH</span><h3>Rechte &amp; Zugänge</h3></div><ul class="vy-sf-entitlement-rows"><li class="vy-sf-entitlement-row"><div><strong>Analytics-Pro-Zugang</strong><small>2 von 10 genutzt</small></div><span class="vy-sf-badge">Aktiv</span></li></ul></section></div></div></div></div>
+
+<details><summary>Document</summary>
+
+```json
+{
+  "format": "veyndo-ui/1",
+  "catalog": "veyndo:components/1",
+  "root": {
+    "component": "EntitlementList",
+    "props": {
+      "holderLabel": {
+        "path": "/access/holderLabel"
+      },
+      "entitlements": {
+        "path": "/access/entitlements"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+## UsageMeter
+
+Verified metered consumption readout with free quota allowance and rated charge.
+
+**Kind** pattern · **Source** `kit/storefront#usage-meter` · **Since** 1.0.0 · **Surfaces** storefront, mcp-app
+
+| Prop | Type | Required | Default |
+| --- | --- | --- | --- |
+| `title` (host data) | string | yes |  |
+| `periodKey` (host data) | string | yes |  |
+| `unit` (host data) | string | yes |  |
+| `consumed` (host data) | number | yes |  |
+| `included` (host data) | number | no | `0` |
+| `ratedCharge` (host data) | number | yes |  |
+| `currency` (host data) | string | yes |  |
+
+- Accessibility: role `region`; Meter totals are read-only server projections.
+
+### UsageMeter: rated period
+
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="UsageMeter" data-node="root"><section class="vy-sf-meter" aria-label="Smart meter telemetry"><span class="vy-sf-kicker">Metered consumption · Period: 2026-12</span><div class="vy-sf-meter-row"><div><h3>Smart meter telemetry</h3><small>Included allowance: 100 kWh</small></div><div class="vy-sf-meter-values"><strong>140 kWh</strong><span>€24.50</span></div></div></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="UsageMeter" data-node="root"><section class="vy-sf-meter" aria-label="Messdienst-Telemetrie"><span class="vy-sf-kicker">Verbrauchsabrechnung · Zeitraum: 2026-12</span><div class="vy-sf-meter-row"><div><h3>Messdienst-Telemetrie</h3><small>Freikontingent: 100 kWh</small></div><div class="vy-sf-meter-values"><strong>140 kWh</strong><span>24,50 €</span></div></div></section></div></div></div></div>
+
+<details><summary>Document</summary>
+
+```json
+{
+  "format": "veyndo-ui/1",
+  "catalog": "veyndo:components/1",
+  "root": {
+    "component": "UsageMeter",
+    "props": {
+      "title": {
+        "path": "/meter/title"
+      },
+      "periodKey": {
+        "path": "/meter/periodKey"
+      },
+      "unit": {
+        "path": "/meter/unit"
+      },
+      "consumed": {
+        "path": "/meter/consumed"
+      },
+      "included": {
+        "path": "/meter/included"
+      },
+      "ratedCharge": {
+        "path": "/meter/ratedCharge"
+      },
+      "currency": {
+        "path": "/meter/currency"
+      }
+    }
+  }
+}
+```
+
+</details>

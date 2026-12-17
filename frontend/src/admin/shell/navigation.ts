@@ -13,6 +13,7 @@ import { useWorkspaceText } from "../../../../components/studio/ui/admin/workspa
 import { studioRegistry } from "./registry/first-party";
 import { useHealthText } from "../../../../components/studio/ui/admin/health/health-i18n";
 import { useImportText } from "../../../../components/studio/ui/admin/imports/imports-i18n";
+import { useModularText } from "../../../../components/orders/ui/admin/modular/modular-i18n";
 export type Tab =
   | "setup"
   | "workspace"
@@ -31,6 +32,7 @@ export type Tab =
   | "productData"
   | "orders"
   | "payments"
+  | "modularCommerce"
   | "customers"
   | "channels"
   | "pos"
@@ -53,8 +55,10 @@ export function useStudioNavigation() {
   const { w } = useWorkbenchText();
   const { o } = useOperationsText();
   const health = useHealthText(),
-    imports = useImportText();
+    imports = useImportText(),
+    { m } = useModularText();
   const tabLabel = (id: Tab): string => {
+    if (id === "modularCommerce") return m("title");
     if (id === "shopHealth") return health("title");
     if (id === "imports") return imports("title");
     if (id === "setup") return setup("title");
