@@ -39,10 +39,11 @@ pub(crate) use cart::CAPABILITY as UCP_CART;
 pub(crate) use consent::CAPABILITY as UCP_CONSENT;
 use document::{UcpDocument, ucp_document};
 pub(crate) use negotiation::command as ucp_b2b;
+#[cfg(feature = "b2b")]
+pub(crate) use profile::{B2B as UCP_B2B, SCHEMA as UCP_B2B_SCHEMA, VERSION as UCP_B2B_VERSION};
 pub(crate) use profile::{
-    B2B as UCP_B2B, CHECKOUT as UCP_CHECKOUT, SCHEMA as UCP_B2B_SCHEMA, VERSION as UCP_B2B_VERSION,
+    CHECKOUT as UCP_CHECKOUT, schema as ucp_b2b_schema, ucp_meta, ucp_profile,
 };
-pub(crate) use profile::{schema as ucp_b2b_schema, ucp_meta, ucp_profile};
 pub(crate) use readiness::readiness;
 pub(crate) use views::keep_present;
 use views::{BuyerContact, LineInput, SessionInput};
@@ -234,14 +235,20 @@ pub(crate) async fn ucp_cancel(
 
 /// Routes remain under the shared tenant, channel, admission and authentication middleware.
 pub(crate) fn ucp_router() -> Router<App> {
-    Router::new()
+    let router = Router::new()
         .route("/.well-known/ucp", get(ucp_profile))
-        .route("/ucp/v1/carts", post(cart::create))
-        .route("/ucp/2026-10-13/b2b-negotiation.json", get(ucp_b2b_schema))
-        .route(
-            "/ucp/v1/checkout-sessions/{id}/b2b/{operation}",
-            post(ucp_b2b),
-        )
+        .route("/ucp/v1/carts", post(cart::create));
+    let router = if crate::project::process_includes("b2b") {
+        router
+            .route("/ucp/2026-10-13/b2b-negotiation.json", get(ucp_b2b_schema))
+            .route(
+                "/ucp/v1/checkout-sessions/{id}/b2b/{operation}",
+                post(ucp_b2b),
+            )
+    } else {
+        router
+    };
+    router
         .route("/ucp/v1/checkout-sessions", post(ucp_create))
         .route(
             "/ucp/v1/checkout-sessions/{id}",

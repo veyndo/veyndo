@@ -109,20 +109,3 @@ pub async fn catalog_guard(
     }
     Ok(())
 }
-
-/// Current customer identity admits only its own company surface context; no record-write authority is granted.
-pub async fn surface_context(a: &State, h: &RequestContext, key: &str, id: &str) -> Result<()> {
-    let mut tx = a.db.begin().await?;
-    let customer = identity(&mut tx, h).await?;
-    if key == "customerId" {
-        if id != customer {
-            return Err(Error(
-                StatusCode::FORBIDDEN,
-                "Surface customer differs from the current account".into(),
-            ));
-        }
-    } else {
-        access(&mut tx, &tenant(h)?, id, &customer).await?;
-    }
-    Ok(())
-}

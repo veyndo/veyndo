@@ -10,7 +10,6 @@ use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::core_extensions::configuration;
 use veyndo_app_platform::domain::entity_access::entity_access;
 use veyndo_app_platform::store::records::{get as get_record, rows as record_rows};
-use veyndo_b2b::store::staging as b2b;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::store::history_context::context;
 use veyndo_core::{RequestContext, Result, bad, hash, uid};
@@ -130,19 +129,19 @@ async fn create_inner<H: ReleaseHost>(
         return Err(bad("Maximum 10 private environments per shop"));
     }
     lock_company(&mut tx, &t).await?;
-    let base = snapshot(&mut tx, &t).await?;
+    let base = snapshot(host, &mut tx, &t).await?;
     clone::insert_environment(&mut tx, &t, &id, name, &base).await?;
     clone::copy_catalog(&mut tx, &t, &id).await?;
     clone::copy_settings(&mut tx, &t, &id).await?;
-    b2b::clone_configuration(&mut tx, &t, &id).await?;
+    host.clone_configuration(&mut tx, &t, &id).await?;
     clone_apps(host, &mut tx, &h, &t, &id).await?;
     let wat = include_str!("../../../../../extensions/company-limit.wat");
     clone::insert_defaults(&mut tx, &id, wat, &hash(wat)).await?;
     clone::copy_channel_configuration(&mut tx, &t, &id).await?;
     documents::clone_sources(&mut tx, &t, &id).await?;
     // Sandbox baseline is the actual sanitized clone, so disabled integrations aren't release changes.
-    let stagebase = snapshot(&mut tx, &id).await?;
-    let livebase = snapshot(&mut tx, &t).await?;
+    let stagebase = snapshot(host, &mut tx, &id).await?;
+    let livebase = snapshot(host, &mut tx, &t).await?;
     clone::set_baseline(&mut tx, &id, &json!({"stage":stagebase,"live":livebase})).await?;
     if let Some(owner) = preview_owner {
         clone::mark_preview(&mut tx, &id, &owner).await?;

@@ -140,6 +140,17 @@ def source_fingerprints(tree):
     return {name: component_releases.files_digest(files) for name, files in paths.items()}
 
 
+def bind_protocol_routes(routes, rows):
+    """Keep the SDK namespace stable. Install optional protocol routes with their provider."""
+    index = {r['method'] + ' ' + r['path']: r for r in routes}
+    for owner, row in rows.items():
+        for key in row['contract'].get('protocolRoutes', []):
+            route = index.get(key)
+            if not route or route['component'] != 'protocols' or owner == 'protocols':
+                raise ValueError(f'{owner}: unknown or already assigned protocol route {key}')
+            route['component'] = owner
+
+
 def build(tree):
     rows = tree.map['components']
     suites = {s for group in read('scripts/testing/suites.json').values() for s in group}
@@ -148,6 +159,7 @@ def build(tree):
     routes = contracts.routes()
     operations = read(contracts.OPERATIONS)['operations']
     contracts.assign(routes, operations, list(rows))
+    bind_protocol_routes(routes, rows)
     ui = ui_imports()
     ports = port_sites(tree)
     events = read('contracts/events/index.json')['events']

@@ -6,9 +6,9 @@ Required, optional, projection and host describe the target installation contrac
 
 | Module | Capability | Rust edges | Foreign tables | Ports | UI imports | Operations | HTTP | Published events |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [apps](#apps) | `apps.extensions@1.0.0` | 12 | 2 | 6 | 535 | 9 | 79 | 12 |
+| [apps](#apps) | `apps.extensions@1.0.0` | 11 | 2 | 6 | 535 | 9 | 79 | 12 |
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 3 | 10 |
+| [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 5 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 7 | 7 | 291 | 27 | 58 | 5 |
 | [checkout](#checkout) | `checkout.purchase@1.2.0` | 6 | 1 | 15 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -24,10 +24,10 @@ Required, optional, projection and host describe the target installation contrac
 | [payments](#payments) | `payments.settlement@1.0.0` | 6 | 6 | 7 | 42 | 8 | 39 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 7 | 7 | 0 |
-| [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 2 | 26 | 0 |
+| [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 2 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 5 | 6 | 3 | 164 | 9 | 44 | 4 |
-| [studio](#studio) | `studio.workspace@1.2.0` | 13 | 8 | 3 | 198 | 16 | 41 | 9 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 8 | 3 | 198 | 16 | 41 | 9 |
 
 ## apps
 
@@ -38,7 +38,8 @@ Resolve permissions and slots from active manifests. Preserve package fences and
 - Required · core, identity, shop
 - Optional · b2b, catalog, checkout, inference, intelligence, inventory, marketing, orders, pricing, shipping
 - Optional via `veyndo_app_platform::ports::CarrierBooking` · shipping
-- Forbidden direct dependencies · `automation`, `connectors`, `customers`, `host`, `payments`, `pos`, `protocols`, `shipping`, `studio`
+- Optional via `veyndo_app_platform::ports::Directory` · b2b
+- Forbidden direct dependencies · `automation`, `b2b`, `connectors`, `customers`, `host`, `payments`, `pos`, `protocols`, `shipping`, `studio`
 - Owned tables · `app_action_log`, `app_deliveries`, `app_evidence`, `app_export_cursors`, `app_jobs`, `app_models`, `app_packages`, `app_record_indexes`, `app_record_named_versions`, `app_record_references`, `app_record_versions`, `app_records`, `app_schedule_runs`, `app_schedules`, `app_schema_history`, `app_service_secrets`, `app_storage_usage`, `app_surface_grants`, `app_versions`, `app_webhook_receipts`, `developer_builds`, `developer_drafts`, `extensions`, `onx_deliveries`, `onx_partners`, `onx_receipts`, `webhook_deliveries`, `webhook_subscriptions`
 - Published events · `app.activated.v1.json`, `app.callback_approved.v1.json`, `app.configuration.changed.v1.json`, `app.replay_requested.v1.json`, `app.{app}.source_imported.v1.json`, `app.{app}.submitted.v1.json`, `app.{app}.{event}.v1.json`, `delivery.booking_released.v1.json`, `delivery.booking_reserved.v1.json`, `frontend.configured.v1.json`, `frontend.disconnected.v1.json`, `order.placed.v1.json`
 - UI surfaces · `admin`
@@ -434,9 +435,10 @@ Merchant overview, reports, private staging shops and history
 Assemble admitted views from contributed resources and tasks. Retain review and staged publication.
 
 - Required · core, identity, shop
-- Optional · apps, checkout, intelligence
-- Projection · b2b, catalog, customers, inference, marketing, orders, pricing
-- Forbidden direct dependencies · `automation`, `connectors`, `host`, `inventory`, `payments`, `pos`, `protocols`, `shipping`
+- Optional · apps, b2b, checkout, intelligence
+- Projection · catalog, customers, inference, marketing, orders, pricing
+- Optional via `veyndo_studio::ports::ReleaseHost` · b2b
+- Forbidden direct dependencies · `automation`, `b2b`, `connectors`, `host`, `inventory`, `payments`, `pos`, `protocols`, `shipping`
 - Owned tables · `bulk_export_chunks`, `bulk_exports`, `catalog_import_rows`, `catalog_imports`, `entity_history`, `shop_releases`, `studio_workspace_versions`, `studio_workspaces`
 - Published events · `catalog.import.completed.v1.json`, `catalog.import.progressed.v1.json`, `merchant.change.applied.v1.json`, `migration.record.imported.v1.json`, `order.workflow.updated.v1.json`, `product.created.v1.json`, `product.published.v1.json`, `product.updated.v1.json`, `shop.release.published.v1.json`
 - UI surfaces · `admin`

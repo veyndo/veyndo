@@ -1801,6 +1801,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .on(&[E::Order, E::Payment])
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.company.create",
         F::write(
@@ -1813,6 +1814,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .pii()
         .effects(&[S::Event]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.settings.save",
         F::write(
@@ -1823,10 +1825,12 @@ pub(super) const FACTS: &[(&str, F)] = &[
         )
         .on(&[E::Settings]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.configuration",
         F::read(Audience::Merchant, &["b2b.read"]).on(&[E::Settings, E::Company]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.requisition.import",
         F::write(
@@ -1837,6 +1841,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         )
         .on(&[E::List, E::Product]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.unit.orders",
         F::read(Audience::Shopper, &[])
@@ -1844,6 +1849,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .pii()
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.catalog.save",
         F::write(
@@ -1855,22 +1861,26 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Company, E::Product])
         .effects(&[S::Event]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quotes",
         F::read(Audience::Shopper, &[]).on(&[E::Quote]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.get",
         F::read(Audience::Shopper, &[])
             .on(&[E::Quote, E::Cart])
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.current",
         F::read(Audience::Shopper, &[])
             .on(&[E::Quote, E::Cart])
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quotes.merchant",
         F::read(Audience::Merchant, &["b2b.manage"])
@@ -1878,6 +1888,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .pii()
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.request",
         F::write(
@@ -1892,6 +1903,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .effects(&[S::Event]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.offer",
         F::write(
@@ -1905,6 +1917,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.quote.request"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.transition",
         F::write(
@@ -1917,6 +1930,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.quote.accept"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.message",
         F::write(
@@ -1929,6 +1943,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.quote.request"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.reject",
         F::write(
@@ -1941,6 +1956,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.quote.request"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.accept",
         F::write(
@@ -1956,6 +1972,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.quote.offer"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quote.release",
         F::write(
@@ -1970,13 +1987,16 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .money()
         .requires(&["b2b.quote.accept"]),
     ),
+    #[cfg(feature = "b2b")]
     ("b2b.lists", F::read(Audience::Shopper, &[]).on(&[E::List])),
+    #[cfg(feature = "b2b")]
     (
         "b2b.list.save",
         F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
             .on(&[E::List])
             .effects(&[S::Event]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.list.delete",
         F::write(
@@ -1989,6 +2009,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.lists"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.list.apply",
         F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
@@ -1996,24 +2017,28 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .money()
             .requires(&["b2b.lists"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.quick-order",
         F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
             .on(&[E::Cart, E::Product])
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.companies",
         F::read(Audience::Merchant, &["b2b.read"])
             .on(&[E::Company])
             .pii(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.company",
         F::read(Audience::Merchant, &["b2b.read"])
             .on(&[E::Company, E::Customer])
             .pii(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.company.save",
         F::write(
@@ -2027,6 +2052,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.company"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.unit.save",
         F::write(
@@ -2039,6 +2065,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.company"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.member.save",
         F::write(
@@ -2053,16 +2080,19 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::Event])
         .requires(&["b2b.company"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.contexts",
         F::read(Audience::Shopper, &[]).on(&[E::Company]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.select",
         F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
             .on(&[E::Cart, E::Company])
             .requires(&["b2b.contexts"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.approval.request",
         F::write(Audience::Shopper, &[], Reversibility::Reversible, Risk::Low)
@@ -2071,6 +2101,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .effects(&[S::Event])
             .requires(&["b2b.quote.get"]),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.approvals",
         F::read(Audience::Shopper, &[])
@@ -2078,6 +2109,7 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .pii()
             .money(),
     ),
+    #[cfg(feature = "b2b")]
     (
         "b2b.approval.decide",
         F::write(

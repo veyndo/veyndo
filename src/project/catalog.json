@@ -15,7 +15,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "173482d44cc12698e845fb8b1a4b0e256d56cc8fe639dddc479919a17b0e3f0a",
+    "contractHash": "6b049ca83b0877cb5753053107fffb55d4b1e894b793c2aa4c46bbefa59375b1",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
@@ -219,7 +219,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "871765c623a0efd9a8733f0cfa2c8150b1f7bc606119caaf0aebfaddbad3e1a9",
+    "sourceHash": "5c1aec517f53e9609ad30e487b9557e098af4e15708a6f5d4212d489c2e46e00",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -289,7 +289,7 @@
       "pricing": "required",
       "shop": "required"
     },
-    "contractHash": "5a1210ad22df41d258c7ec6a6a63b04610b79cd07363cdb7f884d7972ac32c30",
+    "contractHash": "7d904f8ce5ec3488160b386db1cce329c0511484aac34eb9bff13f6219c7bf50",
     "events": [
       "b2b.approval_decided.v1.json",
       "b2b.approval_requested.v1.json",
@@ -595,9 +595,11 @@
     "routes": [
       "POST /api/b2b/{operation}",
       "GET /store-api/b2b/units/{unit}/orders/{id}/receipts/{receipt}/pdf",
-      "POST /store-api/b2b/{operation}"
+      "POST /store-api/b2b/{operation}",
+      "GET /ucp/2026-10-13/b2b-negotiation.json",
+      "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}"
     ],
-    "sourceHash": "e0c53984d09f46890d422674ea389cda39a6ff1cb4f0cb9c5a5c59d063bae408",
+    "sourceHash": "e5e8193ad2957c98c3260c5b1cf290bf12b0f9845229eaa2d727c087a2e59aa3",
     "studio": [
       "components/b2b/ui/admin/b2b/studio-extension.ts"
     ],
@@ -1539,7 +1541,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "d5b1b6378c0d804bc6f5f2d5e81d1a486bbb98f68f03097a3a3b040ef6fda062",
+    "sourceHash": "52f88022b064f6d8cf0dc690571529ba51609217497c07f6f48e7c864d79f1f2",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3367,7 +3369,7 @@
       "pricing": "host",
       "shop": "host"
     },
-    "contractHash": "ec1e339e9885f886e6ef9263ffb31573783908c569dfaa427ad05aee7c1e016c",
+    "contractHash": "5bf15ce0e386c7e7f52c70354feac71ad6385337733da6a48be92f306586bea1",
     "events": [],
     "id": "protocols.dispatch",
     "migrations": [],
@@ -3408,17 +3410,15 @@
       "GET /store-api/graphql",
       "POST /store-api/graphql",
       "GET /store-api/graphql/schema.graphql",
-      "GET /ucp/2026-10-13/b2b-negotiation.json",
       "POST /ucp/v1/carts",
       "POST /ucp/v1/checkout-sessions",
       "GET /ucp/v1/checkout-sessions/{id}",
       "PUT /ucp/v1/checkout-sessions/{id}",
-      "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}",
       "POST /ucp/v1/checkout-sessions/{id}/cancel",
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "3b9e8a94421a834431bdfa478e15950fcaa074b054dba9205b57932a3d2dfa81",
+    "sourceHash": "0460bc78af2c12d74aac3bccbb24e12eb6ec9d30aaa2031175a99e8f1c40e2bb",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -3645,7 +3645,7 @@
   "studio": {
     "bindings": {
       "apps": "optional",
-      "b2b": "projection",
+      "b2b": "optional",
       "catalog": "projection",
       "checkout": "optional",
       "core": "required",
@@ -3658,7 +3658,7 @@
       "pricing": "projection",
       "shop": "required"
     },
-    "contractHash": "3c973b64465485225e866eff3d6a0e0906cdc9af58c30d69c8fc720f1d2b2072",
+    "contractHash": "96a2d245383b77634e5237927f0f99ccbdfd7693e84971734e4118e965b20e05",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -3889,7 +3889,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "fe2d2e907e01bfca57d40f0baafc21db7001516035823ba24c586fef01be72c2",
+    "sourceHash": "7c6919b5cf7d6cc4c365a2eec46cc7b90db1d02260b9ef058e5e62efaa8d6f91",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

@@ -9,7 +9,9 @@ use veyndo_core::Error;
 use veyndo_core::Result;
 use veyndo_core::request_context::RequestContext;
 use veyndo_orders::http::account_orders::owned;
-pub(crate) use veyndo_orders::http::account_orders::{detail, list, project};
+#[cfg(feature = "b2b")]
+pub(crate) use veyndo_orders::http::account_orders::project;
+pub(crate) use veyndo_orders::http::account_orders::{detail, list};
 use veyndo_orders::store::account_orders;
 pub(super) async fn receipt(
     State(a): State<App>,

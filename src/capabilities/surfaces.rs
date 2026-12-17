@@ -1,8 +1,7 @@
 //! Protocol surfaces of the operations graph: the native operations each UCP capability exposes; discovery and the buyer negotiation allowlist are generated from it.
-use crate::ucp::{
-    UCP_AP2, UCP_B2B, UCP_B2B_SCHEMA, UCP_B2B_VERSION, UCP_CART, UCP_CHECKOUT, UCP_CONSENT,
-    UCP_VERSION,
-};
+use crate::ucp::{UCP_AP2, UCP_CART, UCP_CHECKOUT, UCP_CONSENT, UCP_VERSION};
+#[cfg(feature = "b2b")]
+use crate::ucp::{UCP_B2B, UCP_B2B_SCHEMA, UCP_B2B_VERSION};
 
 /// One advertised UCP capability and the native operations that implement it.
 pub(crate) struct UcpDeclaration {
@@ -45,6 +44,7 @@ pub(crate) const UCP: &[UcpDeclaration] = &[
             "checkout.complete",
         ],
     },
+    #[cfg(feature = "b2b")]
     UcpDeclaration {
         id: UCP_B2B,
         version: UCP_B2B_VERSION,

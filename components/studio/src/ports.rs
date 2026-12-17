@@ -29,6 +29,25 @@ pub trait WorkHost: AgentHost {
 
 /// What sandbox clone, snapshot and release need from the server: app installation and managed record saves with the bundled rules, flow checks, the settings guards and agent-run-free release authority.
 pub trait ReleaseHost: Send + Sync {
+    fn clone_configuration<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        stage: &'a str,
+    ) -> PortFuture<'a, ()>;
+    fn publish_configuration<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        keys: &'a [String],
+        current: &'a Value,
+    ) -> PortFuture<'a, ()>;
+    fn snapshot_configuration<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        result: &'a mut serde_json::Map<String, Value>,
+    ) -> PortFuture<'a, ()>;
     /// Apply the same channel setup as an interactive write, inside the release transaction.
     fn channel_host(&self) -> impl veyndo_marketing::ports::ConfigurationHost + '_;
     /// Publication targets the live installation, even when the preview exposes more modules.

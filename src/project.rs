@@ -83,6 +83,13 @@ static KNOWN: LazyLock<Catalog> = LazyLock::new(|| {
 static COMPILED: LazyLock<Catalog> = LazyLock::new(|| {
     let mut catalog = KNOWN.clone();
     catalog.retain(|name, _| runtime::built(name));
+    // Resolve only the installed providers, preserving the original contract and source
+    // hashes. Never discard an unavailable required provider or an unknown reference.
+    for module in catalog.values_mut() {
+        module.bindings.retain(|provider, kind| {
+            *kind == Binding::Required || !KNOWN.contains_key(provider) || runtime::built(provider)
+        });
+    }
     validate(&catalog).expect("compiled module contracts disagree with the host");
     catalog
 });

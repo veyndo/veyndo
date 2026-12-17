@@ -126,6 +126,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/auth/roles.rs](../src/auth/roles.rs) | Tenant-owned roles: current grants, revisioned edits, dependency-checked removal and shared history. |
 | [src/auth/routes.rs](../src/auth/routes.rs) | Identity, recovery and personal-security routes share canonical authentication admission. |
 | [src/auth/sessions.rs](../src/auth/sessions.rs) | Login/logout and personal workspace discovery are owned by the identity component. |
+| [src/b2b/absent.rs](../src/b2b/absent.rs) | Reject company-specific work when the purchasing provider is absent. |
 | [src/b2b/access.rs](../src/b2b/access.rs) | Re-resolves active customer sessions, company policy and unit membership at every procurement boundary. |
 | [src/b2b/contract.rs](../src/b2b/contract.rs) | Native B2B operation catalogue and bounded request schema shared by HTTP, MCP and UCP adapters. |
 | [src/b2b/gateway.rs](../src/b2b/gateway.rs) | Company command routes and the server side of the procurement port; the B2B component owns the command contract. |

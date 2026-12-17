@@ -77,4 +77,5 @@ async fn logout(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> 
     Ok(Json(json!({"loggedOut":true})))
 }
 
+#[cfg(feature = "b2b")]
 pub(crate) use orders::project as project_order;

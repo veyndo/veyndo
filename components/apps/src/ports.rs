@@ -115,6 +115,14 @@ pub trait HostedInstall: Send + Sync {
 /// What the app platform reads or writes at owners it may not depend on: customers (which reach apps through
 /// their own dependencies) and the preview registry of the studio (which depends on apps).
 pub trait Directory: Send + Sync {
+    /// Whether a company or unit belongs to the shop and purchasing is active.
+    fn purchasing_exists<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        t: &'a str,
+        kind: &'a str,
+        id: &'a str,
+    ) -> veyndo_core::PortFuture<'a, bool>;
     /// Whether the shop has the customer.
     fn customer_exists<'a>(
         &'a self,

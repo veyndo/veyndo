@@ -234,6 +234,17 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           overwrite: true
+      - name: Verify the reduced native server on a fresh PostgreSQL database
+        env:
+          LLVM_PROFILE_FILE: /tmp/commerce-native-profile-%p-%m.profraw
+        run: |
+          case "${{ matrix.partition }}" in
+            core) profile=plain ;;
+            signed) profile=retail ;;
+            pooler) profile=wholesale ;;
+            *) exit 1 ;;
+          esac
+          python3 scripts/verify_integration.py --container veyndo-postgres-1 --native-profile "$profile"
       # The replay gate ran above as the agent_evaluation suite. A real model is optional,
       # report-only and configured by the repository variable AGENT_EVAL_LIVE_MODEL
       # (for example openai:gpt-6-sol) with its AGENT_EVAL_<PROVIDER>_API_KEY secret.

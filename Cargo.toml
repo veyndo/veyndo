@@ -49,7 +49,8 @@ proptest = { version = "1.7", default-features = false, features = ["std"] }
 
 
 [features]
-default = ["pos", "veyndo-modules/default"]
+b2b = ["dep:veyndo-b2b"]
+default = ["b2b", "pos", "veyndo-modules/default"]
 pos = ["dep:veyndo-pos"]
 
 [package]
@@ -94,7 +95,7 @@ veyndo-shop = { path = "components/shop" }
 veyndo-marketing = { path = "components/marketing" }
 veyndo-orders = { path = "components/orders" }
 veyndo-payments = { path = "components/payments" }
-veyndo-b2b = { path = "components/b2b" }
+veyndo-b2b = { path = "components/b2b", optional = true }
 veyndo-pos = { path = "components/pos", optional = true }
 veyndo-checkout = { path = "components/checkout" }
 veyndo-intelligence = { path = "components/intelligence" }

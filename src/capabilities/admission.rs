@@ -1,7 +1,7 @@
 //! MCP discovery applies current merchant permissions through the same capability owners as invocation.
 use crate::{
-    agent, agent_runs, assets, auth, b2b, commerce, currencies, history, legal, marketing,
-    operations, studio,
+    agent, agent_runs, assets, auth, commerce, currencies, history, legal, marketing, operations,
+    studio,
 };
 use veyndo_core::request_context::RequestContext;
 /// Principal admission is checked independently of project installation.
@@ -52,7 +52,8 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
     if auth::roles::schema(n).is_some() {
         return merchant(h).is_ok() && auth::allowed(h, "team.manage");
     }
-    if let Some(scope) = b2b::permission(n) {
+    #[cfg(feature = "b2b")]
+    if let Some(scope) = crate::b2b::permission(n) {
         return merchant(h).is_ok() && auth::allowed(h, scope);
     }
     if n.starts_with("pos.") {

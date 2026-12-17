@@ -7,12 +7,14 @@ SIGINT lets the Rust server flush its metrics and optional LLVM coverage profile
 """
 import argparse
 from contextlib import nullcontext
+from pathlib import Path
 import json
 import os
 import socket
 import subprocess
 import sys
 import time
+import tempfile
 import urllib.parse
 import uuid
 
@@ -21,6 +23,12 @@ from testing.database import psql
 from testing.parallel_check import ParallelCheck
 from testing.integration_partitions import PARTITIONS, partition
 
+NATIVE_PROFILES = {
+    'plain': ('--without-both', 'procurement.approval', 'pos.register'),
+    'retail': ('--without-b2b', 'procurement.approval'),
+    'wholesale': ('--without-register', 'pos.register'),
+}
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--container", default="veyndo-postgres-1")
 parser.add_argument("--existing-database", action="store_true")
@@ -28,7 +36,11 @@ parser.add_argument("--only", nargs="+", help="Run selected registered HTTP/prov
 parser.add_argument("--keep-going", action="store_true", help="Run the remaining suites after one fails and list every failed suite at the end")
 parser.add_argument("--partition", choices=PARTITIONS, help="Complete disjoint CI partition, each with its own services and database")
 parser.add_argument("--parallel-pooler", metavar="QDRANT_URL", help="Run signed_pooler concurrently with its own database, logs and a separate disposable Qdrant instance")
+parser.add_argument("--native-profile", choices=NATIVE_PROFILES,
+                    help="Build and test one reduced server against a new disposable database")
 args = parser.parse_args()
+if args.native_profile and (args.only or args.existing_database or args.partition or args.parallel_pooler or args.keep_going):
+    parser.error('--native-profile requires its own disposable fixture and runs independently')
 started = time.monotonic()
 env = dict(os.environ)
 if args.partition and (args.only or args.existing_database or args.parallel_pooler):
@@ -131,6 +143,20 @@ env.update({
 for key in ("LIVE_STUDIO", "LIVE_MODEL", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
     env.pop(key, None)
 try:
+    if args.native_profile:
+        option, *remove = NATIVE_PROFILES[args.native_profile]
+        host = ROOT / 'target/debug/veyndo'
+        with tempfile.TemporaryDirectory() as folder:
+            project = Path(folder)
+            bundle = project / 'server'
+            subprocess.run([host, 'init', 'commerce'], cwd=project, env=env, check=True)
+            subprocess.run([host, 'remove', *remove], cwd=project, env=env, check=True,
+                           stdout=subprocess.DEVNULL)
+            run_checked([sys.executable, 'scripts/build_project.py', '--server',
+                         str(project / 'veyndo.json'), str(bundle)], env)
+            subprocess.run([host], cwd=ROOT, env={**env, 'BOOTSTRAP_MODE': 'migrate'}, check=True)
+            run_checked([sys.executable, 'scripts/project_runtime.py', option, str(bundle)], env)
+        raise SystemExit(0)
     background = nullcontext(None)
     if args.parallel_pooler:
         child = {**env, 'QDRANT_URL': args.parallel_pooler,

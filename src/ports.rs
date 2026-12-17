@@ -3,6 +3,7 @@ use crate::foundation::App;
 
 mod accounts;
 pub(crate) mod apps;
+#[cfg(feature = "b2b")]
 mod b2b;
 mod catalog;
 pub(crate) mod checkout;
@@ -45,10 +46,12 @@ pub(crate) fn install() {
         veyndo_checkout::ports::install_policy(Box::new(checkout_policy::Policy));
     }
     veyndo_marketing::ports::install_company_catalog(Box::new(procurement::Companies));
+    #[cfg(feature = "b2b")]
     if crate::project::process_includes("b2b") {
         veyndo_orders::ports::install_budgets(Box::new(procurement::Companies));
         veyndo_checkout::ports::install_procurement(Box::new(procurement::Companies));
     }
+    #[cfg(feature = "b2b")]
     veyndo_b2b::ports::install(Box::new(b2b::ProcurementRecords));
     veyndo_marketing::ports::install(Box::new(marketing::AutomationRecords));
 }

@@ -104,7 +104,7 @@ ALLOWED = {
     # The optional `service` feature adds the shared error contract; the domain alone needs only the kernel.
     'veyndo-pricing': {'veyndo-kernel', 'veyndo-core', 'veyndo-identity'},
     'veyndo-apps': {'veyndo-kernel', 'veyndo-app-runtime'},
-    'veyndo-app-platform': {'veyndo-ui-catalog', 'veyndo-core', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-app-storage', 'veyndo-apps', 'veyndo-runtime', 'veyndo-identity', 'veyndo-pricing', 'veyndo-catalog', 'veyndo-orders', 'veyndo-checkout', 'veyndo-inventory', 'veyndo-shop', 'veyndo-cognition', 'veyndo-b2b', 'veyndo-marketing', 'veyndo-intelligence'},
+    'veyndo-app-platform': {'veyndo-ui-catalog', 'veyndo-core', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-app-storage', 'veyndo-apps', 'veyndo-runtime', 'veyndo-identity', 'veyndo-pricing', 'veyndo-catalog', 'veyndo-orders', 'veyndo-checkout', 'veyndo-inventory', 'veyndo-shop', 'veyndo-cognition', 'veyndo-marketing', 'veyndo-intelligence'},
     'veyndo-cognition': {'veyndo-runtime', 'veyndo-kernel', 'veyndo-app-authority', 'veyndo-core'},
     'veyndo-core': {'veyndo-kernel', 'veyndo-runtime', 'veyndo-app-model'},
     'veyndo-identity': {'veyndo-core', 'veyndo-kernel', 'veyndo-app-model', 'veyndo-cognition', 'veyndo-runtime'},
@@ -119,7 +119,7 @@ ALLOWED = {
     'veyndo-pos': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-checkout', 'veyndo-customers', 'veyndo-identity', 'veyndo-marketing', 'veyndo-payments', 'veyndo-intelligence', 'veyndo-orders', 'veyndo-catalog', 'veyndo-app-model'},
     'veyndo-checkout': {'veyndo-core', 'veyndo-pricing', 'veyndo-shop', 'veyndo-catalog', 'veyndo-identity', 'veyndo-runtime', 'veyndo-orders'},
     'veyndo-intelligence': {'veyndo-core', 'veyndo-pricing', 'veyndo-runtime', 'veyndo-catalog', 'veyndo-kernel', 'veyndo-identity', 'veyndo-shop', 'veyndo-marketing', 'veyndo-checkout', 'veyndo-inventory', 'veyndo-cognition', 'veyndo-app-model', 'veyndo-customers', 'veyndo-catalog-import'},
-    'veyndo-studio': {'veyndo-ui-catalog', 'veyndo-core', 'veyndo-customers', 'veyndo-cognition', 'veyndo-b2b', 'veyndo-app-model', 'veyndo-identity', 'veyndo-app-platform', 'veyndo-orders', 'veyndo-pricing', 'veyndo-shop', 'veyndo-catalog', 'veyndo-intelligence', 'veyndo-marketing', 'veyndo-runtime', 'veyndo-checkout'},
+    'veyndo-studio': {'veyndo-ui-catalog', 'veyndo-core', 'veyndo-customers', 'veyndo-cognition', 'veyndo-app-model', 'veyndo-identity', 'veyndo-app-platform', 'veyndo-orders', 'veyndo-pricing', 'veyndo-shop', 'veyndo-catalog', 'veyndo-intelligence', 'veyndo-marketing', 'veyndo-runtime', 'veyndo-checkout'},
     'veyndo-shop': {'veyndo-geography', 'veyndo-core', 'veyndo-pricing', 'veyndo-inventory', 'veyndo-app-model', 'veyndo-catalog', 'veyndo-identity', 'veyndo-kernel'},
 }
 # Reviewed direct external capabilities. Cargo reports actual package names even
@@ -167,7 +167,7 @@ EXTERNAL = {
     'veyndo-automation': {'serde_json', 'chrono', 'chrono-tz'},
     'veyndo-pricing': {'serde', 'serde_json', 'chrono', 'regex', 'reqwest', 'tokio', 'axum', 'sqlx'},
     'veyndo-apps': set(),
-    'veyndo-app-platform': {'semver', 'json-patch', 'regex', 'serde', 'serde_json', 'reqwest', 'base64', 'ring', 'sqlx', 'chrono', 'tokio', 'cron', 'axum', 'hmac', 'sha2', 'tracing', 'uuid', 'veyndo-b2b', 'veyndo-marketing', 'veyndo-intelligence'},
+    'veyndo-app-platform': {'semver', 'json-patch', 'regex', 'serde', 'serde_json', 'reqwest', 'base64', 'ring', 'sqlx', 'chrono', 'tokio', 'cron', 'axum', 'hmac', 'sha2', 'tracing', 'uuid', 'veyndo-marketing', 'veyndo-intelligence'},
     'veyndo-identity': {'serde', 'serde_json', 'axum', 'argon2', 'hmac', 'ring', 'sha2', 'tokio', 'uuid', 'sqlx', 'reqwest', 'base64', 'chrono'},
     'veyndo-catalog': {'hmac', 'serde', 'serde_json', 'sqlx', 'reqwest', 'axum', 'chrono', 'sha2', 'base64'},
     'veyndo-inventory': {'serde', 'serde_json', 'sqlx'},
@@ -323,6 +323,12 @@ def main():
     check(data['packages'])
     assert 'veyndo-pos' in build_graph('veyndo'), 'Default server lost its register'
     assert 'veyndo-pos' not in build_graph('veyndo', '--no-default-features'), 'Reduced server still links register'
+    for enabled in (set(), {'pos'}, {'b2b'}, {'pos', 'b2b'}):
+        flags = ['--no-default-features']
+        if enabled:
+            flags.extend(['--features', ','.join(sorted(enabled))])
+        graph = build_graph('veyndo', *flags)
+        assert {m for m in ('pos', 'b2b') if 'veyndo-'+m in graph} == enabled, enabled
     pairs = port_boundaries()
     small = build_graph('veyndo-modules')
     assert {name for name in small if name.startswith('veyndo')} == {

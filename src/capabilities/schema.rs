@@ -1,8 +1,8 @@
 //! Native operation input contracts; transports consume this owner instead of maintaining their own schemas.
 use crate::categories;
 use crate::{
-    agent_runs, apps, assets, auth, b2b, cognition, commerce, currencies, documents, history,
-    legal, marketing, operations, studio,
+    agent_runs, apps, assets, auth, cognition, commerce, currencies, documents, history, legal,
+    marketing, operations, studio,
 };
 use serde_json::Value;
 use serde_json::json;
@@ -62,7 +62,8 @@ fn owned(name: &str) -> Option<Value> {
     if let Some(schema) = auth::roles::schema(name) {
         return Some(schema);
     }
-    if let Some(schema) = b2b::schema(name) {
+    #[cfg(feature = "b2b")]
+    if let Some(schema) = crate::b2b::schema(name) {
         return Some(schema);
     }
     if let Some(schema) = cognition::contracts::schema(name) {

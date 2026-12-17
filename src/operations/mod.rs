@@ -35,7 +35,7 @@ mod receipt_text;
 pub(crate) use delivery_booking::booking_intent;
 mod receipts;
 pub(crate) use order_documents::{allocation_digest, document_response, import_document};
-pub(crate) use receipts::{receipt_response, receipt_snapshot};
+pub(crate) use receipts::receipt_snapshot;
 mod routes;
 pub(crate) use routes::router;
 
@@ -309,3 +309,6 @@ pub(crate) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -
     };
     Ok(result)
 }
+
+#[cfg(feature = "b2b")]
+pub(crate) use receipts::receipt_response;

@@ -56,7 +56,7 @@ impl MethodReferences for Guards {
         tx: &'a mut PgConnection,
         m: &'a MethodReference<'a>,
     ) -> PortFuture<'a, i64> {
-        Box::pin(veyndo_b2b::store::references::method_units(
+        Box::pin(crate::b2b::references::method_units(
             tx, m.tenant, m.allowed, m.id,
         ))
     }

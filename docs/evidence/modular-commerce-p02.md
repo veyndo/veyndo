@@ -92,9 +92,18 @@ Diese historische Messung stammt aus der Zeit vor dem Umbau der Beschaffung und 
 - [x] `veyndo --project-check project.lock.json --runtime` zeigt nach der Vertragsprüfung, ob das Programm die Auswahl unterstützt. Die Ausgabe nennt fehlende Fähigkeiten in `missingCapabilities`. Der [Prozesstest](../../scripts/testing/host_process.py) installiert genau diese Auswahl nach und prüft das Ergebnis. `requiresApplicationChecks` kennzeichnet die weiterhin notwendigen Prüfungen in der Zielumgebung, etwa Datenbestand und laufende Verpflichtungen.
 - [ ] Die übrigen 20 Servermodule einzeln entkoppeln. Für die eingeschränkten Shopprofile ist die bisherige gemeinsame Datenbankstruktur erforderlich. Die Migrationen und Hintergrunddienste müssen noch vollständig aus der Auswahl entstehen.
 
-### Server ohne Kasse bauen
+### B2B und Kasse unabhängig bauen
 
-Der [Projektbuild](../../scripts/build_project.py) liest die aufgelöste Auswahl aus der Sperrdatei. Er erstellt das Serverprogramm ohne das Paket `veyndo-pos`, wenn die Kasse fehlt. Er prüft vor der Ausgabe den tatsächlichen Katalog und die Sperrdatei mit dem erzeugten Programm. Eine Auswahl, die ein weiteres noch fest eingebundenes Servermodul weglässt, bricht den Build ab. B2B lässt sich bislang nur beim Start deaktivieren.
+Der [Projektbuild](../../scripts/build_project.py) löst die Auswahl mit dem Standardprogramm auf und baut den Server mit den ausgewählten Cargo-Features. Er vergleicht den ausführbaren Katalog mit dem Projekt und prüft die Sperrdatei vor der Ausgabe. Fehlt eines der übrigen 20 Servermodule, bricht der Build ab.
+
+| Projekt | Entfernte Fähigkeiten | Native Module | Operationen | HTTP-Routen mit Methode |
+| --- | --- | ---: | ---: | ---: |
+| full | keine | 22 | 228 | 502 |
+| wholesale | `pos.register` | 21 | 208 | 500 |
+| retail | `procurement.approval` | 21 | 196 | 497 |
+| plain | beide | 20 | 176 | 495 |
+
+Die Zahlen stammen aus dem Modulkatalog. Die zwei UCP-Routen für Verhandlungen gehören beim Installieren zur Beschaffung. Ihr bisheriger SDK-Namensraum bleibt erhalten. Der Build ohne B2B bindet das Paket `veyndo-b2b` auch indirekt nicht ein. Die [Leseprüfungen](../../components/b2b/src/store/references.rs) bleiben im Server, um vorhandene Firmen sowie Verwendungen von Währungen und Versand- oder Zahlungsarten zu erkennen. Die gemeinsame Weboberfläche und die bisherige Datenbankstruktur bleiben erforderlich.
 
 ```sh
 cargo build --locked -p veyndo --bin veyndo
@@ -103,18 +112,21 @@ project="$(mktemp -d)"
 (
   cd "$project"
   "$root/target/debug/veyndo" init commerce
-  "$root/target/debug/veyndo" remove pos.register
+  "$root/target/debug/veyndo" remove procurement.approval pos.register
 )
 python3 scripts/build_project.py --server "$project/veyndo.json" "$project/server"
 "$project/server/veyndo" --project-check "$project/server/project.lock.json" --runtime
 ```
 
-Der [Integrationstest](../../scripts/project_runtime.py) läuft mit `--without-register "$project/server"` in der isolierten Testumgebung auf einer frischen Datenbank. Das Standardprogramm bleibt für den Wechsel zum Vollprofil verfügbar. Der reduzierte Server kennt die Zuständigkeit für ausgeblendete Rechte und Ereignisse und prüft beim Start vorhandene Kassen. Die gemeinsame Weboberfläche und der historische Datenbankstand bleiben erhalten.
+Der [Integrationstest](../../scripts/project_runtime.py) prüft jedes reduzierte Programm mit seiner eigenen Sperrdatei und dem Standardprogramm. Für PostgreSQL startet `python3 scripts/verify_integration.py --native-profile plain` den Build und Test in einer eigenen temporären Datenbank. Die Varianten `retail` und `wholesale` verwenden denselben Ablauf. Diese Tests akzeptieren keine vorhandene Datenbank.
 
-Lokal bestanden mit PGlite der Kauf und die Stornierung ohne Kasse, die manuelle Bestellung mit Wiederholung sowie die Startsperre nach Einrichtung einer Kasse mit dem Vollserver. Auch der Wechsel zwischen den vier Profilen mit dem Standardprogramm bestand. Der separate Kassentest des Vollservers blieb bei der Kundenzuordnung mit HTTP 503 stehen. Die Prüfung dieses Ablaufs mit PostgreSQL steht aus.
+- Lokal mit PGlite geprüft wurden Kundenbestellungen, Stornierungen mit Bestandsausgleich, manuelle Bestellungen mit Wiederholung und Wechsel zwischen vier Mandantenprofilen. Ohne B2B werden Lesen und Änderung eines gespeicherten Firmenwarenkorbs abgewiesen. Die Revision bleibt unverändert. Eine bestehende Firma verhindert den Start ohne Beschaffung mit und ohne Sperrdatei. Dasselbe gilt für vorhandene Kassen im Build ohne Kassenmodul.
+- Beim Wechsel zwischen `plain` und dem Vollprofil gab es mit PGlite zwei Datenbankfehler beim Neustart. Die Wiederholungen mit der HTTP-Rolle und anschließend mit allen Diensten bestanden. Die Ursache ist offen.
+- Im Vollprofil bestanden `b2b_ucp` und `app_core_extensions` mit PGlite. Der separate Kassentest des Vollservers blieb beim vorherigen Stand bei der Kundenzuordnung mit HTTP 503 stehen. Die PostgreSQL-Abnahme steht aus.
 
 ## A05 · Optionale Entscheidungen über Schnittstellen
 
+- [x] Apps prüfen Firmen und Einheiten über `Directory` im Mandanten der laufenden Transaktion. Bei einer Warenkorbänderung wird die vorhandene Prüfung des Checkouts benutzt. Studio führt Kopie, Vergleich und Veröffentlichung der Beschaffungskonfiguration über `ReleaseHost` aus. Weder Studio noch Apps benötigen das B2B-Paket im eigenen Build.
 - [x] Checkout, Aufträge und Marketing lassen sich ohne direkte oder transitive Abhängigkeit des Checkouts zu B2B bauen. [Modulverträge](../../scripts/module_contracts.py) unterscheiden eine direkte Abhängigkeit von einem durch den Host bereitgestellten Port. [Cargo-Prüfungen](../../scripts/testing/workspace_boundaries.py) prüfen auch den aufgelösten Abhängigkeitsbaum.
 - [x] Die [Anbindung](../../src/ports/procurement.rs) hält die vorhandene Reihenfolge der Sperren ein. Prüfung, Budgetbuchung und Verbrauch des Angebots verwenden die Verbindung der Bestellung. Bei einer Stornierung gibt der Eigentümer das Budget im selben Vorgang frei. Ein Firmenwarenkorb ohne Anbieter wird abgewiesen. Ein gewöhnlicher Warenkorb benötigt diese Prüfung nicht. Die Kundenanmeldung bleibt separat verfügbar.
 - [x] [Checkout](../../components/checkout/src/ports/fulfilment.rs), Auftragsverwaltung und Zahlungsdienst binden den Bestand über getrennte Schnittstellen an [denselben Anbieter](../../src/ports/inventory.rs). Vorprüfung, gesperrte Prüfung und Buchung verwenden dieselbe Positionsliste. Storno, Zahlungsabbruch und Verlängerung verwenden die Verbindung des jeweiligen Geschäftsvorgangs. Die Shopkonfiguration benötigt nur die Datentypen der Bestandsverwaltung. Der aufgelöste Checkout-Build enthält ihren Dienst nicht mehr.

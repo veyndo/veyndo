@@ -213,59 +213,116 @@ def fresh_installations(env, directory, profiles, locks, suffix):
                 stop(process)
 
 
-def without_register(bundle):
-    """Run on a disposable DB, then add a real register with the full binary and refuse downgrade."""
+def orphaned_company_cart(owner):
+    """Simulate a persisted context after company data is gone, on a fresh fixture only."""
+    from testing.database import psql
+    from urllib.parse import urlsplit
+    shop = owner['x-tenant']
+    public = {'x-tenant': shop}
+    cart = request(public, '/store-api/checkout/cart', {'session': uuid.uuid4().hex})
+    shopper = {**public, 'sw-context-token': cart['token']}
+    command = psql(os.environ.get('TEST_DB_CONTAINER', 'veyndo-postgres-1'),
+                   urlsplit(os.environ['DATABASE_URL']).username or 'commerce',
+                   os.environ['TEST_DATABASE'], '-XqAt', '-v', 'ON_ERROR_STOP=1',
+                   '-v', 'shop='+shop, '-v', 'token='+cart['token'])
+    def query(statement):
+        return subprocess.check_output(command, input=statement, text=True).strip()
+    predicate = " WHERE tenant=:'shop' AND token=:'token'"
+    revision = query("""UPDATE carts SET data=jsonb_set(data,'{b2b}',
+        '{"unitId":"missing","customerId":"missing"}'::jsonb)""" + predicate + ' RETURNING revision;')
+    assert revision.isdigit()
+    request(shopper, '/store-api/checkout/cart', expected=403)
+    request(shopper, '/store-api/checkout/cart/line-item',
+            {'items': [{'referencedId': 'notebook', 'quantity': 1}]}, expected=403)
+    assert query("SELECT revision FROM carts" + predicate + " AND data ? 'b2b';") == revision
+    print('PASS stored company cart cannot become a regular purchase')
+
+
+def reduced_server(bundle, omitted):
+    """Run on a disposable DB, then create obligations with the full binary and refuse downgrade."""
     binary = bundle.resolve() / 'veyndo'
     lock = bundle.resolve() / 'project.lock.json'
     env = {**os.environ, 'BIND_ADDR': address}
     env.pop('VEYNDO_PROJECTS_FILE', None)
     catalog = json.loads(subprocess.check_output([binary, '--module-contracts']))
-    assert set(catalog) == set(json.loads(subprocess.check_output([HOST, '--module-contracts']))) - {'pos'}
-    assert not any(op['name'].startswith('pos.') for op in
+    for executable in [HOST, binary]:
+        check = json.loads(subprocess.check_output([executable, '--project-check', lock, '--runtime']))
+        assert check['matches'] and check['supportedByBuild'] and not check['missingCapabilities']
+    standard = json.loads(subprocess.check_output([HOST, '--module-contracts']))
+    assert set(catalog) == set(standard) - omitted
+    routes = {route for module in catalog.values() for route in module['routes']}
+    for route in ['GET /ucp/2026-10-13/b2b-negotiation.json',
+                  'POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}']:
+        assert (route in routes) == ('b2b' not in omitted)
+    capabilities = json.loads(subprocess.check_output([binary, '--capability-contracts']))['capabilities']
+    assert set(capabilities) == {module['id'] for module in catalog.values()}
+    assert all(set(module['dependencies']) <= set(capabilities) for module in capabilities.values())
+    assert not any(op['name'].split('.')[0] in omitted for op in
                    json.loads(subprocess.check_output([binary, '--operation-contracts']))['operations'])
     with tempfile.TemporaryDirectory() as folder:
         subprocess.run([HOST, 'init', 'commerce'], cwd=folder, check=True)
         full = Path(folder) / 'full.lock'
         full.write_bytes(subprocess.check_output([HOST, '--project-lock', Path(folder) / 'veyndo.json']))
         refused = subprocess.run([binary, '--project-check', full], capture_output=True)
-        assert refused.returncode == 2 and b'pos' in refused.stderr, refused.stderr
-    with artifact_path('without-register.log').open('wb') as log:
+        expected = {'unknown capability ' + standard[m]['id'] for m in omitted}
+        assert refused.returncode == 2 and refused.stderr.decode().strip() in expected, refused.stderr
+    with artifact_path('without-'+'-'.join(sorted(omitted))+'.log').open('wb') as log:
         process = serve(env, 'http://'+address, log, binary=binary, project_lock=lock)
         try:
-            owner = register('nopos-'+uuid.uuid4().hex[:12])
-            inspect(owner, {'pos'}, process=True, omitted={'pos'})
-            triggers(owner, {'pos'})
-            open_register(owner, False)
+            owner = register('reduced-'+uuid.uuid4().hex[:12])
+            inspect(owner, omitted, process=True, omitted=omitted)
+            triggers(owner, omitted)
+            open_register(owner, 'pos' not in omitted)
+            if 'b2b' in omitted:
+                orphaned_company_cart(owner)
+                request(owner, '/ucp/v1/checkout-sessions/test/b2b/contexts', {}, 'unmounted')
+                stage = request(owner, '/api/environments', {'name': 'Project preview'})['id']
+                assert not request(owner, '/api/environments/'+stage+'/diff')['changes']
+            else:
+                company(owner)
             stock_cycle(owner)
             manual_order(owner)
-            settings = request(owner, '/api/merchant/commerce')
-            settings['data']['payments'].append({'id': 'fixture-cash', 'name': 'Cash',
-                'active': True, 'businessOnly': False, 'mode': 'cash'})
-            request(owner, '/api/merchant/commerce', settings, method='PUT')
-            public = {'x-tenant': owner['x-tenant']}
-            options = request(public, '/store-api/checkout/options')
-            assert not any(m['id'] == 'fixture-cash' for m in options['payments'])
-            print('PASS reduced server, operations, events, customer and manual orders, cash excluded')
+            if 'pos' in omitted:
+                settings = request(owner, '/api/merchant/commerce')
+                settings['data']['payments'].append({'id': 'fixture-cash', 'name': 'Cash',
+                    'active': True, 'businessOnly': False, 'mode': 'cash'})
+                request(owner, '/api/merchant/commerce', settings, method='PUT')
+                public = {'x-tenant': owner['x-tenant']}
+                options = request(public, '/store-api/checkout/options')
+                assert not any(m['id'] == 'fixture-cash' for m in options['payments'])
+            print('PASS reduced server, operations, events, customer and manual orders without', sorted(omitted))
         finally:
             stop(process)
         process = serve(env, 'http://'+address, log)
         try:
-            open_register(owner, True)
+            if 'b2b' in omitted:
+                company(owner)
+                reason = b'existing companies'
+            else:
+                open_register(owner, True)
+                reason = b'existing registers'
         finally:
             stop(process)
         for args in ([], ['--serve-project', lock]):
             refused = subprocess.run([binary, *args], env=env, cwd=ROOT, capture_output=True, timeout=60)
-            assert refused.returncode != 0 and b'existing registers' in refused.stderr, refused.stderr[-400:]
-        print('PASS existing register prevents reduced startup with or without a project lock')
+            assert refused.returncode != 0 and reason in refused.stderr, refused.stderr[-400:]
+        print('PASS refusing startup with and without a lock for', reason.decode())
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--fresh', action='store_true', help='also switch the process on a fresh isolated database')
-    parser.add_argument('--without-register', type=Path, help='test a reduced server bundle on a fresh isolated database')
+    builds = parser.add_mutually_exclusive_group()
+    builds.add_argument('--without-register', type=Path, help='test a wholesale bundle on a fresh isolated database')
+    builds.add_argument('--without-b2b', type=Path, help='test a retail bundle on a fresh isolated database')
+    builds.add_argument('--without-both', type=Path, help='test a bundle without B2B or POS on a fresh isolated database')
     args = parser.parse_args()
     if args.without_register:
-        return without_register(args.without_register)
+        return reduced_server(args.without_register, {'pos'})
+    if args.without_b2b:
+        return reduced_server(args.without_b2b, {'b2b'})
+    if args.without_both:
+        return reduced_server(args.without_both, {'pos', 'b2b'})
     suffix = uuid.uuid4().hex[:12]
     profiles = {'full': set(), 'plain': {'b2b', 'pos'}, 'retail': {'b2b'}, 'wholesale': {'pos'}}
     tenants = {key: key+'-'+suffix for key in profiles}

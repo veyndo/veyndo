@@ -1,17 +1,23 @@
 //! Install the company purchasing adapter when supported by this process.
+#[cfg(feature = "b2b")]
 use serde_json::Value;
 use sqlx::PgConnection;
+#[cfg(feature = "b2b")]
 use veyndo_b2b::{
     service::quote_contract,
     store::{access, purchase},
 };
+#[cfg(feature = "b2b")]
 use veyndo_checkout::ports::{CompanyPurchase, Procurement};
 use veyndo_core::{PortFuture, RequestContext, State, bad};
+#[cfg(feature = "b2b")]
 use veyndo_pricing::catalog::Product;
+#[cfg(feature = "b2b")]
 use veyndo_shop::types::cart::{BusinessContext, StoredCart};
 
 pub(super) struct Companies;
 
+#[cfg(feature = "b2b")]
 impl Procurement for Companies {
     fn available(&self, tenant: &str, request: Option<&RequestContext>) -> bool {
         crate::project::module_for_shop(tenant, "b2b")
@@ -83,8 +89,10 @@ impl Procurement for Companies {
     }
 }
 
+#[cfg(feature = "b2b")]
 struct Admitted(purchase::Purchase);
 
+#[cfg(feature = "b2b")]
 impl CompanyPurchase for Admitted {
     fn company_id(&self) -> &str {
         &self.0.company_id
@@ -108,6 +116,7 @@ impl CompanyPurchase for Admitted {
     }
 }
 
+#[cfg(feature = "b2b")]
 impl veyndo_orders::ports::PurchaseBudgets for Companies {
     fn release<'a>(
         &'a self,
@@ -148,7 +157,7 @@ impl veyndo_marketing::ports::CompanyCatalog for Companies {
     ) -> PortFuture<'a, ()> {
         Box::pin(async move {
             if catalog_enabled(a, h).await? {
-                veyndo_b2b::store::catalog::admit(a, h, ids).await?;
+                crate::b2b::catalog::admit(a, h, ids).await?;
             }
             Ok(())
         })
@@ -156,7 +165,7 @@ impl veyndo_marketing::ports::CompanyCatalog for Companies {
     fn scope<'a>(&'a self, a: &'a State, h: &'a RequestContext) -> PortFuture<'a, Option<String>> {
         Box::pin(async move {
             if catalog_enabled(a, h).await? {
-                veyndo_b2b::store::catalog::scope(a, h).await
+                crate::b2b::catalog::scope(a, h).await
             } else {
                 Ok(None)
             }
@@ -172,7 +181,7 @@ impl veyndo_marketing::ports::CompanyCatalog for Companies {
             if !crate::project::module_for_shop(tenant, "b2b") {
                 return Err(bad("Company catalog is unavailable"));
             }
-            veyndo_b2b::store::catalog::listed(conn, tenant, unit).await
+            crate::b2b::catalog::listed(conn, tenant, unit).await
         })
     }
 }

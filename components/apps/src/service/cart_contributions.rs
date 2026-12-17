@@ -7,8 +7,8 @@ use crate::store::cart_configurations::{
 use crate::store::configuration_events::configuration_events;
 use serde::Deserialize;
 use serde_json::Value;
-use veyndo_b2b::store::access::guard_conn;
 use veyndo_checkout::domain::cart_quote::configuration_price;
+use veyndo_checkout::ports::guard_company_cart as guard_conn;
 use veyndo_checkout::store::cart_load::load;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{RequestContext, Result, State, bad, conflict};

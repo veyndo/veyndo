@@ -1162,8 +1162,8 @@
     },
     "components/apps/src/ports.rs": {
       "status": "unproved",
-      "sha256": "64ba5c3773c5ec9c0614723eb17c9f3bb37d18e9fbd1ca677b333473ba92a52a",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "1d21b7e98687acd0e395da0d1cc992ba721411e3cc13bbeadd5db9e1fe0adae3",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "components/apps/src/service/admission.rs": {
       "status": "unproved",
@@ -1197,8 +1197,8 @@
     },
     "components/apps/src/service/cart_contributions.rs": {
       "status": "unproved",
-      "sha256": "8999e8bc36cecce3e633da40c32f17a03ff59af8c0720a26e2cc16a3764f0f42",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "e4319194de61c2b127fb9c6673adebd5f2469294ad9d4c2562b35b11eb4443e8",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "components/apps/src/service/commerce_hooks.rs": {
       "status": "unproved",
@@ -1387,8 +1387,8 @@
     },
     "components/apps/src/store/core_references.rs": {
       "status": "unproved",
-      "sha256": "c5c1bc3a7b5a5bf73ae88e98e868e1e494412d177182eca278d113b68d25e162",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "461f6df423ee8a89b964854abfdcb05c3c4a6130bfe8d01a4db2d666ad50bdd6",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "components/apps/src/store/credentials.rs": {
       "status": "unproved",
@@ -1712,8 +1712,8 @@
     },
     "components/b2b/src/store/access.rs": {
       "status": "unproved",
-      "sha256": "10c54240ba7e61818de17c78f78103e0643210b47706f297e997f60e1c849741",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "4cd1b3cab672bacfa1831233f21575a640a3ffdce657caeef89d5693a1aa4212",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "components/b2b/src/store/app_references.rs": {
       "status": "unproved",
@@ -1757,8 +1757,8 @@
     },
     "components/b2b/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "e82027d39ca862fd4ffadf4f96ae03da4b19f803592f95667728c86a016b1cd2",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "1d8ab21473fbc3ea38715d2358f6b3d02b04a0044c3d62438caf4cdd4b8084fd",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "components/b2b/src/store/staging.rs": {
       "status": "unproved",
@@ -5977,8 +5977,8 @@
     },
     "components/studio/src/ports.rs": {
       "status": "unproved",
-      "sha256": "5acfd23aae1d963e4bbb0b111a9ad583e34533ce03428597466348b59f6a70d4",
-      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+      "sha256": "643b9d3b0604e9eae28c479e1010c125e7ecf121ac07a2569be42083519ba7d0",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6092,8 +6092,8 @@
     },
     "components/studio/src/service/staging/clone.rs": {
       "status": "unproved",
-      "sha256": "0c74affd2ec2926d0ca0bc76ee0337674b51cb0e68449a8ca62e18909ca9a04e",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "445d017070d2db5b36ac4af8e1a9fc0781a7293cd47062d6e8d3b2ac4e04ff9a",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "components/studio/src/service/staging/final_config.rs": {
       "status": "unproved",
@@ -6107,18 +6107,18 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "b366b62f1d8e6d898a7177a057819b65d92a2c1d8a87da4c7052b9480c943926",
-      "review": "Codex review of partial A04: checked host ownership projections, POS register and channel admission, actor propagation through marketing and its test adapter, staged release guard, Flow catalogue and validation, module sources and interface versions. Four installation combinations passed real HTTP and MCP checks including denied channel rollback, shared payment event and both restart refusals. Unchanged kernel. Installation and adapters remain unproved."
+      "sha256": "6b7b17eaa8d49ac977cc5cd1e3326afbfaf3daed0f380a97b2ec2b6acc1eb5a8",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
-      "sha256": "0993e5cdae16e5d34a464751af0cffa4edbd716ab231c442b698717f533e70ea",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "8c8bca80bbda65e4251bd9815f10658aa88d98f020a59ad672bbd5ef168b1c0a",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
-      "sha256": "c32dbfc952e0806326f759c2a98d551ed94487f8b03638ad367f88206d93faf0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8bd15aede257aeaac4c47977cc8435d1c31cb0adf1459a8424b4c9a35cc9e695",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "components/studio/src/service/translation_worker.rs": {
       "status": "unproved",
@@ -8497,13 +8497,13 @@
     },
     "src/accounts/mod.rs": {
       "status": "unproved",
-      "sha256": "0c97d406723861cc4862c19027328a792f757445497208800d4fbd1446b29950",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "2b3e31f6f8e3af7493d89f225368fea560572329877c8f7a90206902cff0ccca",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/accounts/orders.rs": {
       "status": "unproved",
-      "sha256": "5bb89c73d08cc34be041b5d04b26a716fcdfe81ed8e296f52d9721f30a477a42",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "67761f11930ce83aa225695a7a8423df9143103d3e782559f1f899ec73b037fd",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/accounts/payment_preference.rs": {
       "status": "unproved",
@@ -8557,8 +8557,8 @@
     },
     "src/agent_host.rs": {
       "status": "unproved",
-      "sha256": "34970f7f848b647f2ad9d8caa2d01e82750eb7cf49f4020e7a86b4c65ed38ca5",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "78d3b78a91acaee1c123e32c9b10dc925736f499165bcc386866f777766ae7cb",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/agent_runs/authority.rs": {
       "status": "unproved",
@@ -8662,8 +8662,8 @@
     },
     "src/apps/configuration_selection.rs": {
       "status": "unproved",
-      "sha256": "a90705075c4ce9532fa40bf000ae0cd4cbe348622de54736daa8e731f9ef59fa",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "f1a2b280dc56faad3705975f4876bc7426e9ac86620015d7cecd9b5fbccf8b1d",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/apps/consent.rs": {
       "status": "unproved",
@@ -8732,8 +8732,8 @@
     },
     "src/apps/gateway.rs": {
       "status": "unproved",
-      "sha256": "b657b70b14e18ac1e16f3c1924c5bf15e560db7a5caecc1c8c6be826af495411",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "a9f1879f39bbe1aaa2ec2301b63781dc866740b07437219b278a3ac54276c567",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/apps/hosted.rs": {
       "status": "unproved",
@@ -8777,8 +8777,8 @@
     },
     "src/apps/mod.rs": {
       "status": "unproved",
-      "sha256": "efb64672557933e9b43f693c04cc80b9f8d94ad3cd7e009c723f8d48dac87597",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "de16353d864502b4efec93d2455db2ad04a0b99a3ac3f4443e02e19075a7ba03",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/apps/model_contract.rs": {
       "status": "unproved",
@@ -8787,8 +8787,8 @@
     },
     "src/apps/native_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "32975b0cf41e9c596fa1ad950adbf25cb60e3e14f1988c9625fc3ca18571df37",
-      "review": "Batch D: back office lists, product editor, workflow, workspace and grid plan moved into studio; settings writes into shop behind the settings port; merchant CRM writes into customers"
+      "sha256": "fe84135140d52c086c889b43b10efcba3b078aa1b184c72d7212abbe5f42fee0",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/apps/observability.rs": {
       "status": "unproved",
@@ -9070,6 +9070,11 @@
       "sha256": "987ff1c77e683a68190e1b3ba34dec25206337eeedcfe5d70a3f1ffb2b2f8ed1",
       "review": "Batch A: customer accounts, account orders, sign-in throttle, handoff and roles move into customers, orders and identity"
     },
+    "src/b2b/absent.rs": {
+      "status": "unproved",
+      "sha256": "79468bba06499fb217d1e0ec67045e84fc3c2c54cad5526f6fe224176ead6a33",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+    },
     "src/b2b/access.rs": {
       "status": "unproved",
       "sha256": "bfc048fefc0015fe21d96d4f547163845f1103294e0ce9fc9c49fa5d71ed60cc",
@@ -9087,8 +9092,8 @@
     },
     "src/b2b/mod.rs": {
       "status": "unproved",
-      "sha256": "4ee830afb33de492bf027976c3a41863acb9a00324df6b4af407fff60a0dd285",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "a3e75f45cf8c88b8527f757b7f36a933594460cb58a8fae44133f99bf8651b31",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/b2b/orders.rs": {
       "status": "unproved",
@@ -9172,8 +9177,8 @@
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "cdc05d9b951213490a875c0ef151f29896f2c2e6bb5380e076eb2d15d02c4e90",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "239105aed450fae54c61d0f51f73aca640b2e01bb79958aa637012dc59dc536e",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -9182,8 +9187,8 @@
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
-      "sha256": "1a81de43339d06ee95e2cfc2b4a4d160fdcc8c9bdc0a7b390431d1c613cf0b76",
-      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
+      "sha256": "fd0af92ec2bea18a297d0a7fbbb3aae113139debc7e65c69bccdaef81fc828bf",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/capabilities/dispatch.rs": {
       "status": "unproved",
@@ -9192,8 +9197,8 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "ba0581c8866902dce90bdd542c0ecadf63543793ced529f3ef6f975c3ec9ac01",
-      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
+      "sha256": "488018dd340bab9bb34e4157c58bebdcf723a141fa2d8e8b0b295d96b74f8a2c",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/capabilities/outputs.rs": {
       "status": "unproved",
@@ -9212,13 +9217,13 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "4bcf6f61c41e061912bf5123d2c0ae6e44ac5b0ca71c5f0b61df45e85cfa5454",
-      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
+      "sha256": "dfda0fb1f50d259502b6b1a93d81cb387eba4640ff754dc05fbded450e7b2001",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
-      "sha256": "642a5bbe5e1d7820b4c05095adb2bcfdd6d05aa50dc8741c13485dbcbc6e3199",
-      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+      "sha256": "24238fa5d5fc789f9ece1cc742d4337549ed81e56a80cd7d84af97e9a34c276f",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/capabilities.rs": {
       "status": "unproved",
@@ -9482,8 +9487,8 @@
     },
     "src/commerce/mod.rs": {
       "status": "unproved",
-      "sha256": "abaffbc07e11685b26da0ccb54e14ca64ddbe28d215d81b426744c6d32d4ac43",
-      "review": "F20: site builder and site forms as crates behind the SiteHost port; no path attribute left in src"
+      "sha256": "483430b339a02d8407797fc67eb926d7ba26326ff189a6c06b5d58d0ab12e588",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/commerce/order_machine.rs": {
       "status": "unproved",
@@ -9667,8 +9672,8 @@
     },
     "src/events.rs": {
       "status": "unproved",
-      "sha256": "5d2482757037392c5a7f0584f1a92e2fa47461d2b2b066ee9214a8d389d12499",
-      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
+      "sha256": "ab54b36f5b3e7f0ea52067a1f7139279a3b6214e424c9e4b5f9db7e31ed72835",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/experience.rs": {
       "status": "unproved",
@@ -10037,8 +10042,8 @@
     },
     "src/operations/mod.rs": {
       "status": "unproved",
-      "sha256": "f649271851836c7865948a1e5f7130150d3ca5168d48de3eb922409925feb297",
-      "review": "R1 hot paths: catalog navigation domain gains admissible_chain (active linked path below the channel root) and complete_levels (cut breadth-first reads to complete levels), both unit-tested, unproved"
+      "sha256": "e53086cc4f059c16850293d401b073071461ee51c0359f8070a3c5dd261bc17d",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/operations/order_documents.rs": {
       "status": "unproved",
@@ -10362,8 +10367,8 @@
     },
     "src/ports/apps.rs": {
       "status": "unproved",
-      "sha256": "1c4b196d24a846d559bbc642e6c8b0d7eafb68e5cea3ab76fc852cc6780bf50c",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "0705d35e1007578913cc8eb0763921880f2d1ea8a3f53aec5dab7c71abdd0adc",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/ports/b2b.rs": {
       "status": "unproved",
@@ -10412,13 +10417,13 @@
     },
     "src/ports/pricing.rs": {
       "status": "unproved",
-      "sha256": "475ae3471d7fc94da7a4112197ce0e878c88a93b659255669ed16d9449f07d71",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "fe4dec740e8ece91a412fd9a7cf6d08bca770faa144f6f0d2a8e007d34629836",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/ports/procurement.rs": {
       "status": "unproved",
-      "sha256": "53d0632934de740b0e2cac946cd08eb1449becb6743e81519ed5adae304d934e",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "c22f11938b9dd948cdbd57286fafe1c15e4b2be8c15176d2a3ac86e3d3b09d71",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/ports/purchase_payments.rs": {
       "status": "unproved",
@@ -10427,8 +10432,8 @@
     },
     "src/ports/shipping.rs": {
       "status": "unproved",
-      "sha256": "734ac340cbc0e2c47df31e74a144a54a6ccf329085e471b85b4a2390fb89b46b",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "940776ee0a322b8c8f8c330e7a264d2fc2318546716c061a3902dc30466f3104",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/ports/shop.rs": {
       "status": "unproved",
@@ -10437,8 +10442,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "8b2395f60f2a61c5320505536b9ff21c6613ac4de7a7d424979a37ef347853f4",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "12c1442e2ada5625c78d257cc67a1ccc3db4d5978ca1d8cc63c36fbc5490fd0a",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/pos/absent.rs": {
       "status": "unproved",
@@ -10482,8 +10487,8 @@
     },
     "src/project/runtime.rs": {
       "status": "unproved",
-      "sha256": "25b8b323a4dacdb7b47d22b26cc5b16384c81369707764e9e2a84b2ffaf1c668",
-      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
+      "sha256": "df877a03e9fad75b18e7571c0633e3db41b94fc9f31ec681a302785188f3dc33",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/project/schema.rs": {
       "status": "unproved",
@@ -10492,8 +10497,8 @@
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "6a6cc6831ea16668808dda436f56bfa59d181bce733f1b6db6fd01b6789cb7c8",
-      "review": "Gate cashier routes, events, operation facts and adapters on pos. Without a register the server refuses cashier carts, settlement, captured register payments and register setup. The owner catalog remains available to reject existing registers and conceal disabled scopes."
+      "sha256": "698bd86c85b20b7148f7695379a662ea7bb9b7f3b758564bef84f6b21a439126",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -10562,13 +10567,13 @@
     },
     "src/staging/mod.rs": {
       "status": "unproved",
-      "sha256": "6dce67aff2eaf1822c139785cfb314e92eb3ba79b3f2ce9a1e7bef2b1ad22270",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "bedcbfbff367ed95987f9f33c3a141ec0611e66a9908058138772dc96204c6ed",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
-      "sha256": "e78d0e692119c6e6c819e0faa6790bfde74f5f377c7f8fc4d727e0e162a10d49",
-      "review": "Codex review of A04 dependency removal: inspected Cargo and module manifests, checkout and register traits, POS test adapter, new assisted checkout binding, manual order routing, release and channel configuration adapters, ownership checks and the derived catalogue. Studio no longer links POS. The five checkout methods retain the same host owners and the release still configures the channel under the same transaction. Cargo check passed, the actual Studio tree excludes POS and 46 boundary controls rejected unintended dependencies. No kernel changes. These adapters and business workflows remain unproved."
+      "sha256": "151ca8cde4dee066b473c447926c8280386aa9aebc6b5f563ecc61a48cba532e",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/store/migrations.rs": {
       "status": "unproved",
@@ -10692,13 +10697,13 @@
     },
     "src/ucp/mod.rs": {
       "status": "unproved",
-      "sha256": "5f21b440e597380f0059a03a0fb7b3cc05697dfd67b4b13bcdaf6e8a13fbfaa6",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "4f032f53703313a7e5c01172102358ad565de597bba335834659f8a0173b64e3",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/ucp/negotiation.rs": {
       "status": "unproved",
-      "sha256": "58ef0da06aef19728f9a9eca7138db8246c57e0417cfb681f0fe43d8fcf8fc2a",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "5c3810520b84a923f9d807b62b519d82bbc614d593d7ea318e6725e28b91435a",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "src/ucp/profile.rs": {
       "status": "unproved",
@@ -10733,16 +10738,16 @@
   },
   "inputs": {
     ".github/workflows/verify.yml": {
-      "sha256": "52b14349af223a5a268d5eb652bceb093fbafe8237dba648b45b8822d5a91d92",
-      "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
+      "sha256": "ea7735761ceec48bca9c11dd9c61632df4634197e4821c1027e4f9b294db5d10",
+      "review": "Bind UCP negotiation routes to procurement in the project catalog, keeping SDK names stable. Reduced profile tests check route ownership, absence at HTTP and lock agreement with standard builds."
     },
     "Cargo.lock": {
-      "sha256": "213040ebb071efc40f7389cc5f12ac92fe80583d534b7a0ff105c8ac4dba0a7b",
-      "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
+      "sha256": "e95751bf8f7f6bb174489e662923604259faabd88d738523de37ac3b4aba1013",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "Cargo.toml": {
-      "sha256": "dcc425003f86eb99916def3b2130b5f276578a9612789c9c2541534f950aa9cd",
-      "review": "Only cashier builds need the payment gateway on the assisted order adapter. Normal orders still authenticate merchant carts and payment decisions. The reduced host keeps the original module exclusion checks."
+      "sha256": "4e096bb25d6c25ec86a73b8345d2efdba9ef014f7b0571c6f7a523fafe0480ff",
+      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
     },
     "components/apps/migrations/0001-baseline.sql": {
       "sha256": "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
@@ -10961,8 +10966,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "48370cd31c6c6cbcaa8c63125715945b01e8b2629e383a640079136399cac4a6",
-      "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
+      "sha256": "d1b6b4185021b96bd2df705602e3fb311b7f6e3833308b74c78d72d260833dca",
+      "review": "Bind UCP negotiation routes to procurement in the project catalog, keeping SDK names stable. Reduced profile tests check route ownership, absence at HTTP and lock agreement with standard builds."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11321,8 +11326,8 @@
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
     "scripts/module_contracts.py": {
-      "sha256": "b707151ba8e2147964fe9f63282bbb223618229ed10656712a85467f64098de1",
-      "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
+      "sha256": "8d389255bb137f5938db97c8af7b7123edf4b0693cb3177c3cf21ad802e29651",
+      "review": "Bind UCP negotiation routes to procurement in the project catalog, keeping SDK names stable. Reduced profile tests check route ownership, absence at HTTP and lock agreement with standard builds."
     },
     "scripts/testing/prompt_governance.py": {
       "sha256": "a9ece67d4975e6c5e44cf26f4d6e397a3780449d8e3f8fbb3860627211b9fda5",
@@ -11333,8 +11338,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "9ed73449d7a62aa13dd83b8a56395212322bf718a020360647f0786f41b8e9c1",
-      "review": "Only cashier builds need the payment gateway on the assisted order adapter. Normal orders still authenticate merchant carts and payment decisions. The reduced host keeps the original module exclusion checks."
+      "sha256": "696236ae8a44ea61cfd243acc8f3159af10333ffdc101bbb11a9f230d80edc81",
+      "review": "Bind UCP negotiation routes to procurement in the project catalog, keeping SDK names stable. Reduced profile tests check route ownership, absence at HTTP and lock agreement with standard builds."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

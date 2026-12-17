@@ -649,7 +649,11 @@
         "tests": [
           "b2b"
         ],
-        "transition": "Return approval obligations and enforce the approved revision during purchase."
+        "transition": "Return approval obligations and enforce the approved revision during purchase.",
+        "protocolRoutes": [
+          "GET /ucp/2026-10-13/b2b-negotiation.json",
+          "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}"
+        ]
       }
     },
     "pos": {
@@ -735,7 +739,6 @@
         "webhook_subscriptions"
       ],
       "uses": [
-        "b2b",
         "catalog",
         "checkout",
         "core",
@@ -779,7 +782,8 @@
         ],
         "transition": "Resolve permissions and slots from active manifests. Preserve package fences and isolated storage.",
         "portBindings": {
-          "shipping": "veyndo_app_platform::ports::CarrierBooking"
+          "shipping": "veyndo_app_platform::ports::CarrierBooking",
+          "b2b": "veyndo_app_platform::ports::Directory"
         }
       }
     },
@@ -946,7 +950,6 @@
       ],
       "uses": [
         "apps",
-        "b2b",
         "catalog",
         "checkout",
         "core",
@@ -978,7 +981,7 @@
         "version": "1.2.0",
         "bindings": {
           "apps": "optional",
-          "b2b": "projection",
+          "b2b": "optional",
           "catalog": "projection",
           "checkout": "optional",
           "core": "required",
@@ -994,7 +997,10 @@
         "tests": [
           "workspace_roles"
         ],
-        "transition": "Assemble admitted views from contributed resources and tasks. Retain review and staged publication."
+        "transition": "Assemble admitted views from contributed resources and tasks. Retain review and staged publication.",
+        "portBindings": {
+          "b2b": "veyndo_studio::ports::ReleaseHost"
+        }
       }
     },
     "protocols": {

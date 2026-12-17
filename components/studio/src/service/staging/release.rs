@@ -16,7 +16,6 @@ use veyndo_app_platform::domain::consent::actor_permissions;
 use veyndo_app_platform::domain::core_extensions::configuration;
 use veyndo_app_platform::domain::entity_access::entity_access;
 use veyndo_app_platform::store::records::{get as get_record, lock_key};
-use veyndo_b2b::store::staging as b2b;
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::shop_scope::header;
 use veyndo_core::store::history_context::context;
@@ -367,8 +366,8 @@ pub async fn release<H: ReleaseHost>(
     context(&mut tx, &h, "staging.release").await?;
     lock_units(host, &mut tx, &t, &id, &keys).await?;
     let mut base: Baseline = view(&db::baseline(&mut tx, &id, &t).await?);
-    let current = snapshot(&mut tx, &id).await?;
-    let actual = snapshot(&mut tx, &t).await?;
+    let current = snapshot(host, &mut tx, &id).await?;
+    let actual = snapshot(host, &mut tx, &t).await?;
     for key in keys.iter().filter(|k| k.starts_with("flow:")) {
         host.authorize_flow(&h, &current[key])?;
     }
@@ -401,7 +400,8 @@ pub async fn release<H: ReleaseHost>(
         base.record(&s.key, Some(value.clone()), Some(live))?;
     }
     assets::validate_product_media(&mut tx, &t, &keys).await?;
-    b2b::publish_configuration(&mut tx, &t, &keys, &current).await?;
+    host.publish_configuration(&mut tx, &t, &keys, &current)
+        .await?;
     final_config::validate(host, &mut tx, &t, &h, &keys, (&current, &actual), &mut base).await?;
     let release = uid();
     let selected = json!(keys);

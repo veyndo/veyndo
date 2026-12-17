@@ -42,12 +42,12 @@ def compile_server(source, binary, lock):
         lock.write_text(read(executable, '--project-lock', source))
         selected = set(json.loads(lock.read_text())['lock']['selected']['modules'])
         native = set(json.loads(read(executable, '--module-contracts')))
-        unsupported = native - selected - {'pos'}
+        optional = {'pos', 'b2b'}
+        unsupported = native - selected - optional
         if unsupported:
             raise ValueError(f'Server cannot yet omit {sorted(unsupported)}')
         features = ['veyndo-modules/' + name for name in sorted(selected - native)]
-        if 'pos' in selected:
-            features.append('pos')
+        features.extend(sorted(selected & optional))
         flags = ['--no-default-features']
         if features:
             flags.extend(['--features', ','.join(features)])

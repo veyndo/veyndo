@@ -29,6 +29,9 @@ struct OptionalOwner {
 const OPTIONAL: &[OptionalOwner] = &[
     OptionalOwner {
         module: "b2b",
+        #[cfg(not(feature = "b2b"))]
+        router: None,
+        #[cfg(feature = "b2b")]
         router: Some(crate::b2b::router),
         menu_scopes: &["b2b.read", "b2b.manage"],
         unused: |a, shop| Box::pin(crate::b2b::unused(a, shop)),

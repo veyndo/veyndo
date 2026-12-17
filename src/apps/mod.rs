@@ -12,12 +12,10 @@ mod configuration_events;
 pub(crate) use configuration_events::{configuration_budget, configuration_events};
 pub(crate) use veyndo_app_platform::store::configuration_orders::configurations;
 mod configuration_selection;
-pub(crate) use configuration_selection::{
-    Selection as ConfigurationSelection, resolve_selection as configuration_selection_for_list,
-    resolve_selections,
-};
+pub(crate) use configuration_selection::{Selection as ConfigurationSelection, resolve_selections};
 mod consent;
 mod core_callbacks;
+#[cfg(feature = "b2b")]
 pub(crate) mod core_extensions;
 mod install_host;
 mod package_fence;
@@ -85,3 +83,6 @@ pub(crate) use registry::*;
 pub(crate) use routes::*;
 
 pub(crate) use service_policy::allowed as service_origin_allowed;
+
+#[cfg(feature = "b2b")]
+pub(crate) use configuration_selection::resolve_selection as configuration_selection_for_list;

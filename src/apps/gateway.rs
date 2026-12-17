@@ -72,7 +72,30 @@ impl HostActions for ServerActions {
         Box::pin(async move {
             let a = &self.0;
             match key {
-                "customerId" | "unitId" => crate::b2b::surface_context(a, h, key, id).await?,
+                "customerId" | "unitId" => {
+                    use veyndo_core::shop_scope::{session_buyer, session_digest, tenant};
+                    let t = tenant(h)?;
+                    let mut tx = a.db.begin().await?;
+                    let account = veyndo_customers::store::procurement_accounts::session_customer(
+                        &mut tx,
+                        &t,
+                        &session_digest(h)?,
+                    )
+                    .await?;
+                    let customer = session_buyer(h, account)?;
+                    if key == "customerId" {
+                        if id != customer {
+                            return Err(veyndo_core::Error(
+                                veyndo_core::StatusCode::FORBIDDEN,
+                                "Surface customer differs from the current account".into(),
+                            ));
+                        }
+                    } else {
+                        crate::project::require(h, "b2b")?;
+                        #[cfg(feature = "b2b")]
+                        veyndo_b2b::store::access::access(&mut tx, &t, id, &customer).await?;
+                    }
+                }
                 "productId" => marketing::admit_product(a, h, id).await?,
                 _ => {
                     if id != marketing::channel_id(h) {
