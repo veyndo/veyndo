@@ -102,6 +102,36 @@ def validate(tasks, state):
     return active
 
 
+def checklist(titles, tasks, state):
+    done = dict(state["current"])
+    for review in state["reviews"].values():
+        done.update(review["delivered"])
+    lines = ["# Umsetzung der modularen Plattform", "",
+             "[Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)", "",
+             f"**{len(done)} von {len(tasks)} Paketen** · {len(state['reviews'])} von {len(titles)} Phasen abgenommen"
+             f" · {len(state['coverage'])} von {len(PROFILES) * len(CHANNELS)} Bedienwegen geprüft", "",
+             "Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. "
+             "Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar."]
+
+    def row(title, record):
+        if not record:
+            return f"- [ ] {title}"
+        return f"- [x] {title} · [Nachweis](../../../{record['proof']})"
+
+    for phase, title in titles.items():
+        lines.extend(["", f"## {phase} · {title}", ""])
+        for key, desc in tasks.items():
+            if key[0] == phase:
+                lines.append(row(f"{key} · {desc.splitlines()[0]}", done.get(key)))
+        lines.append(row(f"Gesamtabnahme {phase}", state["reviews"].get(phase, {}).get("integrated")))
+    lines.extend(["", "## Nachweise für die Bedienwege", ""])
+    for profile in PROFILES:
+        for channel in CHANNELS:
+            key = f"{profile}.{channel}"
+            lines.append(row(key, state["coverage"].get(key)))
+    return "\n".join(lines) + "\n"
+
+
 def report(args):
     titles, tasks = read_plan()
     state = json.loads((PLAN / "progress.json").read_text(encoding="utf-8"))
@@ -113,7 +143,15 @@ def report(args):
                     "Defer specific work until L or document the blocking assumption")
     else:
         require(not args.item and not args.edge, "Use focus ITEM [--edge]")
+    path = PLAN / "CHECKLIST.md"
+    rendered = checklist(titles, tasks, state)
+    if args.command == "checklist":
+        path.write_text(rendered, encoding="utf-8")
+        print(rendered.splitlines()[4])
+        return
     if args.command == "check":
+        require(path.is_file() and path.read_text(encoding="utf-8") == rendered,
+                "Update CHECKLIST.md with python3 scripts/commerce_plan.py checklist")
         print(f"PASS commerce plan structure. Reviewed phases: {len(state['reviews'])}/{len(ORDER)}.")
         return
     if not active:
@@ -138,7 +176,7 @@ def report(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", nargs="?", choices=("next", "check", "focus"), default="next")
+    parser.add_argument("command", nargs="?", choices=("next", "check", "focus", "checklist"), default="next")
     parser.add_argument("item", nargs="?")
     parser.add_argument("--edge", action="store_true")
     try:

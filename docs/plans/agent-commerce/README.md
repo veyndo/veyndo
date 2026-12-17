@@ -1,5 +1,9 @@
 # Veyndo · Commerce in jeder Anwendung
 
+[Checkliste mit Nachweisen](CHECKLIST.md) · [Umbauplan mit den ersten sechs Änderungen](UMBAUPLAN.md)
+
+`progress.json` ist die einzige Quelle für abgeschlossene Punkte. Nach dem Eintragen geprüfter Arbeit `python3 scripts/commerce_plan.py checklist` ausführen. `python3 scripts/commerce_plan.py check` und die Strukturprüfung lehnen abweichende Häkchen ab. Eine abgenommene Phase benötigt zusätzlich einen eigenen Integrationsnachweis.
+
 **Umsetzungsplan vom 16. Dezember 2026** · Basis `veyndo/veyndo`, `main` bei `64c4f8add795bdc17af54b9a07977aa0bcc19152`. Eigenständige Planung auf dem regulären Hauptzweig.
 
 ## Die Produktentscheidung
@@ -42,7 +46,7 @@ Vor jeder größeren Entscheidung die Antwort mit der offenen Fähigkeit der akt
 | Rust Fachmodule, PostgreSQL, Outbox, Anbieter, Rechteprüfung, Staging und wiederaufnehmbare Agentenläufe existieren bereits. | Bestehende produktive Aufrufwege übernehmen. Fachentscheidungen bleiben bei genau einem zuständigen Modul. |
 | `frontend/src/kit/catalog/catalog.json` hat 29 Einträge. Der generierte Studio Bereich in `workspace_document.rs` kombiniert heute drei native Steuerelemente. Der visuelle Seiteneditor und das vorhandene Grid besitzen eigene Stärken. | Den gemeinsamen Katalog, den Rust Prüfer und die vorhandenen Editoren zu einem durchgängig bedienbaren System verbinden. Die Zahl der Steuerelemente beschreibt nur diesen Studio Bereich. |
 
-**Stand dieses Plans.** Die Arbeitsreihenfolge und die Strukturprüfung sind eingerichtet. Die neuen Plattformfähigkeiten sind zum Planungsstand noch offen. Bereits vorhandene Funktionen zählen nach der Integration in den vereinbarten Gesamtumfang. Den Fortschritt führt `progress.json` im Repository.
+**Ausgangslage am 16. Dezember.** Die Arbeitsreihenfolge und die Strukturprüfung sind eingerichtet. Die neuen Plattformfähigkeiten sind zum Planungsstand noch offen. Bereits vorhandene Funktionen zählen nach der Integration in den vereinbarten Gesamtumfang. Den Fortschritt führt `progress.json` im Repository.
 
 ## Zielarchitektur
 
