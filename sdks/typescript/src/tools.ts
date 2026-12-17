@@ -659,6 +659,20 @@ export interface CheckoutCompleteInput {
   "idempotency_key": string;
 }
 
+/** Output of `checkout.complete`. */
+export interface CheckoutCompleteOutput {
+  "approvalId"?: string;
+  "approvalRequired"?: boolean;
+  "cart"?: JsonValue;
+  "id"?: string;
+  "obligations"?: Array<JsonValue>;
+  "orderNumber"?: string;
+  "payment"?: JsonValue;
+  "state"?: string;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `checkout.continue`. */
 export interface CheckoutContinueInput {
   /** The cart token from cart.create, when the client cannot send the sw-context-token header */
@@ -3076,6 +3090,7 @@ export interface ToolOutputs {
   "cart.create": CartCreateOutput;
   "cart.replace": CartReplaceOutput;
   "cart.quote": CartQuoteOutput;
+  "checkout.complete": CheckoutCompleteOutput;
   "automation.validate_flow": AutomationValidateFlowOutput;
   "merchant.operations.list": MerchantOperationsListOutput;
   "merchant.operations.check": MerchantOperationsCheckOutput;

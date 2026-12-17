@@ -5828,6 +5828,41 @@
         "type": "object"
       },
       "name": "checkout.complete",
+      "outputSchema": {
+        "properties": {
+          "approvalId": {
+            "type": "string"
+          },
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "cart": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "obligations": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "payment": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,

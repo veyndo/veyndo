@@ -149,6 +149,17 @@ export interface OperationOutputs {
     selectionNeedsConfirmation?: boolean;
     status: string;
   } & Record<string, JsonValue>;
+  "checkout.complete": {
+    approvalId?: string;
+    approvalRequired?: boolean;
+    cart?: JsonValue;
+    id?: string;
+    obligations?: Array<JsonValue>;
+    orderNumber?: string;
+    payment?: JsonValue;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
   "automation.validate_flow": { revision: number; saved: false; valid: true };
   "merchant.project.resolve": {
     currentAdmission: { admitted: Array<string>; denied: Array<string> };

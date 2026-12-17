@@ -2001,7 +2001,7 @@ interface inputs {
 }
 
 interface typed-results {
-  use inputs.{checkout-select-input, cart-create-input, cart-replace-input, cart-quote-input, automation-validate-flow-input, merchant-project-resolve-input, merchant-operations-list-input, merchant-operations-check-input};
+  use inputs.{checkout-select-input, cart-create-input, cart-replace-input, cart-quote-input, checkout-complete-input, automation-validate-flow-input, merchant-project-resolve-input, merchant-operations-list-input, merchant-operations-check-input};
   record checkout-select-output-line-items-item-price {
     %currency: option<string>,
     %currency-scale: option<s64>,
@@ -2109,6 +2109,17 @@ interface typed-results {
     %revision: s64,
     %selection-needs-confirmation: option<bool>,
     %status: string,
+  }
+  record checkout-complete-output {
+    %approval-id: option<string>,
+    %approval-required: option<bool>,
+    %cart: option<string>,
+    %id: option<string>,
+    %obligations: option<list<string>>,
+    %order-number: option<string>,
+    %payment: option<string>,
+    %state: option<string>,
+    %status: option<string>,
   }
   record automation-validate-flow-output {
     %revision: s64,
@@ -2255,6 +2266,7 @@ interface typed-results {
   cart-create: func(input: cart-create-input) -> result<cart-create-output, string>;
   cart-replace: func(input: cart-replace-input) -> result<cart-replace-output, string>;
   cart-quote: func(input: cart-quote-input) -> result<cart-quote-output, string>;
+  checkout-complete: func(input: checkout-complete-input) -> result<checkout-complete-output, string>;
   automation-validate-flow: func(input: automation-validate-flow-input) -> result<automation-validate-flow-output, string>;
   merchant-project-resolve: func(input: merchant-project-resolve-input) -> result<merchant-project-resolve-output, string>;
   merchant-operations-list: func(input: merchant-operations-list-input) -> result<merchant-operations-list-output, string>;

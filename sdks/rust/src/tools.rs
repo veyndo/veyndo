@@ -1470,9 +1470,51 @@ pub struct CheckoutCompleteInput {
     pub idempotency_key: String,
 }
 
+/// Part of the `checkout.complete` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CheckoutCompleteOutput {
+    #[serde(
+        rename = "approvalId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_id: Option<String>,
+    #[serde(
+        rename = "approvalRequired",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_required: Option<bool>,
+    #[serde(rename = "cart", default, skip_serializing_if = "Option::is_none")]
+    pub cart: Option<Value>,
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(
+        rename = "obligations",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub obligations: Option<Vec<Value>>,
+    #[serde(
+        rename = "orderNumber",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub order_number: Option<String>,
+    #[serde(rename = "payment", default, skip_serializing_if = "Option::is_none")]
+    pub payment: Option<Value>,
+    #[serde(rename = "state", default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
 impl Tool for CheckoutCompleteInput {
     const NAME: &'static str = "checkout.complete";
-    type Output = Value;
+    type Output = CheckoutCompleteOutput;
 }
 
 /// Input of `checkout.continue`: Hand the cart over to the shop's own checkout page with a single-use continue_url

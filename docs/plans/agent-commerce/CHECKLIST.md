@@ -2,7 +2,7 @@
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**7 von 100 Paketen** · 1 von 6 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
+**9 von 100 Paketen** · 1 von 6 Architekturbeweisen abgenommen · 0 von 36 Bedienwegen geprüft · Freigabe offen
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
@@ -31,13 +31,13 @@ Vom leeren Prozess über ein einzelnes zustandsbehaftetes Modul bis zum heutigen
 - [ ] A09 · Module aktualisieren und stilllegen
 - [ ] A10 · Grenzen im laufenden System durchsetzen
 - [ ] B01 · Parteien, Rollen und Geltungsbereich trennen
-- [ ] B02 · Ein Angebot an ein fremdes Objekt hängen
+- [x] B02 · Ein Angebot an ein fremdes Objekt hängen · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [ ] B04 · Preisregeln kombinieren
 - [ ] B05 · Regeln und Freigaben zusammenführen
 - [ ] B06 · Den Kauf gemeinsam abschließen
 - [ ] B07 · Geldbewegungen und Belege führen
 - [ ] B08 · Verpflichtungen ausführen und abschließen
-- [ ] D01 · Profile definieren und aktivieren
+- [x] D01 · Profile definieren und aktivieren · [Nachweis](../../../docs/evidence/modular-commerce-p02.md)
 - [ ] D02 · Warenverkauf als Profil ausliefern
 - [ ] Gesamtabnahme P0.2
 

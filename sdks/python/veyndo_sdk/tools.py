@@ -801,6 +801,21 @@ class CheckoutCompleteInput:
 
 
 @dataclass
+class CheckoutCompleteOutput:
+    """Part of the `CheckoutCompleteOutput` tool contract."""
+    approval_id: Optional[str] = field(default=None, metadata={"json": "approvalId"})
+    approval_required: Optional[bool] = field(default=None, metadata={"json": "approvalRequired"})
+    cart: Optional[Any] = field(default=None, metadata={"json": "cart"})
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    obligations: Optional[list[Any]] = field(default=None, metadata={"json": "obligations"})
+    order_number: Optional[str] = field(default=None, metadata={"json": "orderNumber"})
+    payment: Optional[Any] = field(default=None, metadata={"json": "payment"})
+    state: Optional[str] = field(default=None, metadata={"json": "state"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class CheckoutContinueInput:
     """Input of the `checkout.continue` tool contract."""
     TOOL: ClassVar[str] = "checkout.continue"

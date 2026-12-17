@@ -49,6 +49,8 @@ const USAGE: &str = "expected one of
   --project-plan SPEC [PRIOR]         Preview the change from an optional spec or lock
   --project-lock SPEC                 Resolve a project and write the lock to stdout
   --project-check LOCK [--runtime]    Verify the lock and optionally report process requirements
+  --profile-plan PROFILE [PRIOR]      Preview a versioned business-model profile
+  --profile-lock PROFILE              Freeze a versioned business-model profile to a lock
   --project-tools LOCK                Describe installed local functions and their schemas
   --project-run LOCK NAME             Read JSON input and run a local function
   --serve-project LOCK                Start the verified project";
@@ -63,6 +65,9 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
             ) =>
         {
             println!("{}", plan::run(catalog, cmd, rest.to_vec())?);
+        }
+        [cmd, rest @ ..] if matches!(cmd.as_str(), "--profile-plan" | "--profile-lock") => {
+            println!("{}", crate::profile::run(catalog, cmd, rest.to_vec())?);
         }
         [cmd, names @ ..] if matches!(cmd.as_str(), "add" | "remove") => {
             crate::edit::change(catalog, cmd == "add", names)?;

@@ -54,6 +54,18 @@
       "implementation": "crates/host/src/local.rs",
       "caller": "crates/modules/src/lib.rs",
       "proof": "docs/evidence/modular-commerce-p02.md"
+    },
+    "B02": {
+      "gain": "Eigene Katalogprodukte und fremde Anwendungsobjekte tragen eine gemeinsame versionierte Angebotsreferenz (SubjectRef, CommitmentKind, ChargeKind, TermWindow, OfferLineRef). Preisprüfung, Commit und Bestandsport binden Lagerbestand nur für Positionen mit requires_stock_reservation(); Legacy-Warenkörbe bleiben bytegleich.",
+      "implementation": "components/pricing/src/domain/offer.rs",
+      "caller": "src/ports/inventory.rs",
+      "proof": "docs/evidence/modular-commerce-p02.md"
+    },
+    "D01": {
+      "gain": "Versionierte Geschäftsmodellprofile (BusinessModelProfile) lassen sich ohne Modellnamen-Schalter über --profile-plan und --profile-lock im gemeinsamen Host-CLI gegen den Katalog auflösen, als Änderung vergleichen und als geprüfter Lock einfrieren.",
+      "implementation": "crates/host/src/profile.rs",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p02.md"
     }
   },
   "coverage": {},

@@ -1025,7 +1025,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "c8766d82ace0e7c381e7a03c0d35def0526044da5557f31f9cebc44badb88020",
+    "contractHash": "81436b3327ab497f10a372c51af2c8060288f08ce43e4c4abeba98e407ae8648",
     "events": [
       "cart.custom_fields_changed.v1.json",
       "order.placed.v1.json"
@@ -1073,14 +1073,14 @@
         "schemaHash": "a4accf52d1157daf3b510282977362bb792906099760f43e9748450b760fe731"
       },
       "checkout.complete": {
-        "hasOutput": false,
+        "hasOutput": true,
         "permissions": [],
         "requires": [
           "cart.create",
           "checkout.select"
         ],
         "requiresApproval": true,
-        "schemaHash": "e3899381eb1ce09026266545beb92ba0693a9dc6b1a66750e8f06f42f345fe7a"
+        "schemaHash": "0ac77937a391d66e1f227caeb0460af3c2145f712034e20a3d6e03209f0c892f"
       },
       "checkout.continue": {
         "hasOutput": false,
@@ -1541,7 +1541,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "704acf189fe5ba08f2bf02899c3753032276f2ca51983dffb74b361adfa1101b",
+    "sourceHash": "1c775b41fc74d7aa6ca1b74aca7a6d8876c44b1bfd601adf6dd1e8ae254cf6cd",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2975,7 +2975,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "0a943aea1aee1caf0521c1e18f06bb83cccab415a5027d2a42a3b809cc817b54",
+    "sourceHash": "96569ccc8177fbd6e32d2b1a40e1b284a8d2b9c1ea07b314b9f0672d5e4669e1",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -3418,7 +3418,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "4a4292360ea659b9cf721de87d80dda1e65bf9aae75e2024bd43efd43a5ee53e",
+    "sourceHash": "a9539a0e7ddbcd2e644c9c90cab5e4f9020ca63621dc773aea66482c803644b6",
     "studio": [],
     "surfaces": [],
     "tables": [],

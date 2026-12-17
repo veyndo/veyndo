@@ -7,6 +7,7 @@ use veyndo_core::{Error, Result};
 pub(super) fn schema(name: &str) -> Option<Value> {
     match name {
         "cart.create" | "cart.quote" | "cart.replace" | "checkout.select" => Some(cart()),
+        "checkout.complete" => Some(checkout_complete()),
         planner::LIST => Some(list()),
         planner::CHECK => Some(check()),
         _ => None,
@@ -31,6 +32,20 @@ fn cart() -> Value {
         "lineItems":{"type":"array","items":line},"price":amount,
         "selectionNeedsConfirmation":{"type":"boolean"}
     },"required":["id","status","revision","lineItems","price"]})
+}
+
+fn checkout_complete() -> Value {
+    json!({"type":"object","properties":{
+        "id":{"type":"string"},
+        "orderNumber":{"type":"string"},
+        "state":{"type":"string"},
+        "cart":{"type":"object"},
+        "payment":{"type":"object"},
+        "obligations":{"type":"array","items":{"type":"object"}},
+        "approvalRequired":{"type":"boolean"},
+        "approvalId":{"type":"string"},
+        "status":{"type":"string"}
+    }})
 }
 
 fn list() -> Value {

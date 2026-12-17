@@ -1592,6 +1592,41 @@
         ],
         "type": "object"
       },
+      "CheckoutCompleteOutput": {
+        "properties": {
+          "approvalId": {
+            "type": "string"
+          },
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "cart": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "obligations": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "payment": {
+            "type": "object"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CheckoutContinueInput": {
         "additionalProperties": false,
         "properties": {
@@ -1900,6 +1935,9 @@
         },
         "risk": "high",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CheckoutCompleteOutput"
       }
     },
     {

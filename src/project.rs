@@ -301,7 +301,8 @@ mod plan_tests {
                 .migration_files
                 .contains("components/checkout/migrations/0001-baseline.sql")
         );
-        assert!(left.missing_output_schemas.contains("checkout.complete"));
+        assert!(!left.missing_output_schemas.contains("checkout.complete"));
+        assert!(left.missing_output_schemas.contains("checkout.options"));
     }
 
     #[test]

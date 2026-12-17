@@ -72,6 +72,27 @@ impl BusinessModelProfile {
     }
 }
 
+/// CLI entry point for `--profile-plan PROFILE [PRIOR]` and `--profile-lock PROFILE`.
+pub fn run(catalog: &Catalog, mode: &str, files: Vec<String>) -> Check<String> {
+    if files.is_empty() || files.len() > if mode == "--profile-plan" { 2 } else { 1 } {
+        return Err(
+            "usage: veyndo --profile-plan profile.json [previous.json] or --profile-lock profile.json"
+                .into(),
+        );
+    }
+    let read_profile = |file: &String| -> Check<BusinessModelProfile> {
+        let data = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
+        serde_json::from_slice(&data).map_err(|e| format!("{file}: {e}"))
+    };
+    let desired = read_profile(&files[0])?;
+    if mode == "--profile-lock" {
+        return serde_json::to_string_pretty(&desired.freeze(catalog)?).map_err(|e| e.to_string());
+    }
+    let prior = files.get(1).map(read_profile).transpose()?;
+    serde_json::to_string_pretty(&desired.preview(catalog, prior.as_ref())?)
+        .map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
