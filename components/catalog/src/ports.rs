@@ -40,6 +40,15 @@ pub struct Visit {
     pub navigation_root: String,
 }
 
+/// A saved category fact-query resolved to its selected locale and search text.
+#[derive(Clone, Debug)]
+pub struct CategoryFactQuery {
+    pub node_type: String,
+    pub minimum_confidence: String,
+    pub locale: String,
+    pub text: String,
+}
+
 /// The shop around the catalogue: its languages, its environments and its change history.
 pub trait Shop: Send + Sync {
     /// Resolve a server-authorized private scope. An empty selection admits no products.
@@ -48,6 +57,14 @@ pub trait Shop: Send + Sync {
         tenant: &'a str,
         unit: &'a str,
     ) -> PortFuture<'a, Vec<String>>;
+    /// Product IDs matched by saved category fact queries; empty when intelligence is disabled.
+    fn fact_query_products<'a>(
+        &'a self,
+        _tenant: &'a str,
+        _queries: &'a [CategoryFactQuery],
+    ) -> PortFuture<'a, Vec<String>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
     fn languages<'a>(&'a self, tenant: &'a str) -> PortFuture<'a, ContentLanguages>;
     /// The languages inside a transaction, share-locked so they cannot change before it commits.
     fn languages_shared<'a>(

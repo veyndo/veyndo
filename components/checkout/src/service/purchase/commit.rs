@@ -215,6 +215,9 @@ async fn take_stock(
     priced: &Priced<'_>,
     order: &str,
 ) -> Result<()> {
+    if priced.items.iter().all(|i| !i.requires_stock_reservation()) {
+        return Ok(());
+    }
     let clocks = &priced.clocks;
     let ids: Vec<String> = clocks.iter().map(|(id, _)| id.clone()).collect();
     purchase::stock_lock_wait(tx, STOCK_LOCK_WAIT).await?;

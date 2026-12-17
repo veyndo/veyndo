@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH RECURSIVE tree AS (\n             SELECT id, data FROM categories WHERE tenant=$1 AND id=$2 AND data->>'active'='true'\n             UNION ALL SELECT c.id, c.data FROM categories c JOIN tree p ON c.parent_id=p.id\n             WHERE c.tenant=$1 AND c.data->>'active'='true'\n               AND coalesce((SELECT data->>'displayNestedProducts' FROM categories WHERE tenant=$1 AND id=$2), 'true')='true'\n           )\n           SELECT t.data->'graphQuery'->>'nodeType' AS \"node_type!\",\n                  t.data->'graphQuery'->>'minimumConfidence' AS \"minimum_confidence!\",\n                  chosen.locale AS \"locale!\",\n                  chosen.text AS \"text!\"\n           FROM tree t\n           CROSS JOIN LATERAL (\n             SELECT locale, text FROM (VALUES\n               (0, $3::text, coalesce(t.data#>>ARRAY['graphQuery','text',$3], t.data#>>ARRAY['graphQuery','text',split_part($3,'-',1)])),\n               (1, $4::text, coalesce(t.data#>>ARRAY['graphQuery','text',$4], t.data#>>ARRAY['graphQuery','text',split_part($4,'-',1)]))\n             ) AS v(priority, locale, text) WHERE text IS NOT NULL ORDER BY priority LIMIT 1\n           ) chosen\n           WHERE t.data->>'type'='page'\n             AND length(chosen.text)>=3\n             AND t.data->'graphQuery'->>'nodeType' IS NOT NULL\n             AND t.data->'graphQuery'->>'minimumConfidence' IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "node_type!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "minimum_confidence!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "locale!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "text!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "abfd59dd4bb6a6e6564908c7d1694c3bc6a101036e5e3d041eb8c8c676a1b663"
+}

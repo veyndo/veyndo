@@ -5,6 +5,7 @@ pub mod app_relations;
 pub mod autonomy;
 pub mod behavior;
 pub mod behavior_policies;
+pub mod category_facts;
 pub mod consent;
 pub mod context_products;
 pub mod conversations;

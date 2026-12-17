@@ -9,7 +9,7 @@ Required, optional, projection and host describe the target installation contrac
 | [apps](#apps) | `apps.extensions@1.0.0` | 11 | 2 | 6 | 535 | 9 | 79 | 12 |
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 5 | 10 |
-| [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 6 | 7 | 291 | 27 | 58 | 5 |
+| [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 4 | 7 | 291 | 27 | 58 | 5 |
 | [checkout](#checkout) | `checkout.purchase@1.2.0` | 6 | 0 | 15 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -92,8 +92,6 @@ Expose versioned resource descriptions. Move commercial terms behind the pricing
 
 ### Foreign table decisions
 
-- `intelligence.knowledge_documents` · read: stays: category pages with a saved fact query select confirmed public claims inside the paginated listing (category_listing.sql)
-- `intelligence.knowledge_relations` · read: stays: category pages with a saved fact query select confirmed public claims inside the paginated listing (category_listing.sql)
 - `shop.languages` · read: stays: product translation reads join the global language registry to map locales inside the paginated or locked catalogue statement (app_references.rs, translation_runs.rs, workspace.rs, imported_lines/labels.sql)
 - `orders.order_product_sales` · write: stays: the storefront listing worker consumes (reads and deletes) the append-only sales log in the statement that folds it into the bestseller key (listing.rs)
 - `core.shop_environments` · read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)

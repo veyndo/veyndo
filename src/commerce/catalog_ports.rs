@@ -51,6 +51,45 @@ impl Shop for Server {
             crate::b2b::catalog::listed(&mut *self.0.db.begin().await?, tenant, unit).await
         })
     }
+    fn fact_query_products<'a>(
+        &'a self,
+        tenant: &'a str,
+        queries: &'a [veyndo_catalog::ports::CategoryFactQuery],
+    ) -> PortFuture<'a, Vec<String>> {
+        Box::pin(async move {
+            if queries.is_empty() || !crate::project::process_includes("intelligence") {
+                return Ok(Vec::new());
+            }
+            let node_types: Vec<String> = queries.iter().map(|q| q.node_type.clone()).collect();
+            let min_confidences: Vec<String> = queries
+                .iter()
+                .map(|q| q.minimum_confidence.clone())
+                .collect();
+            let locales: Vec<String> = queries.iter().map(|q| q.locale.clone()).collect();
+            let patterns: Vec<String> = queries
+                .iter()
+                .map(|q| {
+                    format!(
+                        "%{}%",
+                        q.text
+                            .to_lowercase()
+                            .replace('\\', "\\\\")
+                            .replace('%', "\\%")
+                            .replace('_', "\\_")
+                    )
+                })
+                .collect();
+            veyndo_intelligence::store::category_facts::matching_products(
+                &self.0.core,
+                tenant,
+                &node_types,
+                &min_confidences,
+                &locales,
+                &patterns,
+            )
+            .await
+        })
+    }
     fn languages<'a>(&'a self, tenant: &'a str) -> PortFuture<'a, ContentLanguages> {
         Box::pin(async move {
             let (settings, _) = commerce::config(&self.0, tenant).await?;

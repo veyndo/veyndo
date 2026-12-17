@@ -1,29 +1,15 @@
--- Static assignments and saved current-public-fact queries share category/channel pagination.
+-- Static assignments and pre-resolved saved fact-query product IDs share category/channel pagination.
 WITH RECURSIVE tree AS (
  SELECT id,data FROM categories WHERE tenant=$1 AND id=$2 AND data->>'active'='true'
  UNION ALL SELECT c.id,c.data FROM categories c JOIN tree p ON c.parent_id=p.id
  WHERE c.tenant=$1 AND c.data->>'active'='true' AND coalesce((SELECT data->>'displayNestedProducts' FROM categories WHERE tenant=$1 AND id=$2),'true')='true'
-), queries AS (
- SELECT t.data->'graphQuery' AS q, chosen.locale, chosen.text FROM tree t
- CROSS JOIN LATERAL (
-  SELECT locale,text FROM (VALUES
-   (0,$9::text,coalesce(t.data#>>ARRAY['graphQuery','text',$9],t.data#>>ARRAY['graphQuery','text',split_part($9,'-',1)])),
-   (1,$10::text,coalesce(t.data#>>ARRAY['graphQuery','text',$10],t.data#>>ARRAY['graphQuery','text',split_part($10,'-',1)]))
-  ) AS v(priority,locale,text) WHERE text IS NOT NULL ORDER BY priority LIMIT 1
- ) chosen WHERE t.data->>'type'='page' AND length(chosen.text)>=3
 ), membership AS (
  SELECT pc.product_id FROM product_categories pc JOIN tree t ON t.id=pc.category_id WHERE pc.tenant=$1
  UNION
- SELECT r.source_id FROM queries q JOIN knowledge_relations r ON r.tenant=$1 AND r.kind='CLAIMS' AND r.state='confirmed'
-  AND r.target_kind=q.q->>'nodeType' AND r.confidence>=(q.q->>'minimumConfidence')::numeric
-  AND lower(r.data->>'text') LIKE '%'||replace(replace(replace(lower(q.text),'\','\\'),'%','\%'),'_','\_')||'%'
-  AND r.data->>'locale'=q.locale AND r.valid_from<=now() AND (r.valid_until IS NULL OR r.valid_until>now())
- JOIN knowledge_documents d ON d.tenant=r.tenant AND d.id=r.data->>'sourceId'
-  AND d.visibility='public' AND NOT d.archived AND d.content_hash=r.data->>'contentHash'
-  AND d.revision=(r.data->>'sourceRevision')::bigint AND (d.product_id IS NULL OR d.product_id=r.source_id)
+ SELECT unnest($9::text[]) AS product_id
 )
 SELECT p.id,p.name,p.category,p.description,p.price_decimal AS "price!: Exact",p.tax_rate_decimal AS "tax_rate!: Exact",p.stock,p.revision,p.list_price_decimal AS "list_price: Exact",p.regulation_price_decimal AS "regulation_price: Exact",p.reference_price,p.advanced_prices,p.min_purchase,p.purchase_steps,p.max_purchase,p.parent_id,p.options,p.media,p.properties,p.delivery_days,p.extra,p.product_number FROM products p
-WHERE p.tenant=$1 AND p.parent_id IS NULL AND p.active AND ($11::text[] IS NULL OR p.id=ANY($11) OR EXISTS(SELECT 1 FROM products child WHERE child.tenant=p.tenant AND child.parent_id=p.id AND child.id=ANY($11))) AND NOT EXISTS(SELECT 1 FROM product_channel_visibility v WHERE v.tenant=p.tenant AND v.product_id=p.id AND v.channel_id=$8 AND NOT v.visible) AND p.id>$3
+WHERE p.tenant=$1 AND p.parent_id IS NULL AND p.active AND ($10::text[] IS NULL OR p.id=ANY($10) OR EXISTS(SELECT 1 FROM products child WHERE child.tenant=p.tenant AND child.parent_id=p.id AND child.id=ANY($10))) AND NOT EXISTS(SELECT 1 FROM product_channel_visibility v WHERE v.tenant=p.tenant AND v.product_id=p.id AND v.channel_id=$8 AND NOT v.visible) AND p.id>$3
  AND ($4::text[] IS NULL OR p.id=ANY($4))
  AND p.id IN (SELECT product_id FROM membership)
  AND ($5::text IS NULL OR lower(

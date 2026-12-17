@@ -1,6 +1,6 @@
 //! Storefront catalogue reads: the keyset-paged listing with its specialised queries, and bounded product lookups.
 //! The public listing and product-page reads are marked replica reads (bounded staleness); cart lookups stay on the primary.
-use crate::ports::Catalog;
+use crate::ports::{Catalog, CategoryFactQuery};
 use crate::store::exact::Exact;
 use crate::store::products::{ProductRow, product};
 use crate::types::catalog_page::CatalogCriteria;
@@ -17,6 +17,57 @@ async fn private_products(
         None => Ok(None),
         Some(unit) => c.shop.private_products(tenant, unit).await.map(Some),
     }
+}
+
+/// Resolve saved category fact queries in the category subtree through the shop port (owned by intelligence).
+async fn fact_products(
+    c: &Catalog,
+    tenant: &str,
+    category_id: &str,
+    locale: &str,
+    main_locale: &str,
+) -> Result<Vec<String>> {
+    let queries = sqlx::query!(
+        r#"WITH RECURSIVE tree AS (
+             SELECT id, data FROM categories WHERE tenant=$1 AND id=$2 AND data->>'active'='true'
+             UNION ALL SELECT c.id, c.data FROM categories c JOIN tree p ON c.parent_id=p.id
+             WHERE c.tenant=$1 AND c.data->>'active'='true'
+               AND coalesce((SELECT data->>'displayNestedProducts' FROM categories WHERE tenant=$1 AND id=$2), 'true')='true'
+           )
+           SELECT t.data->'graphQuery'->>'nodeType' AS "node_type!",
+                  t.data->'graphQuery'->>'minimumConfidence' AS "minimum_confidence!",
+                  chosen.locale AS "locale!",
+                  chosen.text AS "text!"
+           FROM tree t
+           CROSS JOIN LATERAL (
+             SELECT locale, text FROM (VALUES
+               (0, $3::text, coalesce(t.data#>>ARRAY['graphQuery','text',$3], t.data#>>ARRAY['graphQuery','text',split_part($3,'-',1)])),
+               (1, $4::text, coalesce(t.data#>>ARRAY['graphQuery','text',$4], t.data#>>ARRAY['graphQuery','text',split_part($4,'-',1)]))
+             ) AS v(priority, locale, text) WHERE text IS NOT NULL ORDER BY priority LIMIT 1
+           ) chosen
+           WHERE t.data->>'type'='page'
+             AND length(chosen.text)>=3
+             AND t.data->'graphQuery'->>'nodeType' IS NOT NULL
+             AND t.data->'graphQuery'->>'minimumConfidence' IS NOT NULL"#,
+        tenant,
+        category_id,
+        locale,
+        main_locale
+    )
+    .fetch_all(&c.core.db.replica_reads())
+    .await?
+    .into_iter()
+    .map(|r| CategoryFactQuery {
+        node_type: r.node_type,
+        minimum_confidence: r.minimum_confidence,
+        locale: r.locale,
+        text: r.text,
+    })
+    .collect::<Vec<_>>();
+    if queries.is_empty() {
+        return Ok(Vec::new());
+    }
+    c.shop.fact_query_products(tenant, &queries).await
 }
 
 /// Up to `page size + 1` active main products visible to the channel and B2B unit of `criteria`.
@@ -41,6 +92,7 @@ pub async fn page(
         .map(str::trim)
         .filter(|s| !s.is_empty());
     let rows: Vec<Product> = if let Some(category_id) = &criteria.category_id {
+        let fact_ids = fact_products(c, tenant, category_id, locale, main_locale).await?;
         sqlx::query_file_as!(
             ProductRow,
             "src/store/category_listing.sql",
@@ -59,8 +111,7 @@ pub async fn page(
             chain,
             (limit + 1) as i64,
             &criteria.channel_id,
-            locale,
-            main_locale,
+            &fact_ids,
             listed.as_deref()
         )
         .fetch_all(&a.db.replica_reads())

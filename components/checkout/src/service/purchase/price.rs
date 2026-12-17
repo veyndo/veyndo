@@ -55,9 +55,12 @@ async fn priced_products(
     Ok((rows.into_iter().map(|r| r.product).collect(), clocks))
 }
 
-/// Every line still has the stock it asks for, by the stock each product holds.
+/// Every line that requires stock reservation still has the stock it asks for, by the stock each product holds.
 pub(super) fn check_stock(items: &[Item], stock: impl Fn(&str) -> Option<i64>) -> Result<()> {
     for i in items {
+        if !i.requires_stock_reservation() {
+            continue;
+        }
         let held = stock(&i.id).ok_or(bad("Unknown product"))?;
         if !u64::try_from(held)
             .is_ok_and(|stock| verified_kernel::stock_admissible(stock, u64::from(i.quantity)))
@@ -196,4 +199,53 @@ pub(super) async fn run<'a, P: Purchase>(
         legal_snapshot,
         clocks,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_stock;
+    use veyndo_pricing::cart::Item;
+    use veyndo_pricing::offer::{ChargeKind, CommitmentKind, OfferLineRef, SubjectRef, TermWindow};
+
+    #[test]
+    fn check_stock_skips_non_stock_offer_lines_and_enforces_physical_lines() {
+        let rental = Item {
+            id: "bike-09".into(),
+            quantity: 1,
+            offer: Some(OfferLineRef {
+                line_id: "rental".into(),
+                offer_id: "fleet-rental".into(),
+                offer_version: 1,
+                subject: SubjectRef::external(
+                    "mobility-co",
+                    "external:fleet-app",
+                    "vehicle",
+                    "bike-09",
+                    "3",
+                )
+                .unwrap(),
+                commitment: CommitmentKind::LoanAndReturn,
+                charge: ChargeKind::Once,
+                term: Some(TermWindow {
+                    start_epoch_secs: 1_766_000_000,
+                    end_epoch_secs: 1_766_172_800,
+                }),
+            }),
+        };
+        let physical = Item {
+            id: "sensor-01".into(),
+            quantity: 2,
+            offer: None,
+        };
+        // Non-stock rental succeeds even with no stock entry at all.
+        assert!(check_stock(&[rental.clone()], |_| None).is_ok());
+        // Mixed cart enforces stock strictly on the physical line.
+        assert!(
+            check_stock(&[rental.clone(), physical.clone()], |id| {
+                (id == "sensor-01").then_some(2)
+            })
+            .is_ok()
+        );
+        assert!(check_stock(&[rental, physical], |id| (id == "sensor-01").then_some(1)).is_err());
+    }
 }
