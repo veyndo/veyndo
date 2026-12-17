@@ -15,6 +15,14 @@ pub(crate) struct UcpDeclaration {
     pub(crate) operations: &'static [&'static str],
 }
 
+impl UcpDeclaration {
+    pub(crate) fn installed(&self, h: &veyndo_core::RequestContext) -> bool {
+        self.operations
+            .iter()
+            .all(|op| crate::project::operation_available(h, op))
+    }
+}
+
 pub(crate) const UCP: &[UcpDeclaration] = &[
     UcpDeclaration {
         id: UCP_AP2,

@@ -15,6 +15,9 @@ use veyndo_studio::ports::ReleaseHost;
 /// The server lends release work its app and flow owners.
 pub(crate) struct Releases<'a>(pub(crate) &'a App);
 impl ReleaseHost for Releases<'_> {
+    fn module_installed(&self, tenant: &str, module: &str) -> bool {
+        crate::project::module_for_shop(tenant, module)
+    }
     fn core(&self) -> &veyndo_core::State {
         &self.0.core
     }

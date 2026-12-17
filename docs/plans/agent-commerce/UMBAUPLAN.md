@@ -1,6 +1,6 @@
 # Geschäftsmodelle aus Bausteinen
 
-[Aktueller Fortschritt](CHECKLIST.md) · [Gesamtplan](README.md)
+[Aktueller Fortschritt](CHECKLIST.md) · [Gesamtplan](README.md) · [Erster Betrieb mit zwei Modulprofilen](../../evidence/modular-commerce-a04.md)
 
 **Architektur und Umsetzung für Veyndo** · 17. Dezember 2026 · [main @ a1389fb4](https://github.com/veyndo/veyndo/commit/a1389fb4c6b44cb2822e16d2a5463e0c5d8bb16e)
 

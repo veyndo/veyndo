@@ -51,10 +51,12 @@ pub(crate) fn requires_approval(name: &str) -> bool {
 pub(crate) fn writes(name: &str) -> bool {
     registry::find(name).is_some_and(|operation| operation.facts.writes)
 }
-pub(crate) async fn capabilities() -> Json<Value> {
-    Json(
-        json!({"capabilities":OPERATIONS.iter().map(|operation|operation.description()).collect::<Vec<_>>()}),
-    )
+pub(crate) fn descriptions(h: &RequestContext) -> Value {
+    json!({"capabilities":OPERATIONS.iter().filter(|op| crate::project::operation_available(h, op.name))
+        .map(|operation|operation.description()).collect::<Vec<_>>()})
+}
+pub(crate) async fn capabilities(h: RequestContext) -> Json<Value> {
+    Json(descriptions(&h))
 }
 
 /// Select a boxed domain future before polling it, keeping inactive domains off the worker stack.

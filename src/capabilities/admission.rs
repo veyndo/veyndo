@@ -4,7 +4,7 @@ use crate::{
     operations, studio,
 };
 use veyndo_core::request_context::RequestContext;
-/// Current admission reads only the request's principal, so planners and tests ask it without server state.
+/// Principal admission is checked independently of project installation.
 fn merchant(h: &RequestContext) -> veyndo_core::Result<String> {
     veyndo_identity::merchant(h)
 }

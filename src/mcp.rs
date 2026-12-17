@@ -157,7 +157,7 @@ pub(crate) async fn mcp(State(a): State<App>, h: RequestContext, Json(v): Json<V
             })
             .map_err(RpcError::server),
         "resources/read" if params.uri == "commerce://capabilities" => Ok(
-            json!({"contents":[{"uri":"commerce://capabilities","mimeType":"application/json","text":json!({"capabilities": OPERATIONS.iter().map(|operation|operation.description()).collect::<Vec<_>>()}).to_string()}]}),
+            json!({"contents":[{"uri":"commerce://capabilities","mimeType":"application/json","text":crate::capabilities::descriptions(&h).to_string()}]}),
         ),
         "resources/read" if params.uri == storefront_views::URI => {
             storefront_views::read(public.as_deref())

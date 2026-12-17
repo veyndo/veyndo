@@ -62,8 +62,12 @@ export default function CustomerAccount({
     { c } = useCustomerText();
   const b = useB2BText();
   const account = useCustomerAccount(cart, onCart);
-  const [page, setPage] = useState<AccountPage>(initialPage),
+  const [requestedPage, setPage] = useState<AccountPage>(initialPage),
     [orderId, setOrderId] = useState<string>();
+  const purchasing =
+    !!account.options && !account.options.disabledModules?.includes("b2b");
+  const page =
+    requestedPage === "business" && !purchasing ? "overview" : requestedPage;
   useEffect(() => {
     const node = dialog.current;
     const previous = document.activeElement;
@@ -128,18 +132,20 @@ export default function CustomerAccount({
               </small>
             </div>
             <nav aria-label={a("title")}>
-              {pages.map((next) => (
-                <button
-                  key={next}
-                  aria-current={page === next ? "page" : undefined}
-                  disabled={account.busy}
-                  onClick={() => navigate(next)}
-                >
-                  <Icon name={pageIcons[next]} size={18} />
-                  <span>{next === "business" ? b("portal") : a(next)}</span>
-                  <span aria-hidden="true">{page === next ? "•" : "↗"}</span>
-                </button>
-              ))}
+              {pages
+                .filter((next) => next !== "business" || purchasing)
+                .map((next) => (
+                  <button
+                    key={next}
+                    aria-current={page === next ? "page" : undefined}
+                    disabled={account.busy}
+                    onClick={() => navigate(next)}
+                  >
+                    <Icon name={pageIcons[next]} size={18} />
+                    <span>{next === "business" ? b("portal") : a(next)}</span>
+                    <span aria-hidden="true">{page === next ? "•" : "↗"}</span>
+                  </button>
+                ))}
             </nav>
             <button
               className="account-logout"

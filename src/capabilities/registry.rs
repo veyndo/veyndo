@@ -255,8 +255,11 @@ impl Operation {
     pub(crate) fn admitted(&self, _a: &App, h: &RequestContext) -> bool {
         self.admitted_now(h)
     }
-    /// Current admission from the request principal alone; agent credentials stay limited to reads.
+    /// Current installation and principal admission; agent credentials stay limited to reads.
     pub(super) fn admitted_now(&self, h: &RequestContext) -> bool {
+        if !crate::project::operation_available(h, self.name) {
+            return false;
+        }
         if h.principal.agent_key.is_some()
             && self.effect != Effect::Read
             && !self.name.starts_with("merchant.run.")

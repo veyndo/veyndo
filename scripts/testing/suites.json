@@ -118,6 +118,7 @@
     "app_export",
     "app_distribution",
     "app_agent_packages",
+    "project_runtime",
     "app_generation",
     "erp_handoff",
     "edi",

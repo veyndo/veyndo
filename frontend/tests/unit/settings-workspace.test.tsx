@@ -222,3 +222,24 @@ it("orders settings by setup task, searches navigation and hides ungranted conne
   );
   expect(navigation).toHaveTextContent("No matching settings");
 });
+
+it("hides uninstalled purchasing for a direct settings link without loading its configuration", async () => {
+  const full = api();
+  const request = vi.fn(async (path: string) =>
+    path === "/api/auth/access" ? { disabledModules: ["b2b"] } : full(path),
+  );
+  const url = window.location.href;
+  history.replaceState(null, "", "?settings=b2b");
+  try {
+    render(<SettingsWorkspace {...props} request={request} />, {
+      wrapper: LocaleProvider,
+    });
+    expect(await screen.findByDisplayValue("Unit shop")).toBeVisible();
+    expect(screen.queryByText("Company purchasing")).toBeNull();
+    expect(request.mock.calls.some(([p]) => p.startsWith("/api/b2b/"))).toBe(
+      false,
+    );
+  } finally {
+    history.replaceState(null, "", url);
+  }
+});

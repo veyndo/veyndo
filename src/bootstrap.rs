@@ -112,6 +112,7 @@ pub(crate) async fn bootstrap() -> App {
         }
         setup.close().await;
     }
+    crate::project::prepare(&a).await;
     let seeded = crate::store::migrations::demo_seeded(&a.db)
         .await
         .expect("completed setup");

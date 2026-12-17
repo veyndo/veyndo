@@ -193,6 +193,8 @@ Aktivierte Fähigkeiten mit Versionen, installierten Apps und verfügbaren Anbie
 
 ### A04 · Modulgrenzen physisch durchsetzen
 
+[Teilstand und offene Prüfungen im Betrieb mit zwei Mandanten](../../evidence/modular-commerce-a04.md)
+
 Fachlogik, Persistenz, Ports und Beiträge zur Oberfläche je Eigentümer bündeln. Gemeinsame Typen in kleine gerichtete Bibliotheken verschieben. Nur der Host verdrahtet Implementierungen. Buildumfang, Installation im Projekt, Betriebsbereitschaft und Zugriff pro Aufruf getrennt auflösen. Den bisherigen Vollumfang als kompatibles Standardprofil erhalten.
 
 **Fähigkeitsgewinn** Der Host startet mit unterschiedlichen Modulsätzen. Ein deaktiviertes Modul hinterlässt keine aktiven Aufrufer, Jobs, Menüs oder Tools für neue Vorgänge. Der Abhängigkeitsgraph lässt sich überprüfen.

@@ -5952,8 +5952,8 @@
     },
     "components/studio/src/ports.rs": {
       "status": "unproved",
-      "sha256": "e199205ad5068d21e5daba641548b4fbe7c1662ed7cd624381994b44f0140372",
-      "review": "Batch F4: source-record imports moved into studio behind the ImportHost port"
+      "sha256": "2a91e975bb1a5133a8c1606ad2d2b0311e3b2372c733cb2f8d93456717176a99",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "components/studio/src/service/bulk_export.rs": {
       "status": "unproved",
@@ -6082,8 +6082,8 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "605b9552363ad98d94f214a6ab423b06de86f43b1cbf17c10110ca3018da85ba",
-      "review": "Designer third wave: page media, column grids, named versions, shopper findings and page A/B tests reviewed in this branch"
+      "sha256": "4e793475253db0506aa3c4bde0c59e1c164d2db377aa9ea0baa86f4378fea4c3",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -8947,8 +8947,8 @@
     },
     "src/auth/permissions.rs": {
       "status": "unproved",
-      "sha256": "5c2afa4d634b5e72885e1b10f7fd4a7e386eb065a2eb012104de3fd937b7ea6c",
-      "review": "Batch F1: proposals, list views, reviewed work, its execution and proposal application moved into studio behind the WorkHost port"
+      "sha256": "ec065a8845e6e204a1fedfee3ca2dd05d29f952f7651ad6dc6664ce096b47feb",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/auth/provision.rs": {
       "status": "unproved",
@@ -8997,18 +8997,18 @@
     },
     "src/b2b/gateway.rs": {
       "status": "unproved",
-      "sha256": "16a32015132b9821e2b799d16253cb664d0a26d9f428d885ca3f838969bcb7be",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "49080ab8c1cd9ab8683678720babad130a81f8f64181191c75bd9351045bdd76",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/b2b/mod.rs": {
       "status": "unproved",
-      "sha256": "21623bd45cd62cf83791de13236b79232bbaa330a001b30c5b61e77290041aa5",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "04fb3308424c84b34f4130f5bb7cff09e7bb91cfaafd40a62437dffec778e231",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/b2b/orders.rs": {
       "status": "unproved",
-      "sha256": "35236c590aa1f85a247188fa7b6ca3540f5fa19418ff7706ecc3c81611eb4ccc",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "cf3e0a379357892c01d30c0fc391d1edf61a6811ccb050093e68ceb64d0cea63",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/b2b/organization.rs": {
       "status": "unproved",
@@ -9072,8 +9072,8 @@
     },
     "src/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "677cda322c071992d97bd7bfafe5f0be6261e33b63c60d70473ff5389b1d0b91",
-      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+      "sha256": "3023cf78c454693d5a51fb6626b52a9117681ccdb88a2d5f938a48ca0800f52d",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/brand_redirect.rs": {
       "status": "unproved",
@@ -9087,8 +9087,8 @@
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "b8e23f362cdb00ec2eba8830cb69d88a53ba7796a02d78a642722f1618d23eab",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "cdc05d9b951213490a875c0ef151f29896f2c2e6bb5380e076eb2d15d02c4e90",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -9117,13 +9117,13 @@
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
-      "sha256": "9dbf5f82e0c96e8c0e3984cd7e5394b9fd80fc76eb3f28f1f7ba5ef49249e7ff",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "1a1b8b976a53ce37c53384a9d312e95d7852b63be227926f6f64929d257ecd5b",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "c7f8eaf3266da1187a6eea3c085f444dca811007740b6949638be4e6470d7df4",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "3dec0b39eb6104b66debb0a1c5d333e5036c8ab06eaff1303d1c787cc4a955f8",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
@@ -9132,13 +9132,13 @@
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
-      "sha256": "648692b1a7d9da657c1c2b7d5b2605df28ae2e978991f8ac7b8385fa37946cb9",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "642a5bbe5e1d7820b4c05095adb2bcfdd6d05aa50dc8741c13485dbcbc6e3199",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/capabilities.rs": {
       "status": "unproved",
-      "sha256": "980f764a4925e0e35e7de99d9eb3e0c5ad05d9a7cbca6c0f2c2d0e2567e10678",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "c8bbfd68e5aeebc44dccfbc80d49fa35c0a7588f7415ac7d9fda8f931dcff4bc",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
@@ -9337,8 +9337,8 @@
     },
     "src/commerce/context_routes.rs": {
       "status": "unproved",
-      "sha256": "b3b637f08e3850dbe0ce946ad1b8d48a5b661e463cedf3b0b55d844bb5926b3a",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
+      "sha256": "30fdbbefab76bb498da00511d0b7e31e54090bd273fefbeb9008d0c823d9f5b8",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/commerce/customer_groups.rs": {
       "status": "unproved",
@@ -9657,8 +9657,8 @@
     },
     "src/history/restore.rs": {
       "status": "unproved",
-      "sha256": "18d91d998848b16543111c2fccb355b6bf593193c3a2ac237bbbbfe48ddd7872",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "60ab478ac806b7edeec13a4c25a978f6d57b0f2901826a99d6d03e5df40ff46f",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/history/routes.rs": {
       "status": "unproved",
@@ -9842,8 +9842,8 @@
     },
     "src/mcp.rs": {
       "status": "unproved",
-      "sha256": "75fef232ff711c9047b96d5abf4153fd4f5af6e4adefbb21a039372547d7ad48",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "2d087435b8214775d438616d199c10920f2c76f590e87d0ed673a9bc05f33d99",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
@@ -10362,8 +10362,13 @@
     },
     "src/project/plan.rs": {
       "status": "unproved",
-      "sha256": "dda6c4701be8bf68cf8ea14faebd98a5c0f82deddd056fe4863516a886812539",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "d67a83ee0647cad4dd26e11a73a70462e68fd3e9baf6a4009f464fe479bd33a8",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
+    },
+    "src/project/runtime.rs": {
+      "status": "unproved",
+      "sha256": "e6083bc7fd262ce7b8037ca0572bb9dc12de73d572abd16a751285d073870935",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/project/schema.rs": {
       "status": "unproved",
@@ -10372,8 +10377,8 @@
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "919825749040b4ef85f215d381e344abe78b4e0d848b8f8995729e85b9870ed7",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "5d39390a4506a914ad902892767a1986956ff5f959e0bc494a2cd7a9433e0be9",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -10447,8 +10452,8 @@
     },
     "src/staging/release_host.rs": {
       "status": "unproved",
-      "sha256": "bad95eba9bfd80bf54a859777287e0e78c3be814f941eba9b71fb9f03c77ee70",
-      "review": "F18: server state composed of component-owned state"
+      "sha256": "6e1c17e2411185e675a730265c984987fcaf08b01bb5f45aaf9f912b9e920af6",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/store/migrations.rs": {
       "status": "unproved",
@@ -10517,8 +10522,8 @@
     },
     "src/studio.rs": {
       "status": "unproved",
-      "sha256": "21e1937f14dc61c3a06366b42c1d4497ab289ba7fb290bd14ab64fb0c4cd715d",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "934183b9b9a3cc68d061cad0b81764a9d2d02b9f293d6d8dd65decb263c75080",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/translations/apply.rs": {
       "status": "unproved",
@@ -10582,8 +10587,8 @@
     },
     "src/ucp/profile.rs": {
       "status": "unproved",
-      "sha256": "d9f9f8885310f765a65867df7c4a384509b2382be9db95a4c3f8b5590138fc95",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "e31df57fa03e7d5947e56e866568929df0cc0b4099ee5d92cea4bffa6445fb1e",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/ucp/readiness.rs": {
       "status": "unproved",
@@ -10841,8 +10846,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "9678af875ea5dbf423c202f5a990036cdf5e815bdb5f5ea06ed47444980ce2d6",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "5426e9fcc5c27682fe29a6b8092ba2d9f3a6c420837072d5d5624557203994b4",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11189,8 +11194,8 @@
       "review": "Designer acceptance: app-owned versioned style prompt, bounded style-only schema preserving native page content/structure, shared proposal validation unchanged for content edits. Registered visual_workspace RED to GREEN and real Qwen screenshot returns three review-only alternatives. Prompt registry/governance extends app-owned version files. SQL/inference/rendering remain unproved."
     },
     "src/project/catalog.json": {
-      "sha256": "56fb00cdc7cd94a386f8979dfc6026e5e8abbe90afb458336545d611c8c4ceb4",
-      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+      "sha256": "cb19acf536aebffe2c98466ff66bef5ef41d5b6f1229319b8ca6c32397594ad6",
+      "review": "Codex review of partial A04: inspected verified runtime profile loading, B2B commands and receipt access, history and release hooks, effective Studio and checkout projections, MCP, UCP and planner filtering. Exercised two tenants, refused direct writes and restart with an existing company. No kernel changes. Host startup, adapters and module selection remain unproved."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

@@ -728,6 +728,14 @@ the existing CI integration registry, with zero provider calls.
 [Exact scope and remaining core-RLS boundary](tenant-isolation.md). Grouped
 checks are behavioral evidence, not 100% endpoint/authorization coverage.
 
+## Native project installation
+
+The `project_runtime` suite starts the real host with a verified project lock for one synthetic
+tenant and the full default for a second tenant. It compares permission projections, public
+operations, MCP resources, planning, tools and UCP discovery with actual calls. It also checks
+that a tenant with a company cannot lose the procurement module on restart. The
+[operating notes](evidence/modular-commerce-a04.md) describe the supported profiles and limits.
+
 ## App platform suites
 
 Registered PostgreSQL suites exercise `app_consent`, `app_callbacks`,

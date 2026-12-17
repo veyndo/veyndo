@@ -967,7 +967,7 @@
       "runtime_sql": 3,
       "contract": {
         "provides": "studio.workspace",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "bindings": {
           "apps": "optional",
           "b2b": "projection",

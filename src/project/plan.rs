@@ -243,7 +243,7 @@ fn describe<'a>(
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Frozen {
+pub(super) struct Frozen {
     lock: ProjectLock,
     lock_sha256: String,
 }
@@ -262,7 +262,7 @@ impl Frozen {
 }
 
 /// A checksum lets an operator detect drift. It cannot grant access or prove who approved this file.
-fn recheck(catalog: &Catalog, frozen: Frozen) -> Check<String> {
+pub(super) fn verified(catalog: &Catalog, frozen: Frozen) -> Check<ProjectLock> {
     let saved = frozen.verify()?;
     let mut capabilities = Vec::new();
     for root in &saved.roots {
@@ -286,7 +286,7 @@ fn recheck(catalog: &Catalog, frozen: Frozen) -> Check<String> {
     if checksum(&fresh) != checksum(&saved) {
         return Err("project lock disagrees with providers in this build".into());
     }
-    Ok(serde_json::json!({"matches":true,"lockSha256":checksum(&fresh)}).to_string())
+    Ok(fresh)
 }
 
 pub(super) fn preview(
@@ -338,10 +338,11 @@ pub(super) fn run(catalog: &Catalog, mode: &str, files: Vec<String>) -> Check<St
     let read = |file: &String| std::fs::read(file).map_err(|e| format!("{file}: {e}"));
     let data = read(&files[0])?;
     if mode == "--project-check" {
-        return recheck(
+        let lock = verified(
             catalog,
             serde_json::from_slice(&data).map_err(|e| e.to_string())?,
-        );
+        )?;
+        return Ok(serde_json::json!({"matches":true,"lockSha256":checksum(&lock)}).to_string());
     }
     let desired = serde_json::from_slice(&data).map_err(|e| e.to_string())?;
     if mode == "--project-lock" {

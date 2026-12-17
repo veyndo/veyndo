@@ -360,6 +360,9 @@ pub async fn release<H: ReleaseHost>(
         return Err(bad("Duplicate selection"));
     }
     access::permit(&h, &keys)?;
+    if !host.module_installed(&t, "b2b") && keys.iter().any(|key| key.starts_with("b2b-")) {
+        return Err(bad("B2B is not installed in the target project"));
+    }
     let mut tx = a.db.begin().await?;
     context(&mut tx, &h, "staging.release").await?;
     lock_units(host, &mut tx, &t, &id, &keys).await?;

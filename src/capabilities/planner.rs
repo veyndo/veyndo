@@ -194,6 +194,7 @@ fn list(h: &RequestContext, request: ListRequest) -> Value {
     let include = request.include_unavailable.unwrap_or(false);
     let operations = registry::OPERATIONS
         .iter()
+        .filter(|op| crate::project::operation_available(h, op.name))
         .filter(|operation| {
             request
                 .names
@@ -205,7 +206,9 @@ fn list(h: &RequestContext, request: ListRequest) -> Value {
             admitted: admitted(operation, h),
             ucp: surfaces::UCP
                 .iter()
-                .filter(|declaration| declaration.operations.contains(&operation.name))
+                .filter(|declaration| {
+                    declaration.installed(h) && declaration.operations.contains(&operation.name)
+                })
                 .map(|declaration| declaration.id)
                 .collect(),
         })
@@ -228,6 +231,7 @@ fn list(h: &RequestContext, request: ListRequest) -> Value {
         .collect::<Vec<_>>();
     let ucp = surfaces::UCP
         .iter()
+        .filter(|declaration| declaration.installed(h))
         .map(|declaration| UcpCapability {
             id: declaration.id,
             version: declaration.version,

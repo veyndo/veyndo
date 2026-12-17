@@ -1422,7 +1422,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "a6b94af11278877a23cf6aaad605165ddbf9c93e050259a95ade198706c335e3",
+    "sourceHash": "e9e2510ec6b1f2709bd3f2bc94c0de46af7dc87db437a1c54b56f7bf02904ff1",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -1528,7 +1528,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "bbd91e77280e6b3e662054f84ab19aad71bac9f492844f7cce6ac908e1a538a0",
+    "sourceHash": "65b493e2e7cb496eb4793e149abba5fba627903af39d16c376efbd0c253e3610",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3402,7 +3402,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "acc713cba389a45e9aa7d031f2a8757d18bade8671ed10b1f449dac8c110b7ce",
+    "sourceHash": "59a6e0100ae3a16be52a44dd9ab62ad3ea35144b493b26636ef8c978d1290330",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -3598,7 +3598,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "d069642f879df13dc3ae3ea7554b77720d1209ba91ebc55abac61b174fc006eb",
+    "sourceHash": "cbb458a27fd822d93e21a4f278cb8bbb4e0cce8919325d03864c3ec6c5b051a6",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -3642,7 +3642,7 @@
       "pricing": "projection",
       "shop": "required"
     },
-    "contractHash": "a2a3908402126ab1eae232489b861e61d4d6ca7ebe4c37cbdcacfc8571388567",
+    "contractHash": "09708bf758701467814962ebe7387949056cbcde0db1b07dc733c0a692262fb6",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -3873,7 +3873,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "602ba6f4bd5ce99d7940eb823893324615f79fe0bad7090ddb587d21566370f0",
+    "sourceHash": "862b19e52d34798c0c0089a2817b4d2b83305af7bc31c25cb7a52adc5f8c369e",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
@@ -3900,6 +3900,6 @@
     "tests": [
       "workspace_roles"
     ],
-    "version": "1.0.0"
+    "version": "1.1.0"
   }
 }

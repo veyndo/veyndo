@@ -175,6 +175,6 @@ pub(super) async fn merchant_overview(
         "learning":{"timeline":facts.learning_timeline,"variants":facts.variants,"method":"epsilon-greedy with smoothed purchase rate","reward":"simulated order","causalUpliftProven":false},
         "activity":facts.activity,"channels":facts.channels,
         "connections":{"providers":providers.providers,"chatgptAccountLinked":false,"claudeAccountLinked":false,"localMCPConfig":{"mcpServers":{"veyndo":{"command":"python3","args":[env::current_dir().unwrap().join("scripts/mcp_stdio.py").to_string_lossy()],"env":{"COMMERCE_URL":"http://127.0.0.1:8787","COMMERCE_TENANT":t}}}},"localMCP":true,"ucpCheckout":true,"remoteOAuth":false},
-        "capabilities":OPERATIONS.iter().map(|operation|operation.name).collect::<Vec<_>>()
+        "capabilities":OPERATIONS.iter().filter(|op| crate::project::operation_available(&h, op.name)).map(|operation|operation.name).collect::<Vec<_>>()
     })))
 }

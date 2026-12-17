@@ -18,7 +18,11 @@ export type AccountProfile = {
   profile: Contact;
   addresses?: AddressList;
 };
-export type AccountOptions = { countries: string[]; payments: Payment[] };
+export type AccountOptions = {
+  countries: string[];
+  payments: Payment[];
+  disabledModules?: string[];
+};
 export type CustomerDownload = {
   id: string;
   orderId: string;

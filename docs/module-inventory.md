@@ -403,6 +403,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/pos/settlement.rs](../src/pos/settlement.rs) | Cash admission and the POS order annotation are owned by the POS component. |
 | [src/project/installed.rs](../src/project/installed.rs) | Resolve active packages through the existing tenant stores and app port resolver. Never install from a plan. |
 | [src/project/plan.rs](../src/project/plan.rs) | Offline resolution of native project profiles. Planning never installs providers or grants access. |
+| [src/project/runtime.rs](../src/project/runtime.rs) | Host-owned, immutable native installations for this process. No request may choose its own lock. |
 | [src/project/schema.rs](../src/project/schema.rs) | Versioned capability selection, resolved provider and review contracts shared by the host and CLI. |
 | [src/project.rs](../src/project.rs) | Validate the compiled module catalog against the canonical operation registry before host startup. |
 | [src/proposal_apply.rs](../src/proposal_apply.rs) | Proposal application lives in the studio component; these entries lend it the server's ports. |
@@ -3560,6 +3561,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/product_lab.py](../scripts/product_lab.py) | Local full-app example lifecycle; private keys and independent code/data, no automatic installation. |
 | [scripts/product_models.py](../scripts/product_models.py) | Real native product GLB upload, variant materials, isolated preview, CAS, channel admission and selected release. |
 | [scripts/production_foundations.py](../scripts/production_foundations.py) | Strict non-owner PostgreSQL runtime, pool isolation, inventory and two-replica invalidation regressions. |
+| [scripts/project_runtime.py](../scripts/project_runtime.py) | Exercise two native installations in one process, then refuse removal with outstanding companies. |
 | [scripts/proposal_simulation.py](../scripts/proposal_simulation.py) | Simulate-then-apply over actual HTTP/PostgreSQL with Rust HTTP and worker processes and a synthetic model (never live inference). |
 | [scripts/protocols.py](../scripts/protocols.py) | Protocol flows exercise the same commerce core; model smoke test is opt-in. |
 | [scripts/providers.py](../scripts/providers.py) | Cloud wire-contract tests using local HTTP servers, NOT live cloud inference. |
