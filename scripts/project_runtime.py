@@ -184,13 +184,33 @@ def manual_order(headers):
 
 def company(headers):
     shop = headers['x-tenant']
-    request({'x-tenant': shop}, '/store-api/account/register',
+    registration = request({'x-tenant': shop}, '/store-api/account/register',
             {'email': 'buyer-'+shop+'@example.test', 'password': 'Synthetic-buyer-2026!',
              'name': 'Ada Project', 'firstName': 'Ada', 'lastName': 'Project'})
-    buyer = request(headers, '/api/merchant/customers/lookup?limit=20&query=Ada%20Project')['elements'][0]['id']
-    request(headers, '/api/b2b/company.create', {'id': 'c'+uuid.uuid4().hex[:8], 'revision': 0,
+    session = {'x-tenant': shop, 'x-customer-token': registration['customerToken']}
+    buyer = request(session, '/store-api/account/profile')['id']
+    created = request(headers, '/api/b2b/company.create', {'id': 'c'+uuid.uuid4().hex[:8], 'revision': 0,
             'data': {'name': {'en-GB': 'Example'}, 'active': True, 'vatId': ''}, 'customerId': buyer})
     assert request(headers, '/api/b2b/companies', {})['companies']
+    return created, session
+
+
+def upgraded_catalog(owner):
+    created, session = company(owner)
+    unit = created['unitId']
+    saved = request(owner, '/api/b2b/unit.save', {'id': unit, 'companyId': created['id'], 'revision': 1,
+                    'data': {'name': {'en-GB': 'Restricted'}, 'active': True, 'currency': 'EUR',
+                             'restrictedCatalog': True, 'budgetPeriod': 'month'}})
+    cart = request(session, '/store-api/checkout/cart', {})
+    session['sw-context-token'] = cart['token']
+    request(session, '/store-api/b2b/select', {'unitId': unit, 'revision': cart['revision']})
+    criteria = {'ids': ['chair', 'lamp'], 'limit': 1}
+    assert request(session, '/store-api/product', criteria)['elements'] == []
+    request(owner, '/api/b2b/catalog.save', {'unitId': unit, 'revision': saved['revision'], 'productIds': ['lamp']})
+    assert [p['id'] for p in request(session, '/store-api/product', criteria)['elements']] == ['lamp']
+    request(session, '/store-api/product/chair', expected=404)
+    request({'x-tenant': owner['x-tenant']}, '/store-api/product/chair')
+    print('PASS private and public product visibility after procurement installation')
 
 
 def fresh_installations(env, directory, profiles, locks, suffix):
@@ -267,22 +287,26 @@ def procurement_schema(installed):
     """Check physical tables, enforced isolation, cross-component keys and actual ledger entries."""
     tables = set(database("""SELECT relname FROM pg_class WHERE relnamespace='public'::regnamespace
                             AND relkind='r' AND left(relname,4)='b2b_';""").splitlines())
-    expected = {'b2b_units', 'b2b_catalog', 'b2b_companies'}
+    expected = set()
     if installed:
-        expected.update({'b2b_members', 'b2b_lists', 'b2b_quotes', 'b2b_approvals', 'b2b_budget_allocations'})
+        expected.update({'b2b_units', 'b2b_catalog', 'b2b_companies', 'b2b_members', 'b2b_lists', 'b2b_quotes', 'b2b_approvals', 'b2b_budget_allocations'})
     assert tables == expected, tables
     assert database("""SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace
                        AND relkind='r' AND left(relname,4)='b2b_' AND relrowsecurity AND relforcerowsecurity;""") == str(len(tables))
     keys = database("""SELECT count(*) FROM pg_constraint WHERE contype='f' AND convalidated
                     AND connamespace='public'::regnamespace AND conname IN
-                    ('b2b_approvals_tenant_cart_id_fkey','b2b_quotes_tenant_cart_id_fkey',
+                    ('app_record_references_tenant_company_id_fkey','app_record_references_tenant_unit_id_fkey',
+                     'b2b_approvals_tenant_cart_id_fkey','b2b_quotes_tenant_cart_id_fkey',
                      'b2b_members_tenant_customer_id_fkey','b2b_budget_allocations_tenant_order_id_fkey');""")
-    assert keys == ('4' if installed else '0'), keys
+    assert keys == ('6' if installed else '0'), keys
     canonical = database("""SELECT count(*) FROM commerce_migrations WHERE version IN
-        ('b2b/0001-baseline','customers/0001-baseline','orders/0001-baseline','checkout/0001-baseline');""")
-    assert canonical == ('4' if installed else '0'), canonical
+        ('apps/0001-baseline','b2b/0001-baseline','customers/0001-baseline','orders/0001-baseline','checkout/0001-baseline');""")
+    assert canonical == ('5' if installed else '0'), canonical
+    guard = database("""SELECT count(*) FROM pg_constraint WHERE conname='app_no_procurement'
+                        AND conrelid='public.app_record_references'::regclass AND convalidated;""")
+    assert guard == ('0' if installed else '1'), guard
     if not installed:
-        assert database("SELECT count(*) FROM commerce_migrations WHERE version LIKE '%/without-procurement-v1';") == '4'
+        assert database("SELECT count(*) FROM commerce_migrations WHERE version LIKE '%/without-procurement-v2';") == '5'
     print('PASS procurement schema', len(tables), 'tables and', keys, 'cross-component keys')
 
 
@@ -290,6 +314,18 @@ def enable_procurement(env, tenant):
     """Fail the final ledger insert on the disposable fixture, then retry with the full binary."""
     procurement_schema(False)
     orders = "SET rac.system='on'; SELECT to_jsonb(o) FROM orders o WHERE tenant=:'shop' ORDER BY id;"
+    # Even direct writes must not create dangling references while the owner is absent.
+    for field in ('company_id', 'unit_id'):
+        database(f"""SET rac.system='on';
+            DO $$ DECLARE blocked text;
+            BEGIN
+                INSERT INTO app_record_references(tenant,app,entity,record_id,field,position,{field})
+                VALUES ('fixture','test','test','test','test',1,'missing');
+                RAISE EXCEPTION 'Missing app reference guard';
+            EXCEPTION WHEN check_violation THEN
+                GET STACKED DIAGNOSTICS blocked = CONSTRAINT_NAME;
+                IF blocked <> 'app_no_procurement' THEN RAISE; END IF;
+            END $$;""")
     before = database(orders, '-v', 'shop=' + tenant)
     assert len(before.splitlines()) >= 2
     serve_only = {**env, 'BOOTSTRAP_MODE': 'serve', 'DATABASE_RUNTIME_URL': env['DATABASE_URL']}
@@ -297,7 +333,7 @@ def enable_procurement(env, tenant):
     assert early.returncode and b'Schema not ready: b2b/0001-baseline' in early.stderr, early.stderr
     migrate = {**env, 'BOOTSTRAP_MODE': 'migrate'}
     database("""ALTER TABLE commerce_migrations ADD CONSTRAINT fixture_block_completion
-                CHECK (version <> 'checkout/0001-baseline');""")
+                CHECK (version <> 'apps/0001-baseline');""")
     try:
         failed = subprocess.run([HOST], cwd=ROOT, env=migrate, capture_output=True, timeout=60)
         assert failed.returncode and b'record complete baseline' in failed.stderr, failed.stderr
@@ -400,7 +436,7 @@ def packaged_server(bundle, omitted):
         process = serve(env, 'http://'+address, log)
         try:
             if 'b2b' in omitted:
-                company(owner)
+                upgraded_catalog(owner)
                 reason = b'existing companies'
             else:
                 open_register(owner, True)

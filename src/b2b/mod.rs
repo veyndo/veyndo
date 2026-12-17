@@ -32,6 +32,12 @@ pub(crate) use gateway::invoke;
 pub(crate) use purchase::preview;
 /// Keep the entire module active for existing companies, even when no purchase is currently open.
 pub(crate) async fn unused(a: &App, tenant: &str) -> veyndo_core::Result<bool> {
+    if !crate::project::process_includes("b2b") {
+        let mut tx = a.db.begin().await?;
+        if crate::migrations::procurement_absent(&mut tx).await? {
+            return Ok(true);
+        }
+    }
     references::unused(&a.core, tenant).await
 }
 

@@ -169,8 +169,11 @@ triggers, row security and grants. A foreign key or policy that references a lat
 component's table is created in that later component's file.
 
 Readiness (`ready`) checks each migration against the process selection. A fresh process
-without procurement can record four [reviewed baseline subsets](../src/migrations/selection.rs)
-under distinct versions and checksums. These defer five tables and four foreign keys.
+without procurement can record five [reviewed baseline subsets](../src/migrations/selection.rs)
+under distinct versions and checksums. These defer all eight procurement tables
+and six foreign keys. A temporary check prevents company and unit references in
+app records until the foreign keys take over. Earlier partial installations keep
+their original three tables and checksums until completion.
 An existing full schema stays intact. Before serving the full profile, run the current
 full binary in `BOOTSTRAP_MODE=migrate` to complete the deferred statements and record
 the original checksums in one transaction. A full binary cannot serve the partial

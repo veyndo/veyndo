@@ -201,7 +201,6 @@
         "pricing"
       ],
       "foreign_tables": {
-        "b2b_catalog": "read: stays: the private unit catalogue scope filters inside the paginated catalogue, search and category queries so cursors and limits stay correct (catalog_channel.sql, catalog_reads.rs, catalog_search.sql, category_listing.sql)",
         "knowledge_documents": "read: stays: category pages with a saved fact query select confirmed public claims inside the paginated listing (category_listing.sql)",
         "knowledge_relations": "read: stays: category pages with a saved fact query select confirmed public claims inside the paginated listing (category_listing.sql)",
         "languages": "read: stays: product translation reads join the global language registry to map locales inside the paginated or locked catalogue statement (app_references.rs, translation_runs.rs, workspace.rs, imported_lines/labels.sql)",

@@ -77,6 +77,7 @@ pub(crate) async fn apply(pool: &PgPool) {
         earlier.is_none(),
         "This database was set up by the pre-baseline release; there is no upgrade path from it. Set up a new database"
     );
+    let parts = selection::installed(pool).await;
     let mut applied = Vec::with_capacity(schema::MIGRATIONS.len());
     let mut missing = Vec::new();
     let mut purchasing = crate::project::process_includes("b2b");
@@ -84,7 +85,7 @@ pub(crate) async fn apply(pool: &PgPool) {
         let mut current = store::applied_checksum(pool, version)
             .await
             .expect("migration status");
-        if let Some(part) = selection::PARTS.get(version) {
+        if let Some(part) = parts.get(version) {
             let reduced = store::applied_checksum(pool, &part.version)
                 .await
                 .expect("partial migration status");
@@ -110,10 +111,10 @@ pub(crate) async fn apply(pool: &PgPool) {
     }
     let pending = pending(&applied);
     if purchasing {
-        selection::complete(pool, missing).await;
+        selection::complete(pool, parts, missing).await;
     }
     for (version, source) in pending {
-        let (version, source) = match selection::PARTS.get(version) {
+        let (version, source) = match parts.get(version) {
             Some(part) if !purchasing => (part.version.as_str(), part.shared.as_str()),
             _ => (version, source),
         };
@@ -196,16 +197,32 @@ pub(crate) async fn seed_demo(a: &App, setup: &PgPool) {
         .expect("record completed seed");
 }
 
+/// A disabled service can still own data. Skip its read guards only when the
+/// database explicitly records the empty installation and has not been upgraded.
+pub(crate) async fn procurement_absent(conn: &mut sqlx::PgConnection) -> veyndo_core::Result<bool> {
+    if crate::project::process_includes("b2b") {
+        return Ok(false);
+    }
+    let part = &selection::CURRENT[selection::PROCUREMENT];
+    if store::applied_checksum(&mut *conn, &part.version).await? != Some(hash(&part.shared)) {
+        return Ok(false);
+    }
+    Ok(store::applied_checksum(conn, selection::PROCUREMENT)
+        .await?
+        .is_none())
+}
+
 /// Every migration this binary ships must be recorded with the checksum of the shipped file. Migrations
 /// a newer release recorded are not this binary's concern: expand/contract keeps them compatible.
 pub(crate) async fn ready(db: &veyndo::scoped_pool::ScopedPool) {
+    let parts = selection::installed(db).await;
     for (version, source) in schema::MIGRATIONS {
         let current = store::applied_checksum(db, version)
             .await
             .expect("Run BOOTSTRAP_MODE=migrate before serving");
         if current.is_none()
             && !crate::project::process_includes("b2b")
-            && let Some(part) = selection::PARTS.get(version)
+            && let Some(part) = parts.get(version)
         {
             let reduced = store::applied_checksum(db, &part.version)
                 .await

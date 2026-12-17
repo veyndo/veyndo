@@ -90,7 +90,7 @@ Diese historische Messung stammt aus der Zeit vor dem Umbau der Beschaffung und 
 - [x] [Prozessauswahl](../../src/project/runtime.rs) begrenzt auch ungenannte und neu angelegte Mandanten. Ein widersprechender Mandantenstand scheitert vor dem Datenbankstart. Vor der ersten Anfrage prüft der Server für die betroffenen Shops bestehende Firmen und Kassen. Schon eine bestehende Firma oder Kasse verhindert die Deaktivierung.
 - [x] Ausgeschlossene Router werden im Prozess gar nicht eingebunden. Für verschiedene Mandanten im selben Prozess bleiben die Zugriffskontrollen aktiv. HTTP, MCP, UCP, Studio-Rechte, Ereignisauswahl und Shopoptionen berücksichtigen die Auswahl.
 - [x] `veyndo --project-check project.lock.json --runtime` zeigt nach der Vertragsprüfung, ob das Programm die Auswahl unterstützt. Die Ausgabe nennt fehlende Fähigkeiten in `missingCapabilities`. Der [Prozesstest](../../scripts/testing/host_process.py) installiert genau diese Auswahl nach und prüft das Ergebnis. `requiresApplicationChecks` kennzeichnet die weiterhin notwendigen Prüfungen in der Zielumgebung, etwa Datenbestand und laufende Verpflichtungen.
-- [ ] Die übrigen 20 Servermodule einzeln entkoppeln. Drei Tabellen der Beschaffung sind noch mit anderen Modulen verbunden. Die Migrationen und Hintergrunddienste müssen noch vollständig aus der Auswahl entstehen.
+- [ ] Die übrigen 20 Servermodule einzeln entkoppeln. Die Migrationen und Hintergrunddienste müssen noch vollständig aus der Auswahl entstehen.
 
 ### B2B und Kasse unabhängig bauen
 
@@ -159,19 +159,23 @@ Mit der regulären isolierten Testumgebung prüft `python3 scripts/project_runti
 
 ### Beschaffung nachinstallieren
 
-Bei einer neuen Datenbank bestimmt die Prozessauswahl, welche Tabellen entstehen. Im gemeinsamen Betrieb mehrerer Mandanten kann ein einzelner Shop das Schema des Prozesses nicht verkleinern. Die [Aufteilung](../../src/migrations/selection.rs) gilt ausschließlich für vier per SHA-256 geprüfte Fassungen der Baselines von Beschaffung, Kunden, Aufträgen und Checkout.
+Bei einer neuen Datenbank bestimmt die Prozessauswahl, welche Tabellen entstehen. Im gemeinsamen Betrieb mehrerer Mandanten kann ein einzelner Shop das Schema des Prozesses nicht verkleinern. Die [Aufteilung](../../src/migrations/selection.rs) gilt für fünf per SHA-256 geprüfte Baselines von Beschaffung, Kunden, Aufträgen, Checkout und Apps.
 
-| Zustand | B2B-Tabellen | Fremdschlüssel zu Kunden, Aufträgen und Warenkörben |
+| Zustand | B2B-Tabellen | Fremdschlüssel zwischen Beschaffung und anderen Modulen |
 | --- | ---: | ---: |
-| Neue Installation ohne Beschaffung | 3 | 0 |
-| Abbruch beim letzten Eintrag im Migrationsprotokoll | 3 | 0 |
-| Erfolgreiche Nachinstallation oder Vollprofil | 8 | 4 |
+| Neue Installation ohne Beschaffung | 0 | 0 |
+| Abbruch beim letzten Eintrag im Migrationsprotokoll | 0 | 0 |
+| Erfolgreiche Nachinstallation oder Vollprofil | 8 | 6 |
 
-Ohne Beschaffung entfallen Mitgliedschaften, Listen, Angebote, Freigaben und Budgetzuweisungen. Firmen und Einheiten bleiben wegen der Referenzen von Apps und der Prüfungen beim Löschen von Methoden und Währungen erhalten. Der Produktkatalog greift noch auf die Katalogzuordnungen zu. Das Entfernen eines Moduls löscht keine vorhandenen Tabellen.
+Ohne Beschaffung verhindert eine Datenbankregel, dass Apps Firmen oder Einheiten referenzieren. Der [Migrationslauf](../../src/migrations.rs) ergänzt alle zurückgestellten Anweisungen in der ursprünglichen Reihenfolge. Die beiden Fremdschlüssel der Apps ersetzen die Regel in derselben Transaktion. Erst nach erfolgreichem Abschluss sind die fünf vollständigen Einträge im Migrationsprotokoll sichtbar. Die ursprünglichen Prüfsummen bleiben erhalten. Vor dem Start einer älteren Vollversion auf einer reduzierten Datenbank muss die aktuelle Vollversion die Migration abschließen.
 
-Der [Migrationslauf](../../src/migrations.rs) protokolliert jeden reduzierten Teil mit eigener Version und Prüfsumme. Beim Wechsel zum Vollprofil ergänzt er die zurückgestellten Anweisungen in der ursprünglichen Reihenfolge innerhalb einer Transaktion. Erst nach erfolgreichem Abschluss sind die vier vollständigen Einträge sichtbar. Die ursprünglichen Prüfsummen gelten unverändert. Eine ältere Vollversion benötigt vor dem Zugriff auf eine solche reduzierte Datenbank die Nachinstallation durch die neue Version.
+Die erste reduzierte Version behält bei einem Neustart ihre drei Tabellen. Die Prüfungen für bestehende Firmen, Währungen und Methoden bleiben dort und auf vollständigen Datenbanken aktiv. Nur eine nachweislich leere Installation der zweiten Version überspringt diese Zugriffe. Im lokalen Versionswechsel mit PGlite ergaben sich nacheinander 3 Tabellen mit der alten Version, 3 nach dem Neustart mit der neuen, 8 nach der Nachinstallation und jeweils 8 bei erneuter Migration mit dem neuen und dem alten reduzierten Programm.
 
-Der [Integrationstest](../../scripts/project_runtime.py) blockiert in der Testdatenbank den letzten Eintrag, kontrolliert den Rollback, wiederholt die Installation und vergleicht die vollständigen Bestellzeilen. Er prüft erzwungene Zeilensicherheit und die vier Fremdschlüssel. Mit PGlite bestanden der reduzierte Paketstart und die Auswahl über die Sperrdatei im Standardprogramm. Bei einzelnen Neustarts meldete PGlite einen fehlenden PostgreSQL-Portalnamen. Die Wiederholungen bestanden, beim Standardprogramm mit abgeschalteten Demodaten. Die Prüfung mit regulärem PostgreSQL steht aus.
+Der [Integrationstest](../../scripts/project_runtime.py) blockiert den letzten Eintrag, kontrolliert den Rollback, wiederholt die Installation und vergleicht die vollständigen Bestellzeilen. Er prüft erzwungene Zeilensicherheit, die sechs Fremdschlüssel und direkte Schreibversuche auf App-Referenzen. Nach dem Wechsel erhält ein Firmenkunde desselben Shops zunächst keine Produkte und danach nur das freigegebene Produkt. Ein öffentlicher Besucher kann weiterhin ein anderes Produkt aufrufen.
+
+Der [Katalog](../../components/catalog/src/store/catalog_reads.rs) bezieht die Produktauswahl über die autorisierte Firmeneinheit. Er filtert vor der Seiteneinteilung. Eine leere Freigabe bleibt von einem öffentlichen Katalog unterscheidbar. Die [B2B-Tests](../../scripts/b2b.py) prüfen auch Suche, direkte Zugriffe und Geschwistervarianten. Damit sinkt die Zahl der deklarierten Fremdzugriffe von 70 auf 69.
+
+Die lokalen Paketprüfungen verwenden PGlite ohne Demodaten. Die Prüfung paralleler Bestellungen mit getrennten PostgreSQL-Verbindungen bleibt der CI vorbehalten. Alle 19 separat erzeugten Komponenten lassen sich lokal bauen und testen. Die [Strukturprüfung](../../scripts/testing/component_mirrors_check.py) erkennt jetzt auch Server-Features, die in einer virtuellen Cargo-Arbeitsumgebung unzulässig sind.
 
 ### Bisherige Daten und Reihenfolge
 

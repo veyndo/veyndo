@@ -1967,8 +1967,8 @@
     },
     "components/catalog/src/ports.rs": {
       "status": "unproved",
-      "sha256": "ff9e18c3f5da6075ef3acedd688b6f7fd3e7d7f5abcf77ef82057b6c3b78cf60",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "c718c24557e25a65c2b565b380f7feeaf9b1bf3f7d2bbf4feef65cc70aca7ba2",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "components/catalog/src/service/asset_access.rs": {
       "status": "unproved",
@@ -1982,8 +1982,8 @@
     },
     "components/catalog/src/service/catalog_reads.rs": {
       "status": "unproved",
-      "sha256": "843968be603e06f3c5d7b5693baacac81882c91a7f0bebdb98146f57114bdf24",
-      "review": "Batch R2/R3 release integration: listing projection reads and their hydration are marked replica reads; cart lookups stay on the primary (owner-approved 2026-12-01)"
+      "sha256": "608aa8138a0e350a4c6e50d0d79cb514719297c49710eb1d875dec5321742f1f",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "components/catalog/src/service/categories.rs": {
       "status": "unproved",
@@ -2067,8 +2067,8 @@
     },
     "components/catalog/src/store/catalog_reads.rs": {
       "status": "unproved",
-      "sha256": "a4976593c42c063ee80ff905a896db7d268bbef63cc491050f8a9f085114780e",
-      "review": "Batch R2/R3 release integration: listing projection reads and their hydration are marked replica reads; cart lookups stay on the primary (owner-approved 2026-12-01)"
+      "sha256": "f7460922cf3ce95a081abbd06689b41de7e9150a56aa73c08f929184adf5998c",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "components/catalog/src/store/categories.rs": {
       "status": "unproved",
@@ -2297,8 +2297,8 @@
     },
     "components/catalog/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "69147eb825a08d097bb0bd30168786de82189c19280719605dd8cf6cb17905e0",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "9abf6c27a2945a3b87728fbcb96acff846ce622641717bb29076fa42115b9b3f",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "components/checkout/src/domain/admin_order.rs": {
       "status": "reviewed-binding",
@@ -9092,8 +9092,8 @@
     },
     "src/b2b/mod.rs": {
       "status": "unproved",
-      "sha256": "a3e75f45cf8c88b8527f757b7f36a933594460cb58a8fae44133f99bf8651b31",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "6b5874f5788102d98594e72d640be2eb4de3e5ef5ab4a2e0b62b71a157c2127a",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "src/b2b/orders.rs": {
       "status": "unproved",
@@ -9417,8 +9417,8 @@
     },
     "src/commerce/catalog_ports.rs": {
       "status": "unproved",
-      "sha256": "d6df5f442e6ca808999b902ae5e26ef0b0f6ba290280a521b6cb857aa7203763",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "24f824a70f4c373f08790d80d21d50dd9eddccf7fef3c2c375db7c5602152a2e",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "src/commerce/configuration.rs": {
       "status": "unproved",
@@ -9947,13 +9947,13 @@
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
-      "sha256": "35bb7d22e63a8360fd5d7e964edea3e6643e037785d3901058699511bd8e84b1",
-      "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
+      "sha256": "01b883fea8f223329966d8217a52f8c10e6e6707c5c1f35921c9fb3954d415b9",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "src/migrations.rs": {
       "status": "unproved",
-      "sha256": "6c8cca9f4a7f398b9e9d28b9550fb9c56d18303d19fc1d1226bb7a4785a6815a",
-      "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
+      "sha256": "4989c3771c65f991acccba7c056ffc09790e758c2fb6ff0a92ae22f23674b0bc",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -10422,8 +10422,8 @@
     },
     "src/ports/pricing.rs": {
       "status": "unproved",
-      "sha256": "fe4dec740e8ece91a412fd9a7cf6d08bca770faa144f6f0d2a8e007d34629836",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "15644af508a9239f5acc879cbe1946685772d3e814f7ad8805adf687da80bc79",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "src/ports/procurement.rs": {
       "status": "unproved",
@@ -10437,8 +10437,8 @@
     },
     "src/ports/shipping.rs": {
       "status": "unproved",
-      "sha256": "940776ee0a322b8c8f8c330e7a264d2fc2318546716c061a3902dc30466f3104",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "3f08a67e32660bae9d8f1c85d371804d277268bb65344a0240abb794ea285104",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "src/ports/shop.rs": {
       "status": "unproved",
@@ -10976,8 +10976,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "d1b6b4185021b96bd2df705602e3fb311b7f6e3833308b74c78d72d260833dca",
-      "review": "Bind UCP negotiation routes to procurement in the project catalog, keeping SDK names stable. Reduced profile tests check route ownership, absence at HTTP and lock agreement with standard builds."
+      "sha256": "11df151673486b6693df3da21f597d45861be3933feeef8494d54003d417c286",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11348,8 +11348,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "8dc22275b374bbb6de00cd24a95135044cb76f32d8053673dfdad7048dfcefd4",
-      "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
+      "sha256": "e10d7b126a10fc61b7b0cb4f238a7fb3dd46fa55be29f55a2a476292a21fd392",
+      "review": "Review optional procurement schema, atomic app reference replacement and compatibility with earlier partial schemas. Private product selections are resolved by the owner and filtered before SQL pagination. Verify empty selection, variant privacy and migration rollback."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

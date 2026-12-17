@@ -39,6 +39,18 @@ impl Shoppers for Server {
 }
 
 impl Shop for Server {
+    fn private_products<'a>(
+        &'a self,
+        tenant: &'a str,
+        unit: &'a str,
+    ) -> PortFuture<'a, Vec<String>> {
+        Box::pin(async move {
+            if !crate::project::module_for_shop(tenant, "b2b") {
+                return Err(veyndo_core::bad("Company catalog is unavailable"));
+            }
+            crate::b2b::catalog::listed(&mut *self.0.db.begin().await?, tenant, unit).await
+        })
+    }
     fn languages<'a>(&'a self, tenant: &'a str) -> PortFuture<'a, ContentLanguages> {
         Box::pin(async move {
             let (settings, _) = commerce::config(&self.0, tenant).await?;

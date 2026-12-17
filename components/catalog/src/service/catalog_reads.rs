@@ -109,16 +109,8 @@ pub async fn page(
     } else {
         Vec::new()
     };
-    let mut rows = catalog_reads::page(
-        &c.core,
-        tenant,
-        chain,
-        criteria,
-        &locale,
-        &main,
-        &name_locales,
-    )
-    .await?;
+    let mut rows =
+        catalog_reads::page(c, tenant, chain, criteria, &locale, &main, &name_locales).await?;
     let has_more = rows.len() > limit;
     rows.truncate(limit);
     let products = localize(c, tenant, chain, rows).await?;
@@ -200,7 +192,7 @@ pub async fn family(
         .collect();
     let mut result = localize(c, tenant, chain, roots).await?;
     let (variants, next_cursor) =
-        catalog_reads::variants(&c.core, tenant, &family, criteria, limit).await?;
+        catalog_reads::variants(c, tenant, &family, criteria, limit).await?;
     result.extend(variants);
     // A deep-linked SKU remains visible even when it is outside the requested page.
     if !result.iter().any(|p| p.id == id) {

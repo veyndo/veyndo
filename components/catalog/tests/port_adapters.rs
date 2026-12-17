@@ -50,6 +50,9 @@ impl LiveShop {
 }
 
 impl Shop for LiveShop {
+    fn private_products<'a>(&'a self, _: &'a str, _: &'a str) -> PortFuture<'a, Vec<String>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
     fn languages<'a>(&'a self, _: &'a str) -> PortFuture<'a, ContentLanguages> {
         Box::pin(async { Ok(Self::languages()) })
     }

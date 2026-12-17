@@ -42,6 +42,12 @@ pub struct Visit {
 
 /// The shop around the catalogue: its languages, its environments and its change history.
 pub trait Shop: Send + Sync {
+    /// Resolve a server-authorized private scope. An empty selection admits no products.
+    fn private_products<'a>(
+        &'a self,
+        tenant: &'a str,
+        unit: &'a str,
+    ) -> PortFuture<'a, Vec<String>>;
     fn languages<'a>(&'a self, tenant: &'a str) -> PortFuture<'a, ContentLanguages>;
     /// The languages inside a transaction, share-locked so they cannot change before it commits.
     fn languages_shared<'a>(

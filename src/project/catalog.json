@@ -970,7 +970,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "9ad84fa9405e3ea1b80aaaaa85a22ac7b4b5d807d35b34c968338fe7a112e0a3",
+    "sourceHash": "e97c74b46bcc97d99eb34528323fe8cda78da0c45638936e252b72056c5b44e0",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1541,7 +1541,7 @@
       "PUT /api/merchant/custom-types/{id}",
       "GET /health"
     ],
-    "sourceHash": "3e3e117fb6cf06e28cb0fd1ae671f72bec09f6fc06b36c6113f5555d34e9518a",
+    "sourceHash": "29b1931a4e9511499502a2641328eaf769a866e719d69778f949e9f95254da47",
     "studio": [],
     "surfaces": [],
     "tables": [

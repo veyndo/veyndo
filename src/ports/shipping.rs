@@ -56,9 +56,12 @@ impl MethodReferences for Guards {
         tx: &'a mut PgConnection,
         m: &'a MethodReference<'a>,
     ) -> PortFuture<'a, i64> {
-        Box::pin(crate::b2b::references::method_units(
-            tx, m.tenant, m.allowed, m.id,
-        ))
+        Box::pin(async move {
+            if crate::migrations::procurement_absent(tx).await? {
+                return Ok(0);
+            }
+            crate::b2b::references::method_units(tx, m.tenant, m.allowed, m.id).await
+        })
     }
 }
 
