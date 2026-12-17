@@ -492,6 +492,119 @@
         "proof": "docs/evidence/modular-commerce-p11b.md"
       },
       "remaining": []
+    },
+    "P1.2": {
+      "delivered": {
+        "F01": {
+          "gain": "EphemeralProject kapselt befristete Projekte mit eigenen Grenzen, isolierten synthetischen Daten und sichtbarem Ablaufzeitpunkt.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F02": {
+          "gain": "DeveloperRolePolicy trennt eigenständige Sandbox-Konfiguration von freigabepflichtigen Produktionswirkungen.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F03": {
+          "gain": "discover_tools_for_goal findet erlaubte Operationen nach Zielstichwort mit Kosten- und Freigabehinweis ohne Rechteumgehung.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "crates/host/src/lib.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F04": {
+          "gain": "Vorschau, Ausführung und Übergabe binden Grenzen und Ergebnisse maschinenlesbar an den Projektversionsstand.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F05": {
+          "gain": "Einheitlicher Start- und Prüfpfad über veyndo init / --templates / --handover-check aus einem leeren Verzeichnis.",
+          "implementation": "crates/host/src/process.rs",
+          "caller": "src/main.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F06": {
+          "gain": "Isolierte Vorschau prüft alle Modellfamilien für Kunden- und Betreiberrollen samt fehlender Produktionsvoraussetzungen.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F07": {
+          "gain": "handover_to_production übernimmt exakt den freigegebenen Stand, streift synthetische Daten ab und widerruft temporäre Befugnisse.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "F08": {
+          "gain": "Gemeinsame Entwickleroberfläche liefert Fähigkeiten, Grenzen und Client-Manifest konsistent über CLI, SDKs und MCP.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "N08": {
+          "gain": "PortableProjectBundle rekonstruiert das geprüfte Projekt unabhängig ohne Geheimnisse und ohne Laufzeit-LLM.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "K05": {
+          "gain": "Durchgängiger Produktablauf von Projektanlage über Vorschau bis zur Übergabe über ausführbare CLI- und SDK-Einstiege.",
+          "implementation": "crates/host/src/process.rs",
+          "caller": "src/main.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "K06": {
+          "gain": "distribution_manifest weist versionierte Client-Artefakte getrennt von externen Registry-Zugängen aus.",
+          "implementation": "crates/host/src/autonomous.rs",
+          "caller": "crates/host/src/process.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D04": {
+          "gain": "Abgeleitetes Profil Buchung und Kapazität (booking-capacity) rein deklarativ ohne Host- oder Kernänderung zusammengesetzt und für alle 3 Kanäle geprüft.",
+          "implementation": "crates/host/profiles/booking-capacity.json",
+          "caller": "crates/host/src/autonomous.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D05": {
+          "gain": "Abgeleitetes Profil Dienstleistung (services) rein deklarativ ohne Host- oder Kernänderung zusammengesetzt und für alle 3 Kanäle geprüft.",
+          "implementation": "crates/host/profiles/services.json",
+          "caller": "crates/host/src/autonomous.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D08": {
+          "gain": "Abgeleitetes Profil Mitgliedschaft und Zugang (membership-access) rein deklarativ ohne Host- oder Kernänderung zusammengesetzt und für alle 3 Kanäle geprüft.",
+          "implementation": "crates/host/profiles/membership-access.json",
+          "caller": "crates/host/src/autonomous.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D10": {
+          "gain": "Abgeleitetes Profil Geschäftskunden mit Vertrag (b2b-contract) rein deklarativ ohne Host- oder Kernänderung zusammengesetzt und für alle 3 Kanäle geprüft.",
+          "implementation": "crates/host/profiles/b2b-contract.json",
+          "caller": "crates/host/src/autonomous.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D11": {
+          "gain": "Abgeleitetes Profil Verhandeltes Geschäft (negotiated-deal) rein deklarativ ohne Host- oder Kernänderung zusammengesetzt und für alle 3 Kanäle geprüft.",
+          "implementation": "crates/host/profiles/negotiated-deal.json",
+          "caller": "crates/host/src/autonomous.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        },
+        "D12": {
+          "gain": "Abgeleitetes Profil Vermittlung und Marktplatz (marketplace) rein deklarativ ohne Host- oder Kernänderung zusammengesetzt und für alle 3 Kanäle geprüft.",
+          "implementation": "crates/host/profiles/marketplace.json",
+          "caller": "crates/host/src/autonomous.rs",
+          "proof": "docs/evidence/modular-commerce-p12.md"
+        }
+      },
+      "integrated": {
+        "gain": "P1.2 vollständig abgenommen: autonome Entwicklung (F01–F08), geheimnisfreie reproduzierbare Übergabe (N08), alle sechs abgeleiteten Modellfamilien (D04, D05, D08, D10, D11, D12) ohne Host-Änderung, Client-Distribution (K05–K06) und alle 36/36 Bedienwege.",
+        "implementation": "crates/host/src/autonomous.rs",
+        "caller": "crates/host/src/process.rs",
+        "proof": "docs/evidence/modular-commerce-p12.md"
+      },
+      "remaining": []
     }
   },
   "current": {},
@@ -621,6 +734,132 @@
       "caller": "crates/host/src/process.rs",
       "proof": "docs/evidence/modular-commerce-p11a.md",
       "trace": "veyndo --surface-plan combined-messdienst admin"
+    },
+    "D04.agent": {
+      "gain": "Abgeleiteter agent-Bedienweg für D04 (booking-capacity) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/booking-capacity.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/booking-capacity.json"
+    },
+    "D04.storefront": {
+      "gain": "Abgeleiteter storefront-Bedienweg für D04 (booking-capacity) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/booking-capacity.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/booking-capacity.json"
+    },
+    "D04.admin": {
+      "gain": "Abgeleiteter admin-Bedienweg für D04 (booking-capacity) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/booking-capacity.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/booking-capacity.json"
+    },
+    "D05.agent": {
+      "gain": "Abgeleiteter agent-Bedienweg für D05 (services) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/services.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/services.json"
+    },
+    "D05.storefront": {
+      "gain": "Abgeleiteter storefront-Bedienweg für D05 (services) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/services.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/services.json"
+    },
+    "D05.admin": {
+      "gain": "Abgeleiteter admin-Bedienweg für D05 (services) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/services.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/services.json"
+    },
+    "D08.agent": {
+      "gain": "Abgeleiteter agent-Bedienweg für D08 (membership-access) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/membership-access.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/membership-access.json"
+    },
+    "D08.storefront": {
+      "gain": "Abgeleiteter storefront-Bedienweg für D08 (membership-access) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/membership-access.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/membership-access.json"
+    },
+    "D08.admin": {
+      "gain": "Abgeleiteter admin-Bedienweg für D08 (membership-access) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/membership-access.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/membership-access.json"
+    },
+    "D10.agent": {
+      "gain": "Abgeleiteter agent-Bedienweg für D10 (b2b-contract) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/b2b-contract.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/b2b-contract.json"
+    },
+    "D10.storefront": {
+      "gain": "Abgeleiteter storefront-Bedienweg für D10 (b2b-contract) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/b2b-contract.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/b2b-contract.json"
+    },
+    "D10.admin": {
+      "gain": "Abgeleiteter admin-Bedienweg für D10 (b2b-contract) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/b2b-contract.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/b2b-contract.json"
+    },
+    "D11.agent": {
+      "gain": "Abgeleiteter agent-Bedienweg für D11 (negotiated-deal) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/negotiated-deal.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/negotiated-deal.json"
+    },
+    "D11.storefront": {
+      "gain": "Abgeleiteter storefront-Bedienweg für D11 (negotiated-deal) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/negotiated-deal.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/negotiated-deal.json"
+    },
+    "D11.admin": {
+      "gain": "Abgeleiteter admin-Bedienweg für D11 (negotiated-deal) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/negotiated-deal.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/negotiated-deal.json"
+    },
+    "D12.agent": {
+      "gain": "Abgeleiteter agent-Bedienweg für D12 (marketplace) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/marketplace.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/marketplace.json"
+    },
+    "D12.storefront": {
+      "gain": "Abgeleiteter storefront-Bedienweg für D12 (marketplace) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/marketplace.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/marketplace.json"
+    },
+    "D12.admin": {
+      "gain": "Abgeleiteter admin-Bedienweg für D12 (marketplace) ohne Host-Änderung aus deklarativem Profil und TaskSpec nachgewiesen.",
+      "implementation": "crates/host/profiles/marketplace.json",
+      "caller": "crates/host/src/process.rs",
+      "proof": "docs/evidence/modular-commerce-p12.md",
+      "trace": "veyndo --handover-check crates/host/profiles/marketplace.json"
     }
   },
   "blocker": null

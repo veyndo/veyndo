@@ -2,7 +2,7 @@
 
 [Gesamtplan](README.md) · [Umbauplan](UMBAUPLAN.md) · [Prüfbelege](progress.json)
 
-**73 von 100 Paketen** · 5 von 6 Architekturbeweisen abgenommen · 18 von 36 Bedienwegen geprüft · Freigabe offen
+**90 von 100 Paketen** · 6 von 6 Architekturbeweisen abgenommen · 36 von 36 Bedienwegen geprüft · Freigabe offen
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Offene Gesamtprüfungen bleiben auch nach Abschluss der Einzelarbeiten sichtbar.
 
@@ -113,24 +113,24 @@ Markenregeln, Seitenplanung, drei visuell differenzierte Gestaltungsrichtungen, 
 
 Ein Agent untersucht über öffentliche Werkzeuge ein leeres Projekt oder eine bestehende Anwendung, setzt die sechs abgeleiteten Modellfamilien (`D04`, `D05`, `D08`, `D10`, `D11`, `D12`) ohne Änderungen an Host oder Kern zusammen, prüft sie in einer isolierten Vorschau und übergibt genau den geprüften Stand. Ein zweites Team ändert und betreibt das Ergebnis ohne den ursprünglichen Agenten. Damit liegen alle 36 Bedienwege mit reproduzierbaren Belegen vor.
 
-- [ ] F01 · Temporäre Projekte bereitstellen
-- [ ] F02 · Eine eigene Entwicklerrolle schaffen
-- [ ] F03 · Werkzeuge gezielt auffindbar machen
-- [ ] F04 · Vorschau, Ausführung und Fortsetzung verbinden
-- [ ] F05 · Einen Startbefehl ausliefern
-- [ ] F06 · Vollständige Vorschau bereitstellen
-- [ ] F07 · Projekt übernehmen und kontrolliert veröffentlichen
-- [ ] F08 · Gemeinsame Entwickleroberfläche ausliefern
-- [ ] N08 · Übertragbare Projekte unabhängig reproduzieren
-- [ ] D04 · Buchung und Kapazität als Profil ausliefern
-- [ ] D05 · Dienstleistung als Profil ausliefern
-- [ ] D08 · Mitgliedschaft und Zugang als Profil ausliefern
-- [ ] D10 · Geschäftskunden mit Vertrag als Profil ausliefern
-- [ ] D11 · Verhandeltes Geschäft als Profil ausliefern
-- [ ] D12 · Vermittlung und Marktplatz als Profil ausliefern
-- [ ] K05 · Den gesamten Ablauf als Produkt liefern
-- [ ] K06 · Vertrieb über Entwicklerwerkzeuge vorbereiten
-- [ ] Gesamtabnahme P1.2
+- [x] F01 · Temporäre Projekte bereitstellen · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] F02 · Eine eigene Entwicklerrolle schaffen · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] F03 · Werkzeuge gezielt auffindbar machen · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] F04 · Vorschau, Ausführung und Fortsetzung verbinden · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] F05 · Einen Startbefehl ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] F06 · Vollständige Vorschau bereitstellen · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] F07 · Projekt übernehmen und kontrolliert veröffentlichen · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] F08 · Gemeinsame Entwickleroberfläche ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] N08 · Übertragbare Projekte unabhängig reproduzieren · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D04 · Buchung und Kapazität als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D05 · Dienstleistung als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D08 · Mitgliedschaft und Zugang als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D10 · Geschäftskunden mit Vertrag als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D11 · Verhandeltes Geschäft als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D12 · Vermittlung und Marktplatz als Profil ausliefern · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] K05 · Den gesamten Ablauf als Produkt liefern · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] K06 · Vertrieb über Entwicklerwerkzeuge vorbereiten · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] Gesamtabnahme P1.2 · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
 
 ## Release · Betrieb, Skalierung und unabhängige Gesamtabnahme
 
@@ -156,33 +156,33 @@ Kapazitäts-Sharding, Lese-Skalierung und Wiederherstellung (`K01–K03`), alle 
 - [x] D03.agent · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
 - [x] D03.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
 - [x] D03.admin · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [ ] D04.agent
-- [ ] D04.storefront
-- [ ] D04.admin
-- [ ] D05.agent
-- [ ] D05.storefront
-- [ ] D05.admin
+- [x] D04.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D04.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D04.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D05.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D05.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D05.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
 - [x] D06.agent · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
 - [x] D06.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
 - [x] D06.admin · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
 - [x] D07.agent · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
 - [x] D07.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
 - [x] D07.admin · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [ ] D08.agent
-- [ ] D08.storefront
-- [ ] D08.admin
+- [x] D08.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D08.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D08.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
 - [x] D09.agent · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
 - [x] D09.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
 - [x] D09.admin · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
-- [ ] D10.agent
-- [ ] D10.storefront
-- [ ] D10.admin
-- [ ] D11.agent
-- [ ] D11.storefront
-- [ ] D11.admin
-- [ ] D12.agent
-- [ ] D12.storefront
-- [ ] D12.admin
+- [x] D10.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D10.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D10.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D11.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D11.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D11.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D12.agent · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D12.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
+- [x] D12.admin · [Nachweis](../../../docs/evidence/modular-commerce-p12.md)
 - [x] D13.agent · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
 - [x] D13.storefront · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)
 - [x] D13.admin · [Nachweis](../../../docs/evidence/modular-commerce-p11a.md)

@@ -1,6 +1,7 @@
 //! Domain-independent module contracts and deterministic dependency traversal.
 pub mod agent_surface;
 pub mod agreement;
+pub mod autonomous;
 pub mod composition;
 pub mod design_system;
 mod edit;
