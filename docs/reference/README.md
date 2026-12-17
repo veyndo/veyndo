@@ -35,7 +35,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Intelligence](intelligence.md) | 57 | 44 | 0 |
 | [Studio](studio.md) | 41 | 16 | 0 |
 | [Protocols](protocols.md) | 26 | 2 | 1 |
-| [Host](host.md) | 9 | 5 | 1 |
+| [Host](host.md) | 9 | 6 | 1 |
 
 Components without a public surface: core, automation, inference, connectors. They are called through the core.
 
@@ -243,6 +243,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.product.create`](catalog.md#tool-merchant-product-create) | catalog | merchant | yes | medium | no |
 | [`merchant.product.save`](catalog.md#tool-merchant-product-save) | catalog | merchant | yes | medium | no |
 | [`merchant.products`](catalog.md#tool-merchant-products) | catalog | merchant | no | low | no |
+| [`merchant.project.resolve`](host.md#tool-merchant-project-resolve) | host | merchant | no | low | no |
 | [`merchant.receipt.create`](orders.md#tool-merchant-receipt-create) | orders | merchant | yes | medium | yes |
 | [`merchant.receipts`](orders.md#tool-merchant-receipts) | orders | merchant | no | medium | no |
 | [`merchant.reports.read`](studio.md#tool-merchant-reports-read) | studio | merchant | no | low | no |

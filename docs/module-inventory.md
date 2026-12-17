@@ -152,6 +152,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/capabilities/catalog.rs](../src/capabilities/catalog.rs) | Shared catalogue composes native capabilities and cognitive contracts without duplicating authorization. |
 | [src/capabilities/dispatch.rs](../src/capabilities/dispatch.rs) | Closed native domain routing selected once by the operation registry; inactive futures stay boxed. |
 | [src/capabilities/facts.rs](../src/capabilities/facts.rs) | The typed facts of every native operation, keyed by its catalogue name; the registry refuses an operation without them. |
+| [src/capabilities/outputs.rs](../src/capabilities/outputs.rs) | Result contracts shared by cart projections and planner operations. Owners may enrich cart fields. |
 | [src/capabilities/planner.rs](../src/capabilities/planner.rs) | Planner-facing reads of the operations graph: list admitted operations with typed facts and check a plan before execution. |
 | [src/capabilities/registry.rs](../src/capabilities/registry.rs) | One immutable native operation record for dispatch, schemas, typed planner facts, MCP discovery and bounded agent reads. |
 | [src/capabilities/schema.rs](../src/capabilities/schema.rs) | Native operation input contracts; transports consume this owner instead of maintaining their own schemas. |
@@ -400,7 +401,9 @@ This lists every checked-in source module in these roots, including files with n
 | [src/pos/register_host.rs](../src/pos/register_host.rs) | The server side of the assisted-selling register port (POS and manual orders): the guarded cart, quotes, currencies, checkout context, purchase, catalogue and receipt owners of this process and the payment provider transport. |
 | [src/pos/schema.rs](../src/pos/schema.rs) | Strict protocol schemas for the same POS operations used by HTTP and MCP. |
 | [src/pos/settlement.rs](../src/pos/settlement.rs) | Cash admission and the POS order annotation are owned by the POS component. |
+| [src/project/installed.rs](../src/project/installed.rs) | Resolve active packages through the existing tenant stores and app port resolver. Never install from a plan. |
 | [src/project/plan.rs](../src/project/plan.rs) | Offline resolution of native project profiles. Planning never installs providers or grants access. |
+| [src/project/schema.rs](../src/project/schema.rs) | Versioned capability selection, resolved provider and review contracts shared by the host and CLI. |
 | [src/project.rs](../src/project.rs) | Validate the compiled module catalog against the canonical operation registry before host startup. |
 | [src/proposal_apply.rs](../src/proposal_apply.rs) | Proposal application lives in the studio component; these entries lend it the server's ports. |
 | [src/proposal_routes.rs](../src/proposal_routes.rs) | HTTP proposal creation, approval and task listing. |
@@ -3685,6 +3688,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/pooler.py](../scripts/testing/pooler.py) | Owned real PgBouncer fixture: one backend, transaction pooling, never a forced privileged user. |
 | [scripts/testing/production_smoke.py](../scripts/testing/production_smoke.py) | Read-only production smoke checks: API health and build commit, Store API, Studio and Veyndo Start. |
 | [scripts/testing/project_profiles.py](../scripts/testing/project_profiles.py) | Check the real offline host against the published native catalog and sample project changes. |
+| [scripts/testing/project_workspace.py](../scripts/testing/project_workspace.py) | Assert package resolution through real merchant admission, tenant isolation and versioned consent. |
 | [scripts/testing/prompt_governance.py](../scripts/testing/prompt_governance.py) | Bind prompt versions and admission fixtures without claiming semantic model accuracy. |
 | [scripts/testing/provider_fleet.py](../scripts/testing/provider_fleet.py) | Configure one encrypted synthetic provider for all test workers, then restore the isolated control-plane row. |
 | [scripts/testing/reference_connector.py](../scripts/testing/reference_connector.py) | Archived connector oracle imports for differential tests only; never a serving runtime. |

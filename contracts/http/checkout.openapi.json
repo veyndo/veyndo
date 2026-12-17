@@ -1122,6 +1122,97 @@
         ],
         "type": "object"
       },
+      "CheckoutSelectOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "price": {
+                  "properties": {
+                    "currency": {
+                      "type": "string"
+                    },
+                    "currencyScale": {
+                      "type": "integer"
+                    },
+                    "totalMinor": {
+                      "type": "string"
+                    },
+                    "totalPrice": {
+                      "type": "number"
+                    },
+                    "unitPrice": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "totalPrice"
+                  ],
+                  "type": "object"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity",
+                "price"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "currencyScale": {
+                "type": "integer"
+              },
+              "totalMinor": {
+                "type": "string"
+              },
+              "totalPrice": {
+                "type": "number"
+              },
+              "unitPrice": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalPrice"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "selectionNeedsConfirmation": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "revision",
+          "lineItems",
+          "price"
+        ],
+        "type": "object"
+      },
       "CartCreateInput": {
         "additionalProperties": false,
         "properties": {
@@ -1130,6 +1221,97 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "CartCreateOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "price": {
+                  "properties": {
+                    "currency": {
+                      "type": "string"
+                    },
+                    "currencyScale": {
+                      "type": "integer"
+                    },
+                    "totalMinor": {
+                      "type": "string"
+                    },
+                    "totalPrice": {
+                      "type": "number"
+                    },
+                    "unitPrice": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "totalPrice"
+                  ],
+                  "type": "object"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity",
+                "price"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "currencyScale": {
+                "type": "integer"
+              },
+              "totalMinor": {
+                "type": "string"
+              },
+              "totalPrice": {
+                "type": "number"
+              },
+              "unitPrice": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalPrice"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "selectionNeedsConfirmation": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "revision",
+          "lineItems",
+          "price"
+        ],
         "type": "object"
       },
       "CartReplaceInput": {
@@ -1169,6 +1351,97 @@
         ],
         "type": "object"
       },
+      "CartReplaceOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "price": {
+                  "properties": {
+                    "currency": {
+                      "type": "string"
+                    },
+                    "currencyScale": {
+                      "type": "integer"
+                    },
+                    "totalMinor": {
+                      "type": "string"
+                    },
+                    "totalPrice": {
+                      "type": "number"
+                    },
+                    "unitPrice": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "totalPrice"
+                  ],
+                  "type": "object"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity",
+                "price"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "currencyScale": {
+                "type": "integer"
+              },
+              "totalMinor": {
+                "type": "string"
+              },
+              "totalPrice": {
+                "type": "number"
+              },
+              "unitPrice": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalPrice"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "selectionNeedsConfirmation": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "revision",
+          "lineItems",
+          "price"
+        ],
+        "type": "object"
+      },
       "CartQuoteInput": {
         "additionalProperties": false,
         "properties": {
@@ -1179,6 +1452,97 @@
           }
         },
         "required": [],
+        "type": "object"
+      },
+      "CartQuoteOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "price": {
+                  "properties": {
+                    "currency": {
+                      "type": "string"
+                    },
+                    "currencyScale": {
+                      "type": "integer"
+                    },
+                    "totalMinor": {
+                      "type": "string"
+                    },
+                    "totalPrice": {
+                      "type": "number"
+                    },
+                    "unitPrice": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "totalPrice"
+                  ],
+                  "type": "object"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity",
+                "price"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "currencyScale": {
+                "type": "integer"
+              },
+              "totalMinor": {
+                "type": "string"
+              },
+              "totalPrice": {
+                "type": "number"
+              },
+              "unitPrice": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalPrice"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "selectionNeedsConfirmation": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "revision",
+          "lineItems",
+          "price"
+        ],
         "type": "object"
       },
       "CartOfferInput": {
@@ -1326,6 +1690,9 @@
         },
         "risk": "medium",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CheckoutSelectOutput"
       }
     },
     {
@@ -1356,6 +1723,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartCreateOutput"
       }
     },
     {
@@ -1388,6 +1758,9 @@
         },
         "risk": "low",
         "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartReplaceOutput"
       }
     },
     {
@@ -1420,6 +1793,9 @@
         },
         "risk": "low",
         "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/CartQuoteOutput"
       }
     },
     {

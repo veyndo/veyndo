@@ -42,11 +42,9 @@ export interface Inputs5 {
   };
   "merchant.custom.search": {
     after?: string;
-    filter: Array<{
-      field: string;
-      value: JsonValue;
-      [key: string]: JsonValue | undefined;
-    }>;
+    filter: Array<
+      { field: string; value: JsonValue } & Record<string, JsonValue>
+    >;
     limit?: number;
     resource:
       "product" | "variant" | "category" | "customer" | "cart" | "order";

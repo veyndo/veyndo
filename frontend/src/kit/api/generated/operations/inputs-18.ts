@@ -115,6 +115,17 @@ export interface Inputs18 {
     ruleId: string;
   };
   "automation.validate_flow": { data: JsonValue; id: string; revision: number };
+  "merchant.project.resolve": {
+    desired: {
+      capabilities: Array<{ id: string; provider?: string; version: string }>;
+      format: 1;
+    };
+    expectedLockSha256?: string;
+    previous?: {
+      capabilities: Array<{ id: string; provider?: string; version: string }>;
+      format: 1;
+    };
+  };
   "merchant.operations.list": {
     includeUnavailable?: boolean;
     names?: Array<string>;

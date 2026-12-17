@@ -27,6 +27,10 @@ const MAX_STEPS: usize = 50;
 
 pub(super) const CAPABILITIES: &[(&str, &str)] = &[
     (
+        crate::project::RESOLVE,
+        "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything.",
+    ),
+    (
         LIST,
         "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions",
     ),
@@ -38,6 +42,7 @@ pub(super) const CAPABILITIES: &[(&str, &str)] = &[
 
 pub(super) fn schema(name: &str) -> Option<Value> {
     match name {
+        crate::project::RESOLVE => Some(crate::project::input_schema()),
         LIST => Some(json!({"type":"object","properties":{
             "names":{"type":"array","items":{"type":"string","maxLength":120},"maxItems":300},
             "includeUnavailable":{"type":"boolean"}
@@ -159,6 +164,7 @@ type AppStepFacts = HashMap<String, Option<(AppFacts, bool)>>;
 
 pub(super) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
     match name {
+        crate::project::RESOLVE => Box::pin(crate::project::inspect(a, h, v)).await,
         LIST => Ok(list(h, view(v))),
         CHECK => {
             let request: CheckRequest = view(v);
@@ -438,6 +444,28 @@ mod tests {
                 arguments: arguments.clone(),
             })
             .collect()
+    }
+
+    #[test]
+    fn complete_catalog_is_a_valid_read_result() {
+        let h = merchant(&["catalog.read", "catalog.write"]);
+        let mut value = list(
+            &h,
+            ListRequest {
+                names: None,
+                include_unavailable: Some(true),
+            },
+        );
+        let schema = super::super::outputs::schema(LIST).unwrap();
+        assert!(apps::validate_native_input(&schema, &value).is_err());
+        let op = registry::find(LIST).unwrap();
+        assert_eq!(op.check_output(value.clone()).unwrap(), value);
+        value["operations"]
+            .as_array_mut()
+            .unwrap()
+            .last_mut()
+            .unwrap()["admitted"] = json!("true");
+        assert!(op.check_output(value).is_err());
     }
 
     #[test]

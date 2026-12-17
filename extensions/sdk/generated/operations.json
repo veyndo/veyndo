@@ -4490,6 +4490,97 @@
         "type": "object"
       },
       "name": "checkout.select",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "price": {
+                  "properties": {
+                    "currency": {
+                      "type": "string"
+                    },
+                    "currencyScale": {
+                      "type": "integer"
+                    },
+                    "totalMinor": {
+                      "type": "string"
+                    },
+                    "totalPrice": {
+                      "type": "number"
+                    },
+                    "unitPrice": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "totalPrice"
+                  ],
+                  "type": "object"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity",
+                "price"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "currencyScale": {
+                "type": "integer"
+              },
+              "totalMinor": {
+                "type": "string"
+              },
+              "totalPrice": {
+                "type": "number"
+              },
+              "unitPrice": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalPrice"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "selectionNeedsConfirmation": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "revision",
+          "lineItems",
+          "price"
+        ],
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -5190,6 +5281,97 @@
         "type": "object"
       },
       "name": "cart.create",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "price": {
+                  "properties": {
+                    "currency": {
+                      "type": "string"
+                    },
+                    "currencyScale": {
+                      "type": "integer"
+                    },
+                    "totalMinor": {
+                      "type": "string"
+                    },
+                    "totalPrice": {
+                      "type": "number"
+                    },
+                    "unitPrice": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "totalPrice"
+                  ],
+                  "type": "object"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity",
+                "price"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "currencyScale": {
+                "type": "integer"
+              },
+              "totalMinor": {
+                "type": "string"
+              },
+              "totalPrice": {
+                "type": "number"
+              },
+              "unitPrice": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalPrice"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "selectionNeedsConfirmation": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "revision",
+          "lineItems",
+          "price"
+        ],
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -5261,6 +5443,97 @@
         "type": "object"
       },
       "name": "cart.replace",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "price": {
+                  "properties": {
+                    "currency": {
+                      "type": "string"
+                    },
+                    "currencyScale": {
+                      "type": "integer"
+                    },
+                    "totalMinor": {
+                      "type": "string"
+                    },
+                    "totalPrice": {
+                      "type": "number"
+                    },
+                    "unitPrice": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "totalPrice"
+                  ],
+                  "type": "object"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity",
+                "price"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "currencyScale": {
+                "type": "integer"
+              },
+              "totalMinor": {
+                "type": "string"
+              },
+              "totalPrice": {
+                "type": "number"
+              },
+              "unitPrice": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalPrice"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "selectionNeedsConfirmation": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "revision",
+          "lineItems",
+          "price"
+        ],
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": true,
         "explicitApproval": false,
@@ -5307,6 +5580,97 @@
         "type": "object"
       },
       "name": "cart.quote",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lineItems": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "price": {
+                  "properties": {
+                    "currency": {
+                      "type": "string"
+                    },
+                    "currencyScale": {
+                      "type": "integer"
+                    },
+                    "totalMinor": {
+                      "type": "string"
+                    },
+                    "totalPrice": {
+                      "type": "number"
+                    },
+                    "unitPrice": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "totalPrice"
+                  ],
+                  "type": "object"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity",
+                "price"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "price": {
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "currencyScale": {
+                "type": "integer"
+              },
+              "totalMinor": {
+                "type": "string"
+              },
+              "totalPrice": {
+                "type": "number"
+              },
+              "unitPrice": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "totalPrice"
+            ],
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "selectionNeedsConfirmation": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "revision",
+          "lineItems",
+          "price"
+        ],
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -17125,6 +17489,698 @@
     },
     {
       "cost": "free",
+      "description": "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything.",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "operation"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "apps.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "desired": {
+            "additionalProperties": false,
+            "properties": {
+              "capabilities": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "provider": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "version": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "type": "array"
+              },
+              "format": {
+                "enum": [
+                  1
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "capabilities",
+              "format"
+            ],
+            "type": "object"
+          },
+          "expectedLockSha256": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "previous": {
+            "additionalProperties": false,
+            "properties": {
+              "capabilities": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "provider": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "version": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "type": "array"
+              },
+              "format": {
+                "enum": [
+                  1
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "capabilities",
+              "format"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "desired"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.project.resolve",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "currentAdmission": {
+            "additionalProperties": false,
+            "properties": {
+              "admitted": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "denied": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "admitted",
+              "denied"
+            ],
+            "type": "object"
+          },
+          "installationPerformed": {
+            "enum": [
+              false
+            ],
+            "type": "boolean"
+          },
+          "resolution": {
+            "additionalProperties": false,
+            "properties": {
+              "added": {
+                "additionalProperties": false,
+                "properties": {
+                  "approvalRequired": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "eventContracts": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "migrationFiles": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "modules": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "operations": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "packageMigrations": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "packagePermissions": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "permissionRequirements": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "routes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "studio": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "surfaces": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "tables": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "approvalRequired",
+                  "eventContracts",
+                  "migrationFiles",
+                  "modules",
+                  "operations",
+                  "packageMigrations",
+                  "packagePermissions",
+                  "permissionRequirements",
+                  "routes",
+                  "studio",
+                  "surfaces",
+                  "tables"
+                ],
+                "type": "object"
+              },
+              "changedProviders": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "lock": {
+                "additionalProperties": false,
+                "properties": {
+                  "format": {
+                    "enum": [
+                      1
+                    ],
+                    "type": "integer"
+                  },
+                  "order": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "providers": {
+                    "additionalProperties": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bound": {
+                          "additionalProperties": {
+                            "enum": [
+                              "required",
+                              "optional",
+                              "host",
+                              "projection"
+                            ],
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "capability": {
+                          "maxLength": 160,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "contractHash": {
+                          "maxLength": 64,
+                          "minLength": 64,
+                          "type": "string"
+                        },
+                        "package": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "contractDigest": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "digest": {
+                              "maxLength": 160,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "permissions": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "ports": {
+                              "additionalProperties": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "action": {
+                                    "maxLength": 160,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "provider": {
+                                    "maxLength": 160,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "schemaHash": {
+                                    "maxLength": 64,
+                                    "minLength": 64,
+                                    "type": "string"
+                                  },
+                                  "version": {
+                                    "maxLength": 160,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "action",
+                                  "provider",
+                                  "schemaHash",
+                                  "version"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "contractDigest",
+                            "digest",
+                            "permissions",
+                            "ports"
+                          ],
+                          "type": "object"
+                        },
+                        "sourceHash": {
+                          "maxLength": 64,
+                          "minLength": 64,
+                          "type": "string"
+                        },
+                        "version": {
+                          "maxLength": 160,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "capability",
+                        "version",
+                        "contractHash",
+                        "sourceHash",
+                        "bound"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "object"
+                  },
+                  "roots": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "selected": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "approvalRequired": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "eventContracts": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "migrationFiles": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "modules": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "operations": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "packageMigrations": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "packagePermissions": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "permissionRequirements": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "routes": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "studio": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "surfaces": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "tables": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "approvalRequired",
+                      "eventContracts",
+                      "migrationFiles",
+                      "modules",
+                      "operations",
+                      "packageMigrations",
+                      "packagePermissions",
+                      "permissionRequirements",
+                      "routes",
+                      "studio",
+                      "surfaces",
+                      "tables"
+                    ],
+                    "type": "object"
+                  },
+                  "source": {
+                    "enum": [
+                      "compiled-native-catalog",
+                      "compiled-native-and-active-packages"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "format",
+                  "order",
+                  "providers",
+                  "roots",
+                  "selected",
+                  "source"
+                ],
+                "type": "object"
+              },
+              "lockSha256": {
+                "maxLength": 64,
+                "minLength": 64,
+                "type": "string"
+              },
+              "missingOutputSchemas": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "missingPrerequisites": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              "mode": {
+                "enum": [
+                  "workspace-preview-only"
+                ],
+                "type": "string"
+              },
+              "removed": {
+                "additionalProperties": false,
+                "properties": {
+                  "approvalRequired": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "eventContracts": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "migrationFiles": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "modules": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "operations": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "packageMigrations": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "packagePermissions": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "permissionRequirements": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "routes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "studio": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "surfaces": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "tables": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "approvalRequired",
+                  "eventContracts",
+                  "migrationFiles",
+                  "modules",
+                  "operations",
+                  "packageMigrations",
+                  "packagePermissions",
+                  "permissionRequirements",
+                  "routes",
+                  "studio",
+                  "surfaces",
+                  "tables"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "added",
+              "changedProviders",
+              "lock",
+              "lockSha256",
+              "missingOutputSchemas",
+              "missingPrerequisites",
+              "mode",
+              "removed"
+            ],
+            "type": "object"
+          },
+          "runtimeReadiness": {
+            "additionalProperties": false,
+            "properties": {
+              "activePackages": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "externalChecksRequired": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "providerHealth": {
+                "enum": [
+                  "notProbed"
+                ],
+                "type": "string"
+              },
+              "registeredNative": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "activePackages",
+              "externalChecksRequired",
+              "providerHealth",
+              "registeredNative"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "currentAdmission",
+          "installationPerformed",
+          "resolution",
+          "runtimeReadiness"
+        ],
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": true,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
       "description": "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions",
       "facts": {
         "audience": "merchant",
@@ -17164,6 +18220,230 @@
         "type": "object"
       },
       "name": "merchant.operations.list",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "flowActions": {
+            "items": {
+              "properties": {
+                "admitted": {
+                  "type": "boolean"
+                },
+                "cost": {
+                  "type": "string"
+                },
+                "facts": {
+                  "properties": {
+                    "audience": {
+                      "enum": [
+                        "shopper",
+                        "merchant"
+                      ],
+                      "type": "string"
+                    },
+                    "conditions": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "effects": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "permissions": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "requires": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "risk": {
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high"
+                      ],
+                      "type": "string"
+                    },
+                    "writes": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "audience",
+                    "writes",
+                    "permissions",
+                    "requires",
+                    "risk",
+                    "effects",
+                    "conditions"
+                  ],
+                  "type": "object"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "requiresApproval": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "admitted",
+                "requiresApproval",
+                "facts",
+                "cost"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "operations": {
+            "items": {
+              "properties": {
+                "admitted": {
+                  "type": "boolean"
+                },
+                "cost": {
+                  "type": "string"
+                },
+                "facts": {
+                  "properties": {
+                    "audience": {
+                      "enum": [
+                        "shopper",
+                        "merchant"
+                      ],
+                      "type": "string"
+                    },
+                    "conditions": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "effects": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "permissions": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "requires": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "risk": {
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high"
+                      ],
+                      "type": "string"
+                    },
+                    "writes": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "audience",
+                    "writes",
+                    "permissions",
+                    "requires",
+                    "risk",
+                    "effects",
+                    "conditions"
+                  ],
+                  "type": "object"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "readOnly": {
+                  "type": "boolean"
+                },
+                "requiresApproval": {
+                  "type": "boolean"
+                },
+                "ucp": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "name",
+                "admitted",
+                "readOnly",
+                "requiresApproval",
+                "facts",
+                "ucp",
+                "cost"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ucpCapabilities": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "operations": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "requiresApproval": {
+                  "type": "boolean"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "version",
+                "operations",
+                "requiresApproval"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "version": {
+            "enum": [
+              1
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "operations",
+          "flowActions",
+          "ucpCapabilities"
+        ],
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,
@@ -17229,6 +18509,75 @@
         "type": "object"
       },
       "name": "merchant.operations.check",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalRequired": {
+            "type": "boolean"
+          },
+          "executable": {
+            "type": "boolean"
+          },
+          "steps": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "argumentError": {
+                  "type": "string"
+                },
+                "compensation": {
+                  "type": "string"
+                },
+                "index": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "reasons": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "unmetRequires": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "verdict": {
+                  "enum": [
+                    "allowed",
+                    "approval",
+                    "blocked",
+                    "unknown"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "index",
+                "name",
+                "verdict",
+                "reasons",
+                "unmetRequires"
+              ],
+              "type": "object"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps",
+          "approvalRequired",
+          "executable"
+        ],
+        "type": "object"
+      },
       "preconditions": {
         "expectedRevision": false,
         "explicitApproval": false,

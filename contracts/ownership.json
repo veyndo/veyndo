@@ -143,6 +143,7 @@
     "merchant.legal.": "shop",
     "merchant.media.": "catalog",
     "merchant.operations.": "protocols",
+    "merchant.project.": "host",
     "merchant.order": "orders",
     "merchant.payment": "payments",
     "merchant.plan": "intelligence",

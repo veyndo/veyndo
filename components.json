@@ -355,7 +355,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "checkout.purchase",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "bindings": {
           "b2b": "optional",
           "catalog": "optional",
@@ -1028,7 +1028,7 @@
       "runtime_sql": 0,
       "contract": {
         "provides": "protocols.dispatch",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "bindings": {
           "apps": "host",
           "catalog": "host",
@@ -1200,7 +1200,7 @@
       "runtime_sql": 2,
       "contract": {
         "provides": "host.composition",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "bindings": {
           "apps": "host",
           "b2b": "host",

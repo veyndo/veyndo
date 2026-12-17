@@ -43,6 +43,264 @@ export type OperationCall<N extends OperationName> = {
   name: N;
   arguments: OperationInputs[N];
 };
+import type { JsonValue } from "./value";
 export interface OperationOutputs {
+  "checkout.select": {
+    id: string;
+    lineItems: Array<
+      {
+        id: string;
+        price: {
+          currency?: string;
+          currencyScale?: number;
+          totalMinor?: string;
+          totalPrice: number;
+          unitPrice?: number;
+        } & Record<string, JsonValue>;
+        quantity: number;
+      } & Record<string, JsonValue>
+    >;
+    price: {
+      currency?: string;
+      currencyScale?: number;
+      totalMinor?: string;
+      totalPrice: number;
+      unitPrice?: number;
+    } & Record<string, JsonValue>;
+    revision: number;
+    selectionNeedsConfirmation?: boolean;
+    status: string;
+  } & Record<string, JsonValue>;
+  "cart.create": {
+    id: string;
+    lineItems: Array<
+      {
+        id: string;
+        price: {
+          currency?: string;
+          currencyScale?: number;
+          totalMinor?: string;
+          totalPrice: number;
+          unitPrice?: number;
+        } & Record<string, JsonValue>;
+        quantity: number;
+      } & Record<string, JsonValue>
+    >;
+    price: {
+      currency?: string;
+      currencyScale?: number;
+      totalMinor?: string;
+      totalPrice: number;
+      unitPrice?: number;
+    } & Record<string, JsonValue>;
+    revision: number;
+    selectionNeedsConfirmation?: boolean;
+    status: string;
+  } & Record<string, JsonValue>;
+  "cart.replace": {
+    id: string;
+    lineItems: Array<
+      {
+        id: string;
+        price: {
+          currency?: string;
+          currencyScale?: number;
+          totalMinor?: string;
+          totalPrice: number;
+          unitPrice?: number;
+        } & Record<string, JsonValue>;
+        quantity: number;
+      } & Record<string, JsonValue>
+    >;
+    price: {
+      currency?: string;
+      currencyScale?: number;
+      totalMinor?: string;
+      totalPrice: number;
+      unitPrice?: number;
+    } & Record<string, JsonValue>;
+    revision: number;
+    selectionNeedsConfirmation?: boolean;
+    status: string;
+  } & Record<string, JsonValue>;
+  "cart.quote": {
+    id: string;
+    lineItems: Array<
+      {
+        id: string;
+        price: {
+          currency?: string;
+          currencyScale?: number;
+          totalMinor?: string;
+          totalPrice: number;
+          unitPrice?: number;
+        } & Record<string, JsonValue>;
+        quantity: number;
+      } & Record<string, JsonValue>
+    >;
+    price: {
+      currency?: string;
+      currencyScale?: number;
+      totalMinor?: string;
+      totalPrice: number;
+      unitPrice?: number;
+    } & Record<string, JsonValue>;
+    revision: number;
+    selectionNeedsConfirmation?: boolean;
+    status: string;
+  } & Record<string, JsonValue>;
   "automation.validate_flow": { revision: number; saved: false; valid: true };
+  "merchant.project.resolve": {
+    currentAdmission: { admitted: Array<string>; denied: Array<string> };
+    installationPerformed: false;
+    resolution: {
+      added: {
+        approvalRequired: Array<string>;
+        eventContracts: Array<string>;
+        migrationFiles: Array<string>;
+        modules: Array<string>;
+        operations: Array<string>;
+        packageMigrations: Array<string>;
+        packagePermissions: Array<string>;
+        permissionRequirements: Array<string>;
+        routes: Array<string>;
+        studio: Array<string>;
+        surfaces: Array<string>;
+        tables: Array<string>;
+      };
+      changedProviders: Array<string>;
+      lock: {
+        format: 1;
+        order: Array<string>;
+        providers: Record<
+          string,
+          {
+            bound: Record<
+              string,
+              "required" | "optional" | "host" | "projection"
+            >;
+            capability: string;
+            contractHash: string;
+            package?: {
+              contractDigest: string | null;
+              digest: string;
+              permissions: Array<string>;
+              ports: Record<
+                string,
+                {
+                  action: string;
+                  provider: string;
+                  schemaHash: string;
+                  version: string;
+                }
+              >;
+            };
+            sourceHash: string;
+            version: string;
+          }
+        >;
+        roots: Array<string>;
+        selected: {
+          approvalRequired: Array<string>;
+          eventContracts: Array<string>;
+          migrationFiles: Array<string>;
+          modules: Array<string>;
+          operations: Array<string>;
+          packageMigrations: Array<string>;
+          packagePermissions: Array<string>;
+          permissionRequirements: Array<string>;
+          routes: Array<string>;
+          studio: Array<string>;
+          surfaces: Array<string>;
+          tables: Array<string>;
+        };
+        source:
+          "compiled-native-catalog" | "compiled-native-and-active-packages";
+      };
+      lockSha256: string;
+      missingOutputSchemas: Array<string>;
+      missingPrerequisites: Record<string, Array<string>>;
+      mode: "workspace-preview-only";
+      removed: {
+        approvalRequired: Array<string>;
+        eventContracts: Array<string>;
+        migrationFiles: Array<string>;
+        modules: Array<string>;
+        operations: Array<string>;
+        packageMigrations: Array<string>;
+        packagePermissions: Array<string>;
+        permissionRequirements: Array<string>;
+        routes: Array<string>;
+        studio: Array<string>;
+        surfaces: Array<string>;
+        tables: Array<string>;
+      };
+    };
+    runtimeReadiness: {
+      activePackages: Array<string>;
+      externalChecksRequired: Array<string>;
+      providerHealth: "notProbed";
+      registeredNative: Array<string>;
+    };
+  };
+  "merchant.operations.list": {
+    flowActions: Array<
+      {
+        admitted: boolean;
+        cost: string;
+        facts: {
+          audience: "shopper" | "merchant";
+          conditions: Array<string>;
+          effects: Array<string>;
+          permissions: Array<string>;
+          requires: Array<string>;
+          risk: "low" | "medium" | "high";
+          writes: boolean;
+        } & Record<string, JsonValue>;
+        name: string;
+        requiresApproval: boolean;
+      } & Record<string, JsonValue>
+    >;
+    operations: Array<
+      {
+        admitted: boolean;
+        cost: string;
+        facts: {
+          audience: "shopper" | "merchant";
+          conditions: Array<string>;
+          effects: Array<string>;
+          permissions: Array<string>;
+          requires: Array<string>;
+          risk: "low" | "medium" | "high";
+          writes: boolean;
+        } & Record<string, JsonValue>;
+        name: string;
+        readOnly: boolean;
+        requiresApproval: boolean;
+        ucp: Array<string>;
+      } & Record<string, JsonValue>
+    >;
+    ucpCapabilities: Array<
+      {
+        id: string;
+        operations: Array<string>;
+        requiresApproval: boolean;
+        version: string;
+      } & Record<string, JsonValue>
+    >;
+    version: 1;
+  };
+  "merchant.operations.check": {
+    approvalRequired: boolean;
+    executable: boolean;
+    steps: Array<{
+      argumentError?: string;
+      compensation?: string;
+      index: number;
+      name: string;
+      reasons: Array<string>;
+      unmetRequires: Array<string>;
+      verdict: "allowed" | "approval" | "blocked" | "unknown";
+    }>;
+  };
 }

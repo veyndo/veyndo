@@ -1736,6 +1736,29 @@ interface inputs {
     %id: string,
     %revision: s64,
   }
+  record merchant-project-resolve-input-desired-capabilities-item {
+    %id: string,
+    %provider: option<string>,
+    %version: string,
+  }
+  record merchant-project-resolve-input-desired {
+    %capabilities: list<merchant-project-resolve-input-desired-capabilities-item>,
+    %format: s64,
+  }
+  record merchant-project-resolve-input-previous-capabilities-item {
+    %id: string,
+    %provider: option<string>,
+    %version: string,
+  }
+  record merchant-project-resolve-input-previous {
+    %capabilities: list<merchant-project-resolve-input-previous-capabilities-item>,
+    %format: s64,
+  }
+  record merchant-project-resolve-input {
+    %desired: merchant-project-resolve-input-desired,
+    %expected-lock-sha256: option<string>,
+    %previous: option<merchant-project-resolve-input-previous>,
+  }
   record merchant-operations-list-input {
     %include-unavailable: option<bool>,
     %names: option<list<string>>,
@@ -1972,16 +1995,268 @@ interface inputs {
   b2b-approval-decide: func(input: b2b-approval-decide-input) -> result<string, string>;
   automation-compare-history: func(input: automation-compare-history-input) -> result<string, string>;
   automation-validate-flow: func(input: automation-validate-flow-input) -> result<string, string>;
+  merchant-project-resolve: func(input: merchant-project-resolve-input) -> result<string, string>;
   merchant-operations-list: func(input: merchant-operations-list-input) -> result<string, string>;
   merchant-operations-check: func(input: merchant-operations-check-input) -> result<string, string>;
 }
 
 interface typed-results {
-  use inputs.{automation-validate-flow-input};
+  use inputs.{checkout-select-input, cart-create-input, cart-replace-input, cart-quote-input, automation-validate-flow-input, merchant-project-resolve-input, merchant-operations-list-input, merchant-operations-check-input};
+  record checkout-select-output-line-items-item-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record checkout-select-output-line-items-item {
+    %id: string,
+    %price: checkout-select-output-line-items-item-price,
+    %quantity: s64,
+  }
+  record checkout-select-output-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record checkout-select-output {
+    %id: string,
+    %line-items: list<checkout-select-output-line-items-item>,
+    %price: checkout-select-output-price,
+    %revision: s64,
+    %selection-needs-confirmation: option<bool>,
+    %status: string,
+  }
+  record cart-create-output-line-items-item-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-create-output-line-items-item {
+    %id: string,
+    %price: cart-create-output-line-items-item-price,
+    %quantity: s64,
+  }
+  record cart-create-output-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-create-output {
+    %id: string,
+    %line-items: list<cart-create-output-line-items-item>,
+    %price: cart-create-output-price,
+    %revision: s64,
+    %selection-needs-confirmation: option<bool>,
+    %status: string,
+  }
+  record cart-replace-output-line-items-item-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-replace-output-line-items-item {
+    %id: string,
+    %price: cart-replace-output-line-items-item-price,
+    %quantity: s64,
+  }
+  record cart-replace-output-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-replace-output {
+    %id: string,
+    %line-items: list<cart-replace-output-line-items-item>,
+    %price: cart-replace-output-price,
+    %revision: s64,
+    %selection-needs-confirmation: option<bool>,
+    %status: string,
+  }
+  record cart-quote-output-line-items-item-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-quote-output-line-items-item {
+    %id: string,
+    %price: cart-quote-output-line-items-item-price,
+    %quantity: s64,
+  }
+  record cart-quote-output-price {
+    %currency: option<string>,
+    %currency-scale: option<s64>,
+    %total-minor: option<string>,
+    %total-price: f64,
+    %unit-price: option<f64>,
+  }
+  record cart-quote-output {
+    %id: string,
+    %line-items: list<cart-quote-output-line-items-item>,
+    %price: cart-quote-output-price,
+    %revision: s64,
+    %selection-needs-confirmation: option<bool>,
+    %status: string,
+  }
   record automation-validate-flow-output {
     %revision: s64,
     %saved: bool,
     %valid: bool,
   }
+  record merchant-project-resolve-output-current-admission {
+    %admitted: list<string>,
+    %denied: list<string>,
+  }
+  record merchant-project-resolve-output-resolution-added {
+    %approval-required: list<string>,
+    %event-contracts: list<string>,
+    %migration-files: list<string>,
+    %modules: list<string>,
+    %operations: list<string>,
+    %package-migrations: list<string>,
+    %package-permissions: list<string>,
+    %permission-requirements: list<string>,
+    %routes: list<string>,
+    %studio: list<string>,
+    %surfaces: list<string>,
+    %tables: list<string>,
+  }
+  record merchant-project-resolve-output-resolution-lock-selected {
+    %approval-required: list<string>,
+    %event-contracts: list<string>,
+    %migration-files: list<string>,
+    %modules: list<string>,
+    %operations: list<string>,
+    %package-migrations: list<string>,
+    %package-permissions: list<string>,
+    %permission-requirements: list<string>,
+    %routes: list<string>,
+    %studio: list<string>,
+    %surfaces: list<string>,
+    %tables: list<string>,
+  }
+  record merchant-project-resolve-output-resolution-lock {
+    %format: s64,
+    %order: list<string>,
+    %providers: string,
+    %roots: list<string>,
+    %selected: merchant-project-resolve-output-resolution-lock-selected,
+    %source: string,
+  }
+  record merchant-project-resolve-output-resolution-removed {
+    %approval-required: list<string>,
+    %event-contracts: list<string>,
+    %migration-files: list<string>,
+    %modules: list<string>,
+    %operations: list<string>,
+    %package-migrations: list<string>,
+    %package-permissions: list<string>,
+    %permission-requirements: list<string>,
+    %routes: list<string>,
+    %studio: list<string>,
+    %surfaces: list<string>,
+    %tables: list<string>,
+  }
+  record merchant-project-resolve-output-resolution {
+    %added: merchant-project-resolve-output-resolution-added,
+    %changed-providers: list<string>,
+    %lock: merchant-project-resolve-output-resolution-lock,
+    %lock-sha256: string,
+    %missing-output-schemas: list<string>,
+    %missing-prerequisites: string,
+    %mode: string,
+    %removed: merchant-project-resolve-output-resolution-removed,
+  }
+  record merchant-project-resolve-output-runtime-readiness {
+    %active-packages: list<string>,
+    %external-checks-required: list<string>,
+    %provider-health: string,
+    %registered-native: list<string>,
+  }
+  record merchant-project-resolve-output {
+    %current-admission: merchant-project-resolve-output-current-admission,
+    %installation-performed: bool,
+    %resolution: merchant-project-resolve-output-resolution,
+    %runtime-readiness: merchant-project-resolve-output-runtime-readiness,
+  }
+  record merchant-operations-list-output-flow-actions-item-facts {
+    %audience: string,
+    %conditions: list<string>,
+    %effects: list<string>,
+    %permissions: list<string>,
+    %requires: list<string>,
+    %risk: string,
+    %writes: bool,
+  }
+  record merchant-operations-list-output-flow-actions-item {
+    %admitted: bool,
+    %cost: string,
+    %facts: merchant-operations-list-output-flow-actions-item-facts,
+    %name: string,
+    %requires-approval: bool,
+  }
+  record merchant-operations-list-output-operations-item-facts {
+    %audience: string,
+    %conditions: list<string>,
+    %effects: list<string>,
+    %permissions: list<string>,
+    %requires: list<string>,
+    %risk: string,
+    %writes: bool,
+  }
+  record merchant-operations-list-output-operations-item {
+    %admitted: bool,
+    %cost: string,
+    %facts: merchant-operations-list-output-operations-item-facts,
+    %name: string,
+    %read-only: bool,
+    %requires-approval: bool,
+    %ucp: list<string>,
+  }
+  record merchant-operations-list-output-ucp-capabilities-item {
+    %id: string,
+    %operations: list<string>,
+    %requires-approval: bool,
+    %version: string,
+  }
+  record merchant-operations-list-output {
+    %flow-actions: list<merchant-operations-list-output-flow-actions-item>,
+    %operations: list<merchant-operations-list-output-operations-item>,
+    %ucp-capabilities: list<merchant-operations-list-output-ucp-capabilities-item>,
+    %version: s64,
+  }
+  record merchant-operations-check-output-steps-item {
+    %argument-error: option<string>,
+    %compensation: option<string>,
+    %index: s64,
+    %name: string,
+    %reasons: list<string>,
+    %unmet-requires: list<string>,
+    %verdict: string,
+  }
+  record merchant-operations-check-output {
+    %approval-required: bool,
+    %executable: bool,
+    %steps: list<merchant-operations-check-output-steps-item>,
+  }
+  checkout-select: func(input: checkout-select-input) -> result<checkout-select-output, string>;
+  cart-create: func(input: cart-create-input) -> result<cart-create-output, string>;
+  cart-replace: func(input: cart-replace-input) -> result<cart-replace-output, string>;
+  cart-quote: func(input: cart-quote-input) -> result<cart-quote-output, string>;
   automation-validate-flow: func(input: automation-validate-flow-input) -> result<automation-validate-flow-output, string>;
+  merchant-project-resolve: func(input: merchant-project-resolve-input) -> result<merchant-project-resolve-output, string>;
+  merchant-operations-list: func(input: merchant-operations-list-input) -> result<merchant-operations-list-output, string>;
+  merchant-operations-check: func(input: merchant-operations-check-input) -> result<merchant-operations-check-output, string>;
 }

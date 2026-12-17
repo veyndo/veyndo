@@ -14,10 +14,13 @@ def ts(schema):
     if kind=='boolean':return 'boolean'
     if kind=='string':return 'string'
     if kind=='array':return 'Array<'+ts(schema.get('items',{}))+'>'
+    if kind=='object' and not schema.get('properties') and isinstance(schema.get('additionalProperties'), dict):
+        return 'Record<string, '+ts(schema['additionalProperties'])+'>'
     if kind=='object' and schema.get('properties'):
         required=schema.get('required',[])
         props='; '.join(json.dumps(k)+('' if k in required else '?')+': '+ts(v) for k,v in schema['properties'].items())
-        return '{ '+props+(' }' if schema.get('additionalProperties') is False else '; [key: string]: JsonValue | undefined }')
+        # Intersect open records with JSON so typed optional properties also nest safely.
+        return '{ '+props+' }'+('' if schema.get('additionalProperties') is False else ' & Record<string, JsonValue>')
     return 'JsonValue'
 
 class Wit:

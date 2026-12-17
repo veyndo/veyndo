@@ -34,6 +34,7 @@ mod catalog;
 pub(crate) use veyndo_core::tool_contract::ToolContract;
 mod dispatch;
 mod facts;
+mod outputs;
 mod planner;
 mod registry;
 mod schema;

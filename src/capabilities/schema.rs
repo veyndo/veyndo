@@ -9,8 +9,11 @@ use serde_json::json;
 use veyndo_core::document::merge;
 /// Start with operations whose domain owners guarantee a stable result shape.
 pub(super) fn output(name: &str) -> Option<Value> {
+    if name == crate::project::RESOLVE {
+        return Some(crate::project::output_schema());
+    }
     if name != marketing::DRAFT_CAPABILITY.0 {
-        return None;
+        return super::outputs::schema(name);
     }
     Some(json!({
         "type":"object",

@@ -10,11 +10,11 @@ Required, optional, projection and host describe the target installation contrac
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 3 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 7 | 7 | 291 | 27 | 58 | 5 |
-| [checkout](#checkout) | `checkout.purchase@1.0.0` | 12 | 5 | 4 | 70 | 9 | 23 | 2 |
+| [checkout](#checkout) | `checkout.purchase@1.1.0` | 12 | 5 | 4 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 6 | 2 | 2 | 140 | 12 | 31 | 6 |
-| [host](#host) | `host.composition@1.0.0` | 17 | 0 | 0 | 82 | 5 | 9 | 0 |
+| [host](#host) | `host.composition@1.1.0` | 17 | 0 | 0 | 82 | 6 | 9 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 4 | 2 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 11 | 18 | 4 | 182 | 44 | 57 | 15 |
@@ -24,7 +24,7 @@ Required, optional, projection and host describe the target installation contrac
 | [payments](#payments) | `payments.settlement@1.0.0` | 7 | 6 | 6 | 42 | 8 | 39 | 22 |
 | [pos](#pos) | `pos.register@1.0.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 7 | 7 | 0 |
-| [protocols](#protocols) | `protocols.dispatch@1.0.0` | 12 | 0 | 0 | 0 | 2 | 26 | 0 |
+| [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 2 | 26 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 3 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 6 | 6 | 3 | 163 | 9 | 44 | 4 |
 | [studio](#studio) | `studio.workspace@1.0.0` | 14 | 8 | 3 | 198 | 16 | 41 | 9 |

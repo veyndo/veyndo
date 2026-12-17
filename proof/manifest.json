@@ -9087,8 +9087,8 @@
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
-      "sha256": "67475d9ec2e4962cdfa05257201629c51e87a2530a836171d4154a638b455e75",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "b8e23f362cdb00ec2eba8830cb69d88a53ba7796a02d78a642722f1618d23eab",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
@@ -9107,23 +9107,28 @@
     },
     "src/capabilities/facts.rs": {
       "status": "unproved",
-      "sha256": "a87256ebe426a681869d301684e14262180833565fe4cc954b5eb9f7df9938d4",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "0de9bd1dbbf4bdb8bee9e2b053916c0d7a8b20e3c451a02a2d7b5a73ce3e0f70",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+    },
+    "src/capabilities/outputs.rs": {
+      "status": "unproved",
+      "sha256": "2c74ab6055720312d77ef88fb8b56497f1801bb699a34484157f2907a3613659",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
     "src/capabilities/planner.rs": {
       "status": "unproved",
-      "sha256": "fe3303914b8ec41ee757237821c3bfc90e2dcf7674427c9b3f6e1f57b41d5676",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "9dbf5f82e0c96e8c0e3984cd7e5394b9fd80fc76eb3f28f1f7ba5ef49249e7ff",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
     "src/capabilities/registry.rs": {
       "status": "unproved",
-      "sha256": "873a6c7517d6ac069fadd8eb95961c083834a9c6d9671607c66773e269b64b81",
-      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+      "sha256": "c7f8eaf3266da1187a6eea3c085f444dca811007740b6949638be4e6470d7df4",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "e2284ae0b94b414ceab5fa5ca67549f1c12d5a4974f4dc2ce79ab50191d001f2",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "117b872bd23a9d13c92dae7109aaca34aecb73991e15fb883d22166a4f36022f",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -9132,8 +9137,8 @@
     },
     "src/capabilities.rs": {
       "status": "unproved",
-      "sha256": "c1fe4645a7407ddf9a0df50635bf9f6c78280f5c9fb1a45a189cc396bc5a8c56",
-      "review": "Nightly repair: cart-tool cartToken scope, boxed scenario probe and checkout dispatch, planner app context order, onX system-lane policy migration"
+      "sha256": "980f764a4925e0e35e7de99d9eb3e0c5ad05d9a7cbca6c0f2c2d0e2567e10678",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
@@ -10350,15 +10355,25 @@
       "sha256": "bdeae03cfb21a7fd36e7dab262b646af1949682d4d544eb2efa021b8f84743df",
       "review": "POS guard, customer, discount and settlement and the checkout session review moved into components"
     },
+    "src/project/installed.rs": {
+      "status": "unproved",
+      "sha256": "d05014903e1c9c35c286ee21d6366eb49822aea746bc294f9ffc085192f3719c",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+    },
     "src/project/plan.rs": {
       "status": "unproved",
-      "sha256": "d651889878ff6b8788e33dafffd703e241d0df7a09fcc2711e9d1d643f1dea0a",
-      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+      "sha256": "dda6c4701be8bf68cf8ea14faebd98a5c0f82deddd056fe4863516a886812539",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
+    },
+    "src/project/schema.rs": {
+      "status": "unproved",
+      "sha256": "b016f0c832e0b5a3a3d3a0b5baf4f79832eef6bee69a180e9c7579bae9b159a4",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
     "src/project.rs": {
       "status": "unproved",
-      "sha256": "0469aa98b71501b390a9d15d54f1d1487f99cabcd7466a05a3bf93871f4d3949",
-      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+      "sha256": "919825749040b4ef85f215d381e344abe78b4e0d848b8f8995729e85b9870ed7",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
     "src/proposal_apply.rs": {
       "status": "unproved",
@@ -10826,8 +10841,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "ae1a54074c4c860b0bf1b1045e12bc584e997291f244aa745dcdc731004e69ac",
-      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+      "sha256": "9678af875ea5dbf423c202f5a990036cdf5e815bdb5f5ea06ed47444980ce2d6",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11166,16 +11181,16 @@
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
     "scripts/module_contracts.py": {
-      "sha256": "054fb436488073e889685c4151b853bf79de053bf40d9e720b46ebc23adc6981",
-      "review": "Codex review of module catalog generator: reject unknown UI and event owners and empty producers. The 100 event files and 2102 UI boundary imports resolve to declared owners. No generated runtime change."
+      "sha256": "6ef5f67fc7d618f7e8ea640a0e900f80cbc10a7f4f0eb705cd8b912c2f3e35cf",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
     "scripts/testing/prompt_governance.py": {
       "sha256": "a9ece67d4975e6c5e44cf26f4d6e397a3780449d8e3f8fbb3860627211b9fda5",
       "review": "Designer acceptance: app-owned versioned style prompt, bounded style-only schema preserving native page content/structure, shared proposal validation unchanged for content edits. Registered visual_workspace RED to GREEN and real Qwen screenshot returns three review-only alternatives. Prompt registry/governance extends app-owned version files. SQL/inference/rendering remain unproved."
     },
     "src/project/catalog.json": {
-      "sha256": "387ec0cd377be0aeac0d097c258ea3a01114514ad6e843f6645628953bb71d26",
-      "review": "Codex code review A01 and preview: startup verifies operation ownership, permissions, prerequisites and schema digests before connecting. Offline native plans only resolve declared bindings and compare metadata. Seven host tests exercised drift, closure, missing dependencies and incompatible inputs. No authority, transaction or kernel policy changes. New adapters remain unproved."
+      "sha256": "56fb00cdc7cd94a386f8979dfc6026e5e8abbe90afb458336545d611c8c4ceb4",
+      "review": "Codex source review (A02 and A03): inspected project schema, lock comparison, active tenant package resolution and operation registry, admission, output validation and source fingerprints. Checked the full catalogue, changed lock, role revocation and foreign workspace denial. No policy kernel change or new authorization. These adapters remain unproved."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

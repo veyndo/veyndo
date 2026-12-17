@@ -3,6 +3,7 @@
 import base64,copy,json,os,socket,subprocess,tempfile,urllib.request,urllib.error,uuid
 from testing.runtime import ROOT,serve,stop
 from testing.app_approval import consent
+from testing.project_workspace import project, resolution
 seed=base64.b64encode(bytes([11])*32).decode()
 def signed(manifest,contract=None):
     """Signs with the real offline CLI; the seed only ever travels on stdin."""
@@ -84,6 +85,10 @@ try:
     call('/api/apps/fixture_ledger',{'active':False,'revision':1},h,409,'PUT')
     sandbox=call('/api/apps/fixture_shop/sandbox',h=h)
     assert sandbox['declared']['ports']['consumes']==[{'name':'fixture.ledger','version':'^1.0','provider':{'app':'fixture_ledger','version':'1.0.0'}}],sandbox
+    locked=resolution(call,h,project('fixture_shop'))['resolution']['lock']
+    binding=locked['providers']['app.fixture_shop']['package']['ports']['fixture.ledger']
+    assert (binding['provider'],binding['version'],binding['action'])==('app.fixture_ledger','1.0.0','entries')
+    assert locked['order'].index('app.fixture_ledger')<locked['order'].index('app.fixture_shop')
     print('PASS ports wire a consumer to the installed provider; missing, too-new and stranding versions are refused at install and deactivation')
 
     # 4. Signatures: the contract is bound to the signed manifest; tampering with either is refused.

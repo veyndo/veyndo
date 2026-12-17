@@ -1,5 +1,7 @@
 """Check the real offline host against the published native catalog and sample project changes."""
+import hashlib
 import itertools
+import tempfile
 import json
 from pathlib import Path
 import subprocess
@@ -15,9 +17,66 @@ def run(*args, expected=0):
     return result.stdout
 
 
+def checksum(lock):
+    body = json.dumps(lock, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def capability_checks(catalog):
+    public = json.loads(run('--capability-contracts'))
+    native = json.loads(run('--operation-contracts'))
+    assert public['nativeOperations'] == native
+    ops = {op['name']: op for op in native['operations']}
+    resolve = ops[public['resolve']]
+    assert public['requestSchema'] == resolve['inputSchema']
+    assert public['resultSchema'] == resolve['outputSchema']
+    assert set(public['capabilities']) == {row['id'] for row in catalog.values()}
+    with tempfile.TemporaryDirectory() as tmp:
+        spec = Path(tmp) / 'project.json'
+        file = Path(tmp) / 'project.lock.json'
+        requests = []
+        for name, row in catalog.items():
+            entry = public['capabilities'][row['id']]
+            assert entry['provider'] == name and entry['version'] == row['version']
+            assert entry['checks'] == row['tests']
+            assert entry['operations'] == row['operations']
+            for operation, facts in entry['operations'].items():
+                assert 'inputSchema' in ops[operation]
+                assert facts['hasOutput'] == ('outputSchema' in ops[operation])
+                assert facts['requiresApproval'] == ops[operation]['requiresApproval']
+            deps = {catalog[k]['id']: {'provider': k, 'version': catalog[k]['version'], 'kind': kind}
+                    for k, kind in row['bindings'].items()}
+            assert deps == entry['dependencies']
+            requests.append(entry['select'])
+            spec.write_text(json.dumps({'format': 1, 'capabilities': [entry['select']]}))
+            file.write_bytes(run('--project-lock', spec))
+            locked = json.loads(file.read_text())
+            assert checksum(locked['lock']) == locked['lockSha256']
+            assert json.loads(run('--project-check', file)) == {'matches': True, 'lockSha256': locked['lockSha256']}
+            provider = locked['lock']['providers'][name]
+            assert provider['sourceHash'] == row['sourceHash'] and len(row['sourceHash']) == 64
+            assert provider['contractHash'] == row['contractHash']
+        spec.write_text(json.dumps({'format': 1, 'capabilities': requests}))
+        file.write_bytes(run('--project-lock', spec))
+        full = json.loads(file.read_text())
+        assert set(full['lock']['selected']['operations']) == set(ops)
+        same = json.loads(run('--project-plan', spec, file))
+        assert not same['changedProviders'] and not any(same['added'].values()) and not any(same['removed'].values())
+        full['lock']['providers']['checkout']['sourceHash'] = '0'*64
+        file.write_text(json.dumps(full))
+        run('--project-check', file, expected=2)
+        run('--project-plan', spec, file, expected=2)
+        full['lockSha256'] = checksum(full['lock'])
+        file.write_text(json.dumps(full))
+        run('--project-check', file, expected=2)
+        assert json.loads(run('--project-plan', spec, file))['changedProviders'] == ['checkout']
+    print(f'PASS {len(catalog)} individual selections, full profile, altered and rehashed lock refusal, source drift')
+
+
 def check():
     catalog = json.loads((ROOT / 'src/project/catalog.json').read_text())
     assert json.loads(run('--module-contracts')) == catalog, 'compiled module export drift'
+    capability_checks(catalog)
     files = sorted(SAMPLES.glob('*.json'))
     assert {'account', 'purchase', 'physical'} <= {f.stem for f in files}
     snapshots = {}

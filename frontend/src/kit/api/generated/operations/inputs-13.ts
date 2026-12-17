@@ -4,11 +4,10 @@ import type { JsonValue } from "./value";
 export interface Inputs13 {
   "merchant.site.commands": {
     commands: Array<JsonValue>;
-    decision?: {
-      accepted?: Array<string>;
-      rejected?: Array<string>;
-      [key: string]: JsonValue | undefined;
-    };
+    decision?: { accepted?: Array<string>; rejected?: Array<string> } & Record<
+      string,
+      JsonValue
+    >;
     id: string;
     revision: number;
     taskId?: string;

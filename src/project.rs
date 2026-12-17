@@ -1,5 +1,11 @@
 //! Validate the compiled module catalog against the canonical operation registry before host startup.
+mod installed;
 mod plan;
+mod schema;
+
+pub(crate) use installed::inspect;
+pub(crate) use schema::{input_schema, output_schema};
+pub(crate) const RESOLVE: &str = "merchant.project.resolve";
 
 use crate::capabilities;
 use semver::Version;
@@ -10,7 +16,7 @@ use std::sync::LazyLock;
 type Catalog = BTreeMap<String, Module>;
 type Check<T> = Result<T, String>;
 
-#[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 enum Binding {
     Required,
@@ -23,6 +29,7 @@ enum Binding {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct OperationRef {
     has_output: bool,
+    requires_approval: bool,
     schema_hash: String,
     permissions: Vec<String>,
     requires: Vec<String>,
@@ -44,6 +51,9 @@ struct Module {
     tables: Vec<String>,
     tests: Vec<String>,
     contract_hash: String,
+    source_hash: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    package: Option<installed::PackageRef>,
 }
 
 fn visit<'a>(
@@ -81,6 +91,13 @@ fn validate(modules: &Catalog) -> Check<()> {
         .map(|op| (op.name, op))
         .collect();
     for (name, module) in modules {
+        if module.package.is_some()
+            || ![&module.contract_hash, &module.source_hash]
+                .iter()
+                .all(|v| v.len() == 64 && v.bytes().all(|b| b.is_ascii_hexdigit()))
+        {
+            return Err(format!("{name}: invalid native provenance"));
+        }
         if module.id.is_empty()
             || !ids.insert(&module.id)
             || Version::parse(&module.version).is_err()
@@ -108,6 +125,7 @@ fn validate(modules: &Catalog) -> Check<()> {
                 &reference.permissions,
                 &reference.requires,
                 reference.has_output,
+                reference.requires_approval,
                 &reference.schema_hash,
             ) {
                 return Err(format!(
@@ -137,7 +155,11 @@ pub(crate) fn compiled() {
 pub(crate) fn command() -> bool {
     let mut args = std::env::args().skip(1);
     let result = match args.next().as_deref() {
-        Some("--project-plan") => plan::run(&COMPILED, args.collect()),
+        Some(mode @ ("--project-plan" | "--project-lock" | "--project-check")) => {
+            plan::run(&COMPILED, mode, args.collect())
+        }
+        Some("--capability-contracts") if args.next().is_none() => schema::catalog(&COMPILED),
+        Some("--capability-contracts") => Err("usage: veyndo --capability-contracts".into()),
         Some("--module-contracts") if args.next().is_none() => {
             Ok(serde_json::to_string(&*COMPILED).expect("module contracts"))
         }
@@ -230,9 +252,18 @@ mod tests {
                 .operations
                 .get_mut("cart.create")
                 .unwrap()
-                .has_output = true
+                .has_output = false
         });
         broken(|m| m.get_mut("checkout").unwrap().id = m["orders"].id.clone());
+        broken(|m| m.get_mut("host").unwrap().source_hash.clear());
+        broken(|m| {
+            m.get_mut("checkout")
+                .unwrap()
+                .operations
+                .get_mut("cart.create")
+                .unwrap()
+                .requires_approval = true
+        });
         broken(|m| m.get_mut("checkout").unwrap().version = "no-version".into());
         broken(|m| m.get_mut("orders").unwrap().tables.push("carts".into()));
         broken(|m| {

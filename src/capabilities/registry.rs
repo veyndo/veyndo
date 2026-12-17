@@ -1,5 +1,6 @@
 //! One immutable native operation record for dispatch, schemas, typed planner facts, MCP discovery and bounded agent reads.
 use super::{admission, catalog, dispatch, facts, schema};
+#[cfg(test)]
 use crate::apps;
 use crate::foundation::App;
 use dispatch::Owner;
@@ -7,7 +8,6 @@ use serde::Serialize;
 use serde_json::Value;
 use serde_json::json;
 use std::sync::LazyLock;
-use veyndo_core::Error;
 use veyndo_core::Result;
 use veyndo_core::operation_facts::{Cost, OperationFacts};
 use veyndo_core::request_context::RequestContext;
@@ -122,6 +122,7 @@ fn assemble(
             );
             // Unclassified operations deliberately retain conservative mutating hints.
             let read = agent_read
+                || name == crate::project::RESOLVE
                 || name == "automation.validate_flow"
                 || name == "merchant.import.inspect"
                 || name == "merchant.run.status"
@@ -221,11 +222,13 @@ impl Operation {
         permissions: &[String],
         requires: &[String],
         has_output: bool,
+        requires_approval: bool,
         schema_hash: &str,
     ) -> bool {
         use sha2::{Digest, Sha256};
         if permissions != self.facts.permissions
             || requires != self.facts.requires
+            || requires_approval != self.facts.requires_approval()
             || has_output != self.output.is_some()
         {
             return false;
@@ -241,9 +244,13 @@ impl Operation {
 
     pub(super) fn check_output(&self, value: Value) -> Result<Value> {
         if let Some(schema) = &self.output {
-            apps::validate_native_input(schema, &value).map_err(|_| Error::output_contract())?;
+            super::outputs::validate(schema, &value)?;
         }
         Ok(value)
+    }
+    /// External work is checked by its provider at execution, independently of selection or grants.
+    pub(crate) fn needs_provider(&self) -> bool {
+        matches!(self.facts.cost(), Cost::Provider | Cost::Model)
     }
     pub(crate) fn admitted(&self, _a: &App, h: &RequestContext) -> bool {
         self.admitted_now(h)

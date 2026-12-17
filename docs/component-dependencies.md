@@ -33,8 +33,8 @@ run SQL without being in a `store` folder; "Runtime SQL" counts queries the comp
 | inference | 2944 | 0 | 0 | 0 | 0 | 0 | core (36) | 0 |
 | intelligence | 17578 | 0 | 0 | 0 | 16 | 29 | catalog (18), checkout (15), core (283), customers (1), identity (30), inference (11), inventory (1), marketing (20), pricing (27), shipping (3), shop (57) | 18 |
 | studio | 12887 | 0 | 0 | 0 | 3 | 8 | apps (41), b2b (3), catalog (76), checkout (3), core (210), customers (15), identity (46), inference (4), intelligence (63), marketing (24), orders (36), pos (2), pricing (20), shop (50) | 8 |
-| protocols | 18634 | 0 | 0 | 0 | 0 | 0 | apps (6), catalog (48), checkout (3), core (428), customers (11), host (286), identity (1), inference (2), intelligence (5), orders (12), pricing (20), shop (25) | 0 |
-| host | 28733 | 0 | 0 | 0 | 2 | 1 | apps (52), b2b (3), catalog (63), checkout (9), core (1368), customers (3), identity (8), inference (7), intelligence (18), inventory (4), marketing (14), orders (5), payments (16), pricing (37), shipping (15), shop (67), studio (9) | 0 |
+| protocols | 18796 | 0 | 0 | 0 | 0 | 0 | apps (6), catalog (48), checkout (3), core (431), customers (11), host (289), identity (1), inference (2), intelligence (5), orders (12), pricing (20), shop (25) | 0 |
+| host | 29349 | 0 | 0 | 0 | 2 | 1 | apps (55), b2b (3), catalog (63), checkout (9), core (1377), customers (3), identity (8), inference (7), intelligence (18), inventory (4), marketing (14), orders (5), payments (16), pricing (37), shipping (15), shop (67), studio (9) | 0 |
 | connectors | 0 | 0 | 0 | 0 | 0 | 11 | none | 0 |
 
 ## Cycles
@@ -49,13 +49,13 @@ those pairs close when the server files that still hold their logic move into th
 | From | To | Item | References |
 | --- | --- | --- | ---: |
 | host | core | `State` | 509 |
-| host | core | `RequestContext` | 381 |
+| host | core | `RequestContext` | 384 |
 | apps | core | `veyndo_core::` | 333 |
 | intelligence | core | `veyndo_core::` | 266 |
 | studio | core | `veyndo_core::` | 203 |
 | host | core | `PortFuture` | 166 |
 | catalog | core | `veyndo_core::` | 154 |
-| protocols | core | `Result` | 145 |
+| protocols | core | `Result` | 148 |
 | payments | core | `veyndo_core::` | 145 |
 | shop | core | `veyndo_core::` | 137 |
 | marketing | core | `veyndo_core::` | 128 |
@@ -81,13 +81,13 @@ those pairs close when the server files that still hold their logic move into th
 | catalog | pricing | `veyndo_pricing::` | 37 |
 | studio | orders | `veyndo_orders::` | 36 |
 | protocols | host | `auth::` | 35 |
+| protocols | host | `apps::` | 35 |
 | pos | core | `veyndo_core::` | 33 |
-| protocols | host | `apps::` | 32 |
 | inference | core | `veyndo_core::` | 31 |
 | protocols | host | `foundation::` | 30 |
 | intelligence | identity | `veyndo_identity::` | 30 |
 | marketing | shop | `veyndo_shop::` | 29 |
-| pricing | core | `veyndo_core::` | 28 |
+| host | core | `conflict` | 29 |
 
 ## Foreign table access
 

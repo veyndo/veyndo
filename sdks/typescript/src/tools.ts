@@ -458,9 +458,87 @@ export interface CheckoutSelectInput {
   "revision": number;
 }
 
+/** Output of `checkout.select`. */
+export interface CheckoutSelectOutputLineItemsItemPrice {
+  "currency"?: string;
+  "currencyScale"?: number;
+  "totalMinor"?: string;
+  "totalPrice": number;
+  "unitPrice"?: number;
+  [key: string]: unknown;
+}
+
+/** Output of `checkout.select`. */
+export interface CheckoutSelectOutputLineItemsItem {
+  "id": string;
+  "price": CheckoutSelectOutputLineItemsItemPrice;
+  "quantity": number;
+  [key: string]: unknown;
+}
+
+/** Output of `checkout.select`. */
+export interface CheckoutSelectOutputPrice {
+  "currency"?: string;
+  "currencyScale"?: number;
+  "totalMinor"?: string;
+  "totalPrice": number;
+  "unitPrice"?: number;
+  [key: string]: unknown;
+}
+
+/** Output of `checkout.select`. */
+export interface CheckoutSelectOutput {
+  "id": string;
+  "lineItems": Array<CheckoutSelectOutputLineItemsItem>;
+  "price": CheckoutSelectOutputPrice;
+  "revision": number;
+  "selectionNeedsConfirmation"?: boolean;
+  "status": string;
+  [key: string]: unknown;
+}
+
 /** Input of `cart.create`. */
 export interface CartCreateInput {
   "session"?: string;
+}
+
+/** Output of `cart.create`. */
+export interface CartCreateOutputLineItemsItemPrice {
+  "currency"?: string;
+  "currencyScale"?: number;
+  "totalMinor"?: string;
+  "totalPrice": number;
+  "unitPrice"?: number;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.create`. */
+export interface CartCreateOutputLineItemsItem {
+  "id": string;
+  "price": CartCreateOutputLineItemsItemPrice;
+  "quantity": number;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.create`. */
+export interface CartCreateOutputPrice {
+  "currency"?: string;
+  "currencyScale"?: number;
+  "totalMinor"?: string;
+  "totalPrice": number;
+  "unitPrice"?: number;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.create`. */
+export interface CartCreateOutput {
+  "id": string;
+  "lineItems": Array<CartCreateOutputLineItemsItem>;
+  "price": CartCreateOutputPrice;
+  "revision": number;
+  "selectionNeedsConfirmation"?: boolean;
+  "status": string;
+  [key: string]: unknown;
 }
 
 /** Input of `cart.replace`. */
@@ -478,10 +556,88 @@ export interface CartReplaceInput {
   "revision": number;
 }
 
+/** Output of `cart.replace`. */
+export interface CartReplaceOutputLineItemsItemPrice {
+  "currency"?: string;
+  "currencyScale"?: number;
+  "totalMinor"?: string;
+  "totalPrice": number;
+  "unitPrice"?: number;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.replace`. */
+export interface CartReplaceOutputLineItemsItem {
+  "id": string;
+  "price": CartReplaceOutputLineItemsItemPrice;
+  "quantity": number;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.replace`. */
+export interface CartReplaceOutputPrice {
+  "currency"?: string;
+  "currencyScale"?: number;
+  "totalMinor"?: string;
+  "totalPrice": number;
+  "unitPrice"?: number;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.replace`. */
+export interface CartReplaceOutput {
+  "id": string;
+  "lineItems": Array<CartReplaceOutputLineItemsItem>;
+  "price": CartReplaceOutputPrice;
+  "revision": number;
+  "selectionNeedsConfirmation"?: boolean;
+  "status": string;
+  [key: string]: unknown;
+}
+
 /** Input of `cart.quote`. */
 export interface CartQuoteInput {
   /** The cart token from cart.create, when the client cannot send the sw-context-token header */
   "cartToken"?: string;
+}
+
+/** Output of `cart.quote`. */
+export interface CartQuoteOutputLineItemsItemPrice {
+  "currency"?: string;
+  "currencyScale"?: number;
+  "totalMinor"?: string;
+  "totalPrice": number;
+  "unitPrice"?: number;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.quote`. */
+export interface CartQuoteOutputLineItemsItem {
+  "id": string;
+  "price": CartQuoteOutputLineItemsItemPrice;
+  "quantity": number;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.quote`. */
+export interface CartQuoteOutputPrice {
+  "currency"?: string;
+  "currencyScale"?: number;
+  "totalMinor"?: string;
+  "totalPrice": number;
+  "unitPrice"?: number;
+  [key: string]: unknown;
+}
+
+/** Output of `cart.quote`. */
+export interface CartQuoteOutput {
+  "id": string;
+  "lineItems": Array<CartQuoteOutputLineItemsItem>;
+  "price": CartQuoteOutputPrice;
+  "revision": number;
+  "selectionNeedsConfirmation"?: boolean;
+  "status": string;
+  [key: string]: unknown;
 }
 
 /** Input of `cart.offer`. */
@@ -2395,6 +2551,69 @@ export interface MerchantOperationsListInput {
   "names"?: Array<string>;
 }
 
+/** Output of `merchant.operations.list`. */
+export interface MerchantOperationsListOutputFlowActionsItemFacts {
+  "audience": "shopper" | "merchant";
+  "conditions": Array<string>;
+  "effects": Array<string>;
+  "permissions": Array<string>;
+  "requires": Array<string>;
+  "risk": "low" | "medium" | "high";
+  "writes": boolean;
+  [key: string]: unknown;
+}
+
+/** Output of `merchant.operations.list`. */
+export interface MerchantOperationsListOutputFlowActionsItem {
+  "admitted": boolean;
+  "cost": string;
+  "facts": MerchantOperationsListOutputFlowActionsItemFacts;
+  "name": string;
+  "requiresApproval": boolean;
+  [key: string]: unknown;
+}
+
+/** Output of `merchant.operations.list`. */
+export interface MerchantOperationsListOutputOperationsItemFacts {
+  "audience": "shopper" | "merchant";
+  "conditions": Array<string>;
+  "effects": Array<string>;
+  "permissions": Array<string>;
+  "requires": Array<string>;
+  "risk": "low" | "medium" | "high";
+  "writes": boolean;
+  [key: string]: unknown;
+}
+
+/** Output of `merchant.operations.list`. */
+export interface MerchantOperationsListOutputOperationsItem {
+  "admitted": boolean;
+  "cost": string;
+  "facts": MerchantOperationsListOutputOperationsItemFacts;
+  "name": string;
+  "readOnly": boolean;
+  "requiresApproval": boolean;
+  "ucp": Array<string>;
+  [key: string]: unknown;
+}
+
+/** Output of `merchant.operations.list`. */
+export interface MerchantOperationsListOutputUcpCapabilitiesItem {
+  "id": string;
+  "operations": Array<string>;
+  "requiresApproval": boolean;
+  "version": string;
+  [key: string]: unknown;
+}
+
+/** Output of `merchant.operations.list`. */
+export interface MerchantOperationsListOutput {
+  "flowActions": Array<MerchantOperationsListOutputFlowActionsItem>;
+  "operations": Array<MerchantOperationsListOutputOperationsItem>;
+  "ucpCapabilities": Array<MerchantOperationsListOutputUcpCapabilitiesItem>;
+  "version": number;
+}
+
 /** Input of `merchant.operations.check`. */
 export interface MerchantOperationsCheckInputStepsItem {
   "arguments"?: JsonValue;
@@ -2404,6 +2623,24 @@ export interface MerchantOperationsCheckInputStepsItem {
 /** Input of `merchant.operations.check`. */
 export interface MerchantOperationsCheckInput {
   "steps": Array<MerchantOperationsCheckInputStepsItem>;
+}
+
+/** Output of `merchant.operations.check`. */
+export interface MerchantOperationsCheckOutputStepsItem {
+  "argumentError"?: string;
+  "compensation"?: string;
+  "index": number;
+  "name": string;
+  "reasons": Array<string>;
+  "unmetRequires": Array<string>;
+  "verdict": "allowed" | "approval" | "blocked" | "unknown";
+}
+
+/** Output of `merchant.operations.check`. */
+export interface MerchantOperationsCheckOutput {
+  "approvalRequired": boolean;
+  "executable": boolean;
+  "steps": Array<MerchantOperationsCheckOutputStepsItem>;
 }
 
 /** Input of `merchant.custom.types`. */
@@ -2448,6 +2685,157 @@ export interface MerchantCustomSearchInput {
   "limit"?: number;
   "resource": "product" | "variant" | "category" | "customer" | "cart" | "order";
   "type": string;
+}
+
+/** Input of `merchant.project.resolve`. */
+export interface MerchantProjectResolveInputDesiredCapabilitiesItem {
+  "id": string;
+  "provider"?: string;
+  "version": string;
+}
+
+/** Input of `merchant.project.resolve`. */
+export interface MerchantProjectResolveInputDesired {
+  "capabilities": Array<MerchantProjectResolveInputDesiredCapabilitiesItem>;
+  "format": number;
+}
+
+/** Input of `merchant.project.resolve`. */
+export interface MerchantProjectResolveInputPreviousCapabilitiesItem {
+  "id": string;
+  "provider"?: string;
+  "version": string;
+}
+
+/** Input of `merchant.project.resolve`. */
+export interface MerchantProjectResolveInputPrevious {
+  "capabilities": Array<MerchantProjectResolveInputPreviousCapabilitiesItem>;
+  "format": number;
+}
+
+/** Input of `merchant.project.resolve`. */
+export interface MerchantProjectResolveInput {
+  "desired": MerchantProjectResolveInputDesired;
+  "expectedLockSha256"?: string;
+  "previous"?: MerchantProjectResolveInputPrevious;
+}
+
+/** Output of `merchant.project.resolve`. */
+export interface MerchantProjectResolveOutputCurrentAdmission {
+  "admitted": Array<string>;
+  "denied": Array<string>;
+}
+
+/** Output of `merchant.project.resolve`. */
+export interface MerchantProjectResolveOutputResolutionAdded {
+  "approvalRequired": Array<string>;
+  "eventContracts": Array<string>;
+  "migrationFiles": Array<string>;
+  "modules": Array<string>;
+  "operations": Array<string>;
+  "packageMigrations": Array<string>;
+  "packagePermissions": Array<string>;
+  "permissionRequirements": Array<string>;
+  "routes": Array<string>;
+  "studio": Array<string>;
+  "surfaces": Array<string>;
+  "tables": Array<string>;
+}
+
+/** Output of `merchant.project.resolve`. */
+export interface MerchantProjectResolveOutputResolutionLockProvidersValuePackagePortsValue {
+  "action": string;
+  "provider": string;
+  "schemaHash": string;
+  "version": string;
+}
+
+/** Output of `merchant.project.resolve`. */
+export interface MerchantProjectResolveOutputResolutionLockProvidersValuePackage {
+  "contractDigest": string | null;
+  "digest": string;
+  "permissions": Array<string>;
+  "ports": { [key: string]: MerchantProjectResolveOutputResolutionLockProvidersValuePackagePortsValue };
+}
+
+/** Output of `merchant.project.resolve`. */
+export interface MerchantProjectResolveOutputResolutionLockProvidersValue {
+  "bound": { [key: string]: "required" | "optional" | "host" | "projection" };
+  "capability": string;
+  "contractHash": string;
+  "package"?: MerchantProjectResolveOutputResolutionLockProvidersValuePackage;
+  "sourceHash": string;
+  "version": string;
+}
+
+/** Output of `merchant.project.resolve`. */
+export interface MerchantProjectResolveOutputResolutionLockSelected {
+  "approvalRequired": Array<string>;
+  "eventContracts": Array<string>;
+  "migrationFiles": Array<string>;
+  "modules": Array<string>;
+  "operations": Array<string>;
+  "packageMigrations": Array<string>;
+  "packagePermissions": Array<string>;
+  "permissionRequirements": Array<string>;
+  "routes": Array<string>;
+  "studio": Array<string>;
+  "surfaces": Array<string>;
+  "tables": Array<string>;
+}
+
+/** Output of `merchant.project.resolve`. */
+export interface MerchantProjectResolveOutputResolutionLock {
+  "format": number;
+  "order": Array<string>;
+  "providers": { [key: string]: MerchantProjectResolveOutputResolutionLockProvidersValue };
+  "roots": Array<string>;
+  "selected": MerchantProjectResolveOutputResolutionLockSelected;
+  "source": "compiled-native-catalog" | "compiled-native-and-active-packages";
+}
+
+/** Output of `merchant.project.resolve`. */
+export interface MerchantProjectResolveOutputResolutionRemoved {
+  "approvalRequired": Array<string>;
+  "eventContracts": Array<string>;
+  "migrationFiles": Array<string>;
+  "modules": Array<string>;
+  "operations": Array<string>;
+  "packageMigrations": Array<string>;
+  "packagePermissions": Array<string>;
+  "permissionRequirements": Array<string>;
+  "routes": Array<string>;
+  "studio": Array<string>;
+  "surfaces": Array<string>;
+  "tables": Array<string>;
+}
+
+/** Output of `merchant.project.resolve`. */
+export interface MerchantProjectResolveOutputResolution {
+  "added": MerchantProjectResolveOutputResolutionAdded;
+  "changedProviders": Array<string>;
+  "lock": MerchantProjectResolveOutputResolutionLock;
+  "lockSha256": string;
+  "missingOutputSchemas": Array<string>;
+  "missingPrerequisites": { [key: string]: Array<string> };
+  "mode": "workspace-preview-only";
+  "removed": MerchantProjectResolveOutputResolutionRemoved;
+}
+
+/** Output of `merchant.project.resolve`. */
+export interface MerchantProjectResolveOutputRuntimeReadiness {
+  "activePackages": Array<string>;
+  "externalChecksRequired": Array<string>;
+  "providerHealth": "notProbed";
+  "registeredNative": Array<string>;
+}
+
+/** Output of `merchant.project.resolve`. */
+export interface MerchantProjectResolveOutput {
+  "currentAdmission": MerchantProjectResolveOutputCurrentAdmission;
+  "installationPerformed": boolean;
+  "resolution": MerchantProjectResolveOutputResolution;
+  "runtimeReadiness": MerchantProjectResolveOutputRuntimeReadiness;
 }
 
 /** Tool name -> input type. */
@@ -2679,11 +3067,19 @@ export interface ToolInputs {
   "merchant.custom.values": MerchantCustomValuesInput;
   "merchant.custom.values.set": MerchantCustomValuesSetInput;
   "merchant.custom.search": MerchantCustomSearchInput;
+  "merchant.project.resolve": MerchantProjectResolveInput;
 }
 
 /** Tool name -> declared output type (tools without a declared output return any JSON). */
 export interface ToolOutputs {
+  "checkout.select": CheckoutSelectOutput;
+  "cart.create": CartCreateOutput;
+  "cart.replace": CartReplaceOutput;
+  "cart.quote": CartQuoteOutput;
   "automation.validate_flow": AutomationValidateFlowOutput;
+  "merchant.operations.list": MerchantOperationsListOutput;
+  "merchant.operations.check": MerchantOperationsCheckOutput;
+  "merchant.project.resolve": MerchantProjectResolveOutput;
 }
 
 export type ToolName = keyof ToolInputs;
@@ -2917,6 +3313,7 @@ export const toolCatalog = {
   "merchant.custom.values": { component: "host", readOnly: false, description: "Read the custom field values of one object" },
   "merchant.custom.values.set": { component: "host", readOnly: false, description: "Set or remove validated custom field values of an object or line item at its revision" },
   "merchant.custom.search": { component: "host", readOnly: false, description: "Find objects by exact indexed custom field values with a keyset cursor" },
+  "merchant.project.resolve": { component: "host", readOnly: true, description: "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything." },
 } as const;
 
 /** Unused import guard for tools without declared outputs. */

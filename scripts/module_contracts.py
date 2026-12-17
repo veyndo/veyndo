@@ -12,6 +12,7 @@ import subprocess
 
 import components
 import component_mirrors
+import component_releases
 from sdks import contracts
 
 ROOT = components.ROOT
@@ -115,6 +116,23 @@ def port_sites(tree):
     return ports
 
 
+def source_fingerprints(tree):
+    """Fingerprint owned runtime sources, separate from the public interface and generated catalog."""
+    paths = defaultdict(list)
+    for path, owner in tree.owner.items():
+        paths[owner].append(path)
+    for name in tree.map['components']:
+        folders = [ROOT / 'components' / name / 'ui']
+        if name == 'connectors':
+            folders.extend(ROOT / 'extensions/services' / d for d in ('connectors', 'connector-runtime'))
+        for folder in folders:
+            for path in folder.rglob('*'):
+                if (path.suffix in ('.rs', '.sql', '.ts', '.tsx', '.css', '.wit') and
+                        not {'target', 'node_modules'} & set(path.parts) and path.is_file()):
+                    paths[name].append(str(path.relative_to(ROOT)))
+    return {name: component_releases.files_digest(files) for name, files in paths.items()}
+
+
 def build(tree):
     rows = tree.map['components']
     suites = {s for group in read('scripts/testing/suites.json').values() for s in group}
@@ -135,6 +153,7 @@ def build(tree):
     edges = tree.code_edges()
     table_owners = {t: n for n, row in rows.items() for t in row['tables']}
     used = tree.table_use(table_owners)
+    fingerprints = source_fingerprints(tree)
     modules, details = {}, {}
     for name, row in sorted(rows.items()):
         spec = row['contract']
@@ -165,10 +184,11 @@ def build(tree):
         }
         modules[name] = {
             'id': spec['provides'], 'version': spec['version'], 'bindings': bindings,
-            'ports': port_ids,
+            'ports': port_ids, 'sourceHash': fingerprints[name],
             'operations': {op['name']: {'permissions': op['facts']['permissions'],
                                         'requires': op['facts']['requires'],
                                         'schemaHash': digest(schemas[op['name']]),
+                                        'requiresApproval': op['requiresApproval'],
                                         'hasOutput': 'outputSchema' in op} for op in ops},
             'routes': [r['method'] + ' ' + r['path'] for r in http],
             'events': [e['file'] for e in emitted],

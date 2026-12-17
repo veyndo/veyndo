@@ -2095,6 +2095,10 @@ pub(super) const FACTS: &[(&str, F)] = &[
         F::read(Audience::Merchant, &["automation.manage"]).on(&[E::Automation]),
     ),
     (
+        crate::project::RESOLVE,
+        F::read(Audience::Merchant, &["apps.read"]).on(&[E::App, E::Operation]),
+    ),
+    (
         "merchant.operations.list",
         F::read(Audience::Merchant, &[]).on(&[E::Operation]),
     ),

@@ -1,60 +1,72 @@
 //! Offline resolution of native project profiles. Planning never installs providers or grants access.
+use super::installed::PackageRef;
 use super::{Binding, Catalog, Check, OperationRef, visit};
 use semver::{Version, VersionReq};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
+use veyndo_app_model::manifest::value_digest;
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct ProjectSpec {
+pub(super) struct ProjectSpec {
     format: u8,
-    capabilities: Vec<Requirement>,
+    pub(super) capabilities: Vec<Requirement>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct Requirement {
-    id: String,
+pub(super) struct Requirement {
+    pub(super) id: String,
     version: String,
     provider: Option<String>,
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Provider<'a> {
-    capability: &'a str,
-    version: &'a str,
-    contract_hash: &'a str,
-    bound: BTreeMap<&'a str, Binding>,
+#[derive(Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Provider {
+    capability: String,
+    version: String,
+    contract_hash: String,
+    source_hash: String,
+    bound: BTreeMap<String, Binding>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    package: Option<PackageRef>,
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ProjectLock<'a> {
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct ProjectLock {
     format: u8,
-    source: &'static str,
-    order: Vec<&'a str>,
-    providers: BTreeMap<&'a str, Provider<'a>>,
+    source: String,
+    roots: Vec<String>,
+    order: Vec<String>,
+    providers: BTreeMap<String, Provider>,
+    pub(super) selected: Contributions,
 }
 
-#[derive(Serialize, Default)]
-#[serde(rename_all = "camelCase")]
-struct Contributions<'a> {
-    modules: BTreeSet<&'a str>,
+#[derive(Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Contributions {
+    pub(super) modules: BTreeSet<String>,
     migration_files: BTreeSet<String>,
-    tables: BTreeSet<&'a str>,
-    operations: BTreeSet<&'a str>,
-    permission_requirements: BTreeSet<&'a str>,
-    routes: BTreeSet<&'a str>,
-    studio: BTreeSet<&'a str>,
+    tables: BTreeSet<String>,
+    pub(super) operations: BTreeSet<String>,
+    permission_requirements: BTreeSet<String>,
+    approval_required: BTreeSet<String>,
+    routes: BTreeSet<String>,
+    studio: BTreeSet<String>,
     surfaces: BTreeSet<String>,
-    event_contracts: BTreeSet<&'a str>,
+    event_contracts: BTreeSet<String>,
+    package_permissions: BTreeSet<String>,
+    package_migrations: BTreeSet<String>,
 }
 
-impl<'a> Contributions<'a> {
+impl Contributions {
     fn difference(&self, before: &Self) -> Self {
         Self {
+            approval_required: &self.approval_required - &before.approval_required,
+            package_permissions: &self.package_permissions - &before.package_permissions,
+            package_migrations: &self.package_migrations - &before.package_migrations,
             modules: &self.modules - &before.modules,
             migration_files: &self.migration_files - &before.migration_files,
             tables: &self.tables - &before.tables,
@@ -71,19 +83,26 @@ impl<'a> Contributions<'a> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Preview<'a> {
-    mode: &'static str,
-    lock: ProjectLock<'a>,
-    lock_sha256: String,
-    added: Contributions<'a>,
-    removed: Contributions<'a>,
+pub(super) struct Preview<'a> {
+    pub(super) mode: &'static str,
+    pub(super) lock: ProjectLock,
+    pub(super) lock_sha256: String,
+    changed_providers: BTreeSet<String>,
+    added: Contributions,
+    removed: Contributions,
     missing_prerequisites: BTreeMap<&'a str, Vec<&'a str>>,
     missing_output_schemas: BTreeSet<&'a str>,
 }
 
-fn resolve<'a>(catalog: &'a Catalog, spec: ProjectSpec) -> Check<ProjectLock<'a>> {
-    if spec.format != 1 || spec.capabilities.is_empty() {
-        return Err("expected format 1 with at least one capability".into());
+fn resolve(catalog: &Catalog, spec: ProjectSpec) -> Check<ProjectLock> {
+    Ok(resolve_with_diagnostics(catalog, spec)?.0)
+}
+
+type Resolved<'a> = (ProjectLock, Missing<'a>, BTreeSet<&'a str>);
+
+fn resolve_with_diagnostics(catalog: &Catalog, spec: ProjectSpec) -> Check<Resolved<'_>> {
+    if spec.format != 1 || !(1..=64).contains(&spec.capabilities.len()) {
+        return Err("expected format 1 with 1 to 64 capabilities".into());
     }
     let mut requested = BTreeSet::new();
     for req in spec.capabilities {
@@ -113,7 +132,7 @@ fn resolve<'a>(catalog: &'a Catalog, spec: ProjectSpec) -> Check<ProjectLock<'a>
         }
     }
     let mut order = Vec::new();
-    for name in requested {
+    for &name in &requested {
         visit(catalog, name, &mut BTreeSet::new(), &mut order)?;
     }
     let mut providers = BTreeMap::new();
@@ -123,24 +142,36 @@ fn resolve<'a>(catalog: &'a Catalog, spec: ProjectSpec) -> Check<ProjectLock<'a>
             .bindings
             .iter()
             .filter(|(provider, _)| order.contains(&provider.as_str()))
-            .map(|(provider, kind)| (provider.as_str(), *kind))
+            .map(|(provider, kind)| (provider.clone(), *kind))
             .collect();
         providers.insert(
-            name,
+            name.to_owned(),
             Provider {
-                capability: &module.id,
-                version: &module.version,
-                contract_hash: &module.contract_hash,
+                package: module.package.clone(),
+                capability: module.id.clone(),
+                version: module.version.clone(),
+                contract_hash: module.contract_hash.clone(),
+                source_hash: module.source_hash.clone(),
                 bound,
             },
         );
     }
-    Ok(ProjectLock {
+    let mut lock = ProjectLock {
         format: 1,
-        source: "compiled-native-catalog",
-        order,
+        source: if order.iter().any(|name| catalog[*name].package.is_some()) {
+            "compiled-native-and-active-packages"
+        } else {
+            "compiled-native-catalog"
+        }
+        .into(),
+        order: order.into_iter().map(str::to_owned).collect(),
+        roots: requested.into_iter().map(str::to_owned).collect(),
         providers,
-    })
+        selected: Contributions::default(),
+    };
+    let (selected, missing, untyped) = describe(catalog, &lock);
+    lock.selected = selected;
+    Ok((lock, missing, untyped))
 }
 
 type Missing<'a> = BTreeMap<&'a str, Vec<&'a str>>;
@@ -169,30 +200,39 @@ fn prerequisites<'a>(ops: &BTreeMap<&'a str, &'a OperationRef>) -> Missing<'a> {
 
 fn describe<'a>(
     catalog: &'a Catalog,
-    lock: &ProjectLock<'a>,
-) -> (Contributions<'a>, Missing<'a>, BTreeSet<&'a str>) {
+    lock: &ProjectLock,
+) -> (Contributions, Missing<'a>, BTreeSet<&'a str>) {
     let mut view = Contributions::default();
     let mut operations = BTreeMap::new();
-    for &name in &lock.order {
+    for name in &lock.order {
         let m = &catalog[name];
-        view.modules.insert(name);
-        view.migration_files.extend(m.migrations.iter().cloned());
-        view.tables.extend(m.tables.iter().map(String::as_str));
-        view.routes.extend(m.routes.iter().map(String::as_str));
-        view.studio.extend(m.studio.iter().map(String::as_str));
+        view.modules.insert(name.clone());
+        if let Some(package) = &m.package {
+            view.package_permissions
+                .extend(package.permissions.iter().map(|p| format!("{name}/{p}")));
+            view.package_migrations
+                .extend(m.migrations.iter().map(|p| format!("{name}/{p}")));
+        } else {
+            view.migration_files.extend(m.migrations.iter().cloned());
+        }
+        view.tables.extend(m.tables.iter().cloned());
+        view.routes.extend(m.routes.iter().cloned());
+        view.studio.extend(m.studio.iter().cloned());
         view.surfaces
             .extend(m.surfaces.iter().map(|s| format!("{name}/{s}")));
-        view.event_contracts
-            .extend(m.events.iter().map(String::as_str));
+        view.event_contracts.extend(m.events.iter().cloned());
         operations.extend(m.operations.iter().map(|(k, v)| (k.as_str(), v)));
     }
     let missing = prerequisites(&operations);
     let mut untyped = BTreeSet::new();
     for (name, op) in operations {
         if !missing.contains_key(name) {
-            view.operations.insert(name);
+            view.operations.insert(name.into());
+            if op.requires_approval {
+                view.approval_required.insert(name.into());
+            }
             view.permission_requirements
-                .extend(op.permissions.iter().map(String::as_str));
+                .extend(op.permissions.iter().cloned());
             if !op.has_output {
                 untyped.insert(name);
             }
@@ -201,43 +241,131 @@ fn describe<'a>(
     (view, missing, untyped)
 }
 
-fn preview(
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Frozen {
+    lock: ProjectLock,
+    lock_sha256: String,
+}
+
+fn checksum(lock: &ProjectLock) -> String {
+    value_digest(&serde_json::to_value(lock).expect("serializable project lock"))
+}
+
+impl Frozen {
+    fn verify(self) -> Check<ProjectLock> {
+        if self.lock.format != 1 || self.lock_sha256 != checksum(&self.lock) {
+            return Err("unsupported or altered project lock".into());
+        }
+        Ok(self.lock)
+    }
+}
+
+/// A checksum lets an operator detect drift. It cannot grant access or prove who approved this file.
+fn recheck(catalog: &Catalog, frozen: Frozen) -> Check<String> {
+    let saved = frozen.verify()?;
+    let mut capabilities = Vec::new();
+    for root in &saved.roots {
+        let p = saved
+            .providers
+            .get(root)
+            .ok_or_else(|| format!("unknown lock root {root}"))?;
+        capabilities.push(Requirement {
+            id: p.capability.clone(),
+            version: format!("={}", p.version),
+            provider: Some(root.clone()),
+        });
+    }
+    let fresh = resolve(
+        catalog,
+        ProjectSpec {
+            format: 1,
+            capabilities,
+        },
+    )?;
+    if checksum(&fresh) != checksum(&saved) {
+        return Err("project lock disagrees with providers in this build".into());
+    }
+    Ok(serde_json::json!({"matches":true,"lockSha256":checksum(&fresh)}).to_string())
+}
+
+pub(super) fn preview(
     catalog: &Catalog,
     desired: ProjectSpec,
     prior: Option<ProjectSpec>,
 ) -> Check<Preview<'_>> {
-    let lock = resolve(catalog, desired)?;
-    let bytes = serde_json::to_vec(&lock).map_err(|e| e.to_string())?;
-    let (after, missing_prerequisites, missing_output_schemas) = describe(catalog, &lock);
-    let before = match prior {
-        Some(spec) => describe(catalog, &resolve(catalog, spec)?).0,
-        None => Contributions::default(),
+    compare(
+        catalog,
+        desired,
+        prior.map(|spec| resolve(catalog, spec)).transpose()?,
+    )
+}
+
+fn compare(
+    catalog: &Catalog,
+    desired: ProjectSpec,
+    prior: Option<ProjectLock>,
+) -> Check<Preview<'_>> {
+    let (lock, missing_prerequisites, missing_output_schemas) =
+        resolve_with_diagnostics(catalog, desired)?;
+    let mut changed_providers = BTreeSet::new();
+    let before = if let Some(old) = prior {
+        for (name, p) in &old.providers {
+            if lock.providers.get(name).is_some_and(|new| new != p) {
+                changed_providers.insert(name.clone());
+            }
+        }
+        old.selected
+    } else {
+        Contributions::default()
     };
     Ok(Preview {
         mode: "native-preview-only",
+        lock_sha256: checksum(&lock),
+        added: lock.selected.difference(&before),
+        removed: before.difference(&lock.selected),
+        changed_providers,
         lock,
-        lock_sha256: format!("{:x}", Sha256::digest(bytes)),
-        added: after.difference(&before),
-        removed: before.difference(&after),
         missing_prerequisites,
         missing_output_schemas,
     })
 }
 
-pub(super) fn run(catalog: &Catalog, files: Vec<String>) -> Check<String> {
-    if !(1..=2).contains(&files.len()) {
-        return Err("usage: veyndo --project-plan desired.json [previous.json]".into());
+pub(super) fn run(catalog: &Catalog, mode: &str, files: Vec<String>) -> Check<String> {
+    if files.is_empty() || files.len() > if mode == "--project-plan" { 2 } else { 1 } {
+        return Err("usage: veyndo --project-plan desired.json [previous.json | previous.lock.json], --project-lock desired.json or --project-check project.lock.json".into());
     }
-    let read = |file: &String| -> Check<ProjectSpec> {
-        let data = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
-        serde_json::from_slice(&data).map_err(|e| format!("{file}: {e}"))
-    };
-    let result = preview(
-        catalog,
-        read(&files[0])?,
-        files.get(1).map(read).transpose()?,
-    )?;
-    serde_json::to_string_pretty(&result).map_err(|e| e.to_string())
+    let read = |file: &String| std::fs::read(file).map_err(|e| format!("{file}: {e}"));
+    let data = read(&files[0])?;
+    if mode == "--project-check" {
+        return recheck(
+            catalog,
+            serde_json::from_slice(&data).map_err(|e| e.to_string())?,
+        );
+    }
+    let desired = serde_json::from_slice(&data).map_err(|e| e.to_string())?;
+    if mode == "--project-lock" {
+        let lock = resolve(catalog, desired)?;
+        return serde_json::to_string_pretty(&Frozen {
+            lock_sha256: checksum(&lock),
+            lock,
+        })
+        .map_err(|e| e.to_string());
+    }
+    let prior = files
+        .get(1)
+        .map(|file| -> Check<ProjectLock> {
+            let data = read(file)?;
+            if let Ok(saved) = serde_json::from_slice::<Frozen>(&data) {
+                return saved.verify();
+            }
+            resolve(
+                catalog,
+                serde_json::from_slice(&data).map_err(|e| format!("{file}: {e}"))?,
+            )
+        })
+        .transpose()?;
+    serde_json::to_string_pretty(&compare(catalog, desired, prior)?).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -269,9 +397,9 @@ mod tests {
             serde_json::to_vec(&right).unwrap()
         );
         for (i, name) in left.lock.order.iter().enumerate() {
-            for (provider, binding) in &COMPILED[*name].bindings {
+            for (provider, binding) in &COMPILED[name].bindings {
                 if *binding == Binding::Required {
-                    assert!(left.lock.order[..i].contains(&provider.as_str()));
+                    assert!(left.lock.order[..i].contains(provider));
                 }
             }
         }

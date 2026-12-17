@@ -6,6 +6,18 @@
       "implementation": "src/project.rs",
       "caller": "src/bootstrap.rs",
       "proof": "docs/evidence/modular-commerce-a01.md"
+    },
+    "A02": {
+      "gain": "Alle 22 Fähigkeiten veröffentlichen versionierte Auswahlverträge mit Anbieter, Abhängigkeiten, Oberflächen, Tests und Verweisen auf das Register der 228 Operationen.",
+      "implementation": "src/project/schema.rs",
+      "caller": "src/project.rs",
+      "proof": "docs/evidence/modular-commerce-a02-a03.md"
+    },
+    "A03": {
+      "gain": "Der Host löst Projektdateien und aktive Apps mit versionierten Anbietern auf, prüft gespeicherte Stände und zeigt Änderungen, aktuelle Rechte und ausstehende Betriebsprüfungen getrennt.",
+      "implementation": "src/project/installed.rs",
+      "caller": "src/capabilities/planner.rs",
+      "proof": "docs/evidence/modular-commerce-a02-a03.md"
     }
   },
   "coverage": {},

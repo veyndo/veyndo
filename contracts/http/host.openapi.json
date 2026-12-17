@@ -703,6 +703,663 @@
           "filter"
         ],
         "type": "object"
+      },
+      "MerchantProjectResolveInput": {
+        "additionalProperties": false,
+        "properties": {
+          "desired": {
+            "additionalProperties": false,
+            "properties": {
+              "capabilities": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "provider": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "version": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "type": "array"
+              },
+              "format": {
+                "enum": [
+                  1
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "capabilities",
+              "format"
+            ],
+            "type": "object"
+          },
+          "expectedLockSha256": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "previous": {
+            "additionalProperties": false,
+            "properties": {
+              "capabilities": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "provider": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "version": {
+                      "maxLength": 160,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "type": "array"
+              },
+              "format": {
+                "enum": [
+                  1
+                ],
+                "type": "integer"
+              }
+            },
+            "required": [
+              "capabilities",
+              "format"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "desired"
+        ],
+        "type": "object"
+      },
+      "MerchantProjectResolveOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "currentAdmission": {
+            "additionalProperties": false,
+            "properties": {
+              "admitted": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "denied": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "admitted",
+              "denied"
+            ],
+            "type": "object"
+          },
+          "installationPerformed": {
+            "enum": [
+              false
+            ],
+            "type": "boolean"
+          },
+          "resolution": {
+            "additionalProperties": false,
+            "properties": {
+              "added": {
+                "additionalProperties": false,
+                "properties": {
+                  "approvalRequired": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "eventContracts": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "migrationFiles": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "modules": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "operations": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "packageMigrations": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "packagePermissions": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "permissionRequirements": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "routes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "studio": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "surfaces": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "tables": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "approvalRequired",
+                  "eventContracts",
+                  "migrationFiles",
+                  "modules",
+                  "operations",
+                  "packageMigrations",
+                  "packagePermissions",
+                  "permissionRequirements",
+                  "routes",
+                  "studio",
+                  "surfaces",
+                  "tables"
+                ],
+                "type": "object"
+              },
+              "changedProviders": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "lock": {
+                "additionalProperties": false,
+                "properties": {
+                  "format": {
+                    "enum": [
+                      1
+                    ],
+                    "type": "integer"
+                  },
+                  "order": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "providers": {
+                    "additionalProperties": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bound": {
+                          "additionalProperties": {
+                            "enum": [
+                              "required",
+                              "optional",
+                              "host",
+                              "projection"
+                            ],
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "capability": {
+                          "maxLength": 160,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "contractHash": {
+                          "maxLength": 64,
+                          "minLength": 64,
+                          "type": "string"
+                        },
+                        "package": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "contractDigest": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "digest": {
+                              "maxLength": 160,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "permissions": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "ports": {
+                              "additionalProperties": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "action": {
+                                    "maxLength": 160,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "provider": {
+                                    "maxLength": 160,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "schemaHash": {
+                                    "maxLength": 64,
+                                    "minLength": 64,
+                                    "type": "string"
+                                  },
+                                  "version": {
+                                    "maxLength": 160,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "action",
+                                  "provider",
+                                  "schemaHash",
+                                  "version"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "contractDigest",
+                            "digest",
+                            "permissions",
+                            "ports"
+                          ],
+                          "type": "object"
+                        },
+                        "sourceHash": {
+                          "maxLength": 64,
+                          "minLength": 64,
+                          "type": "string"
+                        },
+                        "version": {
+                          "maxLength": 160,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "capability",
+                        "version",
+                        "contractHash",
+                        "sourceHash",
+                        "bound"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "object"
+                  },
+                  "roots": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "selected": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "approvalRequired": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "eventContracts": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "migrationFiles": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "modules": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "operations": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "packageMigrations": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "packagePermissions": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "permissionRequirements": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "routes": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "studio": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "surfaces": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "tables": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "approvalRequired",
+                      "eventContracts",
+                      "migrationFiles",
+                      "modules",
+                      "operations",
+                      "packageMigrations",
+                      "packagePermissions",
+                      "permissionRequirements",
+                      "routes",
+                      "studio",
+                      "surfaces",
+                      "tables"
+                    ],
+                    "type": "object"
+                  },
+                  "source": {
+                    "enum": [
+                      "compiled-native-catalog",
+                      "compiled-native-and-active-packages"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "format",
+                  "order",
+                  "providers",
+                  "roots",
+                  "selected",
+                  "source"
+                ],
+                "type": "object"
+              },
+              "lockSha256": {
+                "maxLength": 64,
+                "minLength": 64,
+                "type": "string"
+              },
+              "missingOutputSchemas": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "missingPrerequisites": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              "mode": {
+                "enum": [
+                  "workspace-preview-only"
+                ],
+                "type": "string"
+              },
+              "removed": {
+                "additionalProperties": false,
+                "properties": {
+                  "approvalRequired": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "eventContracts": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "migrationFiles": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "modules": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "operations": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "packageMigrations": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "packagePermissions": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "permissionRequirements": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "routes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "studio": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "surfaces": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "tables": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "approvalRequired",
+                  "eventContracts",
+                  "migrationFiles",
+                  "modules",
+                  "operations",
+                  "packageMigrations",
+                  "packagePermissions",
+                  "permissionRequirements",
+                  "routes",
+                  "studio",
+                  "surfaces",
+                  "tables"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "added",
+              "changedProviders",
+              "lock",
+              "lockSha256",
+              "missingOutputSchemas",
+              "missingPrerequisites",
+              "mode",
+              "removed"
+            ],
+            "type": "object"
+          },
+          "runtimeReadiness": {
+            "additionalProperties": false,
+            "properties": {
+              "activePackages": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "externalChecksRequired": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "providerHealth": {
+                "enum": [
+                  "notProbed"
+                ],
+                "type": "string"
+              },
+              "registeredNative": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "activePackages",
+              "externalChecksRequired",
+              "providerHealth",
+              "registeredNative"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "currentAdmission",
+          "installationPerformed",
+          "resolution",
+          "runtimeReadiness"
+        ],
+        "type": "object"
       }
     },
     "parameters": {
@@ -899,6 +1556,42 @@
         },
         "risk": "medium",
         "writes": false
+      }
+    },
+    {
+      "name": "merchant.project.resolve",
+      "description": "Resolve native capabilities and active apps for this workspace. Preview the lock, changes and current admission without installing or granting anything.",
+      "readOnly": true,
+      "input": {
+        "$ref": "#/components/schemas/MerchantProjectResolveInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "operation"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "apps.read"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantProjectResolveOutput"
       }
     }
   ],
