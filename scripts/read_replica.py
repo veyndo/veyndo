@@ -157,6 +157,8 @@ try:
     port = int(subprocess.run([sys.executable, '-c', 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])'], capture_output=True, text=True).stdout)
     base = f'http://127.0.0.1:{port}'
     env.update(DATABASE_URL=primary_url, DATABASE_RUNTIME_URL=runtime_url, DB_RLS_REQUIRED='true',
+               # Five identical listings must each reach SQL. Cache hits have no pool choice.
+               PUBLIC_RESPONSE_CACHE='false',
                DATABASE_READ_URL=read_url, DB_READ_MAX_LAG_MS='3000', DB_READ_POOL_MAX='3',
                PROCESS_ROLE='all', BOOTSTRAP_MODE='serve', BASE_URL=base, BIND_ADDR=f'127.0.0.1:{port}',
                PUBLIC_DEFAULT_TENANT='atelier', TENANT_AI_DAILY_QUOTA='1000')

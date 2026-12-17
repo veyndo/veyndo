@@ -130,8 +130,7 @@ Runtime extensions and ports follow the five steps in [extensions/AGENTS.md](ext
 
 ## Scoped ownership rules
 
-Read the matching directory AGENTS.md before changing its owner; cross-directory
-work must read every affected owner. Backend work follows `src/AGENTS.md`, frontend
+Read each affected directory’s AGENTS.md before editing. Backend work follows `src/AGENTS.md`, frontend
 work follows `frontend/AGENTS.md`, app/service work follows `extensions/AGENTS.md`.
 Nested rules refine ownership; they never relax root security or runtime contracts.
 For changes spanning API, models and UI, trace the shared production consumer first.
@@ -150,10 +149,8 @@ For changes spanning API, models and UI, trace the shared production consumer fi
 
 ## Verification cadence
 
-Complete CI tests and coverage run daily at 02:17 UTC or on explicit manual
-workflow dispatch. Do not repeat the whole suite for every local commit or wait
-for nightly results before continuing ordinary prototype work. Use targeted
-checks for changed behavior; run full verification for explicit acceptance,
-broad regressions or concrete failures requiring it. Required `verify` on PRs
-and main pushes means short structure/governance checks, not complete test
-acceptance. Preserve daily coverage floors and report the actual scope.
+Full CI and coverage run daily at 02:17 UTC or by manual dispatch. Use targeted
+checks per commit. Run full verification for acceptance, broad regressions or
+concrete failures. Continue ordinary work during nightly runs. Required PR and
+main push `verify` checks cover structure and governance only. Preserve daily
+coverage floors and report actual scope.

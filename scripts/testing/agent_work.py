@@ -1,5 +1,5 @@
 """An actual reviewed model plan writes two private records once through the native task worker."""
-import json,time,copy
+import json,time,copy,threading
 
 
 def verify_agent_work(call, behavior, headers, passed):
@@ -32,12 +32,22 @@ def verify_agent_work(call, behavior, headers, passed):
     behavior.update(operations=operations[:1])
     original=call('/api/agent/chat',{'message':'Prepare conversation-scoped work','inference':{'provider':'openai'}},scoped)
     original_task=original['messages'][-1]['data']['taskId']
-    behavior.update(mode='slow')
-    newer=call('/api/agent/chat',{'conversationId':original['conversationId'],'message':'A newer active turn','background':True,'inference':{'provider':'openai'}},scoped)
-    call('/api/agent/tasks/'+original_task+'/apply',{'approve':True},scoped,expected=409)
-    state=call('/api/agent/runs/'+newer['run']['taskId'],headers=scoped)
-    call('/api/agent/runs/'+newer['run']['taskId']+'/cancel',{'approve':True,'revision':state['revision']},scoped)
-    behavior.update(mode='work-plan')
+    # Capture the revision after the worker claims the task. Hold the response
+    # until cancellation so neither scheduling nor inference can race that revision.
+    started, release = threading.Event(), threading.Event()
+    behavior.update(mode='hold-run', barrier=(started, release))
+    try:
+        newer=call('/api/agent/chat',{'conversationId':original['conversationId'],'message':'A newer active turn','background':True,'inference':{'provider':'openai'}},scoped)
+        assert started.wait(15), 'newer conversation did not reach the provider'
+        call('/api/agent/tasks/'+original_task+'/apply',{'approve':True},scoped,expected=409)
+        path='/api/agent/runs/'+newer['run']['taskId']
+        state=call(path,headers=scoped)
+        assert state['state']=='running', state
+        call(path+'/cancel',{'approve':True,'revision':state['revision']},scoped)
+        assert call(path,headers=scoped)['state']=='cancelled'
+    finally:
+        behavior.update(mode='work-plan')
+        release.set()
     # A changed managed target invalidates the exact reviewed work rather than rebasing silently.
     operations[0]['arguments_json']=json.dumps({'id':'stale_guide','fields':{'product_id':'mug','title':{'en':'Reviewed'}}})
     behavior.update(operations=operations[:1])
