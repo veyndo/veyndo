@@ -9,8 +9,8 @@ use serde_json::Value;
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::document_slot::field;
 use veyndo_core::{Result, conflict};
-use veyndo_orders::domain::order_fields::order_fields;
 use veyndo_orders::domain::order_patches::{Revised, Stated, strip_cart_token};
+use veyndo_orders::store::order_mutation::PaymentOrder;
 use veyndo_pricing::verified_kernel;
 
 /// The order document of a payment (a missing row is a database error).
@@ -57,17 +57,11 @@ pub async fn update_order(
     p: &Attempt,
     state: &str,
 ) -> Result<()> {
-    let mut o: Value = sqlx::query_scalar!(
-        "SELECT data FROM orders WHERE tenant=$1 AND id=$2 FOR UPDATE",
-        p.tenant,
-        p.order
-    )
-    .fetch_one(&mut **tx)
-    .await?;
-    merge(field(&mut o, "payment")?, Stated { state })?;
+    let mut locked = PaymentOrder::lock(tx, &p.tenant, &p.order).await?;
+    merge(field(&mut locked.data, "payment")?, Stated { state })?;
     let current = attempts::get(&mut **tx, &p.tenant, &p.id).await?;
     let summary = settlements::summary(&current);
-    let payment = field(&mut o, "payment")?;
+    let payment = field(&mut locked.data, "payment")?;
     if let (Some(payment), Some(fields)) = (payment.as_object_mut(), summary.as_object()) {
         payment.extend(fields.clone());
     }
@@ -85,31 +79,28 @@ pub async fn update_order(
                 .contains(&state),
         },
     )?;
-    let revision = view::<LedgerOrder>(&o).revision.as_i64().unwrap_or(1) + 1;
-    merge(&mut o, Revised { revision })?;
+    let revision = view::<LedgerOrder>(&locked.data)
+        .revision
+        .as_i64()
+        .unwrap_or(1)
+        + 1;
+    merge(&mut locked.data, Revised { revision })?;
     if state == "captured_late" {
         merge(
-            &mut o,
+            &mut locked.data,
             Stated {
                 state: "payment_review",
             },
         )?;
     }
     if ["cancelled", "expired"].contains(&state) {
-        merge(&mut o, Stated { state })?;
+        merge(&mut locked.data, Stated { state })?;
     }
-    host.captured(tx, &p.tenant, &mut o, state).await?;
-    order_fields(&mut o);
+    host.captured(tx, &p.tenant, &mut locked.data, state)
+        .await?;
+    let o = locked.save(tx).await?;
     let cart = view::<LedgerOrder>(&o).cart.id;
-    let cart = cart.as_str().unwrap();
-    sqlx::query!(
-        "UPDATE orders SET data=$1 WHERE tenant=$2 AND id=$3",
-        o,
-        p.tenant,
-        p.order
-    )
-    .execute(&mut **tx)
-    .await?;
+    let cart = cart.as_str().ok_or(conflict("Payment order has no cart"))?;
     host.mirror_cart_order(tx, &p.tenant, cart, &o).await?;
     let mut event_order = o.clone();
     strip_cart_token(&mut event_order)?;
@@ -148,25 +139,15 @@ pub async fn project_risk(
     order: &str,
     risk: &Value,
 ) -> Result<()> {
-    let mut o: Value = sqlx::query_scalar!(
-        "SELECT data FROM orders WHERE tenant=$1 AND id=$2 FOR UPDATE",
-        tenant,
-        order
-    )
-    .fetch_one(&mut **tx)
-    .await?;
-    merge(field(&mut o, "payment")?, RiskProjection { risk })?;
-    let revision = view::<LedgerOrder>(&o).revision.as_i64().unwrap_or(1) + 1;
-    merge(&mut o, Revised { revision })?;
-    order_fields(&mut o);
-    sqlx::query!(
-        "UPDATE orders SET data=$1 WHERE tenant=$2 AND id=$3",
-        o,
-        tenant,
-        order
-    )
-    .execute(&mut **tx)
-    .await?;
+    let mut locked = PaymentOrder::lock(tx, tenant, order).await?;
+    merge(field(&mut locked.data, "payment")?, RiskProjection { risk })?;
+    let revision = view::<LedgerOrder>(&locked.data)
+        .revision
+        .as_i64()
+        .unwrap_or(1)
+        + 1;
+    merge(&mut locked.data, Revised { revision })?;
+    let o = locked.save(tx).await?;
     let cart = view::<LedgerOrder>(&o).cart.id;
     if let Some(cart) = cart.as_str() {
         host.mirror_cart_order(tx, tenant, cart, &o).await?;

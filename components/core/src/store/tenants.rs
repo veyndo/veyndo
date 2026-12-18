@@ -1,6 +1,6 @@
-//! Reads and locks of the shop registry every component shares: existence, name, lifecycle status, the lifecycle lock and the agent stop switch of the live shop.
+//! Reads, locks and lifecycle updates of the shop registry every component shares: existence, name, lifecycle status, the lifecycle lock and the agent stop switch of the live shop.
 use crate::Result;
-use sqlx::{Executor, Postgres};
+use sqlx::{Executor, PgConnection, Postgres};
 
 /// Locks the shop row; every membership, key and lifecycle change of the shop serializes on it. A missing shop is an error.
 pub async fn lock<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str) -> Result<()> {
@@ -80,4 +80,33 @@ pub async fn all<'e>(db: impl Executor<'e, Database = Postgres>) -> Result<Vec<(
         .into_iter()
         .map(|row| (row.id, row.name))
         .collect())
+}
+
+/// A live shop's lifecycle status and its revision.
+pub struct Status {
+    pub status: String,
+    pub status_revision: i64,
+}
+
+/// The status of a live shop (never a sandbox) under an update lock.
+pub async fn lock_status(conn: &mut PgConnection, id: &str) -> Result<Option<Status>> {
+    Ok(sqlx::query_as!(
+        Status,
+        "SELECT status,status_revision FROM tenants t WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id) FOR UPDATE",
+        id
+    )
+    .fetch_optional(conn)
+    .await?)
+}
+
+/// Sets the shop status and advances its revision.
+pub async fn set_status(conn: &mut PgConnection, id: &str, status: &str) -> Result<()> {
+    sqlx::query!(
+        "UPDATE tenants SET status=$2,status_revision=status_revision+1,status_updated_at=now() WHERE id=$1",
+        id,
+        status
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
 }

@@ -88,14 +88,7 @@ pub async fn persist<E: Event>(
     )
     .execute(&mut **tx)
     .await?;
-    sqlx::query!(
-        "UPDATE orders SET data=$1 WHERE tenant=$2 AND id=$3",
-        &*o,
-        t,
-        id
-    )
-    .execute(&mut **tx)
-    .await?;
+    write_document(tx, t, id, o).await?;
     sqlx::query!("UPDATE carts SET data=jsonb_set(carts.data,'{order}',$1) FROM orders o WHERE carts.tenant=$2 AND carts.id=o.cart_id AND o.tenant=$2 AND o.id=$3 AND carts.data->'order'->>'compact' IS DISTINCT FROM 'true'", &*o, t, id).execute(&mut **tx).await?;
     let fields: AuditFields = view(&audit.data);
     let updated = OrderUpdated {
@@ -134,4 +127,45 @@ pub async fn lock_data(
     )
     .fetch_optional(conn)
     .await?)
+}
+
+async fn write_document(tx: &mut Tx<'_>, tenant: &str, id: &str, data: &Value) -> Result<()> {
+    sqlx::query!(
+        "UPDATE orders SET data=$1 WHERE tenant=$2 AND id=$3",
+        data,
+        tenant,
+        id
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+/// The payment ledger supplies the payment and risk facts. The order owner keeps
+/// the key of the locked row and updates its derived fields on the same connection.
+pub struct PaymentOrder<'a> {
+    tenant: &'a str,
+    id: &'a str,
+    pub data: Value,
+}
+
+impl<'a> PaymentOrder<'a> {
+    pub async fn lock(tx: &mut Tx<'_>, tenant: &'a str, id: &'a str) -> Result<Self> {
+        let data = lock_data(tx, tenant, id)
+            .await?
+            .ok_or(sqlx::Error::RowNotFound)?;
+        Ok(Self { tenant, id, data })
+    }
+
+    pub async fn save(mut self, tx: &mut Tx<'_>) -> Result<Value> {
+        let order: MutatedOrder = view(&self.data);
+        if order.id.as_deref() != Some(self.id) || !order.historical_import.is_null() {
+            return Err(conflict(
+                "Payment projection requires the original operational order",
+            ));
+        }
+        order_fields(&mut self.data);
+        write_document(tx, self.tenant, self.id, &self.data).await?;
+        Ok(self.data)
+    }
 }
