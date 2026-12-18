@@ -6,6 +6,7 @@ import {
   isBuyerTask,
 } from "@veyndo/ui-headless";
 import { taskDispatch } from "./task-dispatch";
+import { CommercialOffers } from "./CommercialOffers";
 import { ExperienceFrame } from "./ExperienceFrame";
 import { useEffect, useState } from "react";
 import { Button } from "../ui";
@@ -50,7 +51,9 @@ export function CommerceFlow({
   onSelectAction,
   invoke,
   publishedUrl,
-  selection,
+  salesChannel = "default",
+  embed = false,
+  version,
 }: {
   profileId: string;
   tenant: string;
@@ -58,7 +61,9 @@ export function CommerceFlow({
   initialBundle?: StorefrontTaskBundle;
   invoke?: (body: unknown) => Promise<unknown>;
   publishedUrl?: string;
-  selection?: OfferSelection;
+  salesChannel?: string;
+  embed?: boolean;
+  version?: string;
   onSelectAction?: (
     task: StorefrontTaskItem,
     action: StorefrontTaskAction,
@@ -77,9 +82,12 @@ export function CommerceFlow({
       return;
     }
     let cancelled = false;
-    fetch(`/store-api/commerce/tasks/${encodeURIComponent(profileId)}`, {
-      headers: { "x-tenant": tenant },
-    })
+    fetch(
+      `/store-api/commerce/tasks/${encodeURIComponent(profileId)}${embed ? "?channel=embed" : ""}`,
+      {
+        headers: { "x-tenant": tenant },
+      },
+    )
       .then((res) => {
         if (!res.ok) throw new Error(`${res.status}`);
         return res.json() as Promise<StorefrontTaskBundle>;
@@ -96,7 +104,7 @@ export function CommerceFlow({
     return () => {
       cancelled = true;
     };
-  }, [profileId, tenant, initialBundle, locale]);
+  }, [profileId, tenant, initialBundle, locale, embed]);
 
   if (error) {
     return (
@@ -116,10 +124,12 @@ export function CommerceFlow({
   if (bundle.surface) {
     if (
       bundle.surface.profileId !== profileId ||
-      !["storefront", "embed"].includes(bundle.surface.channel) ||
+      bundle.surface.channel !== (embed ? "embed" : "storefront") ||
+      (version && bundle.surface.profileVersion !== version) ||
       bundle.surface.missingBindings.length
     )
       return <p role="alert">{t("loadFlowFailed")}</p>;
+    const surface = bundle.surface;
     const send =
       invoke ??
       (async (body: unknown) => {
@@ -131,30 +141,51 @@ export function CommerceFlow({
         if (!result.ok) throw Error(String(result.status));
         return result.json();
       });
-    if (publishedUrl)
-      return (
+    const dispatch = taskDispatch(surface, send);
+    const renderTasks = (selection?: OfferSelection) =>
+      publishedUrl ? (
         <ExperienceFrame
           key={JSON.stringify([tenant, profileId, publishedUrl, locale])}
-          surface={bundle.surface}
+          surface={surface}
           locale={locale}
           send={send}
           url={publishedUrl}
           selection={selection}
         />
+      ) : (
+        <TaskCollection
+          key={JSON.stringify([tenant, profileId, surface.profileVersion])}
+          surface={
+            selection
+              ? {
+                  ...surface,
+                  tasks: surface.tasks.filter((t) => !isBuyerTask(t)),
+                }
+              : surface
+          }
+          locale={locale}
+          dispatch={dispatch}
+        />
       );
+    if (
+      !surface.tasks.some((t) =>
+        t.actions.some((a) => a.operation === "commerce.offers.list"),
+      )
+    )
+      return renderTasks();
     return (
-      <TaskCollection
-        key={JSON.stringify([tenant, profileId, bundle.surface.profileVersion])}
-        surface={
-          selection
-            ? {
-                ...bundle.surface,
-                tasks: bundle.surface.tasks.filter((t) => !isBuyerTask(t)),
-              }
-            : bundle.surface
-        }
+      <CommercialOffers
+        key={JSON.stringify([
+          tenant,
+          profileId,
+          salesChannel,
+          surface.profileVersion,
+        ])}
+        tenant={tenant}
+        surface={surface}
         locale={locale}
-        dispatch={taskDispatch(bundle.surface, send)}
+        channel={salesChannel}
+        render={renderTasks}
       />
     );
   }

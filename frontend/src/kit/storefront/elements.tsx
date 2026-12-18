@@ -98,7 +98,13 @@ export function registerFlowElement(
   registry.define(
     "veyndo-commerce-flow",
     class extends HTMLElement {
-      static observedAttributes = ["profile", "tenant", "locale"];
+      static observedAttributes = [
+        "profile",
+        "tenant",
+        "locale",
+        "version",
+        "sales-channel",
+      ];
       private root?: Root;
       connectedCallback() {
         this.render();
@@ -122,6 +128,14 @@ export function registerFlowElement(
         this.root ??= createRoot(this);
         this.root.render(
           <CommerceFlow
+            key={JSON.stringify([
+              tenant,
+              profile,
+              this.getAttribute("sales-channel"),
+            ])}
+            embed
+            version={this.getAttribute("version") ?? undefined}
+            salesChannel={this.getAttribute("sales-channel") ?? undefined}
             profileId={profile}
             tenant={tenant}
             locale={locale}

@@ -1,7 +1,7 @@
 /** Review owner-rated offers and recover a confirmed agreement from its native idempotency key. */
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { storefrontText, money } from "../../kit/storefront";
-import { Button, Notice } from "../../kit/ui";
+import { storefrontText, money } from "./storefront-i18n";
+import { Button, Notice } from "../ui";
 import {
   invokeOperation,
   isOperation,

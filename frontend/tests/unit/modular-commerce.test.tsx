@@ -183,6 +183,76 @@ describe("modular commerce UI surfaces", () => {
     await new Promise((r) => setTimeout(r, 0));
   });
 
+  it("binds the web component to the embed tenant and refuses a stale profile version", async () => {
+    registerFlowElement();
+    const flow = document.createElement("veyndo-commerce-flow");
+    flow.setAttribute("profile", "workshop");
+    flow.setAttribute("version", "2.0.0");
+    const plan = {
+      profileId: "workshop",
+      surface: {
+        profileId: "workshop",
+        profileVersion: "2.0.0",
+        channel: "embed",
+        missingBindings: [],
+        tasks: [
+          {
+            id: "calibrate",
+            instanceId: "lab",
+            pattern: "measurement",
+            initialState: "open",
+            goalKey: "measure",
+            locales: { en: { measure: "Measure", read: "Read sensor" } },
+            actions: [
+              {
+                id: "read.01",
+                operation: "lab.read",
+                fromStates: ["open"],
+                toState: "done",
+                requiresApproval: false,
+                labelKey: "read",
+                contract: { name: "lab.read", inputSchema: { type: "object" } },
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const fetch = vi.fn(async (_path: string, options: RequestInit) =>
+      Response.json(
+        options.method === "POST"
+          ? { status: "ok", nextState: "done", data: { reading: "10.5 mm" } }
+          : plan,
+      ),
+    );
+    vi.stubGlobal("fetch", fetch);
+    try {
+      document.body.appendChild(flow);
+      expect(fetch).not.toHaveBeenCalled();
+      flow.setAttribute("tenant", "studio");
+      const ui = within(flow);
+      fireEvent.click(await ui.findByRole("button", { name: "Read sensor" }));
+      expect(await ui.findByText("10.5 mm")).toBeTruthy();
+      expect(fetch.mock.calls[0]).toEqual([
+        "/store-api/commerce/tasks/workshop?channel=embed",
+        { headers: { "x-tenant": "studio" } },
+      ]);
+      expect(fetch.mock.calls[1][0]).toBe("/store-api/commerce/tasks/invoke");
+      expect(JSON.parse(String(fetch.mock.calls[1][1].body))).toMatchObject({
+        channel: "embed",
+        actionId: "read.01",
+        taskId: "calibrate",
+      });
+      flow.setAttribute("version", "1.0.0");
+      expect(await ui.findByRole("alert")).toBeTruthy();
+      expect(ui.queryByText("10.5 mm")).toBeNull();
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      flow.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("renders deterministic StorefrontBundle (blocks) and TaskSpec flow without AI session", () => {
     const onSelectAction = vi.fn();
     render(

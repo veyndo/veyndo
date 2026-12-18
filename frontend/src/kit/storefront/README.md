@@ -83,6 +83,13 @@ versions, operation status and next state. For offers the frame can focus the
 trusted quote controls. Requests and confirmations stay in the host. An installed module may add actions without a frontend registry entry.
 Legacy bundles without a surface still emit selection events.
 
+For a same-origin embed, load /assets/elements.js as a module and insert the
+embedTag returned by GET /store-api/commerce/tasks/{profileId}?channel=embed.
+The component pins the version, tenant and embed scope on the public plan.
+The host needs the Store API on the same origin. A custom sales-channel
+attribute can select the sales channel. Confirmation and receipt recovery
+use the same trusted controls as the storefront.
+
 From frontend/, save the authenticated response of POST
 /api/merchant/commerce/design/plan as plan.json. The following command writes
 a new preview request body and refuses to overwrite a file.

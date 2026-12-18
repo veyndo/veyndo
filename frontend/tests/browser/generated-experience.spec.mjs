@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { randomUUID, createHash } from "node:crypto";
 import { test } from "node:test";
+import axe from "axe-core";
 import { chromium } from "playwright";
 import { buildExperience } from "../../scripts/experience.mjs";
 
@@ -98,27 +99,42 @@ test("manual_source_survives_model_and_instance_upgrade", async () => {
 test("new_module_ui_without_registry_edit", async () => {
   const { JSDOM } = await import("jsdom");
   const data = structuredClone(sample);
-  data.directions[0].tokens.brandName = "</script><img src=x>";
-  const artifact = await buildExperience(data, layouts[0]);
-  const dom = new JSDOM(artifact.html, {
-    runScripts: "dangerously",
-    url: "https://preview.invalid/",
-  });
-  const { window } = dom;
-  try {
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    assert.equal(
-      window.document.querySelector("h1").textContent,
-      data.directions[0].tokens.brandName,
-    );
-    assert.equal(window.document.querySelector("img"), null);
-    assert.equal(
-      window.document.querySelector('input[name="reading"]').type,
-      "number",
-    );
-    assert.equal(window.document.querySelector("button").textContent, "Record");
-  } finally {
-    window.close();
+  for (const direction of data.directions)
+    direction.tokens.brandName = "</script><img src=x>";
+  for (const id of layouts) {
+    const artifact = await buildExperience(data, id);
+    const dom = new JSDOM(artifact.html, {
+      runScripts: "dangerously",
+      url: "https://preview.invalid/",
+    });
+    const { window } = dom;
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      assert.equal(
+        window.document.querySelector("h1").textContent,
+        data.directions[0].tokens.brandName,
+      );
+      assert.equal(window.document.querySelector("img"), null);
+      assert.equal(
+        window.document.querySelector('input[name="reading"]').type,
+        "number",
+      );
+      assert.equal(
+        window.document.querySelector("button").textContent,
+        "Record",
+      );
+      window.eval(axe.source);
+      const audit = await window.axe.run(window.document, {
+        rules: { "color-contrast": { enabled: false } },
+      });
+      assert.deepEqual(
+        Array.from(audit.violations, (v) => v.id),
+        [],
+        id,
+      );
+    } finally {
+      window.close();
+    }
   }
 });
 
@@ -215,7 +231,18 @@ async function seed() {
     );
     return artifact;
   }
-  return { page, release, post };
+  async function embed() {
+    const res = await fetch(
+      url.origin + "/store-api/commerce/tasks/" + model + "?channel=embed",
+      { headers: { "x-tenant": user.workspace } },
+    );
+    assert.ok(res.ok);
+    const bundle = await res.json();
+    assert.equal(bundle.surface.channel, "embed");
+    assert.ok(bundle.embedTag.includes('tenant="' + user.workspace + '"'));
+    return bundle;
+  }
+  return { page, release, post, embed };
 }
 
 if (process.argv.includes("--seed")) {
@@ -279,7 +306,7 @@ if (process.argv.includes("--seed")) {
           await frame.addScriptTag({
             path: "node_modules/axe-core/axe.min.js",
           });
-          for (const width of [375, 1280]) {
+          for (const width of [320, 375, 768, 1024, 1440]) {
             await page.setViewportSize({ width, height: 860 });
             assert.equal(
               await frame.evaluate(
@@ -307,35 +334,60 @@ if (process.argv.includes("--seed")) {
             document.activeElement.tagName === "BUTTON",
         );
         await page.keyboard.press("Enter");
-        const responseFor = (operation) => {
-          const binding = actions.find((a) => a.operation === operation);
-          assert.ok(binding);
-          return page.waitForResponse((response) => {
-            if (!response.url().endsWith("/tasks/invoke")) return false;
-            const body = response.request().postDataJSON();
-            return (
-              body.taskId === binding.taskId &&
-              body.actionId === binding.actionId
-            );
-          });
-        };
-        const receiptResponse = responseFor("commerce.quotes.confirm");
-        await page.getByRole("button", { name: "Accept these terms" }).click();
-        const { data: receipt } = await (await receiptResponse).json();
-        assert.ok(receipt.agreementId);
-        assert.equal(receipt.terms.dueNowMinor, 119);
-        await page.getByText(receipt.agreementId, { exact: false }).waitFor();
-        const replay = responseFor("commerce.quotes.receipt");
-        await page.reload();
-        assert.deepEqual((await (await replay).json()).data, receipt);
-        await page.getByText(receipt.agreementId, { exact: false }).waitFor();
-        const native = await fixture.post(
-          "agreements/" + encodeURIComponent(receipt.agreementId),
+        await verifyAgreement(page, fixture, actions, "storefront");
+        const bundle = await fixture.embed();
+        const embedded = await browser.newPage({ locale: "en-US" });
+        await embedded.route("**/integration.html", (route) =>
+          route.fulfill({
+            contentType: "text/html",
+            body: `<!doctype html><html lang="en"><title>Embedded shop</title><body>${bundle.embedTag}<script type="module" src="/assets/elements.js"></script></body></html>`,
+          }),
         );
-        assert.deepEqual(native.acceptance, receipt);
+        await embedded.goto(new URL("/integration.html", fixture.page).href);
+        const bindings = bundle.surface.tasks.flatMap((t) =>
+          t.actions.map((a) => ({
+            taskId: t.id,
+            actionId: a.id,
+            operation: a.operation,
+          })),
+        );
+        await embedded
+          .getByRole("button", { name: /Request quote.*studio-pass/ })
+          .click();
+        await verifyAgreement(embedded, fixture, bindings, "embed");
       } finally {
         await browser.close();
       }
     },
   );
+}
+
+async function verifyAgreement(page, fixture, actions, channel) {
+  const responseFor = (operation) => {
+    const binding = actions.find((a) => a.operation === operation);
+    assert.ok(binding);
+    return page.waitForResponse((response) => {
+      if (!response.url().endsWith("/tasks/invoke")) return false;
+      const body = response.request().postDataJSON();
+      return (
+        body.channel === channel &&
+        body.taskId === binding.taskId &&
+        body.actionId === binding.actionId
+      );
+    });
+  };
+  const receiptResponse = responseFor("commerce.quotes.confirm");
+  await page.getByRole("button", { name: "Accept these terms" }).click();
+  const { data: receipt } = await (await receiptResponse).json();
+  assert.ok(receipt.agreementId);
+  assert.equal(receipt.terms.dueNowMinor, 119);
+  await page.getByText(receipt.agreementId, { exact: false }).waitFor();
+  const replay = responseFor("commerce.quotes.receipt");
+  await page.reload();
+  assert.deepEqual((await (await replay).json()).data, receipt);
+  await page.getByText(receipt.agreementId, { exact: false }).waitFor();
+  const native = await fixture.post(
+    "agreements/" + encodeURIComponent(receipt.agreementId),
+  );
+  assert.deepEqual(native.acceptance, receipt);
 }

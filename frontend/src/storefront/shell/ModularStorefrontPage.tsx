@@ -1,11 +1,10 @@
 /** Tenant-scoped model selection, released frame or controlled tasks, and trusted offer acceptance. */
 import { useEffect, useState } from "react";
-import type { Surface, OfferSelection } from "@veyndo/ui-headless";
+import type { Surface } from "@veyndo/ui-headless";
 import { CommerceFlow, storefrontText } from "../../kit/storefront";
 import { Button, Notice } from "../../kit/ui";
 import { shopApi } from "../../shared/api/shop-api";
 import { useStorefront } from "./StorefrontContext";
-import { CommercialOffers } from "./CommercialOffers";
 
 type Model = { id: string; title: string };
 
@@ -153,9 +152,10 @@ function Deployment({
     return <Notice tone="danger">{t("loadFlowFailed")}</Notice>;
   if (!surface || published === undefined)
     return <p role="status">{t("loading")}</p>;
-  const render = (selection?: OfferSelection) => (
+  return (
     <CommerceFlow
-      {...{ profileId, tenant, locale, selection }}
+      {...{ profileId, tenant, locale }}
+      salesChannel={channel}
       initialBundle={{
         profileId,
         surface,
@@ -168,11 +168,4 @@ function Deployment({
       }
     />
   );
-  if (
-    !surface.tasks.some((t) =>
-      t.actions.some((a) => a.operation === "commerce.offers.list"),
-    )
-  )
-    return render();
-  return <CommercialOffers {...{ surface, tenant, locale, channel, render }} />;
 }
