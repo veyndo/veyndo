@@ -1263,12 +1263,15 @@ mod tests {
         };
         assert!(bad_hot_path.verify().is_err());
 
+        let dir = temp_workspace("offline_unverified");
         let ledger = ReleaseLedger::evaluate_strict(ReleaseInputs {
             current_commit: Some("4444444444444444444444444444444444444444".into()),
+            workspace_root: Some(dir.clone()),
             strict_commit_match: true,
             ..Default::default()
         });
         assert_eq!(ledger.status, ReleaseStatus::Unverified);
         assert_eq!(ledger.missing_gates, vec!["G0", "G1", "G2", "G3", "G4"]);
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

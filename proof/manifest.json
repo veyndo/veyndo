@@ -6627,8 +6627,8 @@
     },
     "crates/host/src/operations.rs": {
       "status": "unproved",
-      "sha256": "a56771543a2711fcbd7e6719070d13759a169ef8e76480e81aad55e13dcb88e1",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "28a8ee1ca39ecc9d5a2c5fb73045c12249d53c2ed58ba2337e7c31cd1e8c77a7",
+      "review": "Phase 0 operations.rs unit test isolation fix"
     },
     "crates/host/src/plan.rs": {
       "status": "unproved",
@@ -11524,8 +11524,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "d00374ff779e40721159c2b18fd10979db6916e0d4066060783d6e19a44d05a0",
-      "review": "Phase 0 outputs.rs merchant.customer schema fix"
+      "sha256": "e8b25b3d47018668ac0de7ae53ac13e6c555018d8cdb1dfbf79d572215b4bafe",
+      "review": "Phase 0 operations.rs unit test isolation fix"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

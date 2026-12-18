@@ -1574,7 +1574,7 @@
       "GET /store-api/commerce/models",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "07d7729c7a37924df42c30661a35ccc06170a990684579009fb5e87cf735387f",
+    "sourceHash": "649fd37b94207c0ab2e2ab595ab61d37beb6e117a6556cb5971580acd2eccee2",
     "studio": [],
     "surfaces": [],
     "tables": [
