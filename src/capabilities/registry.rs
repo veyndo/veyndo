@@ -56,7 +56,9 @@ impl Preconditions {
             }
             match name.as_str() {
                 "revision" | "settingsRevision" => self.expected_revision = true,
-                "idempotency_key" | "requestKey" => self.idempotency_key = true,
+                "idempotency_key" | "requestKey" | "idempotencyKey" | "externalEventId" => {
+                    self.idempotency_key = true
+                }
                 "approve" => self.explicit_approval = true,
                 _ if depth < 4 => self.collect(property, depth + 1),
                 _ => {}
@@ -145,7 +147,9 @@ fn assemble(
                 .contains(&name)
                 || matches!(
                     name,
-                    "catalog.facts"
+                    "commerce.offers.list"
+                        | "commerce.quotes.receipt"
+                        | "catalog.facts"
                         | "checkout.options"
                         | "cart.quote"
                         | "cart.offer"
@@ -216,6 +220,18 @@ pub(crate) fn agent_reads(a: &App, h: &RequestContext) -> Vec<Value> {
         .collect()
 }
 impl Operation {
+    pub(crate) fn task_contract(&self) -> Option<veyndo_host::tasks::OperationContract> {
+        Some(veyndo_host::tasks::OperationContract {
+            name: self.name.into(),
+            input_schema: self.input.clone(),
+            output_schema: self.output.clone()?,
+            facts: serde_json::to_value(self.facts).expect("registry facts"),
+            preconditions: serde_json::to_value(self.preconditions)
+                .expect("registry preconditions"),
+            requires_approval: self.facts.requires_approval(),
+        })
+    }
+
     pub(crate) fn input_schema(&self) -> Value {
         self.input.clone()
     }
@@ -500,6 +516,48 @@ mod tests {
         h.principal.personal_session = personal;
         h
     }
+    #[test]
+    fn each_action_has_real_registry_operation() {
+        use veyndo_host::profile::BusinessModelProfile;
+        use veyndo_host::tasks::{SurfaceChannel, compile_surface_plan};
+        let profiles = BusinessModelProfile::library().unwrap();
+        let mut covered = std::collections::BTreeSet::new();
+        for profile in profiles.values() {
+            for channel in [
+                SurfaceChannel::Agent,
+                SurfaceChannel::Admin,
+                SurfaceChannel::Storefront,
+                SurfaceChannel::Embed,
+            ] {
+                let plan = compile_surface_plan(profile, channel, &[]).unwrap();
+                for task in plan.tasks {
+                    for mut action in task.actions {
+                        let op = find(&action.operation).unwrap();
+                        let contract = op.task_contract().unwrap();
+                        contract.bind(&mut action).unwrap();
+                        assert!(
+                            op.check_output(json!({})).is_err(),
+                            "{} accepts empty results",
+                            op.name
+                        );
+                        covered.insert(op.name);
+                    }
+                }
+            }
+        }
+        assert!(
+            covered.contains("commerce.quotes.confirm")
+                && covered.contains("merchant.delivery.split")
+        );
+    }
+
+    #[test]
+    fn scope_revoked_before_dispatch() {
+        let op = find("merchant.delivery.split").unwrap();
+        assert!(op.admitted_now(&member(&["orders.write", "customers.pii"], true)));
+        assert!(!op.admitted_now(&member(&["orders.write"], true)));
+    }
+
     #[test]
     fn declared_permissions_match_admission() {
         use veyndo_core::operation_facts::{Audience, Condition};

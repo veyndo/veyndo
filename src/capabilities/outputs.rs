@@ -5,6 +5,9 @@ use serde_json::{Value, json};
 use veyndo_core::{Error, Result};
 
 pub(super) fn schema(name: &str) -> Option<Value> {
+    if let Some(schema) = task_output(name) {
+        return Some(schema);
+    }
     match name {
         "cart.create" | "cart.quote" | "cart.replace" | "checkout.select" => Some(cart()),
         "checkout.complete" => Some(checkout_complete()),
@@ -66,6 +69,69 @@ pub(super) fn schema(name: &str) -> Option<Value> {
     }
 }
 
+/// Required projections of the records returned by each owner. Extra fields are preserved.
+fn task_output(name: &str) -> Option<Value> {
+    let fields = match name {
+        "catalog.search" => {
+            "elements:array hasMore:boolean limit:integer locale:string currencyContext:object"
+        }
+        "merchant.products" => "elements:array hasMore:boolean limit:integer",
+        "merchant.delivery.split" => "id:string revision:integer deliveries:array",
+        "commerce.models.compile" => {
+            "rootId:string rootVersion:string digest:string entries:object"
+        }
+        "commerce.offers.publish" => "offerId:string offerVersion:integer digest:string",
+        "commerce.offers.list" => "offers:array",
+        "commerce.offers.request" | "commerce.offers.quote" => {
+            "quoteId:string digest:string terms:object expiresAt:integer"
+        }
+        "commerce.quotes.confirm" | "commerce.quotes.receipt" | "commerce.quotes.accept" => {
+            "agreementId:string quoteId:string quoteDigest:string terms:object records:array"
+        }
+        "commerce.agreements.bind" | "commerce.agreements.settle" => {
+            "agreementId:string modelId:string modelVersion:string compiledDigest:string openObligations:integer status:string revision:integer"
+        }
+        "commerce.capacity.pool.save" => "resourceKey:string totalCapacity:integer unit:string",
+        "commerce.capacity.reserve" => {
+            "id:string resourceKey:string startsAt:integer endsAt:integer quantity:integer state:string"
+        }
+        "commerce.capacity.release" => "id:string released:boolean",
+        "commerce.entitlements.grant" | "commerce.entitlements.transition" => {
+            "id:string orderId:string subjectId:string holderId:string state:string usedCount:integer revision:integer"
+        }
+        "commerce.rentals.create" => {
+            "id:string orderId:string resourceKey:string state:string depositMinor:integer depositCapturedMinor:integer revision:integer"
+        }
+        "commerce.rentals.transition" => "rental:object capacityReleased:boolean",
+        "commerce.metering.record" => {
+            "subscriptionId:string externalEventId:string acceptedAsNew:boolean periodTotalUnits:integer"
+        }
+        "commerce.metering.rate" => {
+            "subscriptionId:string periodKey:string tariffVersion:string currency:string totalUnits:integer rated:object"
+        }
+        "commerce.splits.record" => {
+            "orderId:string currency:string currencyScale:integer grossMinor:integer revision:integer refundedMinor:integer shares:array releasedParties:array"
+        }
+        "commerce.splits.release" => "orderId:string partyId:string releasedMinor:integer",
+        "commerce.splits.refund" => "orderId:string refundMinor:integer parts:array",
+        "commerce.reconcile" => {
+            "settled:boolean openObligations:integer openBalanceMinor:integer nextActions:array"
+        }
+        "commerce.tasks.plan" => {
+            "profileId:string profileVersion:string channel:string tasks:array missingBindings:array"
+        }
+        "commerce.tools.discover" => "query:string tools:array",
+        _ => return None,
+    };
+    let mut properties = serde_json::Map::new();
+    for field in fields.split_whitespace() {
+        let (key, kind) = field.split_once(':').expect("static result contract");
+        properties.insert(key.into(), json!({"type":kind}));
+    }
+    let required = properties.keys().collect::<Vec<_>>();
+    Some(json!({"type":"object","properties":properties,"required":required}))
+}
+
 fn strings() -> Value {
     json!({"type":"array","items":{"type":"string"}})
 }
@@ -97,7 +163,7 @@ fn checkout_complete() -> Value {
         "approvalRequired":{"type":"boolean"},
         "approvalId":{"type":"string"},
         "status":{"type":"string"}
-    }})
+    },"required":["id","orderNumber"]})
 }
 
 fn checkout_options() -> Value {

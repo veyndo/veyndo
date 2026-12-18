@@ -49,7 +49,7 @@ try {
 
   // 4. Read persisted overview & live release gates over HTTP SDK
   const overview = await client.shop.getMerchantCommerceOverview();
-  const status = await client.host.getMerchantCommerceReleaseStatus();
+  const status = await client.orders.getMerchantCommerceReleaseStatus();
   console.log("Live overview & status:", JSON.stringify({ overview, status }));
 } catch (error) {
   if (error instanceof VeyndoError) {

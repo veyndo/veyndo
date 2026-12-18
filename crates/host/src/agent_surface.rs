@@ -25,6 +25,9 @@ impl AgentView {
         granted_permissions: &BTreeSet<String>,
     ) -> Check<Self> {
         spec.validate()?;
+        if !spec.states.iter().any(|s| s == state) {
+            return Err("unknown task state".into());
+        }
         let allowed_actions: Vec<ActionBinding> = spec
             .allowed_actions_for(state, granted_permissions)
             .into_iter()
@@ -59,30 +62,94 @@ pub struct ResumableRun {
     pub receipt_id: Option<String>,
 }
 
+/// Result returned by one action. Uncertain effects never advance the task or invite a retry.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    tag = "status",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum OperationResult {
+    Ok {
+        data: Value,
+        next_state: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        receipt_id: Option<String>,
+    },
+    NeedsInput {
+        code: String,
+    },
+    RequiresApproval {
+        code: String,
+    },
+    AwaitingExternal {
+        code: String,
+    },
+    Conflict {
+        code: String,
+    },
+    Rejected {
+        code: String,
+    },
+}
+
+impl OperationResult {
+    pub fn success(action: &ActionBinding, data: Value) -> Self {
+        let receipt_id = data
+            .get("receiptId")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        Self::Ok {
+            data,
+            next_state: action.to_state.clone(),
+            receipt_id,
+        }
+    }
+}
+
 impl ResumableRun {
-    /// Resume the run in any channel, re-checking the caller's currently active permissions.
+    /// Apply a verified owner result, retaining the current state across failures and pending effects.
     pub fn resume_transition(
         &mut self,
         spec: &TaskSpec,
         action_id: &str,
         granted_permissions: &BTreeSet<String>,
-        actor: &str,
+        result: &OperationResult,
     ) -> Check<String> {
-        let allowed = spec.allowed_actions_for(&self.current_state, granted_permissions);
-        let binding = allowed
-            .into_iter()
-            .find(|a| a.id == action_id)
-            .ok_or_else(|| {
-                format!(
-                    "action {action_id} not permitted for state {} under current permissions",
-                    self.current_state
-                )
-            })?;
-        if binding.requires_approval && self.approved_by.is_none() {
-            return Err(format!("action {action_id} requires explicit approval before execution"));
+        if spec.id != self.task_id {
+            return Err("task instance changed".into());
         }
-        self.current_state = binding.to_state.clone();
-        self.receipt_id = Some(format!("rcpt:{}:{}:{}", self.run_id, action_id, actor));
+        let binding = spec
+            .allowed_actions_for(&self.current_state, granted_permissions)
+            .into_iter()
+            .find(|action| action.id == action_id)
+            .ok_or_else(|| format!("{action_id}: unavailable in this state or permission scope"))?;
+        if let OperationResult::Ok {
+            data,
+            next_state,
+            receipt_id,
+        } = result
+        {
+            if binding.requires_approval
+                && self
+                    .approved_by
+                    .as_deref()
+                    .is_none_or(|id| id.trim().is_empty())
+            {
+                return Err(format!(
+                    "action {action_id} requires explicit approval before execution"
+                ));
+            }
+            if *next_state != binding.to_state
+                || !data.is_object()
+                || receipt_id.as_deref() != data.get("receiptId").and_then(Value::as_str)
+            {
+                return Err("result does not match the action".into());
+            }
+            self.current_state.clone_from(next_state);
+            self.receipt_id.clone_from(receipt_id);
+            self.approved_by = None;
+        }
         Ok(self.current_state.clone())
     }
 }
@@ -147,7 +214,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn resumable_run_switches_channels_rechecks_permissions_and_adapts_across_hosts() {
+    fn result_drives_next_state() {
         let plan = compile_surface_plan(
             &BusinessModelProfile::combined_messdienst(),
             SurfaceChannel::Agent,
@@ -157,14 +224,15 @@ mod tests {
         let pay_task = plan
             .tasks
             .iter()
-            .find(|t| t.id == "payments.settle_balance")
+            .find(|t| t.id == "checkout.select_payment_method")
             .unwrap();
 
         let customer = BTreeSet::new();
         let finance = BTreeSet::from(["payments.manage".into()]);
 
-        let view = AgentView::from_task(pay_task, "open", json!({"amountMinor": 12000}), &customer)
-            .unwrap();
+        let view =
+            AgentView::from_task(pay_task, "ready", json!({"amountMinor": 12000}), &customer)
+                .unwrap();
         let canvas = adapt_for_host(&view, HostRenderMode::InteractiveCanvas);
         let text = adapt_for_host(&view, HostRenderMode::StructuredTextOnly);
         assert_eq!(canvas.operations, text.operations);
@@ -172,27 +240,67 @@ mod tests {
         let mut run = ResumableRun {
             run_id: "run-99".into(),
             task_id: pay_task.id.clone(),
-            current_state: "open".into(),
+            current_state: "ready".into(),
             inputs: json!({"orderId": "ord-1"}),
             approved_by: None,
             receipt_id: None,
         };
+        let select = "select_payment_method";
+        for pending in [
+            OperationResult::Conflict {
+                code: "revision_conflict".into(),
+            },
+            OperationResult::NeedsInput {
+                code: "validation_error".into(),
+            },
+            OperationResult::AwaitingExternal {
+                code: "provider_unavailable".into(),
+            },
+            OperationResult::RequiresApproval {
+                code: "confirmation_required".into(),
+            },
+            OperationResult::Rejected {
+                code: "permission_denied".into(),
+            },
+        ] {
+            assert_eq!(
+                run.resume_transition(pay_task, select, &customer, &pending)
+                    .unwrap(),
+                "ready"
+            );
+            assert!(run.receipt_id.is_none());
+        }
+        let ok = OperationResult::success(&pay_task.actions[0], json!({"id":"cart-1"}));
         assert_eq!(
-            run.resume_transition(pay_task, "authorize_payment", &customer, "cust-1")
+            run.resume_transition(pay_task, select, &customer, &ok)
                 .unwrap(),
-            "authorized"
+            "selected"
         );
-        // Channel switch: customer cannot capture; finance operator can resume and capture.
+        assert!(run.receipt_id.is_none());
+        let pay_task = plan
+            .tasks
+            .iter()
+            .find(|t| t.id == "payments.release_payout")
+            .unwrap();
+        run.task_id.clone_from(&pay_task.id);
+        run.current_state.clone_from(&pay_task.initial_state);
+        let release =
+            OperationResult::success(&pay_task.actions[0], json!({"receiptId":"owner-1"}));
         assert!(
-            run.resume_transition(pay_task, "capture_payment", &customer, "cust-1")
+            run.resume_transition(pay_task, "release_payout", &customer, &release)
                 .is_err()
         );
-        assert_eq!(
-            run.resume_transition(pay_task, "capture_payment", &finance, "fin-1")
-                .unwrap(),
-            "settled"
+        assert!(
+            run.resume_transition(pay_task, "release_payout", &finance, &release)
+                .is_err()
         );
-        assert!(run.receipt_id.is_some());
+        run.approved_by = Some("fin-1".into());
+        assert_eq!(
+            run.resume_transition(pay_task, "release_payout", &finance, &release)
+                .unwrap(),
+            "released"
+        );
+        assert_eq!(run.receipt_id.as_deref(), Some("owner-1"));
 
         let ws = SavedWorkspace {
             workspace_id: "ws-1".into(),

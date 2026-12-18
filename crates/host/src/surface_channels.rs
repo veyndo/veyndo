@@ -23,8 +23,23 @@ pub struct StorefrontBundle {
     pub profile_id: String,
     pub requires_ai_session: bool,
     pub blocks: Vec<EditorBlock>,
+    pub surface: SurfacePlan,
     pub embed_tag: String,
     pub preserves_host_chrome: bool,
+}
+
+impl StorefrontBundle {
+    pub fn bind_tenant(&mut self, tenant: &str) {
+        let tenant = tenant
+            .replace('&', "&amp;")
+            .replace('"', "&quot;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;");
+        self.embed_tag = format!(
+            "<veyndo-commerce-flow tenant=\"{}\" profile=\"{}\" version=\"{}\"></veyndo-commerce-flow>",
+            tenant, self.surface.profile_id, self.surface.profile_version
+        );
+    }
 }
 
 pub fn build_storefront_bundle(
@@ -32,6 +47,16 @@ pub fn build_storefront_bundle(
     extra: &[UiPackageContribution],
 ) -> Check<StorefrontBundle> {
     let plan = compile_surface_plan(profile, SurfaceChannel::Storefront, extra)?;
+    storefront_bundle(plan)
+}
+
+pub fn storefront_bundle(plan: SurfacePlan) -> Check<StorefrontBundle> {
+    if !matches!(
+        plan.channel,
+        SurfaceChannel::Storefront | SurfaceChannel::Embed
+    ) {
+        return Err("public channel required".into());
+    }
     let blocks = plan
         .tasks
         .iter()
@@ -49,13 +74,14 @@ pub fn build_storefront_bundle(
         })
         .collect();
     Ok(StorefrontBundle {
-        profile_id: profile.id.clone(),
+        profile_id: plan.profile_id.clone(),
         requires_ai_session: false,
         blocks,
         embed_tag: format!(
             "<veyndo-commerce-flow profile=\"{}\" version=\"{}\"></veyndo-commerce-flow>",
-            profile.id, profile.version
+            plan.profile_id, plan.profile_version
         ),
+        surface: plan,
         preserves_host_chrome: true,
     })
 }
@@ -157,7 +183,10 @@ pub fn build_admin_bundle(
         metrics,
         readiness,
         standalone_mount: format!("/admin/{}", profile.id),
-        embedded_mount: format!("<veyndo-admin-panel profile=\"{}\"></veyndo-admin-panel>", profile.id),
+        embedded_mount: format!(
+            "<veyndo-admin-panel profile=\"{}\"></veyndo-admin-panel>",
+            profile.id
+        ),
         plan,
     })
 }

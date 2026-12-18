@@ -1,6 +1,8 @@
 //! Public TaskSpec contract, deterministic channel planner, protected manual-region merge and UI package contributions (N07, G01–G03, G06–G07, E05).
+mod bindings;
 use crate::Check;
 use crate::profile::BusinessModelProfile;
+pub use bindings::{OperationContract, compile_locked_surface};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,6 +23,8 @@ pub enum SurfaceChannel {
 pub struct ActionBinding {
     pub id: String,
     pub operation: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contract: Option<OperationContract>,
     pub label_key: String,
     pub required_permissions: Vec<String>,
     pub from_states: Vec<String>,
@@ -36,6 +40,8 @@ pub struct TaskSpec {
     pub id: String,
     pub version: String,
     pub module: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub instance_id: String,
     pub goal_key: String,
     pub channels: Vec<SurfaceChannel>,
     pub roles: Vec<String>,
@@ -54,20 +60,36 @@ impl TaskSpec {
         if self.id.trim().is_empty()
             || self.module.trim().is_empty()
             || self.channels.is_empty()
+            || self.pattern.trim().is_empty()
+            || self.data_schema.get("type").and_then(Value::as_str) != Some("object")
+            || self.roles.is_empty()
+            || self.roles.iter().any(|role| role.trim().is_empty())
+            || semver::Version::parse(&self.version).is_err()
             || self.states.is_empty()
             || self.actions.is_empty()
         {
-            return Err(format!("TaskSpec {} is missing required contract fields", self.id));
+            return Err(format!(
+                "TaskSpec {} is missing required contract fields",
+                self.id
+            ));
         }
         let state_set: BTreeSet<&str> = self.states.iter().map(String::as_str).collect();
-        if !state_set.contains(self.initial_state.as_str()) {
+        let mut ids = BTreeSet::new();
+        if state_set.len() != self.states.len()
+            || state_set.iter().any(|s| s.trim().is_empty())
+            || !state_set.contains(self.initial_state.as_str())
+        {
             return Err(format!(
                 "TaskSpec {} initial_state {} not in states",
                 self.id, self.initial_state
             ));
         }
         for action in &self.actions {
-            if action.operation.trim().is_empty() || action.from_states.is_empty() {
+            if action.id.trim().is_empty()
+                || !ids.insert(&action.id)
+                || action.operation.trim().is_empty()
+                || action.from_states.is_empty()
+            {
                 return Err(format!(
                     "TaskSpec {} action {} missing operation or from_states",
                     self.id, action.id
@@ -89,7 +111,11 @@ impl TaskSpec {
             }
         }
         for required_locale in ["en", "de", "es"] {
-            if !self.locales.contains_key(required_locale) {
+            if self.locales.get(required_locale).is_none_or(|keys| {
+                std::iter::once(&self.goal_key)
+                    .chain(self.actions.iter().map(|a| &a.label_key))
+                    .any(|k| keys.get(k).is_none_or(|v| v.trim().is_empty()))
+            }) {
                 return Err(format!(
                     "TaskSpec {} missing required locale {required_locale}",
                     self.id
@@ -127,7 +153,25 @@ pub struct SurfacePlan {
     pub missing_bindings: Vec<String>,
 }
 
-/// Build standard TaskSpecs for any BusinessModelProfile purely from its capability requirements (no hardcoded model switch).
+impl SurfacePlan {
+    fn new(profile: &BusinessModelProfile, channel: SurfaceChannel, tasks: Vec<TaskSpec>) -> Self {
+        let missing_bindings = tasks
+            .iter()
+            .flat_map(|task| task.actions.iter())
+            .filter(|action| action.contract.is_none())
+            .map(|action| action.operation.clone())
+            .collect();
+        Self {
+            profile_id: profile.id.clone(),
+            profile_version: profile.version.clone(),
+            channel,
+            tasks,
+            missing_bindings,
+        }
+    }
+}
+
+/// Offline layout preview. Only compile_locked_surface supplies dispatchable bindings.
 pub fn compile_surface_plan(
     profile: &BusinessModelProfile,
     channel: SurfaceChannel,
@@ -138,11 +182,12 @@ pub fn compile_surface_plan(
     let cap_ids: BTreeSet<&str> = profile.capabilities.iter().map(|c| c.id.as_str()).collect();
 
     for cap in &cap_ids {
-        if let Some(spec) = default_task_for_capability(cap)
-            && spec.channels.contains(&channel)
-        {
+        for mut spec in default_tasks(cap) {
             spec.validate()?;
-            tasks.push(spec);
+            if spec.channels.contains(&channel) {
+                spec.instance_id = spec.module.clone();
+                tasks.push(spec);
+            }
         }
     }
     for contrib in extra_contributions {
@@ -153,290 +198,487 @@ pub fn compile_surface_plan(
             }
         }
     }
-    Ok(SurfacePlan {
-        profile_id: profile.id.clone(),
-        profile_version: profile.version.clone(),
-        channel,
-        tasks,
-        missing_bindings: Vec::new(),
-    })
+    Ok(SurfacePlan::new(profile, channel, tasks))
 }
 
-fn locales(en: &str, de: &str, es: &str, fr: &str) -> BTreeMap<String, BTreeMap<String, String>> {
-    BTreeMap::from([
-        ("en".into(), BTreeMap::from([("title".into(), en.into())])),
-        ("de".into(), BTreeMap::from([("title".into(), de.into())])),
-        ("es".into(), BTreeMap::from([("title".into(), es.into())])),
-        ("fr".into(), BTreeMap::from([("title".into(), fr.into())])),
-    ])
-}
-
-fn default_task_for_capability(cap: &str) -> Option<TaskSpec> {
-    let all_channels = vec![
-        SurfaceChannel::Agent,
-        SurfaceChannel::Storefront,
-        SurfaceChannel::Admin,
-        SurfaceChannel::Embed,
-    ];
-    match cap {
-        "catalog.resources" => Some(TaskSpec {
-            id: "catalog.browse_and_select".into(),
+/// Built-in declarations are independent of model names. External providers contribute TaskSpecs
+/// directly through their releases. A module only declares actions that it actually owns.
+pub(crate) fn default_tasks(cap: &str) -> Vec<TaskSpec> {
+    let Some((module, _)) = cap.split_once('.') else {
+        return vec![];
+    };
+    let mut tasks = Vec::new();
+    let mut task = |action: &str,
+                    operation: &str,
+                    permissions: &[&str],
+                    approval: bool,
+                    pattern: &str,
+                    end: &str,
+                    labels: [&str; 4]| {
+        let public = permissions.is_empty();
+        let mut roles = vec!["operator".to_owned(), "agent".into()];
+        let mut channels = vec![SurfaceChannel::Agent, SurfaceChannel::Admin];
+        if public {
+            channels.extend([SurfaceChannel::Storefront, SurfaceChannel::Embed]);
+            roles.push("customer".into());
+        }
+        let locales = ["en", "de", "es", "fr"]
+            .into_iter()
+            .zip(labels)
+            .map(|(locale, label)| {
+                (
+                    locale.into(),
+                    BTreeMap::from([("title".into(), label.into())]),
+                )
+            })
+            .collect();
+        tasks.push(TaskSpec {
+            id: format!("{module}.{action}"),
             version: "1.0.0".into(),
-            module: "catalog".into(),
+            module: module.into(),
+            instance_id: String::new(),
             goal_key: "title".into(),
-            channels: all_channels,
-            roles: vec!["customer".into(), "operator".into(), "agent".into()],
-            states: vec!["browsing".into(), "selected".into()],
-            initial_state: "browsing".into(),
-            pattern: "resource_picker".into(),
-            data_schema: serde_json::json!({"type": "object", "required": ["subjectId"]}),
-            actions: vec![
-                ActionBinding {
-                    id: "select_offer".into(),
-                    operation: "catalog.search".into(),
-                    label_key: "title".into(),
-                    required_permissions: vec![],
-                    from_states: vec!["browsing".into()],
-                    to_state: "selected".into(),
-                    requires_approval: false,
-                },
-                ActionBinding {
-                    id: "list_products".into(),
-                    operation: "merchant.products".into(),
-                    label_key: "title".into(),
-                    required_permissions: vec!["catalog.read".into()],
-                    from_states: vec!["browsing".into()],
-                    to_state: "selected".into(),
-                    requires_approval: false,
-                },
-            ],
-            locales: locales("Select offer", "Angebot wählen", "Elegir oferta", "Choisir une offre"),
-        }),
-        "pricing.quote" => Some(TaskSpec {
-            id: "pricing.quote_and_explain".into(),
-            version: "1.0.0".into(),
-            module: "pricing".into(),
-            goal_key: "title".into(),
-            channels: all_channels,
-            roles: vec!["customer".into(), "operator".into(), "agent".into()],
-            states: vec!["draft".into(), "quoted".into()],
-            initial_state: "draft".into(),
-            pattern: "price_breakdown".into(),
-            data_schema: serde_json::json!({"type": "object", "required": ["currency", "lines"]}),
-            actions: vec![ActionBinding {
-                id: "calculate_quote".into(),
-                operation: "cart.quote".into(),
-                label_key: "title".into(),
-                required_permissions: vec![],
-                from_states: vec!["draft".into()],
-                to_state: "quoted".into(),
-                requires_approval: false,
-            }],
-            locales: locales("Price quote", "Preisberechnung", "Cotización", "Devis"),
-        }),
-        "pricing.metering" => Some(TaskSpec {
-            id: "pricing.record_and_rate_usage".into(),
-            version: "1.0.0".into(),
-            module: "pricing".into(),
-            goal_key: "title".into(),
-            channels: all_channels,
-            roles: vec!["operator".into(), "agent".into()],
-            states: vec!["recording".into(), "rated".into()],
-            initial_state: "recording".into(),
-            pattern: "usage_meter".into(),
-            data_schema: serde_json::json!({"type": "object", "required": ["subscriptionId", "periodKey"]}),
-            actions: vec![
-                ActionBinding {
-                    id: "record_usage".into(),
-                    operation: "commerce.metering.record".into(),
-                    label_key: "title".into(),
-                    required_permissions: vec!["orders.write".into()],
-                    from_states: vec!["recording".into()],
-                    to_state: "recording".into(),
-                    requires_approval: false,
-                },
-                ActionBinding {
-                    id: "rate_period".into(),
-                    operation: "commerce.metering.rate".into(),
-                    label_key: "title".into(),
-                    required_permissions: vec!["orders.write".into()],
-                    from_states: vec!["recording".into()],
-                    to_state: "rated".into(),
-                    requires_approval: false,
-                },
-            ],
-            locales: locales(
-                "Metered usage & rating",
-                "Verbrauchserfassung & Tarif",
-                "Medición y tarifa",
-                "Consommation et tarif",
-            ),
-        }),
-        "inventory.reservations" => Some(TaskSpec {
-            id: "inventory.allocate_capacity".into(),
-            version: "1.0.0".into(),
-            module: "inventory".into(),
-            goal_key: "title".into(),
-            channels: all_channels,
-            roles: vec!["customer".into(), "operator".into(), "agent".into()],
-            states: vec!["available".into(), "reserved".into(), "released".into()],
-            initial_state: "available".into(),
-            pattern: "capacity_slot_selector".into(),
-            data_schema: serde_json::json!({"type": "object", "required": ["subjectId", "quantity"]}),
-            actions: vec![
-                ActionBinding {
-                    id: "reserve".into(),
-                    operation: "commerce.capacity.reserve".into(),
-                    label_key: "title".into(),
-                    required_permissions: vec!["orders.write".into()],
-                    from_states: vec!["available".into()],
-                    to_state: "reserved".into(),
-                    requires_approval: false,
-                },
-                ActionBinding {
-                    id: "release".into(),
-                    operation: "commerce.capacity.release".into(),
-                    label_key: "title".into(),
-                    required_permissions: vec!["orders.write".into()],
-                    from_states: vec!["reserved".into()],
-                    to_state: "released".into(),
-                    requires_approval: false,
-                },
-            ],
-            locales: locales(
-                "Reserve capacity",
-                "Kapazität reservieren",
-                "Reservar capacidad",
-                "Réserver la capacité",
-            ),
-        }),
-        "checkout.purchase" => Some(TaskSpec {
-            id: "checkout.commit_agreement".into(),
-            version: "1.0.0".into(),
-            module: "checkout".into(),
-            goal_key: "title".into(),
-            channels: all_channels,
-            roles: vec!["customer".into(), "agent".into(), "operator".into()],
-            states: vec!["open".into(), "committed".into()],
-            initial_state: "open".into(),
-            pattern: "agreement_checkout".into(),
-            data_schema: serde_json::json!({"type": "object", "required": ["cartId"]}),
-            actions: vec![ActionBinding {
-                id: "complete_checkout".into(),
-                operation: "checkout.complete".into(),
-                label_key: "title".into(),
-                required_permissions: vec![],
-                from_states: vec!["open".into()],
-                to_state: "committed".into(),
-                requires_approval: false,
-            }],
-            locales: locales(
-                "Complete agreement",
-                "Vertrag abschließen",
-                "Completar contrato",
-                "Finaliser le contrat",
-            ),
-        }),
-        "orders.fulfilment" => Some(TaskSpec {
-            id: "orders.manage_obligations".into(),
-            version: "1.0.0".into(),
-            module: "orders".into(),
-            goal_key: "title".into(),
-            channels: all_channels,
-            roles: vec!["customer".into(), "operator".into(), "agent".into()],
-            states: vec!["pending".into(), "active".into(), "fulfilled".into()],
-            initial_state: "pending".into(),
-            pattern: "obligation_lifecycle".into(),
-            data_schema: serde_json::json!({"type": "object", "required": ["orderId"]}),
-            actions: vec![
-                ActionBinding {
-                    id: "activate_obligation".into(),
-                    operation: "commerce.entitlements.grant".into(),
-                    label_key: "title".into(),
-                    required_permissions: vec!["orders.write".into()],
-                    from_states: vec!["pending".into()],
-                    to_state: "active".into(),
-                    requires_approval: false,
-                },
-                ActionBinding {
-                    id: "fulfil_obligation".into(),
-                    operation: "commerce.reconcile".into(),
-                    label_key: "title".into(),
-                    required_permissions: vec!["orders.read".into()],
-                    from_states: vec!["active".into()],
-                    to_state: "fulfilled".into(),
-                    requires_approval: false,
-                },
-            ],
-            locales: locales(
-                "Manage fulfilment",
-                "Leistungserfüllung",
-                "Gestionar cumplimiento",
-                "Gérer l'exécution",
-            ),
-        }),
-        "payments.settlement" => Some(TaskSpec {
-            id: "payments.settle_balance".into(),
-            version: "1.0.0".into(),
-            module: "payments".into(),
-            goal_key: "title".into(),
-            channels: all_channels,
-            roles: vec!["customer".into(), "finance_operator".into(), "agent".into()],
-            states: vec!["open".into(), "authorized".into(), "settled".into()],
-            initial_state: "open".into(),
-            pattern: "settlement_ledger".into(),
-            data_schema: serde_json::json!({"type": "object", "required": ["orderId", "amountMinor"]}),
-            actions: vec![
-                ActionBinding {
-                    id: "authorize_payment".into(),
-                    operation: "checkout.select".into(),
-                    label_key: "title".into(),
-                    required_permissions: vec![],
-                    from_states: vec!["open".into()],
-                    to_state: "authorized".into(),
-                    requires_approval: false,
-                },
-                ActionBinding {
-                    id: "capture_payment".into(),
-                    operation: "commerce.splits.release".into(),
-                    label_key: "title".into(),
-                    required_permissions: vec!["payments.manage".into()],
-                    from_states: vec!["authorized".into()],
-                    to_state: "settled".into(),
-                    requires_approval: false,
-                },
-            ],
-            locales: locales(
-                "Settle payment",
-                "Zahlungsausgleich",
-                "Liquidar pago",
-                "Régler le paiement",
-            ),
-        }),
-        "shipping.delivery" => Some(TaskSpec {
-            id: "shipping.dispatch_parcel".into(),
-            version: "1.0.0".into(),
-            module: "shipping".into(),
-            goal_key: "title".into(),
-            channels: vec![SurfaceChannel::Admin, SurfaceChannel::Agent, SurfaceChannel::Storefront],
-            roles: vec!["warehouse_operator".into(), "customer".into(), "agent".into()],
-            states: vec!["ready".into(), "shipped".into(), "delivered".into()],
+            channels,
+            roles,
+            states: vec!["ready".into(), end.into()],
             initial_state: "ready".into(),
-            pattern: "shipment_tracker".into(),
-            data_schema: serde_json::json!({"type": "object", "required": ["orderId"]}),
+            pattern: pattern.into(),
+            data_schema: serde_json::json!({"type":"object"}),
             actions: vec![ActionBinding {
-                id: "create_shipment".into(),
-                operation: "merchant.delivery.split".into(),
+                id: action.into(),
+                operation: operation.into(),
+                contract: None,
                 label_key: "title".into(),
-                required_permissions: vec!["orders.write".into()],
+                required_permissions: permissions.iter().map(|p| (*p).to_owned()).collect(),
                 from_states: vec!["ready".into()],
-                to_state: "shipped".into(),
-                requires_approval: false,
+                to_state: end.into(),
+                requires_approval: approval,
             }],
-            locales: locales("Shipping", "Versand", "Envío", "Expédition"),
-        }),
-        _ => None,
+            locales,
+        });
+    };
+    match cap {
+        "catalog.resources" => {
+            task(
+                "search_catalog",
+                "catalog.search",
+                &[],
+                false,
+                "resource_picker",
+                "listed",
+                [
+                    "Search catalog",
+                    "Katalog durchsuchen",
+                    "Buscar en el catálogo",
+                    "Rechercher dans le catalogue",
+                ],
+            );
+            task(
+                "list_products",
+                "merchant.products",
+                &["catalog.read"],
+                false,
+                "resource_picker",
+                "listed",
+                [
+                    "List products",
+                    "Produkte anzeigen",
+                    "Ver productos",
+                    "Lister les produits",
+                ],
+            );
+        }
+        "checkout.purchase" => {
+            task(
+                "create_cart",
+                "cart.create",
+                &[],
+                false,
+                "form",
+                "created",
+                [
+                    "Create cart",
+                    "Warenkorb anlegen",
+                    "Crear carrito",
+                    "Créer un panier",
+                ],
+            );
+            task(
+                "replace_items",
+                "cart.replace",
+                &[],
+                false,
+                "form",
+                "updated",
+                [
+                    "Update cart",
+                    "Warenkorb ändern",
+                    "Actualizar carrito",
+                    "Modifier le panier",
+                ],
+            );
+            task(
+                "calculate_quote",
+                "cart.quote",
+                &[],
+                false,
+                "price_breakdown",
+                "quoted",
+                [
+                    "Price quote",
+                    "Preis berechnen",
+                    "Calcular precio",
+                    "Calculer le prix",
+                ],
+            );
+            task(
+                "select_payment_method",
+                "checkout.select",
+                &[],
+                false,
+                "form",
+                "selected",
+                [
+                    "Select checkout options",
+                    "Bestelloptionen wählen",
+                    "Elegir opciones de compra",
+                    "Choisir les options de commande",
+                ],
+            );
+            task(
+                "complete_checkout",
+                "checkout.complete",
+                &[],
+                true,
+                "agreement_checkout",
+                "committed",
+                [
+                    "Place order",
+                    "Bestellung abschließen",
+                    "Realizar pedido",
+                    "Passer commande",
+                ],
+            );
+        }
+        "pricing.quote" | "pricing.metering" => {
+            task(
+                "record_usage",
+                "commerce.metering.record",
+                &["orders.write"],
+                false,
+                "usage_meter",
+                "recorded",
+                [
+                    "Record usage",
+                    "Verbrauch erfassen",
+                    "Registrar uso",
+                    "Enregistrer la consommation",
+                ],
+            );
+            task(
+                "rate_period",
+                "commerce.metering.rate",
+                &["orders.write"],
+                false,
+                "usage_meter",
+                "rated",
+                [
+                    "Rate period",
+                    "Verbrauch abrechnen",
+                    "Tarifar periodo",
+                    "Tarifer la période",
+                ],
+            );
+        }
+        "inventory.reservations" => {
+            task(
+                "save_pool",
+                "commerce.capacity.pool.save",
+                &["settings.write"],
+                false,
+                "form",
+                "configured",
+                [
+                    "Set capacity",
+                    "Kapazität festlegen",
+                    "Definir capacidad",
+                    "Définir la capacité",
+                ],
+            );
+            task(
+                "reserve",
+                "commerce.capacity.reserve",
+                &["orders.write"],
+                false,
+                "capacity_slot_selector",
+                "reserved",
+                [
+                    "Reserve capacity",
+                    "Kapazität reservieren",
+                    "Reservar capacidad",
+                    "Réserver la capacité",
+                ],
+            );
+            task(
+                "release",
+                "commerce.capacity.release",
+                &["orders.write"],
+                false,
+                "form",
+                "processed",
+                [
+                    "Release reservation",
+                    "Reservierung freigeben",
+                    "Liberar reserva",
+                    "Libérer la réservation",
+                ],
+            );
+        }
+        "orders.fulfilment" => {
+            task(
+                "list_offers",
+                "commerce.offers.list",
+                &[],
+                false,
+                "resource_picker",
+                "listed",
+                [
+                    "List offers",
+                    "Angebote anzeigen",
+                    "Ver ofertas",
+                    "Voir les offres",
+                ],
+            );
+            task(
+                "request_quote",
+                "commerce.offers.request",
+                &[],
+                false,
+                "price_breakdown",
+                "quoted",
+                [
+                    "Get a quote",
+                    "Preisangebot abrufen",
+                    "Obtener presupuesto",
+                    "Obtenir un devis",
+                ],
+            );
+            task(
+                "confirm_quote",
+                "commerce.quotes.confirm",
+                &[],
+                true,
+                "agreement_checkout",
+                "committed",
+                [
+                    "Accept quote",
+                    "Angebot annehmen",
+                    "Aceptar presupuesto",
+                    "Accepter le devis",
+                ],
+            );
+            task(
+                "get_receipt",
+                "commerce.quotes.receipt",
+                &[],
+                false,
+                "form",
+                "retrieved",
+                [
+                    "Retrieve receipt",
+                    "Beleg abrufen",
+                    "Recuperar recibo",
+                    "Récupérer le reçu",
+                ],
+            );
+            task(
+                "publish_offer",
+                "commerce.offers.publish",
+                &["settings.write"],
+                true,
+                "form",
+                "published",
+                [
+                    "Publish offer",
+                    "Angebot veröffentlichen",
+                    "Publicar oferta",
+                    "Publier une offre",
+                ],
+            );
+            task(
+                "quote_offer",
+                "commerce.offers.quote",
+                &["orders.write"],
+                false,
+                "price_breakdown",
+                "quoted",
+                [
+                    "Prepare quote",
+                    "Preisangebot erstellen",
+                    "Preparar presupuesto",
+                    "Préparer un devis",
+                ],
+            );
+            task(
+                "accept_quote",
+                "commerce.quotes.accept",
+                &["orders.write"],
+                true,
+                "agreement_checkout",
+                "committed",
+                [
+                    "Accept merchant quote",
+                    "Händlerangebot annehmen",
+                    "Aceptar oferta del comercio",
+                    "Accepter le devis marchand",
+                ],
+            );
+            task(
+                "grant_entitlement",
+                "commerce.entitlements.grant",
+                &["orders.write"],
+                false,
+                "obligation_lifecycle",
+                "granted",
+                [
+                    "Grant access",
+                    "Zugriff gewähren",
+                    "Conceder acceso",
+                    "Accorder l’accès",
+                ],
+            );
+            task(
+                "update_entitlement",
+                "commerce.entitlements.transition",
+                &["orders.write"],
+                false,
+                "obligation_lifecycle",
+                "updated",
+                [
+                    "Change access",
+                    "Zugriff ändern",
+                    "Modificar acceso",
+                    "Modifier l’accès",
+                ],
+            );
+            task(
+                "create_rental",
+                "commerce.rentals.create",
+                &["orders.write"],
+                false,
+                "form",
+                "created",
+                [
+                    "Create rental",
+                    "Vermietung anlegen",
+                    "Crear alquiler",
+                    "Créer une location",
+                ],
+            );
+            task(
+                "update_rental",
+                "commerce.rentals.transition",
+                &["orders.write"],
+                false,
+                "form",
+                "updated",
+                [
+                    "Update rental",
+                    "Vermietung ändern",
+                    "Editar alquiler",
+                    "Modifier la location",
+                ],
+            );
+            task(
+                "reconcile_order",
+                "commerce.reconcile",
+                &["orders.read"],
+                false,
+                "obligation_lifecycle",
+                "reviewed",
+                [
+                    "Review obligations",
+                    "Verpflichtungen prüfen",
+                    "Revisar obligaciones",
+                    "Vérifier les obligations",
+                ],
+            );
+            task(
+                "settle_obligation",
+                "commerce.agreements.settle",
+                &["orders.write"],
+                false,
+                "obligation_lifecycle",
+                "processed",
+                [
+                    "Settle obligation",
+                    "Verpflichtung erfüllen",
+                    "Saldar obligación",
+                    "Régler une obligation",
+                ],
+            );
+        }
+        "payments.settlement" => {
+            task(
+                "record_split",
+                "commerce.splits.record",
+                &["payments.manage"],
+                false,
+                "settlement_ledger",
+                "recorded",
+                [
+                    "Record split",
+                    "Aufteilung erfassen",
+                    "Registrar reparto",
+                    "Enregistrer la répartition",
+                ],
+            );
+            task(
+                "release_payout",
+                "commerce.splits.release",
+                &["payments.manage"],
+                true,
+                "settlement_ledger",
+                "released",
+                [
+                    "Release payout",
+                    "Auszahlung freigeben",
+                    "Liberar pago",
+                    "Libérer le versement",
+                ],
+            );
+            task(
+                "refund_split",
+                "commerce.splits.refund",
+                &["payments.manage"],
+                true,
+                "settlement_ledger",
+                "recorded",
+                [
+                    "Record split refund",
+                    "Erstattung aufteilen",
+                    "Registrar reembolso dividido",
+                    "Enregistrer un remboursement réparti",
+                ],
+            );
+        }
+        "shipping.delivery" => task(
+            "split_delivery",
+            "merchant.delivery.split",
+            &["orders.write", "customers.pii"],
+            true,
+            "shipment_tracker",
+            "split",
+            [
+                "Split delivery",
+                "Lieferung aufteilen",
+                "Dividir entrega",
+                "Diviser la livraison",
+            ],
+        ),
+        _ => {}
     }
+    tasks
 }
 
 /// E05: Third-party / app UI package contributing typed TaskSpecs to permitted channels.
@@ -451,7 +693,9 @@ pub struct UiPackageContribution {
 impl UiPackageContribution {
     pub fn validate(&self) -> Check<()> {
         if self.package_id.trim().is_empty() || self.tasks.is_empty() {
-            return Err("UI package contribution requires package_id and at least one TaskSpec".into());
+            return Err(
+                "UI package contribution requires package_id and at least one TaskSpec".into(),
+            );
         }
         for t in &self.tasks {
             t.validate()?;
@@ -511,7 +755,10 @@ mod tests {
                     profile.id,
                     channel
                 );
-                assert!(plan.missing_bindings.is_empty());
+                assert_eq!(
+                    plan.missing_bindings.len(),
+                    plan.tasks.iter().map(|t| t.actions.len()).sum::<usize>()
+                );
             }
         }
     }
@@ -534,10 +781,13 @@ mod tests {
         assert_eq!(rev2.generated_blocks["hero"], "custom-brand-hero");
         assert_eq!(rev2.generated_blocks["checkout"], "generated-checkout-v2");
 
-        let spec = default_task_for_capability("payments.settlement").unwrap();
+        let spec = default_tasks("payments.settlement").remove(1);
         let customer_perms = BTreeSet::new();
-        assert!(spec.allowed_actions_for("authorized", &customer_perms).is_empty());
+        assert!(
+            spec.allowed_actions_for("ready", &customer_perms)
+                .is_empty()
+        );
         let finance_perms = BTreeSet::from(["payments.manage".into()]);
-        assert_eq!(spec.allowed_actions_for("authorized", &finance_perms).len(), 1);
+        assert_eq!(spec.allowed_actions_for("ready", &finance_perms).len(), 1);
     }
 }

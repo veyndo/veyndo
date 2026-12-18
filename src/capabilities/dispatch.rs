@@ -107,7 +107,9 @@ impl Owner {
             Self::CustomFields
         } else if documents::knowledge_schema(name).is_some() {
             Self::Knowledge
-        } else if crate::modular_commerce::permission(name).is_some() {
+        } else if crate::modular_commerce::buyer_operation(name)
+            || crate::modular_commerce::permission(name).is_some()
+        {
             Self::ModularCommerce
         } else {
             Self::Native

@@ -2161,6 +2161,78 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .requires(&["merchant.operations.list"]),
     ),
     (
+        "commerce.offers.list",
+        F::read(Audience::Shopper, &[]).on(&[E::Order]).money(),
+    ),
+    (
+        "commerce.offers.request",
+        F::write(
+            Audience::Shopper,
+            &[],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order])
+        .money()
+        .requires(&["commerce.offers.list"]),
+    ),
+    (
+        "commerce.quotes.confirm",
+        F::write(
+            Audience::Shopper,
+            &[],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order])
+        .money()
+        .stock()
+        .requires(&["commerce.offers.request"]),
+    ),
+    (
+        "commerce.quotes.receipt",
+        F::read(Audience::Shopper, &[])
+            .on(&[E::Order])
+            .money()
+            .requires(&["commerce.quotes.confirm"]),
+    ),
+    (
+        "commerce.offers.publish",
+        F::write(
+            Audience::Merchant,
+            &["settings.write"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order])
+        .money()
+        .effects(&[S::Publication]),
+    ),
+    (
+        "commerce.offers.quote",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Order])
+        .money()
+        .requires(&["commerce.offers.publish"]),
+    ),
+    (
+        "commerce.quotes.accept",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order])
+        .money()
+        .requires(&["commerce.offers.quote"]),
+    ),
+    (
         "commerce.models.compile",
         F::write(
             Audience::Merchant,

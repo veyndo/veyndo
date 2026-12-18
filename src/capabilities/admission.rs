@@ -59,6 +59,10 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
     if n.starts_with("pos.") {
         return merchant(h).is_ok() && auth::allowed(h, "pos.use");
     }
+    if crate::modular_commerce::buyer_operation(name) {
+        return name == "commerce.offers.list"
+            || (h.agent_link.is_none() && h.agent_purchase.is_none());
+    }
     if let Some(permission) = crate::modular_commerce::permission(n) {
         return merchant(h).is_ok() && auth::allowed(h, permission);
     }
