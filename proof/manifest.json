@@ -11601,8 +11601,8 @@
       "review": "Reviewed source-named native scopes and strict missing-fact propagation, tenant-owned private metadata and indexed frozen rule references, bounded acyclic flow graph admission, current actor rechecks, stable local effect receipts and uncertain external step handling, persistent cursors/delays and isolated per-flow projection failures. Additive migration 025 and chrono dependencies reviewed; 432 original PHP class comparisons and real branch/delay/state/tag/custom-field/invoice/replay/revocation regressions pass. Extracted exact XOR and thirty-day delay guards with negative mutations; SQL, async runtime and full rule interpreter remain unproved."
     },
     "scripts/components.py": {
-      "sha256": "160901df3c2d59d69d66743598271515d4eb893b81b040a49cafbd9f5f76da8a",
-      "review": "Review composition, grants, quote replay and buyer authority, owner-bound stock/usage/checkout writes, worker gating and experiment revalidation. New domain functions explicitly unproved. See docs/evidence/architecture-v2/README.md."
+      "sha256": "4a0e8c738e051365d12c74eaf7b62cc6cfa3cece2058cc01383d79f640c1e3b9",
+      "review": "Compared the SQL access classifier and all 57 cross-owner declarations. Enforce matching read/write modes with both direction changes rejected. No migration order, SQL, owner, or policy semantics changed."
     },
     "scripts/formal/axioms.py": {
       "sha256": "127f41e9c2d1024e8784c915458e59a777460f71327f96d8c6b4bfc3b081aefe",

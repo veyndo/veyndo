@@ -376,6 +376,10 @@ def findings(tree):
         for table, reason in sorted(dict(row.get('foreign_tables', {})).items()):
             if len(str(reason).strip()) < 20:
                 problems.append(f'{name} accesses table {table} of another component without a written reason in "foreign_tables"')
+            # A table already approved for reading must not become writable silently.
+            access = use.get((name, table))
+            if access and not str(reason).startswith(access + ': '):
+                problems.append(f'{name} needs a {access} declaration for {table} matching the SQL')
         for table in sorted(set(foreign) - set(shared)):
             problems.append(f'{name} now accesses table {table} of {table_owner[table]}; go through its owner or declare it')
         for table in sorted(set(shared) - set(foreign)):
@@ -531,6 +535,15 @@ def main(argv=None):
     broken = json.loads(json.dumps(tree.map))
     reasoned = next(name for name, row in broken['components'].items() if row.get('foreign_tables'))
     first_table = sorted(broken['components'][reasoned]['foreign_tables'])[0]
+    for access, opposite in (('write', 'read'), ('read', 'write')):
+        candidate = next(((src, tab) for (src, tab), mode in use.items()
+                          if mode == access and tab in tree.map['components'][src].get('foreign_tables', {})), None)
+        if candidate:
+            src, tab = candidate
+            changed = json.loads(json.dumps(tree.map))
+            changed['components'][src]['foreign_tables'][tab] = opposite + ': previously approved for a different use'
+            assert any(f'{src} needs a {access} declaration for {tab}' in line
+                       for line in findings(Tree(mapping=changed))[0]), 'changed access must fail'
     broken['components'][reasoned]['foreign_tables'][first_table] = ''
     assert any('without a written reason' in line for line in findings(Tree(mapping=broken))[0]), 'a foreign table without a reason must fail'
     broken = json.loads(json.dumps(tree.map))
