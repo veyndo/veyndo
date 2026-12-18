@@ -126,14 +126,12 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
             revoke_agent_key,
         } => {
             let input = json!({"profileId":profile, "artifactDigest":artifact_digest, "revokeAgentKeys":revoke_agent_key});
-            client
-                .host()
+            studio
                 .post_merchant_commerce_handover_export(body(input))
                 .await?
         }
         ModelCommand::Import { file } => {
-            client
-                .host()
+            studio
                 .post_merchant_commerce_handover_import(payload(&file)?)
                 .await?
         }
@@ -199,7 +197,7 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
             })?;
             let val = json!(
                 client
-                    .host()
+                    .orders()
                     .post_merchant_commerce_models_compile(RequestOptions {
                         body: Some(body),
                         ..Default::default()
@@ -219,7 +217,7 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
         }
         ModelCommand::ReleaseStatus => {
             let val = client
-                .host()
+                .orders()
                 .get_merchant_commerce_release_status(RequestOptions::default())
                 .await?;
             if run.json() {
