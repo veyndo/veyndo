@@ -1,13 +1,12 @@
 {
   "gate": "G0",
   "phase": "Phase0",
-  "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc",
-  "sourceTreeSha": "2629e1687a73d94d5a64d7f65bd10eac399aa8adb96cf72af359f5b9aa6ae0f3",
+  "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c",
+  "sourceTreeSha": "50690de4e299afc4629b44f5cf96fab8906b0455c591d6dc1d21ee6b783f720b",
   "baselineCommit": "f78ede2ebb684327d9949e573c3cb7772628d2ba",
   "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
   "v2HistoricalWithdrawn": true,
-  "foreignTableTriage": {
-    "path": "docs/evidence/architecture-v2/foreign-table-triage.json",
+  "baselineTriageAtF78ede2e": {
     "totalEntries": 58,
     "reads": 47,
     "writes": 11,
@@ -18,41 +17,50 @@
       "C_legacy_remove": 6
     }
   },
+  "currentForeignAccess": {
+    "path": "docs/evidence/architecture-v2/foreign-table-triage.json",
+    "totalEntries": 32,
+    "reads": 32,
+    "writes": 0,
+    "categoryBKeptReads": 32,
+    "categoryARemaining": 0,
+    "categoryCRemaining": 0
+  },
   "loadStability": {
     "consecutiveRuns": 3,
     "allPassed": true,
     "connectionDrops": 0,
     "protocolPath": "docs/evidence/architecture-v3/g0-load-3x-protocol.txt",
-    "protocolSha256": "4e85e1d4d026ebd921285c56198b084022a0c6881dc6b824114c8b527cf2c008",
+    "protocolSha256": "8528bd24d08133a764e7b19e40e5f01f9005154ac3e8bcb29e785f5dd68358d8",
     "runs": [
       {
         "run": 1,
-        "totalSeconds": 172.13,
-        "scalabilitySeconds": 3.19,
-        "capacityLimitsSeconds": 57.55,
-        "productionFoundationsSeconds": 79.4,
-        "fairnessP95Ms": 12,
-        "shutdownRequests": 7741,
+        "totalSeconds": 164.54,
+        "scalabilitySeconds": 3.12,
+        "capacityLimitsSeconds": 57.57,
+        "productionFoundationsSeconds": 76.03,
+        "fairnessP95Ms": 10,
+        "shutdownRequests": 10624,
         "shutdownFailed": 0
       },
       {
         "run": 2,
-        "totalSeconds": 170.47,
-        "scalabilitySeconds": 3.76,
-        "capacityLimitsSeconds": 58.48,
-        "productionFoundationsSeconds": 77.34,
-        "fairnessP95Ms": 15,
-        "shutdownRequests": 8843,
+        "totalSeconds": 165.0,
+        "scalabilitySeconds": 3.09,
+        "capacityLimitsSeconds": 57.58,
+        "productionFoundationsSeconds": 76.35,
+        "fairnessP95Ms": 10,
+        "shutdownRequests": 10768,
         "shutdownFailed": 0
       },
       {
         "run": 3,
-        "totalSeconds": 171.06,
-        "scalabilitySeconds": 3.95,
-        "capacityLimitsSeconds": 57.91,
-        "productionFoundationsSeconds": 77.94,
-        "fairnessP95Ms": 19,
-        "shutdownRequests": 7170,
+        "totalSeconds": 164.71,
+        "scalabilitySeconds": 3.13,
+        "capacityLimitsSeconds": 57.54,
+        "productionFoundationsSeconds": 75.84,
+        "fairnessP95Ms": 10,
+        "shutdownRequests": 10793,
         "shutdownFailed": 0
       }
     ]
@@ -60,7 +68,7 @@
   "additionalProtocols": {
     "modularAndSqlxPrepare": {
       "path": "docs/evidence/architecture-v3/g0-modular-sqlx-protocol.txt",
-      "sha256": "e8c9b352f43ddb2087837d094068d35b6fbb3d53edd7dbde170800b4df7860ba"
+      "sha256": "21f3d1ea156ed2610001a0850156c6cb0356254e68de94f53d76f5eb198be52a"
     },
     "schemaBaseline": {
       "path": "docs/evidence/architecture-v3/g0-schema-protocol.txt",
@@ -68,7 +76,7 @@
     },
     "counterexamplesAndHostProcess": {
       "path": "docs/evidence/architecture-v3/g0-counterexamples-protocol.txt",
-      "sha256": "e5ebaa117dfaee8b6ee1e9eee407af5696fbc0d34ebb2cbb6fa87713cdf85497"
+      "sha256": "706a474c422608ea31a99bf006a63b8a606e578af3dbe5bea89b24dd84453ab9"
     }
   }
 }

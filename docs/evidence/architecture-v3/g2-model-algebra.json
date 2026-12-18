@@ -4,6 +4,13 @@
   "coreModelNameBranches": 0,
   "foreignReadsCategoryB": 32,
   "foreignWrites": 0,
+  "projectLockDigest": "e8a8e244adfdaa912e2db9e4ee0c30c7726247a464235539d0aef3bf8301acdc",
+  "modelLockDigests": {
+    "dtc_retail": "09b8f0c47e949733bf32c4007e709a77eb627723633b0715d6586731d31d2d15",
+    "b2b_rfq": "0a340f0118e7fe8e3cf7158bd1c4a5d3b310692d7558d404f2d4bc2dd7ebb9e1",
+    "holdout": "d80ead7c907fb2c40cabb34f489f56cf9f0f59bdbb5b96d49cd9fe87e779159e",
+    "equipment_fleet": "7a9300d1602b3aab0b138a8309f0a10f93162309d0670626c7da46bd7cb6b0fd"
+  },
   "checks": {
     "parameter_and_unit_digest_sensitivity": "passed",
     "double_submodel_and_unknown_wasm_plugin": "passed (A1)",
@@ -15,8 +22,8 @@
     "http_dtc_strangler_and_p03": "passed"
   },
   "httpDtcSample": {
-    "orderId": "4db8c36bde634848a6ea9f6f499a9b86",
-    "agreementDigest": "e53ed254c827d0312ffd046bb08659e86d56d78b915f3773a87bc9cf6eb757c6",
+    "orderId": "fc77190914eb4e2781866b77024f2f85",
+    "agreementDigest": "2f6fe5a484c3e2d2b8c5fb2c600d5508ad998380d87f8b7f78f58e063da6ba8e",
     "p03Regression": "passed"
   }
 }

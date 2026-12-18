@@ -1,6 +1,6 @@
 PASS Cargo owner/dependency boundaries and the CLI client boundary; 16 port bindings; 106 bypass negative controls
 
-PASS commerce plan V3 structure. **2 von 5 Phasen abgenommen** · **9 von 23 Arbeitspaketen** · **1 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
+PASS commerce plan V3 structure. **3 von 5 Phasen abgenommen** · **14 von 23 Arbeitspaketen** · **3 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
 ...
 ----------------------------------------------------------------------
 Ran 3 tests in 0.022s
@@ -13,7 +13,7 @@ PASS host contract fields agree with native order/line/amount/address DTOs and v
 PASS component snapshot: content, missing/extra files, links, wrong repository/commit/owner and traversal rejection
 ...............
 ----------------------------------------------------------------------
-Ran 15 tests in 0.878s
+Ran 15 tests in 0.835s
 
 OK
 core candidate prepared: candidate-build; no deployment was changed
@@ -41,9 +41,6 @@ PASS 2049 Rust modules: responsibility documented; main <=120; every WAT example
     Checking veyndo-automation v0.1.0 (/Users/stefanhamann/Projekte/veyndonew/crates/automation)
     Checking veyndo-apps v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/apps)
     Checking veyndo-host v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/host)
-    Checking veyndo-provider-contentful v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/contentful)
-    Checking veyndo-provider-vercel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/vercel)
-    Checking veyndo-provider-google-analytics v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/google-analytics)
     Checking veyndo-provider-webhooks v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/webhooks)
     Checking veyndo-provider-google-merchant v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/google-merchant)
     Checking veyndo-provider-meta-catalog v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/meta-catalog)
@@ -51,6 +48,9 @@ PASS 2049 Rust modules: responsibility documented; main <=120; every WAT example
     Checking veyndo-provider-stripe v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/stripe)
     Checking veyndo-provider-gmail v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/gmail)
     Checking veyndo-provider-openai-feed v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/openai-feed)
+    Checking veyndo-provider-contentful v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/contentful)
+    Checking veyndo-provider-vercel v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/vercel)
+    Checking veyndo-provider-google-analytics v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/google-analytics)
     Checking veyndo-cognition v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/cognition)
     Checking veyndo-geography v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/geography)
     Checking veyndo-site-forms v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/site-forms)
@@ -82,5 +82,5 @@ PASS 2049 Rust modules: responsibility documented; main <=120; every WAT example
     Checking veyndo-port-contracts v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/crates/port-contracts)
     Checking veyndo-site-builder v0.5.0 (/Users/stefanhamann/Projekte/veyndonew/extensions/apps/site-builder)
     Checking veyndo v0.5.0 (/Users/stefanhamann/Projekte/veyndonew)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 05s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.20s
 PASS 1841 checked query macros match the migrated schema and the committed .sqlx cache

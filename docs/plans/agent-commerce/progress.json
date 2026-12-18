@@ -37,9 +37,9 @@
         "implementation": "crates/host/src/operations.rs",
         "caller": "scripts/testing/architecture_counterexamples.py",
         "proof": "docs/evidence/architecture-v3/g0-baseline.json",
-        "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc",
+        "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
-        "proofSha256": "a617c14d7770eaa58b3dc4bd848b039868c424ba10f137dcb12cbca51e30f493"
+        "proofSha256": "b716e4cd410d7846e17df6dccf91248692c3a3761024a12ca2885c1a033df5c0"
       }
     },
     "Phase1": {
@@ -82,7 +82,7 @@
         "implementation": "crates/kernel/src/lib.rs",
         "caller": "scripts/testing/kernel_invariants.py",
         "proof": "docs/evidence/architecture-v3/g1-kernel.json",
-        "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc",
+        "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
         "proofSha256": "de5ff2358d4a3b669c58aebec01136ec0ef84d3dd52c06470c48f39f1ce11737"
       }
@@ -127,9 +127,9 @@
         "implementation": "crates/kernel/src/algebra.rs",
         "caller": "scripts/testing/model_algebra.py",
         "proof": "docs/evidence/architecture-v3/g2-model-algebra.json",
-        "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc",
+        "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
-        "proofSha256": "6a2fcae6ddea207c9e075e93519887f80e26fc4245a1ee2c607034ad498178fc"
+        "proofSha256": "0a7e4ef1c9668e5c9b072bf6e1c9dd881e8181128d64b46ad630aa6ba4dc57cc"
       }
     }
   },
@@ -140,21 +140,21 @@
       "implementation": "crates/kernel/tests/pg_invariants.rs",
       "caller": "scripts/testing/kernel_invariants.py",
       "proof": "docs/evidence/architecture-v3/g1-kernel-protocol.txt",
-      "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc"
+      "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c"
     },
     "A1": {
       "gain": "Verified A1: twin instances of identical submodel with distinct parameters plus foreign third-party Wasm evaluator with zero host/kernel patches",
       "implementation": "crates/kernel/tests/pg_model_algebra.rs",
       "caller": "scripts/testing/model_algebra.py",
       "proof": "docs/evidence/architecture-v3/g2-model-algebra.json",
-      "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc"
+      "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c"
     },
     "A2": {
       "gain": "Verified A2: publishing v2 while v1 agreements have open obligations, open refund, and active billing period, deactivating optional provider, and process restart preserve pinned terms",
       "implementation": "crates/kernel/tests/pg_model_algebra.rs",
       "caller": "scripts/testing/model_algebra.py",
       "proof": "docs/evidence/architecture-v3/g2-model-algebra.json",
-      "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc"
+      "commit": "3c07b95c331a0a3be3d5c2367b7385deb223482c"
     }
   },
   "blocker": null

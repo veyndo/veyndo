@@ -1,7 +1,7 @@
 {
   "status": "passed",
   "scope": "Extracted production policies; NOT full Rust/server correctness",
-  "sourceCommit": "85106e1590eb2e26285d3d5c2e9fb544043944fc",
+  "sourceCommit": "3c07b95c331a0a3be3d5c2367b7385deb223482c",
   "workingTreeChanged": true,
   "leanToolchain": "leanprover/lean4:v4.29.1",
   "policies": 74,
