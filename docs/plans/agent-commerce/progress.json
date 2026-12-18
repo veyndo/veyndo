@@ -755,6 +755,12 @@
           "implementation": "crates/host/src/registry.rs",
           "caller": "crates/host/src/plan.rs",
           "proof": "scripts/testing/host_process.py"
+        },
+        {
+          "gain": "Der Projektbau prüft die vom Host aufgelöste Lockdatei, das Programm und alle UI-Dateien. Der Empfänger kann das Paket vor dem Start mit einer separat übermittelten Prüfsumme abgleichen",
+          "implementation": "crates/host/src/process.rs",
+          "caller": "crates/modules/src/main.rs",
+          "proof": "scripts/testing/project_build.py"
         }
       ],
       "remaining": "Alle zustandsbehafteten Fachdienste auch aus dem Server-Build entfernen können. Externe Anbieter über den geprüften Preisadapter hinaus isolieren."

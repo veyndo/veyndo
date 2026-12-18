@@ -17,6 +17,7 @@ Einzelprüfungen zählen erst mit unabhängiger Gesamtabnahme für das jeweilige
 ## P01 · Modulvertrag, echte Installation und deterministischer Host
 
 - [Fremder Rust-Anbieter mit zwei Instanzen, WIT-Ausführung und Zurückweisung eines manipulierten Locks](../../../scripts/testing/host_process.py)
+- [Der Projektbau prüft die vom Host aufgelöste Lockdatei, das Programm und alle UI-Dateien. Der Empfänger kann das Paket vor dem Start mit einer separat übermittelten Prüfsumme abgleichen](../../../scripts/testing/project_build.py)
 - [ ] Alle zustandsbehafteten Fachdienste auch aus dem Server-Build entfernen können. Externe Anbieter über den geprüften Preisadapter hinaus isolieren.
 
 ## P02 · Daten-Ownership, Migrationen, lokale und externe Transaktionsgrenzen

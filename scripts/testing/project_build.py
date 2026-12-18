@@ -10,6 +10,68 @@ import tempfile
 from host_process import ROOT, run
 
 
+def verify(bundle, pin, reject=False):
+    result = subprocess.run([sys.executable, ROOT / 'scripts/build_project.py', '--verify-sha256', pin, bundle],
+                            text=True, capture_output=True, timeout=30)
+    if reject:
+        assert result.returncode == 2 and not result.stdout, (result.stderr, result.stdout)
+    else:
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout) == {'artifactSha256': pin, 'verified': True,
+                                             'lockSha256': json.loads((bundle / 'project.lock.json').read_text())['lockSha256']}
+
+
+def changed_files(bundle, pin):
+    """Use the original pin even when the recipient can replace every file in the bundle."""
+    verify(bundle, pin)
+    verify(bundle, '0' * 64, reject=True)
+    for name in ('veyndo', 'project.lock.json', 'artifact.json'):
+        path = bundle / name
+        before = path.read_bytes()
+        path.write_bytes(before + b' ')
+        verify(bundle, pin, reject=True)
+        path.write_bytes(before)
+    extra = bundle / 'undeclared'
+    extra.write_bytes(b'')
+    verify(bundle, pin, reject=True)
+    extra.unlink()
+    extra.symlink_to(bundle / 'veyndo')
+    verify(bundle, pin, reject=True)
+    extra.unlink()
+    verify(bundle, pin)
+    print('PASS binary, lock, manifest, unexpected file, symlink and wrong pin rejected')
+
+
+def website_files(bundle):
+    """Exercise UI verification without a browser or executable server."""
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from build_project import artifact_manifest, sha256
+    dist = bundle / 'frontend/dist'
+    dist.mkdir(parents=True)
+    source = dist / 'index.html'
+    source.write_text('<main>static content</main>')
+    lock = json.loads((bundle / 'project.lock.json').read_text())
+    ui = bundle / 'ui.json'
+    ui.write_text(json.dumps({'lockSha256': lock['lockSha256'], 'studio': lock['lock']['selected']['studio'],
+                              'files': {source.name: sha256(source)}}))
+    manifest = bundle / 'artifact.json'
+    manifest.write_text(json.dumps(artifact_manifest(bundle)))
+    pin = sha256(manifest)
+    verify(bundle, pin)
+    source.write_text('altered')
+    verify(bundle, pin, reject=True)
+    source.unlink()
+    verify(bundle, pin, reject=True)
+    source.write_text('<main>static content</main>')
+    extra = dist / 'unexpected.js'
+    extra.write_text('unexpected')
+    verify(bundle, pin, reject=True)
+    extra.unlink()
+    ui.write_bytes(ui.read_bytes() + b' ')
+    verify(bundle, pin, reject=True)
+    print('PASS altered, missing and additional assets and changed UI manifest rejected')
+
+
 def external_provider(cwd):
     """Compile and run a previously unknown provider without modifying the checkout or host."""
     crate = cwd / 'independent'
@@ -45,8 +107,9 @@ pub fn register(catalog: &mut Catalog, registry: &mut Registry) -> Check<()> {
             for name, unit in [('outer', 'km'), ('inner', 'm')]]
     spec.write_text(json.dumps({'format': 1, 'capabilities': rows}))
     out = cwd / 'installed'
-    subprocess.run([sys.executable, ROOT / 'scripts/build_project.py', '--trusted-provider', crate, spec, out],
-                   check=True)
+    pin = json.loads(subprocess.check_output([sys.executable, ROOT / 'scripts/build_project.py',
+                                             '--trusted-provider', crate, spec, out]))['artifactSha256']
+    changed_files(out, pin)
     binary, lock = out / 'veyndo', out / 'project.lock.json'
     frozen = json.loads(lock.read_text())
     artifact = json.loads((out / 'artifact.json').read_text())
@@ -66,6 +129,7 @@ pub fn register(catalog: &mut Catalog, registry: &mut Registry) -> Check<()> {
     canonical = json.dumps(frozen['lock'], sort_keys=True, separators=(',', ':')).encode()
     frozen['lockSha256'] = hashlib.sha256(canonical).hexdigest()
     lock.write_text(json.dumps(frozen))
+    verify(out, pin, reject=True)
     run(cwd, binary, '--project-run', lock, 'inner.lab.length', stdin='7', error='disagrees')
     print('PASS independent Rust adapter, 2 installed units, reduced build, artifact identity and forged lock denial')
 
@@ -82,7 +146,8 @@ def check():
         external_provider(cwd)
         spec = cwd / 'veyndo.json'
         def build(folder):
-            subprocess.run([sys.executable, ROOT / 'scripts/build_project.py', spec, folder], check=True)
+            result = subprocess.check_output([sys.executable, ROOT / 'scripts/build_project.py', spec, folder])
+            verify(folder, json.loads(result)['artifactSha256'])
 
         for index, flags in enumerate(itertools.product([False, True], repeat=len(cases))):
             selected = list(itertools.compress(cases, flags))
@@ -102,6 +167,7 @@ def check():
             print('PASS', selected, binary.stat().st_size, 'bytes')
         for index in range(2 ** len(cases) - 1):
             run(cwd, cwd / str(index) / 'veyndo', '--project-check', lock, error='unknown capability')
+        website_files(cwd / '0')
         graph = subprocess.check_output(['cargo', 'tree', '--locked', '-p', 'veyndo-modules',
                                          '--no-default-features', '--edges', 'normal'], cwd=ROOT, text=True)
         assert not any(name in graph for name in ('veyndo-pricing', 'veyndo-kernel', 'veyndo-geography', 'sqlx'))

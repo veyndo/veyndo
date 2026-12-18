@@ -92,16 +92,74 @@ def sha256(path):
         return hashlib.file_digest(source, 'sha256').hexdigest()
 
 
-def artifact_manifest(bundle):
-    """The build output binds exact executable bytes separately from the portable project lock."""
-    lock = json.loads((bundle / 'project.lock.json').read_text())
+def bundle_files(root):
+    """Enumerate regular files without following links or ignoring unreadable subdirectories."""
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError('Expected a regular project directory')
+    for entry in root.iterdir():
+        if entry.is_symlink():
+            raise ValueError('Project bundles cannot contain links')
+        if entry.is_dir():
+            yield from bundle_files(entry)
+        elif entry.is_file():
+            yield entry
+        else:
+            raise ValueError('Unexpected special file in project bundle')
+
+
+def artifact_manifest(bundle, *, check_source=True):
+    """Bind the physical files and logical lock. Offline verification never opens a path from the lock."""
+    paths = {path.relative_to(bundle).as_posix() for path in bundle_files(bundle)}
+    paths.discard('artifact.json')
+    ui_files = {p.removeprefix('frontend/dist/') for p in paths if p.startswith('frontend/dist/')}
+    required = {'project.lock.json', 'veyndo'}
+    if 'ui.json' in paths:
+        if not ui_files:
+            raise ValueError('Missing web assets')
+        required.add('ui.json')
+        required.update('frontend/dist/' + name for name in ui_files)
+    if paths != required:
+        raise ValueError('Missing or unexpected project files')
+    lock_file = bundle / 'project.lock.json'
+    lock = json.loads(lock_file.read_bytes())
+    selection = lock['lock']['selected']
     migrations = {name: digest for provider in lock['lock']['providers'].values()
                   for name, digest in provider.get('migrationDigests', {}).items()}
-    if migrations != {name: sha256(ROOT / name) for name in lock['lock']['selected']['migrationFiles']}:
+    if set(migrations) != set(selection['migrationFiles']):
+        raise ValueError('Inconsistent compiled migration set')
+    if check_source and migrations != {name: sha256(ROOT / name) for name in migrations}:
         raise ValueError('Compiled migration set differs from source')
-    return {'lockSha256': lock['lockSha256'], 'binarySha256': sha256(bundle / 'veyndo'),
-            'migrationDigests': migrations,
-            'uiSha256': sha256(bundle / 'ui.json') if (bundle / 'ui.json').is_file() else None}
+    ui_digest = None
+    if ui_files:
+        raw = (bundle / 'ui.json').read_bytes()
+        ui = json.loads(raw)
+        if (ui['lockSha256'] != lock['lockSha256'] or ui['studio'] != selection['studio']
+                or ui['files'] != {name: sha256(bundle / 'frontend/dist' / name) for name in ui_files}):
+            raise ValueError('Web assets or Studio selection differ from the project')
+        ui_digest = hashlib.sha256(raw).hexdigest()
+    return {'format': 2, 'lockSha256': lock['lockSha256'], 'lockFileSha256': sha256(lock_file),
+            'binarySha256': sha256(bundle / 'veyndo'), 'migrationDigests': migrations, 'uiSha256': ui_digest}
+
+
+def verify_bundle(bundle, expected_sha256):
+    """Compare an immutable copy with the builder's externally supplied pin without executing code."""
+    manifest = bundle / 'artifact.json'
+    if bundle.is_symlink() or manifest.is_symlink() or not manifest.is_file():
+        raise ValueError('Expected a regular artifact manifest')
+    raw = manifest.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise ValueError('Unexpected artifact manifest digest')
+    # Check the binary and lock bytes before interpreting any metadata inside the lock.
+    expected = json.loads(raw)
+    if expected.get('format') != 2:
+        raise ValueError('Rebuild this project with a version 2 artifact manifest')
+    for key, name in [('lockFileSha256', 'project.lock.json'), ('binarySha256', 'veyndo')]:
+        path = bundle / name
+        if path.is_symlink() or not path.is_file() or sha256(path) != expected[key]:
+            raise ValueError(f'Unexpected or missing {name}')
+    if expected != artifact_manifest(bundle, check_source=False):
+        raise ValueError('Project bundle does not match the reviewed manifest')
+    return expected['lockSha256']
 
 
 def read(binary, *args):
@@ -183,7 +241,10 @@ def build(source, output, server=False, trusted=()):
                            for path in sorted(dist.rglob('*')) if path.is_file()}
             manifest.write_text(json.dumps(ui, indent=2)+'\n')
         (bundle / 'artifact.json').write_text(json.dumps(artifact_manifest(bundle), indent=2, sort_keys=True)+'\n')
+        pin = sha256(bundle / 'artifact.json')
+        verify_bundle(bundle, pin)
         bundle.rename(output)
+        return pin
 
 
 if __name__ == '__main__':
@@ -191,7 +252,19 @@ if __name__ == '__main__':
     parser.add_argument('--server', action='store_true', help='build the native server and web assets for the selected modules')
     parser.add_argument('--trusted-provider', type=Path, action='append', default=[],
                         help='link a trusted native provider crate (executes local code, repeatable)')
-    parser.add_argument('source', type=Path, help='veyndo.json for the project')
-    parser.add_argument('output', type=Path, help='new directory for the executable and verified lock')
+    parser.add_argument('--verify-sha256', help='verify an existing bundle against an external manifest digest')
+    parser.add_argument('source', type=Path, help='veyndo.json to build or a bundle directory to verify')
+    parser.add_argument('output', type=Path, nargs='?', help='new directory for the executable and verified lock')
     args = parser.parse_args()
-    build(args.source, args.output, args.server, args.trusted_provider)
+    if args.verify_sha256 is not None:
+        if args.output or args.server or args.trusted_provider:
+            parser.error('Verification takes a bundle and a trusted digest only')
+        try:
+            digest = verify_bundle(args.source, args.verify_sha256)
+        except (ValueError, KeyError, TypeError, OSError, AttributeError) as error:
+            parser.error(str(error))
+        print(json.dumps({'verified': True, 'lockSha256': digest, 'artifactSha256': args.verify_sha256}))
+    else:
+        if args.output is None:
+            parser.error('Build requires an output directory')
+        print(json.dumps({'artifactSha256': build(args.source, args.output, args.server, args.trusted_provider)}))
