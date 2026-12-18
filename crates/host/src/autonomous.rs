@@ -129,13 +129,16 @@ pub fn scan_portable(value: &serde_json::Value) -> Check<()> {
         ]
         .iter()
         .any(|marker| lower.contains(marker))
-            || text.split_whitespace().any(|token| {
-                token.split_once('@').is_some_and(|(user, domain)| {
-                    !user.is_empty()
-                        && domain.contains('.')
-                        && domain.chars().next().is_some_and(|c| c.is_alphabetic())
+            || text
+                .split(|c: char| !c.is_alphanumeric() && !".@+_-".contains(c))
+                .any(|token| {
+                    token.split_once('@').is_some_and(|(user, domain)| {
+                        !user.is_empty()
+                            && domain.trim_end_matches('.').split_once('.').is_some_and(
+                                |(host, suffix)| !host.is_empty() && !suffix.is_empty(),
+                            )
+                    })
                 })
-            })
     }
     let reject = || "Credential or personal data marker in handover".to_owned();
     match value {
@@ -313,10 +316,17 @@ mod tests {
             serde_json::json!({"values":{"apiKey":"test"}}),
             serde_json::json!({"keys":["Bearer test"]}),
             serde_json::json!("someone@example.test"),
+            serde_json::json!("<p>other+tag@1.example.test</p>"),
         ] {
             assert!(scan_portable(&marker).is_err());
         }
         assert!(scan_portable(&serde_json::json!({"period":"month"})).is_ok());
+        assert!(
+            scan_portable(&serde_json::json!(
+                "p{color:red}@media(max-width:700px){.hero{display:block}}"
+            ))
+            .is_ok()
+        );
     }
 
     fn sample_catalog() -> Catalog {
@@ -381,11 +391,7 @@ mod tests {
             // Tool discovery respects permissions (F03).
             let unprivileged =
                 discover_tools_for_goal(&profile, "payments", &BTreeSet::new()).unwrap();
-            assert!(
-                unprivileged
-                    .iter()
-                    .all(|t| t.action_id != "release_payout")
-            );
+            assert!(unprivileged.iter().all(|t| t.action_id != "release_payout"));
             let privileged = discover_tools_for_goal(
                 &profile,
                 "payments",
