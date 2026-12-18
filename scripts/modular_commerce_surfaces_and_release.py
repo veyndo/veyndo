@@ -147,6 +147,33 @@ def releases(auth_a, auth_b):
     check("Revoke real planning identity, import signed artifact privately and reapprove under second operator")
 
 
+def generated_handover(auth_a, auth_b):
+    """Bundle actual React source, compare bytes after promotion and private import."""
+    import tempfile
+    design = "/api/merchant/commerce/design/"
+    handover = "/api/merchant/commerce/handover/"
+    profile = "combined-messdienst"
+    plan = req(design + "plan", {"profileId":profile, "brandName":"NordMess"}, auth_a)
+    with tempfile.TemporaryDirectory() as tmp:
+        source = pathlib.Path(tmp) / "plan.json"
+        output = pathlib.Path(tmp) / "artifact.json"
+        source.write_text(json.dumps(plan))
+        subprocess.run(["node", "frontend/scripts/experience.mjs", source, "editorial", output], check=True, cwd=ROOT)
+        build = json.loads(output.read_text())
+    expected = build["html"].encode()
+    req(design + "preview", dict(build, html=build["html"] + "!"), auth_a, expected=400)
+    preview = req(design + "preview", build, auth_a)
+    assert document(preview["previewUrl"], auth_a) == expected
+    approved = req(design + "approve", preview, auth_a)
+    deployed = req(design + "publish", approved, auth_a)
+    assert document(deployed["url"], {}) == expected
+    package = req(handover + "export", {"profileId":profile, "artifactDigest":preview["artifactDigest"]}, auth_a)
+    target = req(handover + "import", package, auth_b)
+    assert document(target["preview"]["previewUrl"], auth_b) == expected
+    assert target["preview"]["metadata"]["source"] == build["source"]
+    check("React artifact, binding manifest and editable source survive signed transfer byte-for-byte")
+
+
 def transfer(auth_a, auth_b):
     root = "handover-custom-bundle"
     child = {"id":"handover-sub-usage","version":"1.0.0",
@@ -216,6 +243,8 @@ def main():
     status = req("/api/merchant/commerce/release/status", headers=auth_a)["release"]
     assert status["status"] == "Unverified" and status["reasons"], status
     check("Release remains unverified without evidence")
+    if "--generated" in sys.argv:
+        generated_handover(auth_a, auth_b)
     if "--releases-only" in sys.argv:
         return
 

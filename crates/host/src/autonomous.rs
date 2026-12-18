@@ -135,7 +135,12 @@ pub fn scan_portable(value: &serde_json::Value) -> Check<()> {
                     token.split_once('@').is_some_and(|(user, domain)| {
                         !user.is_empty()
                             && domain.trim_end_matches('.').split_once('.').is_some_and(
-                                |(host, suffix)| !host.is_empty() && !suffix.is_empty(),
+                                |(host, suffix)| {
+                                    !host.is_empty()
+                                        && suffix.rsplit('.').next().is_some_and(|tld| {
+                                            tld.chars().any(|c| c.is_alphabetic())
+                                        })
+                                },
                             )
                     })
                 })
@@ -177,15 +182,56 @@ pub fn scan_portable(value: &serde_json::Value) -> Check<()> {
     Ok(())
 }
 
+/// Preserve each selected installation, including explicit port targets, instead of
+/// collapsing multiple instances of one capability into a default provider.
+fn freeze_selected(
+    catalog: &Catalog,
+    project: &plan::ProjectLock,
+    model: &crate::composition::ModelLock,
+) -> Check<Frozen> {
+    model.verify(project)?;
+    let mut keys = BTreeSet::new();
+    let mut todo: Vec<_> = model.provider_digests.keys().collect();
+    while let Some(key) = todo.pop() {
+        if keys.insert(key) {
+            let provider = project
+                .providers
+                .get(key)
+                .ok_or("Missing dependency in installed project")?;
+            todo.extend(provider.bound.keys());
+        }
+    }
+    let capabilities = keys
+        .into_iter()
+        .map(|key| {
+            let p = &project.providers[key];
+            plan::Requirement {
+                id: p.capability.clone(),
+                version: format!("={}", p.version),
+                provider: Some(p.provider_name(key).to_owned()),
+                instance: p.instance.clone(),
+            }
+        })
+        .collect();
+    let spec = plan::ProjectSpec {
+        format: 1,
+        capabilities,
+    };
+    let resolved = plan::resolve(catalog, spec.clone())?;
+    model.verify(&resolved)?;
+    plan::freeze(catalog, spec)
+}
+
 /// Select only the versions in the persisted graph, even if a newer matching
 /// dependency has since been installed. Recompilation rejects incomplete graphs.
 pub fn portable_project(
     catalog: &Catalog,
     profile: &BusinessModelProfile,
     all: Vec<crate::composition::ModelDefinition>,
+    installed: Option<&plan::ProjectLock>,
 ) -> Check<PortableProjectBundle> {
     let mut definitions = Vec::new();
-    if let Some(value) = profile.parameters.get("modelLock") {
+    let lock = if let Some(value) = profile.parameters.get("modelLock") {
         let model: crate::composition::ModelLock =
             serde_json::from_value(value.clone()).map_err(|_| "Invalid model lock")?;
         if model.graph.root_id != profile.id || model.graph.root_version != profile.version {
@@ -210,9 +256,21 @@ pub fn portable_project(
         {
             return Err("Model no longer reproduces the pinned graph".into());
         }
+        freeze_selected(
+            catalog,
+            installed.ok_or("Custom handover requires an installed project")?,
+            &model,
+        )?
+    } else {
+        profile.freeze(catalog)?
+    };
+    let mut checked = serde_json::json!(profile);
+    // Compiler-generated id@semver pins were matched against the exact normalized
+    // dependency graph above. Scan the underlying model IDs and versions separately.
+    if let Some(pins) = checked.pointer_mut("/parameters/modelLock/instanceModels") {
+        *pins = serde_json::Value::Null;
     }
-    scan_portable(&serde_json::json!([profile, definitions]))?;
-    let lock = profile.freeze(catalog)?;
+    scan_portable(&serde_json::json!([checked, definitions]))?;
     let digest = plan::digest(&("veyndo/portable-project/v2", profile, &lock, &definitions));
     let mut surface_task_counts = BTreeMap::new();
     for (name, ch) in [
@@ -292,7 +350,7 @@ pub fn run(catalog: &Catalog, args: Vec<String>) -> Check<String> {
     let bytes = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
     let profile: BusinessModelProfile =
         serde_json::from_slice(&bytes).map_err(|e| format!("{file}: {e}"))?;
-    let bundle = portable_project(catalog, &profile, Vec::new())?;
+    let bundle = portable_project(catalog, &profile, Vec::new(), None)?;
     serde_json::to_string_pretty(&serde_json::json!({
         "bundle": bundle,
         "clients": distribution_manifest(),
@@ -321,6 +379,7 @@ mod tests {
             assert!(scan_portable(&marker).is_err());
         }
         assert!(scan_portable(&serde_json::json!({"period":"month"})).is_ok());
+        assert!(scan_portable(&serde_json::json!("pinned-model@1.2.3")).is_ok());
         assert!(
             scan_portable(&serde_json::json!(
                 "p{color:red}@media(max-width:700px){.hero{display:block}}"
@@ -383,7 +442,7 @@ mod tests {
         ];
         for raw in derived_files {
             let profile: BusinessModelProfile = serde_json::from_str(raw).unwrap();
-            let bundle = portable_project(&catalog, &profile, Vec::new()).unwrap();
+            let bundle = portable_project(&catalog, &profile, Vec::new(), None).unwrap();
             assert!(bundle.definitions.is_empty());
             assert_eq!(bundle.surface_task_counts.len(), 3);
             assert!(bundle.surface_task_counts.values().all(|&c| c > 0));

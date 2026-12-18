@@ -279,6 +279,36 @@ pub(super) struct Pin {
     shop: Option<String>,
 }
 
+/// Keep the same guard at document delivery and native action dispatch. A
+/// model update must never silently rebind an already approved experience.
+fn check_surface(
+    art: &Artifact,
+    profile: &veyndo_host::profile::BusinessModelProfile,
+    plan: &SurfacePlan,
+) -> Result<()> {
+    if art.model_digest != digest(&(profile, plan)) || !plan.missing_bindings.is_empty() {
+        return Err(conflict(
+            "Installed surface changed. Review a new experience.",
+        ));
+    }
+    Ok(())
+}
+
+pub(super) async fn ensure_current(
+    a: &App,
+    shop: &str,
+    profile: &veyndo_host::profile::BusinessModelProfile,
+    plan: &SurfacePlan,
+) -> Result<()> {
+    let mut tx = a.core.db.begin().await?;
+    let art = store::active(&mut tx, shop, &profile.id).await?;
+    tx.commit().await?;
+    if let Some(art) = art {
+        check_surface(&art, profile, plan)?;
+    }
+    Ok(())
+}
+
 pub(super) async fn live(
     State(a): State<App>,
     h: RequestContext,
@@ -297,5 +327,8 @@ pub(super) async fn live(
     if pin.digest.is_some_and(|d| d != art.artifact_digest) {
         return Err(conflict("Experience changed"));
     }
+    let model = resolve_profile_for_tenant(&a.core.db, &t, &profile).await?;
+    let plan = live_surface(&a, &h, &model, SurfaceChannel::Storefront)?;
+    check_surface(&art, &model, &plan)?;
     document(art)
 }

@@ -41,7 +41,10 @@ fn sign(mut value: Value) -> Result<Value> {
     Ok(value)
 }
 
-fn verify(mut value: Value) -> Result<(PortableProjectBundle, Option<Artifact>)> {
+fn verify(
+    h: &RequestContext,
+    mut value: Value,
+) -> Result<(PortableProjectBundle, Option<Artifact>)> {
     let invalid = || bad("Invalid handover signature or content");
     let fields = value.as_object_mut().ok_or_else(invalid)?;
     let signature = fields.remove("signature").ok_or_else(invalid)?;
@@ -63,6 +66,7 @@ fn verify(mut value: Value) -> Result<(PortableProjectBundle, Option<Artifact>)>
         crate::project::host_catalog(),
         &bundle.profile,
         bundle.definitions.clone(),
+        Some(crate::project::active_project(h)?),
     )
     .map_err(bad)?;
     if digest(&expected) != digest(&bundle) {
@@ -108,7 +112,13 @@ pub(super) async fn export(
             serde_json::from_value(row.definition).map_err(|_| bad("Invalid stored definition"))
         })
         .collect::<Result<Vec<_>>>()?;
-    let bundle = portable_project(crate::project::host_catalog(), &profile, all).map_err(bad)?;
+    let bundle = portable_project(
+        crate::project::host_catalog(),
+        &profile,
+        all,
+        Some(crate::project::active_project(&h)?),
+    )
+    .map_err(bad)?;
     let mut value = json!(bundle);
     let fields = value.as_object_mut().ok_or(bad("Invalid bundle"))?;
     let experience = if let Some(expected) = input.artifact_digest {
@@ -146,9 +156,16 @@ pub(super) async fn import(
     let t = merchant(&a, &h)?;
     let operator = experiences::operator(&h)?;
     permit(&h, "settings.write")?;
-    let (bundle, experience) = verify(value)?;
+    let (bundle, experience) = verify(&h, value)?;
     let profile = bundle.profile;
     let surface = live_surface(&a, &h, &profile, SurfaceChannel::Storefront)?;
+    if let Some(art) = &experience {
+        permit(&h, "channels.manage")?;
+        art.check()?;
+        if art.profile_id != profile.id || art.model_digest != digest(&(&profile, &surface)) {
+            return Err(conflict("Incompatible experience"));
+        }
+    }
     let count = bundle.definitions.len();
     let mut tx = a.core.db.begin().await?;
     if count == 0 {
@@ -165,18 +182,24 @@ pub(super) async fn import(
             version_req: format!("={}", profile.version),
             definitions: bundle.definitions,
         };
-        let recompiled = publish_models(&mut tx, &t, &h, req).await?;
+        let mut registry = veyndo_host::composition::ModelRegistry::default();
+        for definition in &req.definitions {
+            registry.register(definition.clone()).map_err(bad)?;
+        }
+        let graph = registry
+            .compile(&req.root_id, &req.version_req)
+            .map_err(bad)?;
+        let recompiled =
+            veyndo_host::composition::compile_model(graph, crate::project::active_project(&h)?)
+                .map_err(bad)?;
         if profile.parameters.get("modelLock") != Some(&json!(recompiled)) {
             return Err(conflict(
                 "Destination model does not reproduce the signed lock",
             ));
         }
+        publish_models(&mut tx, &t, &h, req).await?;
     }
     let preview = if let Some(art) = experience {
-        permit(&h, "channels.manage")?;
-        if art.profile_id != profile.id || art.model_digest != digest(&(&profile, &surface)) {
-            return Err(conflict("Incompatible experience"));
-        }
         let revision = store::preview(&mut tx, &t, operator, &art).await?;
         Some(experiences::details(&mut tx, &t, &revision, &art).await?)
     } else {
