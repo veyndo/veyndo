@@ -39,7 +39,7 @@ pub(crate) async fn bootstrap_operator() {
             .await
             .expect("Operator account");
         let slug = format!("operator-{}", &user[..12]);
-        auth::provision_shop(
+        let _ = auth::provision_shop(
             &mut tx,
             &user,
             &slug,

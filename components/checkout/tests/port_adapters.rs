@@ -42,7 +42,7 @@ type Tx<'a, 'c> = &'a mut sqlx::Transaction<'c, sqlx::Postgres>;
 struct PlainShop;
 
 impl Quotes for PlainShop {
-    fn promotions(&self) -> Option<&dyn veyndo_checkout::ports::Promotions> {
+    fn promotions(&self, _: &str) -> Option<&dyn veyndo_checkout::ports::Promotions> {
         None
     }
     fn products<'a>(
@@ -192,16 +192,16 @@ fn checkout_ports_answer_without_the_server() {
     let purchase = PlainShop;
     assert!(ready(purchase.prepare(&stored, false)).is_ok());
     assert!(ready(purchase.prepare(&stored, true)).is_err());
-    assert!(veyndo_checkout::ports::PurchaseRecords::payments(&purchase).is_none());
+    assert!(veyndo_checkout::ports::PurchaseRecords::payments(&purchase, "atelier").is_none());
     assert!(purchase.approve(&(), "digest", 100).is_err());
 }
 
 /// A shop without apps: an empty policy digest.
 impl veyndo_checkout::ports::PurchaseRecords for PlainShop {
-    fn payments(&self) -> Option<&dyn veyndo_checkout::ports::PurchasePayments> {
+    fn payments(&self, _: &str) -> Option<&dyn veyndo_checkout::ports::PurchasePayments> {
         None
     }
-    fn promotions(&self) -> Option<&dyn veyndo_checkout::ports::Promotions> {
+    fn promotions(&self, _: &str) -> Option<&dyn veyndo_checkout::ports::Promotions> {
         None
     }
     fn stock(&self) -> &dyn veyndo_checkout::ports::Stock {

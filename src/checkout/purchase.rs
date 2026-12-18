@@ -15,7 +15,7 @@ use veyndo_shop::types::cart::StoredCart;
 /// The modules a purchase prepared before its locks.
 pub(crate) struct Modules {
     configurations: HashMap<String, Arc<Sandbox>>,
-    hooks: apps::PreparedCheckoutHooks,
+    hooks: Option<apps::PreparedCheckoutHooks>,
     policy: Option<Arc<Sandbox>>,
 }
 
@@ -28,6 +28,18 @@ impl Purchase for Server<'_> {
     type Prepared = Modules;
     fn prepare<'a>(&'a self, cart: &'a StoredCart, business: bool) -> PortFuture<'a, Modules> {
         Box::pin(async move {
+            if !crate::project::module_for_shop(&cart.tenant, "apps") {
+                if business || !cart.data.app_configurations.is_empty() {
+                    return Err(conflict(
+                        "Purchase requires its business policy or configuration app",
+                    ));
+                }
+                return Ok(Modules {
+                    configurations: HashMap::new(),
+                    hooks: None,
+                    policy: None,
+                });
+            }
             let configurations = apps::prepare_configurations(self.0, cart).await?;
             let hooks = apps::prepare_hooks(self.0, &cart.tenant).await?;
             let policy = if business {
@@ -37,7 +49,7 @@ impl Purchase for Server<'_> {
             };
             Ok(Modules {
                 configurations,
-                hooks,
+                hooks: Some(hooks),
                 policy,
             })
         })
@@ -56,6 +68,15 @@ impl Purchase for Server<'_> {
         cart: &'a StoredCart,
         prepared: &'a Modules,
     ) -> PortFuture<'a, ()> {
+        if prepared.hooks.is_none() {
+            return Box::pin(async move {
+                if cart.data.app_configurations.is_empty() {
+                    Ok(())
+                } else {
+                    Err(conflict("Saved configuration requires its app"))
+                }
+            });
+        }
         Box::pin(apps::validate_configurations(
             tx,
             cart,
@@ -70,16 +91,20 @@ impl Purchase for Server<'_> {
         prepared: &'a Modules,
     ) -> PortFuture<'a, Value> {
         Box::pin(async move {
-            let q = apps::apply_hooks(
-                tx,
-                locked.cart,
-                locked.products,
-                quote,
-                locked.settings,
-                locked.revision,
-                &prepared.hooks,
-            )
-            .await?;
+            let q = if let Some(hooks) = &prepared.hooks {
+                apps::apply_hooks(
+                    tx,
+                    locked.cart,
+                    locked.products,
+                    quote,
+                    locked.settings,
+                    locked.revision,
+                    hooks,
+                )
+                .await?
+            } else {
+                quote
+            };
             pos::adjust_quote(
                 locked.cart,
                 q,
@@ -118,6 +143,9 @@ impl Purchase for Server<'_> {
         tenant: &'a str,
         order: &'a mut Value,
     ) -> PortFuture<'a, ()> {
+        if !crate::project::module_for_shop(tenant, "apps") {
+            return Box::pin(async { Ok(()) });
+        }
         Box::pin(apps::native_lifecycle::bind_order(tx, tenant, order))
     }
     fn settle<'a, 'c: 'a>(
@@ -129,7 +157,7 @@ impl Purchase for Server<'_> {
     ) -> PortFuture<'a, ()> {
         Box::pin(async move {
             pos::settle(tx, h, cart, order).await?;
-            crate::modular_commerce::bind_checkout_obligations(tx, &cart.tenant, order).await
+            crate::modular_commerce::bind_checkout_obligations(tx, cart, h, order).await
         })
     }
     fn fence<'a, 'c: 'a>(&'a self, tx: &'a mut Tx<'c>) -> PortFuture<'a, ()> {

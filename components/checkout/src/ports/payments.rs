@@ -53,7 +53,7 @@ pub(crate) fn require(port: Option<&dyn PurchasePayments>) -> Result<&dyn Purcha
     port.ok_or_else(|| conflict("Checkout requires a payment provider"))
 }
 
-pub(crate) fn without_provider(methods: &mut [Payment]) {
+pub fn without_provider(methods: &mut [Payment]) {
     for method in methods {
         if method.mode == "app" || method.provider.is_some() {
             method.active = false;

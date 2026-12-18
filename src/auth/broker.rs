@@ -87,24 +87,25 @@ pub(crate) async fn exchange(State(a): State<App>, Json(v): Json<Value>) -> Resu
         }
     } else {
         seeded = claims.demo_catalog == true;
-        sandbox = Some(
-            provision_shop(
-                &mut tx,
-                &user,
-                shop,
-                shop_name,
-                String::new(),
-                claims.demo_catalog == true,
-                false,
-            )
-            .await?,
-        );
+        sandbox = provision_shop(
+            &mut tx,
+            &user,
+            shop,
+            shop_name,
+            String::new(),
+            claims.demo_catalog == true,
+            false,
+        )
+        .await?;
     }
     tx.commit().await?;
     if let Some(sandbox) = sandbox {
         a.apps.sandboxes.insert(shop.into(), Arc::new(sandbox));
     }
-    if seeded {
+    if seeded
+        && crate::project::module_for_shop(shop, "catalog")
+        && crate::project::module_for_shop(shop, "intelligence")
+    {
         for p in prototype_products(&a, shop).await? {
             knowledge::sync_product_scoped(&a.db, shop, &json!(p)).await?;
         }

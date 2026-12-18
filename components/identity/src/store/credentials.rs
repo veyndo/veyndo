@@ -43,6 +43,12 @@ struct IdentityRow {
     channel_revision: Option<i64>,
     memberships: Value,
 }
+/// Installed once before any request. A native credential query must never touch
+/// a missing app table, or admit app-bound keys without checking their active package.
+static PROVIDERS: std::sync::OnceLock<(bool, bool)> = std::sync::OnceLock::new();
+pub fn install_providers(shop: bool, apps: bool) {
+    let _ = PROVIDERS.set((shop, apps));
+}
 pub async fn resolve_identity(a: &State, token: &str, selected: Option<&str>) -> Result<Identity> {
     resolve_identity_channel(a, token, selected, None).await
 }
@@ -52,22 +58,49 @@ pub async fn resolve_identity_channel(
     selected: Option<&str>,
     channel: Option<&str>,
 ) -> Result<Identity> {
-    let r = veyndo_runtime::tenant_scope::scoped(
-        veyndo_runtime::tenant_scope::Scope::System,
-        sqlx::query_file_as!(
-            IdentityRow,
-            "src/store/identity.sql",
-            hash(token),
-            selected,
-            channel
-        )
-        .fetch_optional(&a.db),
-    )
-    .await?
-    .ok_or(Error(
-        StatusCode::UNAUTHORIZED,
-        "Session or integration key expired or invalid".into(),
-    ))?;
+    let r =
+        veyndo_runtime::tenant_scope::scoped(veyndo_runtime::tenant_scope::Scope::System, async {
+            match PROVIDERS.get().copied().unwrap_or((true, true)) {
+                (false, _) => {
+                    sqlx::query_file_as!(
+                        IdentityRow,
+                        "src/store/identity_personal.sql",
+                        hash(token),
+                        selected,
+                        channel
+                    )
+                    .fetch_optional(&a.db)
+                    .await
+                }
+                (true, false) => {
+                    sqlx::query_file_as!(
+                        IdentityRow,
+                        "src/store/identity_native.sql",
+                        hash(token),
+                        selected,
+                        channel
+                    )
+                    .fetch_optional(&a.db)
+                    .await
+                }
+                (true, true) => {
+                    sqlx::query_file_as!(
+                        IdentityRow,
+                        "src/store/identity.sql",
+                        hash(token),
+                        selected,
+                        channel
+                    )
+                    .fetch_optional(&a.db)
+                    .await
+                }
+            }
+        })
+        .await?
+        .ok_or(Error(
+            StatusCode::UNAUTHORIZED,
+            "Session or integration key expired or invalid".into(),
+        ))?;
     let scopes = r.scopes;
     Ok(Identity {
         user: r.user_id,

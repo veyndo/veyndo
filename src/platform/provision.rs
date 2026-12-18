@@ -44,7 +44,8 @@ pub(super) async fn create(
         .as_deref()
         .filter(|s| !s.trim().is_empty() && s.len() <= 100)
         .ok_or(bad("Shop name required"))?;
-    let seed = input.seed_catalog.unwrap_or(false);
+    let seed =
+        input.seed_catalog.unwrap_or(false) && crate::project::module_for_shop(id, "catalog");
     let owner = if input
         .owner_email
         .as_str()
@@ -71,9 +72,11 @@ pub(super) async fn create(
     )
     .await?;
     tx.commit().await?;
-    a.apps.sandboxes.insert(id.into(), Arc::new(sandbox));
+    if let Some(sandbox) = sandbox {
+        a.apps.sandboxes.insert(id.into(), Arc::new(sandbox));
+    }
     // Product indexing uses the regular consumer and reports failure independently; committed shop ownership stays valid.
-    let indexed = if seed {
+    let indexed = if seed && crate::project::module_for_shop(id, "intelligence") {
         let result: Result<()> = async {
             for p in prototype_products(&a, id).await? {
                 knowledge::sync_product_scoped(&a.db, id, &json!(p)).await?;
@@ -84,7 +87,7 @@ pub(super) async fn create(
         .await;
         result.is_ok()
     } else {
-        true
+        !seed
     };
     Ok(Json(
         json!({"id":id,"name":name.trim(),"ownerId":owner,"seedCatalog":seed,"knowledgeIndexed":indexed,"paymentMode":"simulated","urls":crate::shop_domains::links(id),"storefrontPath":format!("/?shop={id}"),"studioPath":format!("/?shop={id}#merchant")}),

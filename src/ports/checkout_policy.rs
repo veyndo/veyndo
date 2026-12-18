@@ -79,6 +79,14 @@ impl veyndo_checkout::ports::CheckoutPolicy for Policy {
         q: &'a Value,
         definitions: &'a Value,
     ) -> PortFuture<'a, Value> {
+        // Never skip a configured tax condition or evaluate it with fabricated facts.
+        if !crate::project::module_for_shop(&c.tenant, "marketing") {
+            return Box::pin(async {
+                Err(veyndo_core::conflict(
+                    "Conditional tax rules require the rule provider",
+                ))
+            });
+        }
         Box::pin(conditions::condition_context(conn, c, q, definitions))
     }
     fn match_condition(&self, v: &Value, c: &StoredCart, q: &Value) -> Result<bool> {

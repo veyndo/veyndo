@@ -4,8 +4,8 @@ use veyndo_checkout::ports::PurchaseRecords;
 use veyndo_core::PortFuture;
 
 impl PurchaseRecords for Server<'_> {
-    fn payments(&self) -> Option<&dyn veyndo_checkout::ports::PurchasePayments> {
-        Some(self)
+    fn payments(&self, tenant: &str) -> Option<&dyn veyndo_checkout::ports::PurchasePayments> {
+        crate::project::module_for_shop(tenant, "payments").then_some(self)
     }
     fn stock(&self) -> &dyn veyndo_checkout::ports::Stock {
         &super::inventory::Inventory
@@ -13,8 +13,8 @@ impl PurchaseRecords for Server<'_> {
     fn downloads(&self) -> &dyn veyndo_checkout::ports::Downloads {
         &Entitlements
     }
-    fn promotions(&self) -> Option<&dyn veyndo_checkout::ports::Promotions> {
-        Some(&Offers)
+    fn promotions(&self, tenant: &str) -> Option<&dyn veyndo_checkout::ports::Promotions> {
+        offers(tenant)
     }
     fn policy_digest<'a>(
         &'a self,
@@ -35,13 +35,21 @@ impl veyndo_checkout::ports::BuyerSessions for Sessions {
         tenant: &'a str,
         digest: &'a str,
     ) -> PortFuture<'a, Option<String>> {
+        if !crate::project::module_for_shop(tenant, "customers") {
+            return Box::pin(async { Ok(None) });
+        }
         Box::pin(
             veyndo_customers::store::procurement_accounts::session_customer(conn, tenant, digest),
         )
     }
 }
 
-pub(crate) struct Offers;
+struct Offers;
+
+/// Resolve the same provider for both previews and the locked purchase.
+pub(crate) fn offers(tenant: &str) -> Option<&'static dyn veyndo_checkout::ports::Promotions> {
+    crate::project::module_for_shop(tenant, "marketing").then_some(&Offers)
+}
 
 impl veyndo_checkout::ports::Promotions for Offers {
     fn quote<'a>(
@@ -82,6 +90,16 @@ impl veyndo_checkout::ports::Downloads for Entitlements {
         products: &'a [String],
         order: &'a str,
     ) -> PortFuture<'a, ()> {
+        if products.is_empty() {
+            return Box::pin(async { Ok(()) });
+        }
+        if !crate::project::module_for_shop(tenant, "catalog") {
+            return Box::pin(async {
+                Err(veyndo_core::conflict(
+                    "Product entitlements require a catalog",
+                ))
+            });
+        }
         Box::pin(veyndo_catalog::store::order_downloads::grant(
             conn, tenant, products, order,
         ))

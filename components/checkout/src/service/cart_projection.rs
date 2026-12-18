@@ -88,7 +88,7 @@ pub async fn project(
         &config,
         revision,
     )?;
-    let q = match ports.promotions() {
+    let q = match ports.promotions(&c.tenant) {
         Some(provider) => {
             provider
                 .quote(

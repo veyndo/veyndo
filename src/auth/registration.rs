@@ -54,10 +54,16 @@ pub(crate) async fn register_user(
     let sandbox =
         super::provision::provision(&mut tx, &user, slug, shop_name, demo_password).await?;
     tx.commit().await?;
-    a.apps.sandboxes.insert(slug.into(), Arc::new(sandbox));
-    for p in prototype_products(&a, slug).await? {
-        knowledge::sync_product_scoped(&a.db, slug, &json!(p)).await?;
+    if let Some(sandbox) = sandbox {
+        a.apps.sandboxes.insert(slug.into(), Arc::new(sandbox));
     }
-    knowledge::seed_relations(&a.db, slug).await?;
+    if crate::project::module_for_shop(slug, "catalog")
+        && crate::project::module_for_shop(slug, "intelligence")
+    {
+        for p in prototype_products(&a, slug).await? {
+            knowledge::sync_product_scoped(&a.db, slug, &json!(p)).await?;
+        }
+        knowledge::seed_relations(&a.db, slug).await?;
+    }
     Ok(Json(issue_session(&a, &user, slug).await?))
 }

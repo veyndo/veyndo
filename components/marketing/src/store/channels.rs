@@ -75,3 +75,29 @@ pub async fn in_unit_catalog(
         .map(|p| p.id)
         .collect())
 }
+
+/// The public default channel is part of shop admission even when campaigns are absent.
+pub async fn seed_default(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    settings: &Value,
+) -> Result<()> {
+    let mut names = serde_json::json!({"en-GB":"Main storefront","de-DE":"Haupt-Verkaufskanal","es-ES":"Tienda principal","fr-FR":"Boutique principale"});
+    if let Some(main) = settings.get("mainLocale").and_then(Value::as_str) {
+        names
+            .as_object_mut()
+            .unwrap()
+            .entry(main)
+            .or_insert_with(|| Value::from("Main storefront"));
+    }
+    let data = serde_json::json!({"name": names, "kind":"storefront","active":true,
+        "locales": settings.get("locales"), "productIds":[], "navigationCategoryId":null});
+    sqlx::query!(
+        "INSERT INTO sales_channels(tenant,id,data) VALUES($1,'default',$2) ON CONFLICT DO NOTHING",
+        tenant,
+        data
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}

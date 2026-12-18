@@ -15,6 +15,9 @@ impl veyndo_payments::ports::Buyers for Server<'_> {
         tenant: &'a str,
         digest: &'a str,
     ) -> PortFuture<'a, Option<String>> {
+        if !crate::project::module_for_shop(tenant, "customers") {
+            return Box::pin(async { Ok(None) });
+        }
         Box::pin(
             veyndo_customers::store::purchase_customers::session_customer(conn, tenant, digest),
         )
@@ -29,6 +32,11 @@ impl PurchasePayments for Server<'_> {
         currency: &'a str,
         settings: commerce::Settings,
     ) -> PortFuture<'a, commerce::Settings> {
+        if !crate::project::module_for_shop(&cart.tenant, "apps") {
+            let mut local = settings;
+            veyndo_checkout::ports::without_provider(&mut local.payments);
+            return Box::pin(async move { Ok(local) });
+        }
         Box::pin(payments::currency_methods_conn(
             tx,
             &cart.tenant,

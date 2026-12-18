@@ -30,6 +30,11 @@ impl Stock for Inventory {
             if stock_items.is_empty() {
                 return Ok(());
             }
+            if !crate::project::module_for_shop(tenant, "inventory") {
+                return Err(veyndo_core::conflict(
+                    "Stock reservation requires inventory",
+                ));
+            }
             let lines = InventoryLines::new(stock_items.into_iter())?;
             reservations::allocate(conn, tenant, &lines, order).await?;
             reservations::consume(conn, tenant, &lines).await

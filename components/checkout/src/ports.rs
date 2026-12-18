@@ -3,7 +3,7 @@ mod fulfilment;
 pub(crate) mod payments;
 pub(crate) use fulfilment::without_promotions;
 pub use fulfilment::{Downloads, Pricing, Promotions, Stock};
-pub use payments::PurchasePayments;
+pub use payments::{PurchasePayments, without_provider};
 use serde_json::Value;
 use veyndo_core::{PortFuture, RequestContext, Result};
 use veyndo_pricing::catalog::Product;
@@ -33,7 +33,7 @@ pub trait AssistedCheckout: Send + Sync {
 
 /// The server side of a cart quote; the native calculation itself stays in this component.
 pub trait Quotes: Send + Sync {
-    fn promotions(&self) -> Option<&dyn Promotions>;
+    fn promotions(&self, tenant: &str) -> Option<&dyn Promotions>;
     /// The products of the cart lines, translated along the language chain.
     fn products<'a>(
         &'a self,
@@ -98,8 +98,8 @@ pub struct LockedQuote<'a> {
 
 /// Records of components that build on checkout, read or written on the purchase connection.
 pub trait PurchaseRecords: Send + Sync {
-    fn payments(&self) -> Option<&dyn PurchasePayments>;
-    fn promotions(&self) -> Option<&dyn Promotions>;
+    fn payments(&self, tenant: &str) -> Option<&dyn PurchasePayments>;
+    fn promotions(&self, tenant: &str) -> Option<&dyn Promotions>;
     fn stock(&self) -> &dyn Stock;
     fn downloads(&self) -> &dyn Downloads;
     /// The tenant's business policy module digest, share-locked for the purchase sandbox.

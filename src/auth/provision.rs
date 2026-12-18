@@ -28,7 +28,7 @@ pub(super) async fn provision(
     slug: &str,
     shop_name: &str,
     demo_password: String,
-) -> Result<Sandbox> {
+) -> Result<Option<Sandbox>> {
     provision_shop(
         tx,
         user,
@@ -48,7 +48,7 @@ pub(crate) async fn provision_shop(
     demo_password: String,
     seed_catalog: bool,
     demo_customer: bool,
-) -> Result<Sandbox> {
+) -> Result<Option<Sandbox>> {
     if [
         "app",
         "www",
@@ -62,8 +62,10 @@ pub(crate) async fn provision_shop(
     {
         return Err(bad("Reserved shop ID"));
     }
+    let installed = |module: &str| crate::project::module_for_shop(slug, module);
+    let seed_catalog = seed_catalog && installed("catalog");
     shops::lock_id(tx, slug).await?;
-    if shops::alias_taken(tx, slug).await? {
+    if installed("shop") && shops::alias_taken(tx, slug).await? {
         return Err(conflict("Shop address is already used by a frontend"));
     }
     if !shops::create(tx, slug, shop_name).await? {
@@ -73,28 +75,44 @@ pub(crate) async fn provision_shop(
     if seed_catalog {
         demo_catalog::insert(tx, slug).await?;
     }
+    if !installed("shop") {
+        return Ok(None);
+    }
     let settings: Value =
         serde_json::from_str(include_str!("../../fixtures/demo-settings.json")).unwrap();
-    shops::insert_settings(tx, slug, settings).await?;
-    shops::insert_experience(
-        &mut **tx,
-        slug,
-        json!({"mode":"balanced","headline":"A considered wardrobe. Made for everyday."}),
-        false,
-    )
-    .await?;
-    for variant in ["discovery", "comparison"] {
-        shops::insert_policy(&mut **tx, slug, variant, false).await?;
+    shops::insert_settings(tx, slug, settings.clone()).await?;
+    if installed("intelligence") {
+        shops::insert_experience(
+            &mut **tx,
+            slug,
+            json!({"mode":"balanced","headline":"A considered wardrobe. Made for everyday."}),
+            false,
+        )
+        .await?;
+        for variant in ["discovery", "comparison"] {
+            shops::insert_policy(&mut **tx, slug, variant, false).await?;
+        }
     }
-    shops::seed_automation(&mut **tx, slug).await?;
-    if demo_customer {
+    if installed("marketing") {
+        shops::seed_automation(&mut **tx, slug).await?;
+    } else {
+        veyndo_marketing::store::channels::seed_default(tx, slug, &settings).await?;
+    }
+    if demo_customer && installed("customers") {
         shops::insert_demo_customer(&mut **tx, slug, &demo_password, false).await?;
         accounts::seed_demo_address(tx, slug).await?;
     }
-    let wat = include_str!("../../extensions/company-limit.wat");
-    let sandbox = Sandbox::new(wat).map_err(bad)?;
-    shops::insert_extension(&mut **tx, slug, wat, &hash(wat), false).await?;
-    categories::seed(tx, slug).await?;
+    let sandbox = if installed("apps") {
+        let wat = include_str!("../../extensions/company-limit.wat");
+        let sandbox = Sandbox::new(wat).map_err(bad)?;
+        shops::insert_extension(&mut **tx, slug, wat, &hash(wat), false).await?;
+        Some(sandbox)
+    } else {
+        None
+    };
+    if installed("catalog") {
+        categories::seed(tx, slug).await?;
+    }
     if seed_catalog {
         demo_catalog::categories(tx, slug).await?;
     }
@@ -144,11 +162,17 @@ pub(crate) async fn create_workspace(
     }
     let sandbox = provision(&mut tx, user, slug, name, demo).await?;
     tx.commit().await?;
-    a.apps.sandboxes.insert(slug.into(), Arc::new(sandbox));
-    for p in prototype_products(&a, slug).await? {
-        knowledge::sync_product_scoped(&a.db, slug, &json!(p)).await?;
+    if let Some(sandbox) = sandbox {
+        a.apps.sandboxes.insert(slug.into(), Arc::new(sandbox));
     }
-    knowledge::seed_relations(&a.db, slug).await?;
+    if crate::project::module_for_shop(slug, "catalog")
+        && crate::project::module_for_shop(slug, "intelligence")
+    {
+        for p in prototype_products(&a, slug).await? {
+            knowledge::sync_product_scoped(&a.db, slug, &json!(p)).await?;
+        }
+        knowledge::seed_relations(&a.db, slug).await?;
+    }
     Ok(Json(
         super::sessions::issue_session_with_proof(&a, user, slug, token).await?,
     ))

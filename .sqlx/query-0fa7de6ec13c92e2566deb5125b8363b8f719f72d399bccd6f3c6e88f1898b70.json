@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO sales_channels(tenant,id,data) VALUES($1,'default',$2) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0fa7de6ec13c92e2566deb5125b8363b8f719f72d399bccd6f3c6e88f1898b70"
+}
