@@ -744,6 +744,12 @@
           "implementation": "sdks/cli/src/models.rs",
           "caller": "sdks/cli/src/main.rs",
           "proof": "scripts/testing/test_release_evidence.py"
+        },
+        {
+          "gain": "Je 20 Starts von drei separat gebauten Programmen mit null, einer und zwei Funktionen gemessen. Modulauswahl und Paket vor und nach jedem Messblock geprüft",
+          "implementation": "crates/host/src/process.rs",
+          "caller": "crates/modules/src/main.rs",
+          "proof": "scripts/testing/project_footprint.py"
         }
       ],
       "remaining": "Unabhängigen Lauf mit echten Rohprotokollen, extern bestätigter Prüfsumme und passendem Zielsystem nachweisen. L02–L04 bleiben offen."

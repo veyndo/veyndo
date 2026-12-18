@@ -106,6 +106,31 @@ Die vollständige Strukturprüfung für diese Änderung steht aus. Die verfügba
 - [x] Der strikte CLI-Abruf prüft das Urteil gegen Datenbankprüfung, Aufgaben, Betriebsdaten und Zahl offener Verpflichtungen. Die separate Auskunft `canSwitchVersionSafely` bleibt bei offenen Verpflichtungen falsch. Über sieben lokale HTTP-Abrufe mit dem echten Rust-Auswerter, elf synthetischen Testprotokollen und vorgegebenen Zählern für 31 und null offene Verpflichtungen geprüft. Eine falsche Manifestprüfsumme führte zu `Unverified`. 25 CLI-Tests, drei Protokolltests, Formatierung und Clippy bestanden.
 - [ ] Die Zähler aus der echten Mandantendatenbank und die unabhängig erhobenen Protokolle müssen in der Zielumgebung geprüft werden.
 
+### P00 · Start des tatsächlich gebauten Programms
+
+- [x] `python3 scripts/testing/project_footprint.py --standalone --samples 20` baut jede Auswahl separat. Der bisherige Aufruf bleibt für einen Vergleich der Installationen im gemeinsamen Programm verfügbar. In beiden Modi lief der Start bis zur ersten Antwort. Ein absichtlich falscher Anbieterbestand brach die neue Messung ab.
+- [x] 60 Starts auf Linux x86_64, Debian 13, Rust 1.100.1, Cargo-Entwicklungsprofil mit `CARGO_PROFILE_DEV_DEBUG=0`, isolierter Workspace wie bei P01. Vor und nach jeder Serie Paket, Lockdatei und Anbieterkatalog geprüft. Die Stichproben enthalten die Zeit vom Prozessstart bis zur ersten Antwort einschließlich Einlesen des Locks. RSS stammt bei laufendem Prozess aus `/proc/PID/status`. Die Maximalwerte von `wait4` können den aufrufenden Prozess vor dem Programmwechsel mitmessen.
+- [ ] Keine Übertragung auf den vollständigen Shop. Der leere Host antwortet per HTTP, die lokalen Funktionen über die Standardein- und -ausgabe. Unterschiedliche Startpfade, kein kontrollierter Kaltstart des Betriebssystems, keine PostgreSQL- oder Checkout-Messung.
+
+| Funktionen | Programm in Bytes | Start, Median | Start, P95 | RSS bei erster Antwort, Median |
+|---|---:|---:|---:|---:|
+| Keine | 11.869.152 | 3,54 ms | 5,36 ms | 6.176 KiB |
+| `pricing.quantity` | 12.256.984 | 3,19 ms | 4,84 ms | 6.104 KiB |
+| Zusätzlich `pricing.allocate` | 12.340.656 | 3,78 ms | 5,42 ms | 6.208 KiB |
+
+<details>
+<summary>Messwerte und Paketprüfsummen</summary>
+
+```json
+[
+  {"project": "empty", "binaryBytes": 11869152, "probe": "first HTTP health", "modules": 0, "migrationFiles": 0, "tables": 0, "operations": 0, "artifactSha256": "8f1bf215dbb1f5db1f3ce4af703f3b4272870b6bf8ad0c3fb39b1d3f1bd3588f", "providers": [], "samples": 20, "startupMsMedian": 3.54, "startupMsP95": 5.36, "startupMsSamples": [13.83, 3.37, 3.49, 3.58, 5.36, 4.18, 4.47, 4.61, 3.45, 4.1, 3.48, 3.03, 3.73, 3.65, 3.45, 3.5, 3.36, 3.25, 3.15, 4.4], "readyRssKiBSamples": [6096, 6184, 6108, 6040, 6264, 6268, 6176, 6084, 6176, 6260, 6084, 6260, 6172, 6176, 6080, 6080, 6208, 6264, 6156, 6264]},
+  {"project": "single", "binaryBytes": 12256984, "probe": "first local result", "modules": 1, "migrationFiles": 0, "tables": 0, "operations": 1, "artifactSha256": "de814ccf37c3834e8049c2ac786fd5eeb325f06da77bff65681e3d0e6d8c7fe8", "providers": ["pricing.quantity"], "samples": 20, "startupMsMedian": 3.19, "startupMsP95": 4.84, "startupMsSamples": [3.16, 5.32, 2.79, 3.5, 2.78, 3.08, 3.22, 2.91, 4.84, 3.37, 3.85, 3.16, 4.68, 3.51, 2.87, 2.85, 3.01, 4.06, 2.85, 3.22], "readyRssKiBSamples": [6104, 5956, 6048, 6260, 6204, 6104, 6032, 6048, 6060, 5992, 6028, 6256, 6204, 6200, 5988, 6200, 6196, 6200, 6028, 6108]},
+  {"project": "pair", "binaryBytes": 12340656, "probe": "first local result", "modules": 2, "migrationFiles": 0, "tables": 0, "operations": 2, "artifactSha256": "41f81ed92925a4385680f3e24390c48258301670c6c7257bd14365cb850e5850", "providers": ["pricing.allocate", "pricing.quantity"], "samples": 20, "startupMsMedian": 3.78, "startupMsP95": 5.42, "startupMsSamples": [3.42, 3.68, 4.26, 3.2, 4.3, 3.78, 3.68, 3.58, 4.34, 4.84, 4.42, 3.34, 3.71, 3.39, 3.41, 5.42, 5.13, 3.78, 4.93, 6.07], "readyRssKiBSamples": [6376, 6160, 6164, 6364, 6208, 6208, 6208, 6204, 6208, 6372, 6364, 6296, 6164, 6364, 6204, 6372, 6256, 6156, 6316, 6148]}
+]
+```
+
+</details>
+
 ## P04 · Vom Aufgabenplan zur Ausführung in der CLI
 
 - [x] [Plan und Suche](../../../sdks/cli/src/models.rs) zeigen die im Serververtrag enthaltenen Felder an. Der Aufrufer wählt Profil, Kanal, Aufgabe, Zustand und Aktion ausdrücklich. Die CLI sendet die Eingaben über das generierte Rust-SDK an den [Dispatcher](../../../src/modular_commerce/task_dispatch.rs). Die Argumentdatei kann weder die adressierte Aktion ersetzen noch die Bestätigung erteilen.

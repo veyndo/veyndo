@@ -12,6 +12,7 @@ Einzelprüfungen zählen erst mit unabhängiger Gesamtabnahme für das jeweilige
 - [Startzeit und Bestellabschluss des Ausgangsstands gemessen](../../../docs/evidence/architecture-v2/f78ede2e.json)
 - [Je 20 physische Bestellungen einschließlich Wiederholung auf dem alten und dem neuen Stand gemessen](../../../docs/evidence/architecture-v2/README.md)
 - [Die CLI vergleicht den aktiven Mandanten mit Commit und Projekt. Der Prüfer liest elf Rohprotokolle und das festgelegte Manifest vor und nach dem Abruf. Offene Verpflichtungen und möglicher Versionswechsel sind getrennt ausgewiesen.](../../../scripts/testing/test_release_evidence.py)
+- [Je 20 Starts von drei separat gebauten Programmen mit null, einer und zwei Funktionen gemessen. Modulauswahl und Paket vor und nach jedem Messblock geprüft](../../../scripts/testing/project_footprint.py)
 - [ ] Unabhängigen Lauf mit echten Rohprotokollen, extern bestätigter Prüfsumme und passendem Zielsystem nachweisen. L02–L04 bleiben offen.
 
 ## P01 · Modulvertrag, echte Installation und deterministischer Host
