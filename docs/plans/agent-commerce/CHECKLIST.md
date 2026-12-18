@@ -2,7 +2,7 @@
 
 [Masterplan V3](MASTERPLAN.md) · [README](README.md) · [Prüfbelege](progress.json) · [Layer 2A](LAYER2_OPTIMIZATION.md) · [Layer 2B](LAYER2_BENCHMARK_PILOTS.md)
 
-**0 von 5 Phasen abgenommen** · **0 von 23 Arbeitspaketen** · **0 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
+**1 von 5 Phasen abgenommen** · **4 von 23 Arbeitspaketen** · **0 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Frühere V2-Abnahme bleibt unter [`docs/evidence/architecture-v2/`](../../evidence/architecture-v2/README.md) archiviert und zurückgezogen.
 
@@ -10,11 +10,11 @@ Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Fr
 
 3 konsecutive Lastläufe gegen echtes PostgreSQL ohne Verbindungsabbrüche; alle Fremdtabellenzugriffe vollständig in `docs/evidence/architecture-v2/foreign-table-triage.json` triagiert; `/release/status` meldet ehrlich `Unverified` mit konkreten fehlenden Gates und weist manipulierte/veraltete Belege deterministisch ab.
 
-- [ ] P0_PLAN_SPLIT
-- [ ] P0_PG_LOAD_STABILITY
-- [ ] P0_FOREIGN_TRIAGE
-- [ ] P0_RELEASE_LEDGER_HARDENING
-- [ ] Gate G0 Gesamtabnahme
+- [x] P0_PLAN_SPLIT · [Nachweis](../../../docs/evidence/architecture-v2/README.md)
+- [x] P0_PG_LOAD_STABILITY · [Nachweis](../../../docs/evidence/architecture-v3/g0-load-3x-protocol.txt)
+- [x] P0_FOREIGN_TRIAGE · [Nachweis](../../../docs/evidence/architecture-v3/g0-counterexamples-protocol.txt)
+- [x] P0_RELEASE_LEDGER_HARDENING · [Nachweis](../../../docs/evidence/architecture-v3/release-ledger.json)
+- [x] Gate G0 Gesamtabnahme · [Nachweis](../../../docs/evidence/architecture-v3/g0-baseline.json)
 
 ## Phase1 · Der 7-Atom-Mikrokernel (`crates/kernel`) (Gate G1)
 

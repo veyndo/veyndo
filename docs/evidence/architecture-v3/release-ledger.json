@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 3,
+  "v2HistoricalWithdrawn": true,
+  "claimedStatus": "Unverified",
+  "commit": "7776a0eba41f9436c188fc8282b6a93410975985",
+  "sourceTreeSha": "0b480c6ce03ca65b2887d022f38f5f8988ede7c46c28fb25b303758ccf4d8166",
+  "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+  "foreignTablesTriaged": 58,
+  "foreignTablesUnclassified": 0,
+  "foreignTablesRemaining": 58,
+  "gates": {
+    "G0": {
+      "gate": "G0",
+      "state": "verified",
+      "commit": "7776a0eba41f9436c188fc8282b6a93410975985",
+      "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+      "evidencePath": "docs/evidence/architecture-v3/g0-baseline.json",
+      "evidenceSha256": "bbc0612252745c3033aa21bfe568d92e026441b472c4b18e63db697d584c6a20",
+      "foreignTablesRemaining": 58,
+      "independentReviewer": "gate-g0-reviewer-subagent",
+      "verifiedAt": "2026-12-18T10:40:00Z",
+      "testProtocols": [
+        {
+          "name": "3x consecutive PostgreSQL load stability",
+          "logPath": "docs/evidence/architecture-v3/g0-load-3x-protocol.txt",
+          "sha256": "a5545bf4b453dfe8d79e7254eda84758d559b49a2ed3e311da5c170b85dabef0",
+          "passed": 3,
+          "failed": 0
+        },
+        {
+          "name": "architecture counterexamples + host_process",
+          "logPath": "docs/evidence/architecture-v3/g0-counterexamples-protocol.txt",
+          "sha256": "676bef5b5545ed4e50197f8e88703370c5a2e42c36160c2cb039affa4e209ea6",
+          "passed": 16,
+          "failed": 0
+        },
+        {
+          "name": "modular_commerce + sql_prepare + structure",
+          "logPath": "docs/evidence/architecture-v3/g0-modular-sqlx-protocol.txt",
+          "sha256": "a15bb6ba24570f8b1912841bcb8eb2180756a0a9a97c5e767a9005ceb033ce21",
+          "passed": 19,
+          "failed": 0
+        },
+        {
+          "name": "schema_baseline (2884 statements)",
+          "logPath": "docs/evidence/architecture-v3/g0-schema-protocol.txt",
+          "sha256": "b804ac585013db785d481ec7ceba6f879448faa664acea152c53b40774e466de",
+          "passed": 1,
+          "failed": 0
+        }
+      ]
+    }
+  },
+  "adversarial": {}
+}

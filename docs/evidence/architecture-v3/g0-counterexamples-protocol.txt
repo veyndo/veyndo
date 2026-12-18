@@ -1,0 +1,8 @@
+PASS triage completeness: 58/58 accesses classified (0 unclassified)
+PASS all 11 offline CLI counterexample checks
+PASS live HTTP + PostgreSQL counterexample checks (Unverified, Blocked/409, commit/SHA/PG tampering)
+PASS tampered VEYNDO_RELEASE_LEDGER_PATH causes GET /release/status -> 409 Blocked
+PASS 560 region checks through veyndo-modules
+PASS 560 region checks through veyndo
+PASS atomic install and removal, local calls and streams, schema discovery and source drift
+PASS identical empty locks, four empty processes with HTTP and shutdown, full selection, no fallback on invalid, rehashed, incomplete or incompatible projects

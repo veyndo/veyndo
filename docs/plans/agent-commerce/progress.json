@@ -2,7 +2,47 @@
   "version": 3,
   "baselineCommit": "f78ede2ebb684327d9949e573c3cb7772628d2ba",
   "v2HistoricalWithdrawn": true,
-  "gates": {},
+  "gates": {
+    "Phase0": {
+      "gate": "G0",
+      "delivered": {
+        "P0_PLAN_SPLIT": {
+          "gain": "Separated V3 atomic microkernel phases (0-4) from Layer-2A/2B programs and codified ADR-001",
+          "implementation": "docs/plans/agent-commerce/MASTERPLAN.md",
+          "caller": "scripts/commerce_plan.py",
+          "proof": "docs/evidence/architecture-v2/README.md"
+        },
+        "P0_PG_LOAD_STABILITY": {
+          "gain": "Eliminated PG pool drops via test_before_acquire, session timeouts, bounded pre-SQL retry, and worker concurrency cap",
+          "implementation": "components/core/src/store/pool.rs",
+          "caller": "crates/runtime/src/scoped_pool.rs",
+          "proof": "docs/evidence/architecture-v3/g0-load-3x-protocol.txt"
+        },
+        "P0_FOREIGN_TRIAGE": {
+          "gain": "Classified all 58 active foreign_tables entries (20 Cat A, 32 Cat B, 6 Cat C; 0 unclassified)",
+          "implementation": "docs/evidence/architecture-v2/foreign-table-triage.json",
+          "caller": "scripts/testing/architecture_counterexamples.py",
+          "proof": "docs/evidence/architecture-v3/g0-counterexamples-protocol.txt"
+        },
+        "P0_RELEASE_LEDGER_HARDENING": {
+          "gain": "Fail-closed ReleaseLedger and /release/status reporting honest Unverified or 409 Blocked on stale/tampered/PGlite/forged claims",
+          "implementation": "crates/host/src/operations.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/architecture-v3/release-ledger.json"
+        }
+      },
+      "remaining": [],
+      "integrated": {
+        "gain": "Gate G0 certified on frozen commit 7776a0eb across 3 consecutive PG 17.11 load runs, schema baseline, SQLx, formal audit, and counterexamples",
+        "implementation": "crates/host/src/operations.rs",
+        "caller": "scripts/testing/architecture_counterexamples.py",
+        "proof": "docs/evidence/architecture-v3/g0-baseline.json",
+        "commit": "7776a0eba41f9436c188fc8282b6a93410975985",
+        "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+        "proofSha256": "bbc0612252745c3033aa21bfe568d92e026441b472c4b18e63db697d584c6a20"
+      }
+    }
+  },
   "current": {},
   "adversarial": {},
   "blocker": null

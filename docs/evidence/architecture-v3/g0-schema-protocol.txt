@@ -1,0 +1,1 @@
+PASS fresh-install schema and starting rows equal the reference (2884 statements)
