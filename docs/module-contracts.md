@@ -6,28 +6,28 @@ Required, optional, projection and host describe the target installation contrac
 
 | Module | Capability | Rust edges | Foreign tables | Ports | UI imports | Operations | HTTP | Published events |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [apps](#apps) | `apps.extensions@1.0.0` | 11 | 2 | 6 | 535 | 9 | 79 | 12 |
+| [apps](#apps) | `apps.extensions@1.0.0` | 11 | 0 | 6 | 535 | 9 | 79 | 12 |
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 5 | 10 |
-| [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 4 | 7 | 291 | 27 | 58 | 5 |
+| [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 1 | 7 | 291 | 27 | 58 | 5 |
 | [checkout](#checkout) | `checkout.purchase@1.2.0` | 6 | 0 | 15 | 70 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| [customers](#customers) | `customers.accounts@1.0.0` | 5 | 4 | 2 | 130 | 12 | 31 | 6 |
+| [customers](#customers) | `customers.accounts@1.0.0` | 5 | 2 | 2 | 130 | 12 | 31 | 6 |
 | [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 58 | 8 | 24 | 0 |
-| [identity](#identity) | `identity.principal@1.0.0` | 2 | 4 | 2 | 48 | 4 | 40 | 7 |
+| [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 48 | 4 | 40 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
-| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 18 | 4 | 182 | 44 | 57 | 15 |
+| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 4 | 182 | 44 | 57 | 15 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 0 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 164 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 4 | 5 | 82 | 21 | 36 | 8 |
-| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 6 | 7 | 42 | 11 | 42 | 22 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 3 | 7 | 82 | 21 | 38 | 8 |
+| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 4 | 8 | 42 | 11 | 42 | 22 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 51 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 2 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
-| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 6 | 3 | 164 | 9 | 45 | 4 |
-| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 8 | 3 | 198 | 16 | 41 | 9 |
+| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 164 | 9 | 45 | 4 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 3 | 198 | 16 | 41 | 9 |
 
 ## apps
 
@@ -44,11 +44,6 @@ Resolve permissions and slots from active manifests. Preserve package fences and
 - Published events · `app.activated.v1.json`, `app.callback_approved.v1.json`, `app.configuration.changed.v1.json`, `app.replay_requested.v1.json`, `app.{app}.source_imported.v1.json`, `app.{app}.submitted.v1.json`, `app.{app}.{event}.v1.json`, `delivery.booking_released.v1.json`, `delivery.booking_reserved.v1.json`, `frontend.configured.v1.json`, `frontend.disconnected.v1.json`, `order.placed.v1.json`
 - UI surfaces · `admin`
 - Checks · `apps`
-
-### Foreign table decisions
-
-- `core.shop_environments` · read: the delivery and schedule claims exclude staging environments and resolve the live shop inside their single SKIP LOCKED claim statement (event_deliveries.rs, schedules.rs); other environment reads go through veyndo_core::store::previews, the preview expiry through the Directory port
-- `core.tenants` · read: the delivery claim locks the owning shop row (FOR UPDATE OF d,owner SKIP LOCKED) and the schedule claim checks the live shop status inside the same claim statement (event_deliveries.rs, schedules.rs); other shop reads go through veyndo_core::store::tenants
 
 ## automation
 
@@ -93,9 +88,6 @@ Expose versioned resource descriptions. Move commercial terms behind the pricing
 ### Foreign table decisions
 
 - `shop.languages` · read: stays: product translation reads join the global language registry to map locales inside the paginated or locked catalogue statement (app_references.rs, translation_runs.rs, workspace.rs, imported_lines/labels.sql)
-- `orders.order_product_sales` · write: stays: the storefront listing worker consumes (reads and deletes) the append-only sales log in the statement that folds it into the bestseller key (listing.rs)
-- `core.shop_environments` · read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)
-- `core.tenants` · read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)
 
 ## checkout
 
@@ -159,8 +151,6 @@ Expose scoped customer snapshots and keep historical purchases bound to their or
 
 - `checkout.carts` · read: stays: the customer's recent orders join their carts in one statement to match guest orders by the cart email (manual_orders.rs)
 - `orders.orders` · read: stays: the CRM detail and manual-order drafts read the customer's recent orders with the customer row in one statement (manual_orders.rs)
-- `core.shop_environments` · read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)
-- `core.tenants` · read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)
 
 ## host
 
@@ -189,13 +179,6 @@ Keep principal admission independent of inference. Pass optional model settings 
 - Published events · `account.security.updated.v1.json`, `membership.updated.v1.json`, `oauth_client.created.v1.json`, `oauth_client.revoked.v1.json`, `oauth_client.rotated.v1.json`, `oauth_client.token_issued.v1.json`, `team.role_changed.v1.json`
 - UI surfaces · `admin`
 - Checks · `account_security`
-
-### Foreign table decisions
-
-- `apps.app_packages` · read: stays: identity.sql admits an app integration key only while its package is active with the same digest, inside the one authoritative credential snapshot (identity.sql)
-- `marketing.sales_channels` · read: stays: identity.sql reads the request channel document inside the one authoritative credential snapshot (identity.sql)
-- `core.shop_environments` · read: stays: identity.sql scopes the selected stage or preview to its live shop inside the one authoritative credential snapshot; agent authority and MFA resolve the live shop the same way (agent_authority.rs, identity.sql, mfa.rs)
-- `core.tenants` · read: stays: identity.sql reads the live shop status inside the one authoritative credential snapshot; workspace lists and agent authority join shop status and names to memberships (agent_authority.rs, broker.rs, identity.sql, sessions.rs)
 
 ## inference
 
@@ -232,19 +215,14 @@ Replace foreign reads with scoped projections and restrict plans to discovered t
 - `core.channel_metrics` · read: the shop overview and the planner facts read channel traffic counters next to learning state in one statement (overview.sql, personalization.rs)
 - `shop.commerce_settings` · read: hybrid search reads the shop's search weights inside the ranked retrieval statement (search.sql)
 - `customers.customers` · read: behaviour journeys join the identified customer in the consent-bound composed statement; entity checks of model evidence read customer existence (behavior.rs, product_reads.rs)
-- `checkout.exposures` · write: storefront personalization records and reads experiment exposures; the shop overview counts them in its learning timeline (overview.sql, personalization.rs)
 - `orders.order_daily_totals` · read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)
 - `orders.order_projection_state` · read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)
 - `orders.order_total_deltas` · read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)
 - `orders.order_totals` · read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)
 - `orders.orders` · read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence (behavior.rs, experiments_report.sql, observations.rs, overview.sql, product_reads.rs)
 - `payments.payment_attempts` · read: experiment reports and price suggestions join payment attempts of the experiment's orders in one statement (experiments.rs, experiments_report.sql)
-- `shop.privacy_consents` · write: consent receipts are written and the shared consent filter joins them with behaviour events (behavior_eligible.sql, consent.rs)
 - `catalog.product_reviews` · read: product facts and the knowledge inventory count published reviews in the same statement as their own records (documents.rs)
-- `catalog.products` · write: retrieval, embeddings, relations and evidence join products inside their own statements; autonomy revert restores a price at the product revision (autonomy.rs, documents.rs, embedding_jobs.rs, relations.rs, search.sql, staging.rs and others)
-- `core.shop_environments` · read: sandbox and preview requests resolve their live shop inside admission, claim and work statements; studio owns the table and depends on this component (agent_controls.rs, embedding_job_claim.sql, embedding_jobs.rs, product_reads.rs, scenario_reports.rs, vector_claim.sql, work_tasks.rs)
-- `core.tenants` · read: embedding and vector claims join the shop row to skip inactive shops inside the claim statement (embedding_generations.rs, embedding_job_claim.sql, vector_claim.sql)
-- `catalog.translation_jobs` · write: agent runs cancel the translation jobs they started and wake work tasks once their jobs stopped (agent_runs.rs, work_tasks.rs)
+- `catalog.products` · read: stays: retrieval, embeddings, relations, behavior and staging join products read-only inside their own statements (autonomy.rs, documents.rs, embedding_jobs.rs, relations.rs, search.sql, staging.rs)
 
 ## inventory
 
@@ -300,7 +278,6 @@ Expose immutable terms and independent fulfilment steps. Move optional effects t
 
 ### Foreign table decisions
 
-- `checkout.carts` · write: order mutations and notes mirror the order into the cart order snapshot the buyer reads (account_orders.rs, downloads.rs, order_list.rs, order_mutation.rs)
 - `catalog.order_downloads` · read: reads download grants to project an order for the buyer (downloads.rs)
 - `catalog.product_assets` · read: reads product asset metadata in the same statement as product rows (downloads.rs)
 - `marketing.sales_channels` · read: reads the sales channel document (kind, activity, catalogue scope) to admit the request channel inside the same statement (company.rs, company_logos.rs)
@@ -323,9 +300,7 @@ Separate renewal dates and provider effects from product identity. Keep a single
 ### Foreign table decisions
 
 - `apps.app_packages` · read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)
-- `checkout.carts` · read: commands.rs checks the original cart token against the attempt and order. The ledger mirrors updates through the host port (order_ledger.rs).
 - `customers.customers` · read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)
-- `orders.orders` · write: the payment ledger updates the order payment state (commands.rs, instructions.rs, order_ledger.rs, remote.rs)
 - `catalog.products` · read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)
 - `marketing.sales_channels` · read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)
 
@@ -403,12 +378,7 @@ Resolve channel features from installed providers instead of a fixed settings bu
 
 ### Foreign table decisions
 
-- `orders.company_logos` · write: stays: the sandbox copy and release copy company logos with the settings they belong to inside the staging transaction (staging.rs)
-- `orders.company_overrides` · write: stays: the sandbox copy and release copy per-channel company data with the channel settings inside the staging transaction; channel deletion counts them under the same lock (staging.rs, channel_settings.rs)
-- `core.read_context_versions` · read: stays: public_version.sql combines the language registry version with the settings, override and channel versions in the one statement a cached public response is keyed on (public_version.sql)
 - `marketing.sales_channels` · read: stays: access_snapshot.sql and settings_snapshot.sql admit the request channel inside one statement with the shop status and settings; public_version.sql keys public responses on the channel revision; the operator list counts active channels with each shop page (access_snapshot.sql, operator_control.rs, operator_metrics.rs, public_version.sql, settings.rs, settings_snapshot.sql)
-- `core.shop_environments` · read: stays: access_snapshot.sql scopes a stage or preview to its live shop inside the request snapshot; operator views exclude sandboxes from live shops (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)
-- `core.tenants` · write: stays: the access snapshot reads the live shop status in one statement; operator lifecycle locks and changes the status and status revision of a live shop next to the sandbox check (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)
 
 ## studio
 
@@ -434,5 +404,3 @@ Assemble admitted views from contributed resources and tasks. Retain review and 
 - `orders.orders` · read: the CRM directory page derives guest contacts from orders and the report source aggregates orders, each in one statement (customer_directory.sql, customer_directory_default.sql, reports/source.sql)
 - `payments.payment_attempts` · read: the report source joins refund and simulation state of each order's payment attempt in the same read-snapshot statement (reports/source.sql)
 - `marketing.sales_channels` · read: the report source joins the channel kind of each order in the same read-snapshot statement (reports/source.sql)
-- `core.shop_environments` · write: app_previews.rs extends preview_until directly. Staging, task and reporting paths also read environment records. Move the preview update behind the core environment owner.
-- `core.tenants` · read: the bulk export lease admits only jobs of active shops inside its SKIP LOCKED claim statement (bulk_exports.rs)

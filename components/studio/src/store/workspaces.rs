@@ -112,9 +112,7 @@ pub async fn is_private_sandbox(
     tx: &mut sqlx::PgConnection,
     tenant: &str,
 ) -> veyndo_core::Result<bool> {
-    Ok(sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM shop_environments WHERE tenant=$1 AND preview_owner IS NULL) AS "exists!""#, tenant)
-    .fetch_one(tx)
-    .await?)
+    veyndo_core::store::previews::is_private_sandbox(tx, tenant).await
 }
 
 /// Whether the shop is a personal preview that only its owner may open.
@@ -122,5 +120,5 @@ pub async fn is_personal_preview(
     a: &veyndo_core::State,
     tenant: &str,
 ) -> veyndo_core::Result<bool> {
-    Ok(sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM shop_environments WHERE tenant=$1 AND preview_owner IS NOT NULL) AS "exists!""#, tenant).fetch_one(&a.db).await?)
+    veyndo_core::store::previews::is_personal_pool(a, tenant).await
 }

@@ -10,9 +10,12 @@ pub struct Claimed {
 }
 
 /// Leases up to 16 due changes of active shops.
-pub async fn claim(e: impl PgExecutor<'_>, lease: &str) -> Result<Vec<Claimed>, sqlx::Error> {
-    sqlx::query_file_as!(Claimed, "src/store/vector_claim.sql", lease)
-        .fetch_all(e)
+pub async fn claim(conn: &mut sqlx::PgConnection, lease: &str) -> Result<Vec<Claimed>, sqlx::Error> {
+    let active = veyndo_core::store::tenants::active_scope_ids(&mut *conn)
+        .await
+        .map_err(|e| sqlx::Error::Protocol(e.1))?;
+    sqlx::query_file_as!(Claimed, "src/store/vector_claim.sql", lease, &active)
+        .fetch_all(conn)
         .await
 }
 

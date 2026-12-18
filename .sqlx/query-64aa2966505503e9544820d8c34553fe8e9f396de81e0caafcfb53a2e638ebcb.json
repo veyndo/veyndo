@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS(SELECT 1 FROM app_packages WHERE tenant=$1 AND id=$2 AND active AND digest=$3) AS \"matched!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "matched!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "64aa2966505503e9544820d8c34553fe8e9f396de81e0caafcfb53a2e638ebcb"
+}

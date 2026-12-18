@@ -87,3 +87,103 @@ impl veyndo_checkout::ports::Downloads for Entitlements {
         ))
     }
 }
+
+pub(crate) struct OrderCartAdapter;
+
+impl veyndo_orders::ports::OrderCarts for OrderCartAdapter {
+    fn insert_completed<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        id: &'a str,
+        tenant: &'a str,
+        token: &'a str,
+        cart: &'a serde_json::Value,
+    ) -> PortFuture<'a, ()> {
+        Box::pin(veyndo_checkout::store::app_carts::insert_completed(
+            conn, id, tenant, token, cart,
+        ))
+    }
+    fn mirror_order_if_not_compact<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        cart: &'a str,
+        order: &'a serde_json::Value,
+    ) -> PortFuture<'a, ()> {
+        Box::pin(veyndo_checkout::store::order_snapshot::mirror_if_not_compact(
+            conn, tenant, cart, order,
+        ))
+    }
+    fn custom<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        cart: &'a str,
+    ) -> PortFuture<'a, Option<serde_json::Value>> {
+        Box::pin(veyndo_checkout::store::order_snapshot::custom(
+            conn, tenant, cart,
+        ))
+    }
+    fn email_of<'a>(
+        &'a self,
+        a: &'a veyndo_core::State,
+        tenant: &'a str,
+        cart: &'a str,
+    ) -> PortFuture<'a, Option<String>> {
+        Box::pin(veyndo_checkout::store::order_snapshot::email_of(
+            a, tenant, cart,
+        ))
+    }
+    fn emails_of<'a>(
+        &'a self,
+        a: &'a veyndo_core::State,
+        tenant: &'a str,
+        carts: &'a [String],
+    ) -> PortFuture<'a, Vec<(String, Option<String>)>> {
+        Box::pin(veyndo_checkout::store::order_snapshot::emails_of(
+            a, tenant, carts,
+        ))
+    }
+    fn ids_matching_email<'a>(
+        &'a self,
+        a: &'a veyndo_core::State,
+        tenant: &'a str,
+        text: &'a str,
+    ) -> PortFuture<'a, Vec<String>> {
+        Box::pin(veyndo_checkout::store::order_snapshot::ids_matching_email(
+            a, tenant, text,
+        ))
+    }
+    fn ids_in_sales_channel<'a>(
+        &'a self,
+        a: &'a veyndo_core::State,
+        tenant: &'a str,
+        channel: &'a str,
+    ) -> PortFuture<'a, Vec<String>> {
+        Box::pin(veyndo_checkout::store::order_snapshot::ids_in_sales_channel(
+            a, tenant, channel,
+        ))
+    }
+    fn count_in_channel<'a>(
+        &'a self,
+        tx: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        carts: &'a [String],
+        channel: &'a str,
+    ) -> PortFuture<'a, i64> {
+        Box::pin(veyndo_checkout::store::order_snapshot::count_in_channel(
+            tx, tenant, carts, channel,
+        ))
+    }
+    fn is_storefront_guest_token<'a>(
+        &'a self,
+        a: &'a veyndo_core::State,
+        tenant: &'a str,
+        cart: &'a str,
+        token: &'a str,
+    ) -> PortFuture<'a, bool> {
+        Box::pin(veyndo_checkout::store::order_snapshot::is_storefront_guest_token(
+            a, tenant, cart, token,
+        ))
+    }
+}

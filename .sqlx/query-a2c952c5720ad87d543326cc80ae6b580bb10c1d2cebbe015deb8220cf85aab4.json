@@ -1,0 +1,80 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Per-request MVCC snapshot; never cached between requests. Hosted bindings cannot be replaced by headers.\nWITH mount AS (\n SELECT tenant,channel,origin,experience_alias FROM hosted_frontends WHERE alias=$1\n), selected AS (\n SELECT coalesce((SELECT tenant FROM mount),$2) AS tenant,\n        coalesce((SELECT channel FROM mount),$3) AS channel\n)\nSELECT s.tenant AS \"tenant!\",s.channel AS \"channel!\",\n c.data AS \"channel_data?\",c.revision AS \"channel_revision?\",m.origin AS \"origin?\",m.experience_alias AS \"experience_alias?\"\nFROM selected s\nLEFT JOIN sales_channels c ON c.tenant=s.tenant AND c.id=s.channel\nLEFT JOIN mount m ON true;\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "channel!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "channel_data?",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "sales_channels",
+            "name": "data"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "channel_revision?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sales_channels",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "origin?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hosted_frontends",
+            "name": "origin"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "experience_alias?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "hosted_frontends",
+            "name": "experience_alias"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "a2c952c5720ad87d543326cc80ae6b580bb10c1d2cebbe015deb8220cf85aab4"
+}

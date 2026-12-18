@@ -179,9 +179,15 @@ pub struct ListingConfig {
     pub digest: String,
 }
 
-/// The shop configuration the storefront listing projection depends on.
+/// The shop configuration and order sales fold the storefront listing projection depends on.
 pub trait ListingSettings: Send + Sync {
     fn listing<'a>(&'a self, tenant: &'a str) -> PortFuture<'a, ListingConfig>;
+    /// Takes up to `limit` queued order sales entries inside the projection transaction.
+    fn take_product_sales<'a>(
+        &'a self,
+        tx: &'a mut PgConnection,
+        limit: i64,
+    ) -> PortFuture<'a, Vec<(String, String, i64)>>;
 }
 
 static LISTING: std::sync::OnceLock<Arc<dyn ListingSettings>> = std::sync::OnceLock::new();

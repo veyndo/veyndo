@@ -205,6 +205,8 @@ export const routeSources = {
   "GET /api/merchant/commerce/methods/{area}/{id}/dependencies":
     "src/routes.rs",
   "POST /api/merchant/commerce/models/compile": "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/orders/{id}/projection":
+    "src/modular_commerce.rs",
   "GET /api/merchant/commerce/overview": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/reconcile": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/release/status": "src/modular_commerce.rs",
@@ -278,6 +280,7 @@ export const routeSources = {
   "GET /api/merchant/orders/{id}": "src/operations/routes.rs",
   "POST /api/merchant/orders/{id}/deliveries/split": "src/operations/routes.rs",
   "POST /api/merchant/orders/{id}/notes": "src/operations/routes.rs",
+  "GET /api/merchant/orders/{id}/projection": "src/modular_commerce.rs",
   "GET /api/merchant/orders/{id}/receipts": "src/operations/routes.rs",
   "POST /api/merchant/orders/{id}/receipts": "src/operations/routes.rs",
   "POST /api/merchant/orders/{id}/transition": "src/routes.rs",

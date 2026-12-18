@@ -219,7 +219,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "a11a97837ea5ff00710c29c5f00fd792d6b8fe3dcf81727a90cad52aaf8e92a1",
+    "sourceHash": "c152344b5716ec6a469f5132e6ba3a750a0b1ee952cba3943da92e40d24acd4d",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -970,7 +970,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "129a7fc389b86ec7416de3cd749a3a11af20ed59332848e5521bc7012e2c1ece",
+    "sourceHash": "ad4e1e3d8fc3089397a52f4ec46ad308e868e35e58b22ee6308d1e1587d8a764",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1159,7 +1159,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "bcfd74a62f00fedc1a81cdc5c6eae8c3416b0709a27ef5fdd847a49e04d905fb",
+    "sourceHash": "2c140d46b026bc57044ba96c4785ea81f58a141fd3d2b2f40e594b188cad4bc4",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1225,7 +1225,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "0bb8c3f2821cbb960e96612f4a5b92c2ee2822acb2eba36148c7f88b7ad98525",
+    "sourceHash": "feb063a03677a134102b832a17f1f0ca585044a44504082d2ca66c53db835685",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1454,7 +1454,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "500c14d8cfa350c836896a1408ef4ab475dd5b620964d6f128bad76b0d9e3290",
+    "sourceHash": "ca5eed9443d9561aaa3fe6a75564ed19eb14156281386c53496f88e6ec00d0b3",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -1593,7 +1593,7 @@
       "GET /store-api/commerce/models",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "fe05a45f2924c099cfed609fad901f899d2bf08889198eb8894792795c6f2fd3",
+    "sourceHash": "9dd592d4f6c96ffe7d8737df137caefbb87cb3643679427c1fdd06afb765a170",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1609,7 +1609,7 @@
       "core": "required",
       "inference": "optional"
     },
-    "contractHash": "97cde777d7a1c0e42c26e9320848bc5cc8709b561832670f3b58e5a892c5eb84",
+    "contractHash": "b84918be0e673b42be907525bf6bc759349771a53bb165c461b2418edfb83588",
     "events": [
       "account.security.updated.v1.json",
       "membership.updated.v1.json",
@@ -1666,6 +1666,7 @@
       }
     },
     "ports": [
+      "veyndo_identity::ports::IdentityScope",
       "veyndo_identity::ports::KeyDirectories",
       "veyndo_identity::ports::RoleLanguages"
     ],
@@ -1711,7 +1712,7 @@
       "GET /api/workspace/roles/{id}/dependencies",
       "POST /api/workspaces"
     ],
-    "sourceHash": "3369a45cc66404f43f057f9aebb46b7cb166512c3dc4ab9d4ad3929741d4f855",
+    "sourceHash": "acddd03232b52784ff222e49dc010fbe9bfe65ad75408f54cc904f9487a71237",
     "studio": [
       "components/identity/ui/admin/team/studio-extension.ts"
     ],
@@ -2386,7 +2387,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "302258eed44525fc865ae92d7af731ba86113951ad4bc782f875e215efc29b4d",
+    "sourceHash": "7f0ce72eebdbb25f4f78ec3c67340322a383aa170397c75fe6022d3fae6df0bf",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -2633,7 +2634,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "305448bc4bc3f0f0856d9e553e0eb1f5af252764a597b51e33fdba977af91965",
+    "sourceHash": "9ced81f1195282e242f06b84f6f849aaa5cb4b5c59e830ab3fdd76ab3f90719f",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -2668,7 +2669,7 @@
       "shipping": "optional",
       "shop": "required"
     },
-    "contractHash": "1bcff285779a5bc1002c500b7c90bdfc48b9c81f77ee9af09ac7c85e6a3a2e69",
+    "contractHash": "97c0e71e0a63f8563b74fb3343169950e3f9e64f4598c82bb761b84caea89ffb",
     "events": [
       "delivery.split.v1.json",
       "delivery.state_changed.v1.json",
@@ -2906,6 +2907,8 @@
     },
     "ports": [
       "veyndo_orders::ports::OrderAccounts",
+      "veyndo_orders::ports::OrderCarts",
+      "veyndo_orders::ports::OrderKernelProjection",
       "veyndo_orders::ports::OrderReservations",
       "veyndo_orders::ports::ParcelAllocation",
       "veyndo_orders::ports::Payments",
@@ -2919,6 +2922,7 @@
       "POST /api/merchant/commerce/entitlements",
       "POST /api/merchant/commerce/entitlements/cycle",
       "POST /api/merchant/commerce/entitlements/transition",
+      "GET /api/merchant/commerce/orders/{id}/projection",
       "POST /api/merchant/commerce/reconcile",
       "POST /api/merchant/commerce/rentals",
       "POST /api/merchant/commerce/rentals/transition",
@@ -2929,6 +2933,7 @@
       "GET /api/merchant/orders/{id}",
       "POST /api/merchant/orders/{id}/deliveries/split",
       "POST /api/merchant/orders/{id}/notes",
+      "GET /api/merchant/orders/{id}/projection",
       "GET /api/merchant/orders/{id}/receipts",
       "POST /api/merchant/orders/{id}/receipts",
       "POST /api/merchant/orders/{id}/transition",
@@ -2949,7 +2954,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "c35b1b252fcbc69174b9b05775c41ffe3571d610d8e6dfdd54fb712b033a3bbe",
+    "sourceHash": "db4eab0d2851573961f15ab9ee98d943a0d1b4c51ac27bc8694cf8668e1e3090",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -2992,7 +2997,7 @@
       "pricing": "required",
       "shop": "required"
     },
-    "contractHash": "891f12ce57e6f81f4129419d56a3e4886016b62b2b3f7a5fdd1d2d4659091c8e",
+    "contractHash": "1b20f322025b9e9662197b3a4df9f6906cfadc19c0029e072899f23351bfe03d",
     "events": [
       "payment.captured.v1.json",
       "payment.dispute.created.v1.json",
@@ -3134,6 +3139,7 @@
       "veyndo_payments::ports::Host",
       "veyndo_payments::ports::LedgerRecords",
       "veyndo_payments::ports::MerchantRecords",
+      "veyndo_payments::ports::PaymentCarts",
       "veyndo_payments::ports::PaymentReservations",
       "veyndo_payments::ports::Renewals"
     ],
@@ -3181,7 +3187,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "1a64e43ca872d90e200c8d34e9426ac55a28752a4ecf9a0719be031ecc8aae19",
+    "sourceHash": "1dc96515822dfae58cc532f67ee2ef13f7cbb247493038bfc0a187aaf244e04c",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -3846,7 +3852,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "2a1edca7abc95d3849638a016e31e543714d895fef66f4e016b06e38df78abfd",
+    "sourceHash": "ba6bade0831644c2884f83960e85db24341db52c40430321739965a7ec19ba4f",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -4120,7 +4126,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "7c6919b5cf7d6cc4c365a2eec46cc7b90db1d02260b9ef058e5e62efaa8d6f91",
+    "sourceHash": "de29510190091e42287e3384a1d78e7c532b28b39bd7ad52738fa6505766a0ce",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

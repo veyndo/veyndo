@@ -23,17 +23,20 @@ pub async fn advance(a: &State, model: &str, revision: i64) -> Result<bool> {
         return Err(bad("Embedding model must contain 1–256 bytes"));
     }
     let mut tx = a.db.begin().await?;
+    let active = veyndo_core::store::tenants::active_all_ids(&mut *tx).await?;
     // At most one tenant enters a generation per tick; do not scan every product at startup.
     sqlx::query!(
-        "INSERT INTO embedding_generations(tenant,model,model_revision)
-         SELECT t.id,$1,$2 FROM tenants t LEFT JOIN embedding_generations g ON g.tenant=t.id
-         WHERE t.status='active' AND (g.tenant IS NULL OR g.model_revision<$2)
+        "WITH active_tenants(id) AS (SELECT * FROM unnest($3::text[]))
+         INSERT INTO embedding_generations(tenant,model,model_revision)
+         SELECT t.id,$1,$2 FROM active_tenants t LEFT JOIN embedding_generations g ON g.tenant=t.id
+         WHERE g.tenant IS NULL OR g.model_revision<$2
          ORDER BY t.id LIMIT 1
          ON CONFLICT(tenant) DO UPDATE SET model=EXCLUDED.model,model_revision=EXCLUDED.model_revision,
              phase='product',cursor='',updated_at=now()
          WHERE embedding_generations.model_revision<EXCLUDED.model_revision",
         model,
-        revision
+        revision,
+        &active
     )
     .execute(&mut *tx)
     .await?;

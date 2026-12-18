@@ -462,24 +462,14 @@ pub async fn charging(
 
 /// The order a subscription was signed up with.
 pub async fn order(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<Value> {
-    Ok(sqlx::query_scalar!(
-        "SELECT data FROM orders WHERE tenant=$1 AND id=$2",
-        tenant,
-        id
-    )
-    .fetch_one(tx)
-    .await?)
+    veyndo_orders::store::payment_ledger::order_document(tx, tenant, id).await
 }
 
 /// The cart a subscription's signup order was placed from.
 pub async fn order_cart(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<String> {
-    Ok(sqlx::query_scalar!(
-        "SELECT cart_id FROM orders WHERE tenant=$1 AND id=$2",
-        tenant,
-        id
-    )
-    .fetch_one(tx)
-    .await?)
+    veyndo_orders::store::payment_ledger::order_cart_id(tx, tenant, id)
+        .await?
+        .ok_or_else(|| veyndo_core::Error::from(sqlx::Error::RowNotFound))
 }
 
 /// The provider context of the signup attempt, the template of every renewal attempt.

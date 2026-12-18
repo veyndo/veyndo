@@ -39,6 +39,14 @@
       ],
       "note": "Line totals are the calculator's proved line_total in whole minor units; the quote adds them with amount_sum and splits net and tax with net_amount. The Lean quote-total theorems state these sums for any list of lines."
     },
+    "components/checkout/src/domain/draft_selection.rs::DraftSelection::from_cart_and_order": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/checkout/src/domain/draft_selection.rs::deserialize_minor_opt": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
     "components/checkout/src/domain/quote_view.rs::QuoteView::first_line": {
       "status": "unproved",
       "reason": "document-shape"

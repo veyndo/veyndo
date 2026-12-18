@@ -12,6 +12,10 @@ export class OrdersApi {
   getMerchantCommerceAgreementsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/agreements/{id}", params, options);
   }
+  /** `GET /api/merchant/commerce/orders/{id}/projection` · permission `orders.read` */
+  getMerchantCommerceOrdersByIdProjection(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/orders/{id}/projection", params, options);
+  }
   /** `GET /api/merchant/order-state-machine` · permission `orders.read` */
   getMerchantOrderStateMachine(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/order-state-machine", {}, options);
@@ -23,6 +27,10 @@ export class OrdersApi {
   /** `GET /api/merchant/orders/{id}` · permission `orders.read` */
   getMerchantOrdersById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/orders/{id}", params, options);
+  }
+  /** `GET /api/merchant/orders/{id}/projection` · permission `orders.read` */
+  getMerchantOrdersByIdProjection(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/orders/{id}/projection", params, options);
   }
   /** `GET /api/merchant/orders/{id}/receipts` · permission `documents.read` */
   getMerchantOrdersByIdReceipts(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE public.kernel_agreements\n            SET revision = revision + 1\n            WHERE tenant = $1 AND id = $2\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6e8725703604a8b64358ba20ec2dc5a7e29e5a433a4b79df3f1dc12fc6b128c7"
+}

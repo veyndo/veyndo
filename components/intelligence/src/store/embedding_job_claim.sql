@@ -7,10 +7,10 @@ WITH RECURSIVE shops(tenant) AS (
  SELECT (SELECT j.tenant FROM embedding_jobs j WHERE j.tenant>s.tenant ORDER BY j.tenant LIMIT 1) FROM shops s WHERE s.tenant IS NOT NULL
 ), candidate AS (
  SELECT s.tenant FROM shops s
- JOIN tenants t ON t.id=coalesce((SELECT live_tenant FROM shop_environments WHERE tenant=s.tenant),s.tenant)
- JOIN embedding_generations g ON g.tenant=t.id
+ JOIN unnest($4::text[], $5::text[]) AS t(tenant, live_owner) ON t.tenant=s.tenant
+ JOIN embedding_generations g ON g.tenant=t.live_owner
  LEFT JOIN embedding_turns u ON u.tenant=s.tenant
- WHERE s.tenant IS NOT NULL AND t.status='active' AND g.model=$2 AND g.model_revision=$3
+ WHERE s.tenant IS NOT NULL AND g.model=$2 AND g.model_revision=$3
    AND EXISTS(SELECT 1 FROM embedding_jobs r WHERE r.tenant=s.tenant AND r.attempts<8 AND r.available_at<=now() AND (r.lease_until IS NULL OR r.lease_until<now()))
  ORDER BY u.claimed_at NULLS FIRST, s.tenant LIMIT 1
 ), turn AS (

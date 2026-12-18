@@ -43,6 +43,13 @@ impl ListingSettings for Listing {
     fn listing<'a>(&'a self, tenant: &'a str) -> PortFuture<'a, ListingConfig> {
         Box::pin(listing_config(&self.0, tenant))
     }
+    fn take_product_sales<'a>(
+        &'a self,
+        tx: &'a mut PgConnection,
+        limit: i64,
+    ) -> PortFuture<'a, Vec<(String, String, i64)>> {
+        Box::pin(veyndo_orders::store::staging::take_product_sales(tx, limit))
+    }
 }
 
 async fn listing_config(a: &App, tenant: &str) -> Result<ListingConfig> {

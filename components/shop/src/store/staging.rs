@@ -76,14 +76,12 @@ pub async fn drop_app_payments(c: &mut sqlx::PgConnection, id: &str) -> Result<(
     Ok(())
 }
 
-/// Copies company logos, company overrides and channel settings overrides into the sandbox.
-pub async fn copy_company_and_overrides(
+/// Copies channel settings overrides into the sandbox.
+pub async fn copy_channel_overrides(
     c: &mut sqlx::PgConnection,
     t: &str,
     id: &str,
 ) -> Result<()> {
-    sqlx::query!("INSERT INTO company_logos(tenant,id,content,digest,mime,width,height) SELECT $2,id,content,digest,mime,width,height FROM company_logos WHERE tenant=$1", t, id).execute(&mut *c).await?;
-    sqlx::query!("INSERT INTO company_overrides(tenant,channel_id,data) SELECT $2,channel_id,data FROM company_overrides WHERE tenant=$1", t, id).execute(&mut *c).await?;
     sqlx::query!("INSERT INTO commerce_overrides(tenant,channel_id,data) SELECT $2,channel_id,data FROM commerce_overrides WHERE tenant=$1", t, id).execute(&mut *c).await?;
     Ok(())
 }

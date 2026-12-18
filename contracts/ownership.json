@@ -35,6 +35,7 @@
     "/api/merchant/commerce/handover": "host",
     "/api/merchant/commerce/metering": "pricing",
     "/api/merchant/commerce/models": "host",
+    "/api/merchant/commerce/orders": "orders",
     "/api/merchant/commerce/reconcile": "orders",
     "/api/merchant/commerce/release": "host",
     "/api/merchant/commerce/rentals": "orders",

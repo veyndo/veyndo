@@ -163,12 +163,17 @@ pub struct Claim {
 
 /// Leases the next due hand-off of an active live shop for 30 seconds (system scope): at most two running leases per shop, oldest first.
 pub async fn claim(conn: &mut PgConnection, lease: uuid::Uuid) -> Result<Option<Claim>> {
+    let live = veyndo_core::store::tenants::active_live_ids(&mut *conn).await?;
+    if live.is_empty() {
+        return Ok(None);
+    }
     Ok(sqlx::query_as!(
         Claim,
-        r#"WITH candidate AS (SELECT d.tenant,d.subscription_id,d.event_id FROM webhook_deliveries d JOIN tenants owner ON owner.id=d.tenant AND owner.status='active' WHERE NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=d.tenant) AND d.available_at<=now() AND (d.state='queued' OR d.state='running' AND d.lease_until<now()) AND (SELECT count(*) FROM webhook_deliveries busy WHERE busy.tenant=d.tenant AND busy.state='running' AND busy.lease_until>now())<2 ORDER BY d.available_at,d.event_id LIMIT 1 FOR UPDATE OF d SKIP LOCKED)
+        r#"WITH candidate AS (SELECT d.tenant,d.subscription_id,d.event_id FROM webhook_deliveries d WHERE d.tenant=ANY($2) AND d.available_at<=now() AND (d.state='queued' OR d.state='running' AND d.lease_until<now()) AND (SELECT count(*) FROM webhook_deliveries busy WHERE busy.tenant=d.tenant AND busy.state='running' AND busy.lease_until>now())<2 ORDER BY d.available_at,d.event_id LIMIT 1 FOR UPDATE OF d SKIP LOCKED)
         UPDATE webhook_deliveries d SET state='running',attempts=d.attempts+1,lease_token=$1,lease_until=now()+interval '30 seconds' FROM candidate c,webhook_subscriptions s WHERE d.tenant=c.tenant AND d.subscription_id=c.subscription_id AND d.event_id=c.event_id AND s.tenant=d.tenant AND s.id=d.subscription_id
         RETURNING d.tenant,d.subscription_id,d.event_id,d.kind,d.attempts,s.created_by,s.revision,s.active"#,
-        lease
+        lease,
+        &live
     )
     .fetch_optional(conn)
     .await?)

@@ -1,5 +1,6 @@
 //! Unified Ring-0 port registry for native Rust crates and isolated Wasmtime/WIT components.
 use std::sync::Arc;
+use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
 use veyndo_kernel::binding::{ModelDefinition, ModelLock};
 use veyndo_kernel::traits::{
     CompileError, ContractError, EconomicModule, EffectAdapterPort, KernelRegistry,
@@ -75,6 +76,17 @@ impl HostPortRegistry {
     /// Compile a declarative ModelDefinition against a verified ProjectLock.
     pub fn compile(&self, def: ModelDefinition, lock: &ProjectLock) -> Result<ModelLock, CompileError> {
         compile_model(def, lock)
+    }
+
+    /// Compile a recursive algebraic blueprint graph with unit & export checks against ProjectLock.
+    pub fn compile_algebraic(
+        &self,
+        root_id: &str,
+        root_version: &str,
+        blueprints: &[AlgebraicBlueprint],
+        lock: &ProjectLock,
+    ) -> Result<ModelLock, CompileError> {
+        compile_algebraic_model(root_id, root_version, blueprints, lock)
     }
 
     /// Look up a registered ValuationPort (Rust native or Wasmtime/WIT transparently).

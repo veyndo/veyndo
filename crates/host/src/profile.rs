@@ -18,104 +18,35 @@ pub struct BusinessModelProfile {
     pub parameters: BTreeMap<String, Value>,
 }
 
+const EMBEDDED_PROFILES: &[&str] = &[
+    include_str!("../../../profiles/dtc-retail/profile.json"),
+    include_str!("../profiles/physical-goods.json"),
+    include_str!("../profiles/digital-access.json"),
+    include_str!("../profiles/rental.json"),
+    include_str!("../profiles/subscription.json"),
+    include_str!("../profiles/usage-billing.json"),
+    include_str!("../profiles/combined-messdienst.json"),
+];
+
 impl BusinessModelProfile {
-    /// Built-in D02 physical-goods profile expressed purely as public capability requirements.
-    pub fn physical_goods() -> Self {
-        Self::build(
-            "physical-goods",
-            "Warenverkauf",
-            &[
-                ("catalog.resources", "^1.0.0"),
-                ("inventory.reservations", "^1.0.0"),
-                ("checkout.purchase", "^1.2.0"),
-                ("payments.settlement", "^1.0.0"),
-                ("shipping.delivery", "^1.0.0"),
-            ],
-        )
+    /// Parse and validate a declarative profile JSON document.
+    pub fn from_json(raw: &str) -> Check<Self> {
+        let profile: Self = serde_json::from_str(raw).map_err(|e| format!("profile json: {e}"))?;
+        profile.validate()?;
+        Ok(profile)
     }
 
-    /// Built-in D03 digital-access profile: no stock or shipping required.
-    pub fn digital_access() -> Self {
-        Self::build(
-            "digital-access",
-            "Digitale Leistung",
-            &[
-                ("pricing.quote", "^1.0.0"),
-                ("checkout.purchase", "^1.2.0"),
-                ("orders.fulfilment", "^1.0.0"),
-                ("payments.settlement", "^1.0.0"),
-            ],
-        )
+    /// Return all declaratively embedded userland profiles without branching on model names.
+    pub fn embedded_profiles() -> Check<Vec<Self>> {
+        EMBEDDED_PROFILES.iter().map(|raw| Self::from_json(raw)).collect()
     }
 
-    /// Built-in D06 rental & handover profile: time-window allocation + deposit settlement, no shipping required.
-    pub fn rental() -> Self {
-        Self::build(
-            "rental",
-            "Miete und Überlassung",
-            &[
-                ("pricing.quote", "^1.0.0"),
-                ("inventory.reservations", "^1.0.0"),
-                ("checkout.purchase", "^1.2.0"),
-                ("orders.fulfilment", "^1.0.0"),
-                ("payments.settlement", "^1.0.0"),
-            ],
-        )
-    }
-
-    /// Built-in D07 recurring subscription profile: periodic billing driving entitlement validity.
-    pub fn subscription() -> Self {
-        Self::build(
-            "subscription",
-            "Abonnement",
-            &[
-                ("pricing.quote", "^1.0.0"),
-                ("checkout.purchase", "^1.2.0"),
-                ("orders.fulfilment", "^1.0.0"),
-                ("payments.settlement", "^1.0.0"),
-            ],
-        )
-    }
-
-    /// Built-in D09 usage-based billing profile: metered tariff + settlement, no catalog/stock required.
-    pub fn usage_billing() -> Self {
-        Self::build(
-            "usage-billing",
-            "Abrechnung nach Verbrauch",
-            &[
-                ("pricing.quote", "^1.0.0"),
-                ("orders.fulfilment", "^1.0.0"),
-                ("payments.settlement", "^1.0.0"),
-            ],
-        )
-    }
-
-    /// Built-in D13 combined business-model profile (e.g. Messdienst: hardware rental + subscription + metered usage + deposit).
-    pub fn combined_messdienst() -> Self {
-        Self::build(
-            "combined-messdienst",
-            "Kombinierte Geschäftsmodelle",
-            &[
-                ("pricing.quote", "^1.0.0"),
-                ("inventory.reservations", "^1.0.0"),
-                ("checkout.purchase", "^1.2.0"),
-                ("orders.fulfilment", "^1.0.0"),
-                ("payments.settlement", "^1.0.0"),
-            ],
-        )
-    }
-
-    /// Look up any standard core profile by id; every profile runs through the exact same planner.
+    /// Look up any embedded profile declaratively by id; every profile runs through the same planner.
     pub fn builtin(id: &str) -> Option<Self> {
-        match id {
-            "physical-goods" => Some(Self::physical_goods()),
-            "digital-access" => Some(Self::digital_access()),
-            "rental" => Some(Self::rental()),
-            "subscription" => Some(Self::subscription()),
-            "usage-billing" => Some(Self::usage_billing()),
-            "combined-messdienst" => Some(Self::combined_messdienst()),
-            _ => None,
-        }
+        EMBEDDED_PROFILES
+            .iter()
+            .filter_map(|raw| Self::from_json(raw).ok())
+            .find(|profile| profile.id == id)
     }
 
     /// Extend a live profile with additional capabilities without changing the kernel (D14).
@@ -133,21 +64,34 @@ impl BusinessModelProfile {
         Ok(next)
     }
 
-    fn build(id: &str, title: &str, caps: &[(&str, &str)]) -> Self {
-        Self {
-            id: id.into(),
-            version: "1.0.0".into(),
-            title: title.into(),
-            capabilities: caps
-                .iter()
-                .map(|(cap, ver)| Requirement {
-                    id: (*cap).into(),
-                    version: (*ver).into(),
-                    provider: None,
-                })
-                .collect(),
-            parameters: BTreeMap::new(),
-        }
+    #[cfg(test)]
+    pub(crate) fn physical_goods() -> Self {
+        Self::builtin("physical-goods").expect("embedded physical-goods profile")
+    }
+
+    #[cfg(test)]
+    pub(crate) fn digital_access() -> Self {
+        Self::builtin("digital-access").expect("embedded digital-access profile")
+    }
+
+    #[cfg(test)]
+    pub(crate) fn rental() -> Self {
+        Self::builtin("rental").expect("embedded rental profile")
+    }
+
+    #[cfg(test)]
+    pub(crate) fn subscription() -> Self {
+        Self::builtin("subscription").expect("embedded subscription profile")
+    }
+
+    #[cfg(test)]
+    pub(crate) fn usage_billing() -> Self {
+        Self::builtin("usage-billing").expect("embedded usage-billing profile")
+    }
+
+    #[cfg(test)]
+    pub(crate) fn combined_messdienst() -> Self {
+        Self::builtin("combined-messdienst").expect("embedded combined-messdienst profile")
     }
 
     /// Validate profile metadata and requirement uniqueness before resolving against a host catalog.

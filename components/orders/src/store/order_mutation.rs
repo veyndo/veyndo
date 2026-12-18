@@ -88,15 +88,17 @@ pub async fn persist<E: Event>(
     )
     .execute(&mut **tx)
     .await?;
-    sqlx::query!(
-        "UPDATE orders SET data=$1 WHERE tenant=$2 AND id=$3",
+    let cart_id = sqlx::query_scalar!(
+        "UPDATE orders SET data=$1 WHERE tenant=$2 AND id=$3 RETURNING cart_id",
         &*o,
         t,
         id
     )
-    .execute(&mut **tx)
+    .fetch_one(&mut **tx)
     .await?;
-    sqlx::query!("UPDATE carts SET data=jsonb_set(carts.data,'{order}',$1) FROM orders o WHERE carts.tenant=$2 AND carts.id=o.cart_id AND o.tenant=$2 AND o.id=$3 AND carts.data->'order'->>'compact' IS DISTINCT FROM 'true'", &*o, t, id).execute(&mut **tx).await?;
+    crate::ports::carts()?
+        .mirror_order_if_not_compact(&mut **tx, t, &cart_id, &o)
+        .await?;
     let fields: AuditFields = view(&audit.data);
     let updated = OrderUpdated {
         order_id: id,

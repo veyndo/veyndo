@@ -2,7 +2,7 @@
 use crate::domain::attempt::Attempt;
 use crate::domain::disputes::{Reported, held, terminal, timestamp};
 use serde_json::Value;
-use sqlx::{Executor, PgConnection, Postgres};
+use sqlx::PgConnection;
 use veyndo_core::{Result, bad, conflict, uid};
 
 /// One stored dispute with the order it belongs to.
@@ -144,40 +144,62 @@ pub async fn held_minor(tx: &mut PgConnection, tenant: &str, attempt: &str) -> R
 }
 
 /// The disputes of the shop, open first by deadline, then the latest closed ones (at most 200).
-pub async fn list<'e>(
-    db: impl Executor<'e, Database = Postgres>,
+pub async fn list(
+    a: &veyndo_core::State,
     tenant: &str,
     attempt: Option<&str>,
 ) -> Result<Vec<Dispute>> {
-    Ok(sqlx::query_as!(
+    let mut tx = a.db.begin_read_snapshot().await?;
+    let mut rows = sqlx::query_as!(
         Dispute,
-        r#"SELECT d.id,d.attempt_id,p.order_id,o.data->>'orderNumber' AS order_number,d.provider,d.environment,d.provider_dispute_id,d.status,d.reason,d.amount_minor,d.currency,d.currency_scale,d.capture_id,d.withdrawn_minor,d.reinstated_minor,d.fees,to_jsonb(d.evidence_due_by)#>>'{}' AS evidence_due_by,d.network_reason_code,d.evidence,d.evidence_revision,to_jsonb(d.evidence_submitted_at)#>>'{}' AS evidence_submitted_at,to_jsonb(d.opened_at)#>>'{}' AS "opened_at!",to_jsonb(d.closed_at)#>>'{}' AS closed_at,to_jsonb(d.updated_at)#>>'{}' AS "updated_at!"
-           FROM payment_disputes d JOIN payment_attempts p ON p.tenant=d.tenant AND p.id=d.attempt_id LEFT JOIN orders o ON o.tenant=p.tenant AND o.id=p.order_id
+        r#"SELECT d.id,d.attempt_id,p.order_id,NULL::text AS order_number,d.provider,d.environment,d.provider_dispute_id,d.status,d.reason,d.amount_minor,d.currency,d.currency_scale,d.capture_id,d.withdrawn_minor,d.reinstated_minor,d.fees,to_jsonb(d.evidence_due_by)#>>'{}' AS evidence_due_by,d.network_reason_code,d.evidence,d.evidence_revision,to_jsonb(d.evidence_submitted_at)#>>'{}' AS evidence_submitted_at,to_jsonb(d.opened_at)#>>'{}' AS "opened_at!",to_jsonb(d.closed_at)#>>'{}' AS closed_at,to_jsonb(d.updated_at)#>>'{}' AS "updated_at!"
+           FROM payment_disputes d JOIN payment_attempts p ON p.tenant=d.tenant AND p.id=d.attempt_id
            WHERE d.tenant=$1 AND ($2::text IS NULL OR d.attempt_id=$2)
            ORDER BY (d.closed_at IS NULL) DESC, d.evidence_due_by ASC NULLS LAST, d.updated_at DESC LIMIT 200"#,
         tenant,
         attempt
     )
-    .fetch_all(db)
-    .await?)
+    .fetch_all(&mut *tx)
+    .await?;
+    let order_ids: Vec<String> = rows.iter().map(|d| d.order_id.clone()).collect();
+    let numbers = veyndo_orders::store::payment_ledger::order_numbers(&mut *tx, tenant, &order_ids).await?;
+    for row in &mut rows {
+        if let Some(num) = numbers.get(&row.order_id) {
+            row.order_number = num.clone();
+        }
+    }
+    Ok(rows)
 }
 
 /// One dispute of the shop.
-pub async fn get<'e>(
-    db: impl Executor<'e, Database = Postgres>,
+pub async fn get(
+    a: &veyndo_core::State,
     tenant: &str,
     id: &str,
 ) -> Result<Option<Dispute>> {
-    Ok(sqlx::query_as!(
+    let mut tx = a.db.begin_read_snapshot().await?;
+    let mut row = sqlx::query_as!(
         Dispute,
-        r#"SELECT d.id,d.attempt_id,p.order_id,o.data->>'orderNumber' AS order_number,d.provider,d.environment,d.provider_dispute_id,d.status,d.reason,d.amount_minor,d.currency,d.currency_scale,d.capture_id,d.withdrawn_minor,d.reinstated_minor,d.fees,to_jsonb(d.evidence_due_by)#>>'{}' AS evidence_due_by,d.network_reason_code,d.evidence,d.evidence_revision,to_jsonb(d.evidence_submitted_at)#>>'{}' AS evidence_submitted_at,to_jsonb(d.opened_at)#>>'{}' AS "opened_at!",to_jsonb(d.closed_at)#>>'{}' AS closed_at,to_jsonb(d.updated_at)#>>'{}' AS "updated_at!"
-           FROM payment_disputes d JOIN payment_attempts p ON p.tenant=d.tenant AND p.id=d.attempt_id LEFT JOIN orders o ON o.tenant=p.tenant AND o.id=p.order_id
+        r#"SELECT d.id,d.attempt_id,p.order_id,NULL::text AS order_number,d.provider,d.environment,d.provider_dispute_id,d.status,d.reason,d.amount_minor,d.currency,d.currency_scale,d.capture_id,d.withdrawn_minor,d.reinstated_minor,d.fees,to_jsonb(d.evidence_due_by)#>>'{}' AS evidence_due_by,d.network_reason_code,d.evidence,d.evidence_revision,to_jsonb(d.evidence_submitted_at)#>>'{}' AS evidence_submitted_at,to_jsonb(d.opened_at)#>>'{}' AS "opened_at!",to_jsonb(d.closed_at)#>>'{}' AS closed_at,to_jsonb(d.updated_at)#>>'{}' AS "updated_at!"
+           FROM payment_disputes d JOIN payment_attempts p ON p.tenant=d.tenant AND p.id=d.attempt_id
            WHERE d.tenant=$1 AND d.id=$2"#,
         tenant,
         id
     )
-    .fetch_optional(db)
-    .await?)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(d) = &mut row {
+        let numbers = veyndo_orders::store::payment_ledger::order_numbers(
+            &mut *tx,
+            tenant,
+            std::slice::from_ref(&d.order_id),
+        )
+        .await?;
+        if let Some(num) = numbers.get(&d.order_id) {
+            d.order_number = num.clone();
+        }
+    }
+    Ok(row)
 }
 
 /// Saves the merchant's evidence draft when the stored revision is still the expected one.

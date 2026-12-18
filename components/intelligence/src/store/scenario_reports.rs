@@ -55,12 +55,7 @@ pub async fn catalogue_counts(e: impl PgExecutor<'_>, tenant: &str) -> Result<Ca
 
 /// The name of a private sandbox.
 pub async fn sandbox_name(e: impl PgExecutor<'_>, tenant: &str) -> Result<String> {
-    Ok(sqlx::query_scalar!(
-        "SELECT name FROM shop_environments WHERE tenant=$1 AND preview_owner IS NULL",
-        tenant
-    )
-    .fetch_one(e)
-    .await?)
+    veyndo_core::store::environments::private_name(e, tenant).await
 }
 
 /// Scenario groups the person ran under this agent identity.

@@ -89,18 +89,19 @@ pub async fn find_for_order<'e>(
 }
 
 /// The attempt an order currently names as its payment (a missing row is a database error).
-pub async fn current_of_order<'e>(
-    db: impl Executor<'e, Database = Postgres>,
-    tenant: &str,
-    order: &str,
-) -> Result<Attempt> {
+pub async fn current_of_order(a: &veyndo_core::State, tenant: &str, order: &str) -> Result<Attempt> {
+    let mut tx = a.db.begin_read_snapshot().await?;
+    let attempt_id = veyndo_orders::store::payment_ledger::order_attempt_id(&mut *tx, tenant, order)
+        .await?
+        .ok_or_else(|| veyndo_core::Error::from(sqlx::Error::RowNotFound))?;
     Ok(sqlx::query_as!(
         Attempt,
-        r#"SELECT p.id,p.provider,p.provider_context AS context,p.tenant,p.order_id AS "order",p.amount_minor AS amount,p.currency,p.currency_scale,p.state,p.provider_order,p.capture_id AS capture,p.refunded_minor AS refunded,p.adapter_version,p.environment,p.bn_code FROM payment_attempts p JOIN orders o ON o.tenant=p.tenant AND o.id=p.order_id AND o.data#>>'{payment,attemptId}'=p.id WHERE p.tenant=$1 AND o.id=$2"#,
+        r#"SELECT id,provider,provider_context AS context,tenant,order_id AS "order",amount_minor AS amount,currency,currency_scale,state,provider_order,capture_id AS capture,refunded_minor AS refunded,adapter_version,environment,bn_code FROM payment_attempts WHERE tenant=$1 AND order_id=$2 AND id=$3"#,
         tenant,
-        order
+        order,
+        attempt_id
     )
-    .fetch_one(db)
+    .fetch_one(&mut *tx)
     .await?)
 }
 
@@ -232,37 +233,39 @@ pub struct Status {
 
 // All status components come from one PostgreSQL statement snapshot. A provider
 // commit must never combine a new payment with an older admitted cart/order.
-/// The status of one attempt, read in one statement; with a cart, only when the attempt's order belongs to that cart.
-pub async fn status<'e>(
-    db: impl Executor<'e, Database = Postgres>,
+/// The status of one attempt, read in one snapshot; with a cart, only when the attempt's order belongs to that cart.
+pub async fn status(
+    a: &veyndo_core::State,
     tenant: &str,
     id: &str,
     cart: Option<&str>,
 ) -> Result<Option<Status>> {
-    let row = if let Some(cart) = cart {
-        sqlx::query_as!(
-            StatusRow,
-            r#"SELECT p.id,p.provider,p.provider_context AS context,p.tenant,p.order_id AS "order",p.amount_minor AS amount,p.currency,p.currency_scale,p.state,p.provider_order,p.capture_id AS capture,p.refunded_minor AS refunded,p.adapter_version,p.environment,p.bn_code,p.approval_url,p.revision,(SELECT jsonb_build_object('id',j.id,'operation',j.operation,'state',j.state) FROM payment_jobs j WHERE j.tenant=p.tenant AND j.attempt_id=p.id ORDER BY j.created_at DESC,j.id DESC LIMIT 1) AS job,o.data AS "sale?" FROM payment_attempts p JOIN orders o ON o.tenant=p.tenant AND o.id=p.order_id WHERE p.tenant=$1 AND p.id=$2 AND o.cart_id=$3"#,
-            tenant,
-            id,
-            cart
-        )
-        .fetch_optional(db)
-        .await?
-    } else {
-        sqlx::query_as!(
-            StatusRow,
-            r#"SELECT p.id,p.provider,p.provider_context AS context,p.tenant,p.order_id AS "order",p.amount_minor AS amount,p.currency,p.currency_scale,p.state,p.provider_order,p.capture_id AS capture,p.refunded_minor AS refunded,p.adapter_version,p.environment,p.bn_code,p.approval_url,p.revision,(SELECT jsonb_build_object('id',j.id,'operation',j.operation,'state',j.state) FROM payment_jobs j WHERE j.tenant=p.tenant AND j.attempt_id=p.id ORDER BY j.created_at DESC,j.id DESC LIMIT 1) AS job,NULL::jsonb AS sale FROM payment_attempts p WHERE p.tenant=$1 AND p.id=$2"#,
-            tenant,
-            id
-        )
-        .fetch_optional(db)
-        .await?
+    let mut tx = a.db.begin_read_snapshot().await?;
+    let Some(row) = sqlx::query_as!(
+        StatusRow,
+        r#"SELECT p.id,p.provider,p.provider_context AS context,p.tenant,p.order_id AS "order",p.amount_minor AS amount,p.currency,p.currency_scale,p.state,p.provider_order,p.capture_id AS capture,p.refunded_minor AS refunded,p.adapter_version,p.environment,p.bn_code,p.approval_url,p.revision,(SELECT jsonb_build_object('id',j.id,'operation',j.operation,'state',j.state) FROM payment_jobs j WHERE j.tenant=p.tenant AND j.attempt_id=p.id ORDER BY j.created_at DESC,j.id DESC LIMIT 1) AS job,NULL::jsonb AS sale FROM payment_attempts p WHERE p.tenant=$1 AND p.id=$2"#,
+        tenant,
+        id
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    else {
+        return Ok(None);
     };
-    Ok(row.map(|r| {
-        let (listed, job, sale) = r.split();
-        Status { listed, job, sale }
-    }))
+    let (listed, job, mut sale) = row.split();
+    if let Some(cart) = cart {
+        sale = veyndo_orders::store::payment_ledger::order_for_cart(
+            &mut *tx,
+            tenant,
+            &listed.attempt.order,
+            cart,
+        )
+        .await?;
+        if sale.is_none() {
+            return Ok(None);
+        }
+    }
+    Ok(Some(Status { listed, job, sale }))
 }
 
 /// The shop's latest 100 attempts, newest first.

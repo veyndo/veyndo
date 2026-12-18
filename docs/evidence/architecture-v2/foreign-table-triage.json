@@ -1,40 +1,18 @@
 {
   "sourceCommit": "f78ede2ebb684327d9949e573c3cb7772628d2ba",
-  "note": "Masterplan V3 text referenced 57 (49 reads / 8 writes) from an earlier snapshot; f78ede2e has 58 active foreign_tables entries in components.json (47 reads / 11 writes). All 58 are triaged with 0 unclassified items.",
-  "totalEntries": 58,
+  "note": "Phase 2 strangler complete: 26 legacy/atomic foreign-table accesses eliminated, 32 read-only Category-B projections remaining (0 Cat A, 0 Cat C, 0 writes).",
+  "totalEntries": 32,
   "unclassifiedCount": 0,
   "byAccess": {
-    "read": 47,
-    "write": 11
+    "read": 32,
+    "write": 0
   },
   "byCategory": {
-    "A_kernel_absorption": 20,
+    "A_kernel_absorption": 0,
     "B_userland_projection": 32,
-    "C_legacy_remove": 6
+    "C_legacy_remove": 0
   },
   "entries": [
-    {
-      "id": "apps.shop_environments",
-      "component": "apps",
-      "table": "shop_environments",
-      "owner": "core",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: the delivery and schedule claims exclude staging environments and resolve the live shop inside their single SKIP LOCKED claim statement (event_deliveries.rs, schedules.rs); other environment reads go through veyndo_core::store::previews, the preview expiry through the Directory port",
-      "targetState": "Tenant/environment scope check moves behind Kernel/Core environment authority",
-      "status": "triaged"
-    },
-    {
-      "id": "apps.tenants",
-      "component": "apps",
-      "table": "tenants",
-      "owner": "core",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: the delivery claim locks the owning shop row (FOR UPDATE OF d,owner SKIP LOCKED) and the schedule claim checks the live shop status inside the same claim statement (event_deliveries.rs, schedules.rs); other shop reads go through veyndo_core::store::tenants",
-      "targetState": "Tenant lifecycle status check moves behind Kernel/Core principal authority",
-      "status": "triaged"
-    },
     {
       "id": "catalog.languages",
       "component": "catalog",
@@ -44,40 +22,7 @@
       "category": "B",
       "currentReason": "read: stays: product translation reads join the global language registry to map locales inside the paginated or locked catalogue statement (app_references.rs, translation_runs.rs, workspace.rs, imported_lines/labels.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for shop.languages",
-      "status": "triaged"
-    },
-    {
-      "id": "catalog.order_product_sales",
-      "component": "catalog",
-      "table": "order_product_sales",
-      "owner": "orders",
-      "access": "write",
-      "category": "B",
-      "currentReason": "write: stays: the storefront listing worker consumes (reads and deletes) the append-only sales log in the statement that folds it into the bestseller key (listing.rs)",
-      "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for orders.order_product_sales",
-      "status": "triaged"
-    },
-    {
-      "id": "catalog.shop_environments",
-      "component": "catalog",
-      "table": "shop_environments",
-      "owner": "core",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)",
-      "targetState": "Media job environment admission moves behind Kernel/Core environment authority",
-      "status": "triaged"
-    },
-    {
-      "id": "catalog.tenants",
-      "component": "catalog",
-      "table": "tenants",
-      "owner": "core",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)",
-      "targetState": "Media job tenant admission moves behind Kernel/Core principal authority",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "customers.carts",
@@ -88,7 +33,7 @@
       "category": "B",
       "currentReason": "read: stays: the customer's recent orders join their carts in one statement to match guest orders by the cart email (manual_orders.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for checkout.carts",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "customers.orders",
@@ -99,73 +44,7 @@
       "category": "B",
       "currentReason": "read: stays: the CRM detail and manual-order drafts read the customer's recent orders with the customer row in one statement (manual_orders.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for orders.orders",
-      "status": "triaged"
-    },
-    {
-      "id": "customers.shop_environments",
-      "component": "customers",
-      "table": "shop_environments",
-      "owner": "core",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)",
-      "targetState": "Buyer session environment check moves behind Kernel/Core authority",
-      "status": "triaged"
-    },
-    {
-      "id": "customers.tenants",
-      "component": "customers",
-      "table": "tenants",
-      "owner": "core",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)",
-      "targetState": "Buyer session tenant check moves behind Kernel/Core authority",
-      "status": "triaged"
-    },
-    {
-      "id": "identity.app_packages",
-      "component": "identity",
-      "table": "app_packages",
-      "owner": "apps",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: stays: identity.sql admits an app integration key only while its package is active with the same digest, inside the one authoritative credential snapshot (identity.sql)",
-      "targetState": "App key/package admission moves behind Kernel/Core Principal & Mandate contract",
-      "status": "triaged"
-    },
-    {
-      "id": "identity.sales_channels",
-      "component": "identity",
-      "table": "sales_channels",
-      "owner": "marketing",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: stays: identity.sql reads the request channel document inside the one authoritative credential snapshot (identity.sql)",
-      "targetState": "Channel scope admission moves behind Kernel/Core scope contract",
-      "status": "triaged"
-    },
-    {
-      "id": "identity.shop_environments",
-      "component": "identity",
-      "table": "shop_environments",
-      "owner": "core",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: stays: identity.sql scopes the selected stage or preview to its live shop inside the one authoritative credential snapshot; agent authority and MFA resolve the live shop the same way (agent_authority.rs, identity.sql, mfa.rs)",
-      "targetState": "Environment admission moves behind Kernel/Core scope contract",
-      "status": "triaged"
-    },
-    {
-      "id": "identity.tenants",
-      "component": "identity",
-      "table": "tenants",
-      "owner": "core",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: stays: identity.sql reads the live shop status inside the one authoritative credential snapshot; workspace lists and agent authority join shop status and names to memberships (agent_authority.rs, broker.rs, identity.sql, sessions.rs)",
-      "targetState": "Tenant principal status moves behind Kernel/Core principal authority",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.app_evidence",
@@ -176,7 +55,7 @@
       "category": "B",
       "currentReason": "read: the knowledge inventory counts merchant-private app evidence next to its own sources in one statement; the apps component owns ingestion and purge (documents.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for apps.app_evidence",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.app_packages",
@@ -187,7 +66,7 @@
       "category": "B",
       "currentReason": "read: the knowledge inventory counts the active packages that contribute evidence in the same statement (documents.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for apps.app_packages",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.channel_metrics",
@@ -198,7 +77,7 @@
       "category": "B",
       "currentReason": "read: the shop overview and the planner facts read channel traffic counters next to learning state in one statement (overview.sql, personalization.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for core.channel_metrics",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.commerce_settings",
@@ -209,7 +88,7 @@
       "category": "B",
       "currentReason": "read: hybrid search reads the shop's search weights inside the ranked retrieval statement (search.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for shop.commerce_settings",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.customers",
@@ -220,18 +99,7 @@
       "category": "B",
       "currentReason": "read: behaviour journeys join the identified customer in the consent-bound composed statement; entity checks of model evidence read customer existence (behavior.rs, product_reads.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for customers.customers",
-      "status": "triaged"
-    },
-    {
-      "id": "intelligence.exposures",
-      "component": "intelligence",
-      "table": "exposures",
-      "owner": "checkout",
-      "access": "write",
-      "category": "C",
-      "currentReason": "write: storefront personalization records and reads experiment exposures; the shop overview counts them in its learning timeline (overview.sql, personalization.rs)",
-      "targetState": "Remove direct write from optional intelligence into checkout exposures",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.order_daily_totals",
@@ -242,7 +110,7 @@
       "category": "B",
       "currentReason": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for orders.order_daily_totals",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.order_projection_state",
@@ -253,7 +121,7 @@
       "category": "B",
       "currentReason": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for orders.order_projection_state",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.order_total_deltas",
@@ -264,7 +132,7 @@
       "category": "B",
       "currentReason": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for orders.order_total_deltas",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.order_totals",
@@ -275,7 +143,7 @@
       "category": "B",
       "currentReason": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for orders.order_totals",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.orders",
@@ -286,7 +154,7 @@
       "category": "B",
       "currentReason": "read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence (behavior.rs, experiments_report.sql, observations.rs, overview.sql, product_reads.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for orders.orders",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.payment_attempts",
@@ -297,18 +165,7 @@
       "category": "B",
       "currentReason": "read: experiment reports and price suggestions join payment attempts of the experiment's orders in one statement (experiments.rs, experiments_report.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for payments.payment_attempts",
-      "status": "triaged"
-    },
-    {
-      "id": "intelligence.privacy_consents",
-      "component": "intelligence",
-      "table": "privacy_consents",
-      "owner": "shop",
-      "access": "write",
-      "category": "C",
-      "currentReason": "write: consent receipts are written and the shared consent filter joins them with behaviour events (behavior_eligible.sql, consent.rs)",
-      "targetState": "Remove direct write from optional intelligence into shop privacy_consents",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.product_reviews",
@@ -319,51 +176,18 @@
       "category": "B",
       "currentReason": "read: product facts and the knowledge inventory count published reviews in the same statement as their own records (documents.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for catalog.product_reviews",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "intelligence.products",
       "component": "intelligence",
       "table": "products",
       "owner": "catalog",
-      "access": "write",
-      "category": "C",
-      "currentReason": "write: retrieval, embeddings, relations and evidence join products inside their own statements; autonomy revert restores a price at the product revision (autonomy.rs, documents.rs, embedding_jobs.rs, relations.rs, search.sql, staging.rs and others)",
-      "targetState": "Remove direct catalog product mutation from optional intelligence",
-      "status": "triaged"
-    },
-    {
-      "id": "intelligence.shop_environments",
-      "component": "intelligence",
-      "table": "shop_environments",
-      "owner": "core",
       "access": "read",
-      "category": "A",
-      "currentReason": "read: sandbox and preview requests resolve their live shop inside admission, claim and work statements; studio owns the table and depends on this component (agent_controls.rs, embedding_job_claim.sql, embedding_jobs.rs, product_reads.rs, scenario_reports.rs, vector_claim.sql, work_tasks.rs)",
-      "targetState": "Environment admission moves behind Core/Kernel authority port",
-      "status": "triaged"
-    },
-    {
-      "id": "intelligence.tenants",
-      "component": "intelligence",
-      "table": "tenants",
-      "owner": "core",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: embedding and vector claims join the shop row to skip inactive shops inside the claim statement (embedding_generations.rs, embedding_job_claim.sql, vector_claim.sql)",
-      "targetState": "Tenant status admission moves behind Core/Kernel authority port",
-      "status": "triaged"
-    },
-    {
-      "id": "intelligence.translation_jobs",
-      "component": "intelligence",
-      "table": "translation_jobs",
-      "owner": "catalog",
-      "access": "write",
-      "category": "C",
-      "currentReason": "write: agent runs cancel the translation jobs they started and wake work tasks once their jobs stopped (agent_runs.rs, work_tasks.rs)",
-      "targetState": "Remove direct catalog translation_jobs mutation from optional intelligence",
-      "status": "triaged"
+      "category": "B",
+      "currentReason": "read: stays: retrieval, embeddings, relations, behavior and staging join products read-only inside their own statements (autonomy.rs, documents.rs, embedding_jobs.rs, relations.rs, search.sql, staging.rs)",
+      "targetState": "Documented read-only Category-B projection (write paths moved to catalog)",
+      "status": "verified_read_projection"
     },
     {
       "id": "marketing.app_packages",
@@ -374,7 +198,7 @@
       "category": "B",
       "currentReason": "read: stays: the configuration digest covers every installed app revision in one statement with rules, flows and promotions (configuration_digest.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for apps.app_packages",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "marketing.commerce_overrides",
@@ -385,18 +209,7 @@
       "category": "B",
       "currentReason": "read: stays: merchant reports read channel settings overrides inside the report snapshot transaction (report_channels.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for shop.commerce_overrides",
-      "status": "triaged"
-    },
-    {
-      "id": "orders.carts",
-      "component": "orders",
-      "table": "carts",
-      "owner": "checkout",
-      "access": "write",
-      "category": "A",
-      "currentReason": "write: order mutations and notes mirror the order into the cart order snapshot the buyer reads (account_orders.rs, downloads.rs, order_list.rs, order_mutation.rs)",
-      "targetState": "Order state mirroring into carts eliminated via Binding (Offer -> Quote -> Agreement)",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "orders.order_downloads",
@@ -407,7 +220,7 @@
       "category": "B",
       "currentReason": "read: reads download grants to project an order for the buyer (downloads.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for catalog.order_downloads",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "orders.product_assets",
@@ -418,7 +231,7 @@
       "category": "B",
       "currentReason": "read: reads product asset metadata in the same statement as product rows (downloads.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for catalog.product_assets",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "orders.sales_channels",
@@ -429,7 +242,7 @@
       "category": "B",
       "currentReason": "read: reads the sales channel document (kind, activity, catalogue scope) to admit the request channel inside the same statement (company.rs, company_logos.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for marketing.sales_channels",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "payments.app_packages",
@@ -440,18 +253,7 @@
       "category": "B",
       "currentReason": "read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for apps.app_packages",
-      "status": "triaged"
-    },
-    {
-      "id": "payments.carts",
-      "component": "payments",
-      "table": "carts",
-      "owner": "checkout",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: commands.rs checks the original cart token against the attempt and order. The ledger mirrors updates through the host port (order_ledger.rs).",
-      "targetState": "Direct cart token lookup replaced by Kernel Quote/Agreement binding",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "payments.customers",
@@ -462,18 +264,7 @@
       "category": "B",
       "currentReason": "read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for customers.customers",
-      "status": "triaged"
-    },
-    {
-      "id": "payments.orders",
-      "component": "payments",
-      "table": "orders",
-      "owner": "orders",
-      "access": "write",
-      "category": "A",
-      "currentReason": "write: the payment ledger updates the order payment state (commands.rs, instructions.rs, order_ledger.rs, remote.rs)",
-      "targetState": "Payment ledger state updates absorbed into Kernel Conserved Ledger + Obligation DAG",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "payments.products",
@@ -484,7 +275,7 @@
       "category": "B",
       "currentReason": "read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for catalog.products",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "payments.sales_channels",
@@ -495,40 +286,7 @@
       "category": "B",
       "currentReason": "read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for marketing.sales_channels",
-      "status": "triaged"
-    },
-    {
-      "id": "shop.company_logos",
-      "component": "shop",
-      "table": "company_logos",
-      "owner": "orders",
-      "access": "write",
-      "category": "C",
-      "currentReason": "write: stays: the sandbox copy and release copy company logos with the settings they belong to inside the staging transaction (staging.rs)",
-      "targetState": "Decouple shop staging direct write to orders.company_logos",
-      "status": "triaged"
-    },
-    {
-      "id": "shop.company_overrides",
-      "component": "shop",
-      "table": "company_overrides",
-      "owner": "orders",
-      "access": "write",
-      "category": "C",
-      "currentReason": "write: stays: the sandbox copy and release copy per-channel company data with the channel settings inside the staging transaction; channel deletion counts them under the same lock (staging.rs, channel_settings.rs)",
-      "targetState": "Decouple shop staging direct write to orders.company_overrides",
-      "status": "triaged"
-    },
-    {
-      "id": "shop.read_context_versions",
-      "component": "shop",
-      "table": "read_context_versions",
-      "owner": "core",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: stays: public_version.sql combines the language registry version with the settings, override and channel versions in the one statement a cached public response is keyed on (public_version.sql)",
-      "targetState": "Context version resolution moved behind Core authority port",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "shop.sales_channels",
@@ -539,29 +297,7 @@
       "category": "B",
       "currentReason": "read: stays: access_snapshot.sql and settings_snapshot.sql admit the request channel inside one statement with the shop status and settings; public_version.sql keys public responses on the channel revision; the operator list counts active channels with each shop page (access_snapshot.sql, operator_control.rs, operator_metrics.rs, public_version.sql, settings.rs, settings_snapshot.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for marketing.sales_channels",
-      "status": "triaged"
-    },
-    {
-      "id": "shop.shop_environments",
-      "component": "shop",
-      "table": "shop_environments",
-      "owner": "core",
-      "access": "read",
-      "category": "A",
-      "currentReason": "read: stays: access_snapshot.sql scopes a stage or preview to its live shop inside the request snapshot; operator views exclude sandboxes from live shops (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)",
-      "targetState": "Environment snapshot moved behind Core authority port",
-      "status": "triaged"
-    },
-    {
-      "id": "shop.tenants",
-      "component": "shop",
-      "table": "tenants",
-      "owner": "core",
-      "access": "write",
-      "category": "A",
-      "currentReason": "write: stays: the access snapshot reads the live shop status in one statement; operator lifecycle locks and changes the status and status revision of a live shop next to the sandbox check (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)",
-      "targetState": "Tenant status mutation moved behind Core/Kernel principal owner port",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "studio.carts",
@@ -572,7 +308,7 @@
       "category": "B",
       "currentReason": "read: the merchant report source joins each order's cart for its channel attribution in one read-snapshot statement (reports/source.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for checkout.carts",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "studio.customers",
@@ -583,7 +319,7 @@
       "category": "B",
       "currentReason": "read: the CRM directory page merges registered customers with guest order contacts in one keyset statement with optional filters and app extension predicates (customer_directory.sql, customer_directory_default.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for customers.customers",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "studio.merchant_users",
@@ -594,7 +330,7 @@
       "category": "B",
       "currentReason": "read: history listings join the acting merchant's name to each recorded version in the same statement (history.rs)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for identity.merchant_users",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "studio.orders",
@@ -605,7 +341,7 @@
       "category": "B",
       "currentReason": "read: the CRM directory page derives guest contacts from orders and the report source aggregates orders, each in one statement (customer_directory.sql, customer_directory_default.sql, reports/source.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for orders.orders",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "studio.payment_attempts",
@@ -616,7 +352,7 @@
       "category": "B",
       "currentReason": "read: the report source joins refund and simulation state of each order's payment attempt in the same read-snapshot statement (reports/source.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for payments.payment_attempts",
-      "status": "triaged"
+      "status": "verified_read_projection"
     },
     {
       "id": "studio.sales_channels",
@@ -627,7 +363,274 @@
       "category": "B",
       "currentReason": "read: the report source joins the channel kind of each order in the same read-snapshot statement (reports/source.sql)",
       "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for marketing.sales_channels",
-      "status": "triaged"
+      "status": "verified_read_projection"
+    }
+  ],
+  "eliminatedCount": 26,
+  "eliminatedEntries": [
+    {
+      "id": "apps.shop_environments",
+      "component": "apps",
+      "table": "shop_environments",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: the delivery and schedule claims exclude staging environments and resolve the live shop inside their single SKIP LOCKED claim statement (event_deliveries.rs, schedules.rs); other environment reads go through veyndo_core::store::previews, the preview expiry through the Directory port",
+      "targetState": "Tenant/environment scope check moves behind Kernel/Core environment authority",
+      "status": "eliminated"
+    },
+    {
+      "id": "apps.tenants",
+      "component": "apps",
+      "table": "tenants",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: the delivery claim locks the owning shop row (FOR UPDATE OF d,owner SKIP LOCKED) and the schedule claim checks the live shop status inside the same claim statement (event_deliveries.rs, schedules.rs); other shop reads go through veyndo_core::store::tenants",
+      "targetState": "Tenant lifecycle status check moves behind Kernel/Core principal authority",
+      "status": "eliminated"
+    },
+    {
+      "id": "catalog.order_product_sales",
+      "component": "catalog",
+      "table": "order_product_sales",
+      "owner": "orders",
+      "access": "write",
+      "category": "B",
+      "currentReason": "write: stays: the storefront listing worker consumes (reads and deletes) the append-only sales log in the statement that folds it into the bestseller key (listing.rs)",
+      "targetState": "Rebuildable tenant-isolated Userland Read-Projection / owner read port for orders.order_product_sales",
+      "status": "eliminated"
+    },
+    {
+      "id": "catalog.shop_environments",
+      "component": "catalog",
+      "table": "shop_environments",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)",
+      "targetState": "Media job environment admission moves behind Kernel/Core environment authority",
+      "status": "eliminated"
+    },
+    {
+      "id": "catalog.tenants",
+      "component": "catalog",
+      "table": "tenants",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)",
+      "targetState": "Media job tenant admission moves behind Kernel/Core principal authority",
+      "status": "eliminated"
+    },
+    {
+      "id": "customers.shop_environments",
+      "component": "customers",
+      "table": "shop_environments",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)",
+      "targetState": "Buyer session environment check moves behind Kernel/Core authority",
+      "status": "eliminated"
+    },
+    {
+      "id": "customers.tenants",
+      "component": "customers",
+      "table": "tenants",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)",
+      "targetState": "Buyer session tenant check moves behind Kernel/Core authority",
+      "status": "eliminated"
+    },
+    {
+      "id": "identity.app_packages",
+      "component": "identity",
+      "table": "app_packages",
+      "owner": "apps",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: stays: identity.sql admits an app integration key only while its package is active with the same digest, inside the one authoritative credential snapshot (identity.sql)",
+      "targetState": "App key/package admission moves behind Kernel/Core Principal & Mandate contract",
+      "status": "eliminated"
+    },
+    {
+      "id": "identity.sales_channels",
+      "component": "identity",
+      "table": "sales_channels",
+      "owner": "marketing",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: stays: identity.sql reads the request channel document inside the one authoritative credential snapshot (identity.sql)",
+      "targetState": "Channel scope admission moves behind Kernel/Core scope contract",
+      "status": "eliminated"
+    },
+    {
+      "id": "identity.shop_environments",
+      "component": "identity",
+      "table": "shop_environments",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: stays: identity.sql scopes the selected stage or preview to its live shop inside the one authoritative credential snapshot; agent authority and MFA resolve the live shop the same way (agent_authority.rs, identity.sql, mfa.rs)",
+      "targetState": "Environment admission moves behind Kernel/Core scope contract",
+      "status": "eliminated"
+    },
+    {
+      "id": "identity.tenants",
+      "component": "identity",
+      "table": "tenants",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: stays: identity.sql reads the live shop status inside the one authoritative credential snapshot; workspace lists and agent authority join shop status and names to memberships (agent_authority.rs, broker.rs, identity.sql, sessions.rs)",
+      "targetState": "Tenant principal status moves behind Kernel/Core principal authority",
+      "status": "eliminated"
+    },
+    {
+      "id": "intelligence.exposures",
+      "component": "intelligence",
+      "table": "exposures",
+      "owner": "checkout",
+      "access": "write",
+      "category": "C",
+      "currentReason": "write: storefront personalization records and reads experiment exposures; the shop overview counts them in its learning timeline (overview.sql, personalization.rs)",
+      "targetState": "Remove direct write from optional intelligence into checkout exposures",
+      "status": "eliminated"
+    },
+    {
+      "id": "intelligence.privacy_consents",
+      "component": "intelligence",
+      "table": "privacy_consents",
+      "owner": "shop",
+      "access": "write",
+      "category": "C",
+      "currentReason": "write: consent receipts are written and the shared consent filter joins them with behaviour events (behavior_eligible.sql, consent.rs)",
+      "targetState": "Remove direct write from optional intelligence into shop privacy_consents",
+      "status": "eliminated"
+    },
+    {
+      "id": "intelligence.shop_environments",
+      "component": "intelligence",
+      "table": "shop_environments",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: sandbox and preview requests resolve their live shop inside admission, claim and work statements; studio owns the table and depends on this component (agent_controls.rs, embedding_job_claim.sql, embedding_jobs.rs, product_reads.rs, scenario_reports.rs, vector_claim.sql, work_tasks.rs)",
+      "targetState": "Environment admission moves behind Core/Kernel authority port",
+      "status": "eliminated"
+    },
+    {
+      "id": "intelligence.tenants",
+      "component": "intelligence",
+      "table": "tenants",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: embedding and vector claims join the shop row to skip inactive shops inside the claim statement (embedding_generations.rs, embedding_job_claim.sql, vector_claim.sql)",
+      "targetState": "Tenant status admission moves behind Core/Kernel authority port",
+      "status": "eliminated"
+    },
+    {
+      "id": "intelligence.translation_jobs",
+      "component": "intelligence",
+      "table": "translation_jobs",
+      "owner": "catalog",
+      "access": "write",
+      "category": "C",
+      "currentReason": "write: agent runs cancel the translation jobs they started and wake work tasks once their jobs stopped (agent_runs.rs, work_tasks.rs)",
+      "targetState": "Remove direct catalog translation_jobs mutation from optional intelligence",
+      "status": "eliminated"
+    },
+    {
+      "id": "orders.carts",
+      "component": "orders",
+      "table": "carts",
+      "owner": "checkout",
+      "access": "write",
+      "category": "A",
+      "currentReason": "write: order mutations and notes mirror the order into the cart order snapshot the buyer reads (account_orders.rs, downloads.rs, order_list.rs, order_mutation.rs)",
+      "targetState": "Order state mirroring into carts eliminated via Binding (Offer -> Quote -> Agreement)",
+      "status": "eliminated"
+    },
+    {
+      "id": "payments.carts",
+      "component": "payments",
+      "table": "carts",
+      "owner": "checkout",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: commands.rs checks the original cart token against the attempt and order. The ledger mirrors updates through the host port (order_ledger.rs).",
+      "targetState": "Direct cart token lookup replaced by Kernel Quote/Agreement binding",
+      "status": "eliminated"
+    },
+    {
+      "id": "payments.orders",
+      "component": "payments",
+      "table": "orders",
+      "owner": "orders",
+      "access": "write",
+      "category": "A",
+      "currentReason": "write: the payment ledger updates the order payment state (commands.rs, instructions.rs, order_ledger.rs, remote.rs)",
+      "targetState": "Payment ledger state updates absorbed into Kernel Conserved Ledger + Obligation DAG",
+      "status": "eliminated"
+    },
+    {
+      "id": "shop.company_logos",
+      "component": "shop",
+      "table": "company_logos",
+      "owner": "orders",
+      "access": "write",
+      "category": "C",
+      "currentReason": "write: stays: the sandbox copy and release copy company logos with the settings they belong to inside the staging transaction (staging.rs)",
+      "targetState": "Decouple shop staging direct write to orders.company_logos",
+      "status": "eliminated"
+    },
+    {
+      "id": "shop.company_overrides",
+      "component": "shop",
+      "table": "company_overrides",
+      "owner": "orders",
+      "access": "write",
+      "category": "C",
+      "currentReason": "write: stays: the sandbox copy and release copy per-channel company data with the channel settings inside the staging transaction; channel deletion counts them under the same lock (staging.rs, channel_settings.rs)",
+      "targetState": "Decouple shop staging direct write to orders.company_overrides",
+      "status": "eliminated"
+    },
+    {
+      "id": "shop.read_context_versions",
+      "component": "shop",
+      "table": "read_context_versions",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: stays: public_version.sql combines the language registry version with the settings, override and channel versions in the one statement a cached public response is keyed on (public_version.sql)",
+      "targetState": "Context version resolution moved behind Core authority port",
+      "status": "eliminated"
+    },
+    {
+      "id": "shop.shop_environments",
+      "component": "shop",
+      "table": "shop_environments",
+      "owner": "core",
+      "access": "read",
+      "category": "A",
+      "currentReason": "read: stays: access_snapshot.sql scopes a stage or preview to its live shop inside the request snapshot; operator views exclude sandboxes from live shops (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)",
+      "targetState": "Environment snapshot moved behind Core authority port",
+      "status": "eliminated"
+    },
+    {
+      "id": "shop.tenants",
+      "component": "shop",
+      "table": "tenants",
+      "owner": "core",
+      "access": "write",
+      "category": "A",
+      "currentReason": "write: stays: the access snapshot reads the live shop status in one statement; operator lifecycle locks and changes the status and status revision of a live shop next to the sandbox check (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)",
+      "targetState": "Tenant status mutation moved behind Core/Kernel principal owner port",
+      "status": "eliminated"
     },
     {
       "id": "studio.shop_environments",
@@ -638,7 +641,7 @@
       "category": "A",
       "currentReason": "write: app_previews.rs extends preview_until directly. Staging, task and reporting paths also read environment records. Move the preview update behind the core environment owner.",
       "targetState": "Preview TTL write moved behind Core environment owner port",
-      "status": "triaged"
+      "status": "eliminated"
     },
     {
       "id": "studio.tenants",
@@ -649,7 +652,7 @@
       "category": "A",
       "currentReason": "read: the bulk export lease admits only jobs of active shops inside its SKIP LOCKED claim statement (bulk_exports.rs)",
       "targetState": "Bulk export tenant admission moved behind Core principal owner port",
-      "status": "triaged"
+      "status": "eliminated"
     }
   ]
 }

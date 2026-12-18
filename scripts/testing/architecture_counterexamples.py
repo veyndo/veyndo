@@ -96,7 +96,8 @@ def verify_triage_completeness():
         assert item["targetState"], item
         actual_pairs[(item["component"], item["table"])] = item["access"]
     assert actual_pairs == expected_pairs, "Triage mismatch against components.json foreign_tables"
-    print(f"PASS triage completeness: {len(actual_pairs)}/58 accesses classified (0 unclassified)")
+    assert all(item["access"] == "read" for item in entries), "Foreign writes still remain in triage"
+    print(f"PASS triage completeness: {len(actual_pairs)} remaining Cat-B reads classified (0 Cat A, 0 Cat C, 0 writes)")
 
 
 def run_cli_check(manifest_path: Path | None, commit: str, pg_ver: str | None = None, strict: bool = True):

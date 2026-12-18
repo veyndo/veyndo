@@ -51,7 +51,7 @@ def validate(rows, suites):
                 or name in bindings or set(bindings) - rows.keys()
                 or set(bindings.values()) - set(KINDS)):
             raise ValueError(f'{name}: classify each declared relationship once')
-        for table, reason in row['foreign_tables'].items():
+        for table, reason in row.get('foreign_tables', {}).items():
             if not re.fullmatch(r'(read|write):\s*\S.+', reason):
                 raise ValueError(f'{name}: missing reason for {table}')
     visited = set()
@@ -194,7 +194,7 @@ def build(tree):
             if not any(tree.owner[site] == 'host' for site in sites['adapters']):
                 raise ValueError(f'{name}: missing host adapter for {dep}: {symbol}')
         foreign = {}
-        for table, reason in row['foreign_tables'].items():
+        for table, reason in row.get('foreign_tables', {}).items():
             mode = used.get((name, table))
             # The connector binary has its own source tree and no foreign table entries.
             if not mode or not reason.startswith(mode + ':'):

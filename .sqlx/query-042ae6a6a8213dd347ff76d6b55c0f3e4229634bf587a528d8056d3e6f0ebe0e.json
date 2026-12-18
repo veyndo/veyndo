@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_model_locks (\n                tenant, id, model_id, version, digest, project_lock_digest, canonical_json, status\n            )\n            VALUES ($1, $2, $3, $4, $5, $6, $7, 'published')\n            ON CONFLICT (tenant, model_id, version) DO NOTHING\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "042ae6a6a8213dd347ff76d6b55c0f3e4229634bf587a528d8056d3e6f0ebe0e"
+}

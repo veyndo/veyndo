@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.live_tenant AS \"parent?\", t.status AS \"status!\", e.preview_owner, e.preview_until>statement_timestamp() AS preview_valid\n           FROM (SELECT $1::text AS tenant) s\n           LEFT JOIN shop_environments e ON e.tenant=s.tenant\n           JOIN tenants t ON t.id=coalesce(e.live_tenant,s.tenant)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "parent?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shop_environments",
+            "name": "live_tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "preview_owner",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shop_environments",
+            "name": "preview_owner"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "preview_valid",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "b0bf83956abdf7012c5e5e6be90ff2ea80909b3d420ec4f2580a1e33ac8777da"
+}

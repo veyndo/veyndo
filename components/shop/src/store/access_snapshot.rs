@@ -8,9 +8,6 @@ use veyndo_core::{Result, State};
 struct Row {
     tenant: String,
     channel: String,
-    exists: bool,
-    parent: Option<String>,
-    status: Option<String>,
     channel_data: Option<Value>,
     channel_revision: Option<i64>,
     origin: Option<String>,
@@ -24,15 +21,17 @@ pub async fn load(
     tenant: &str,
     channel: &str,
 ) -> Result<Arc<AccessSnapshot>> {
+    let mut tx = a.db.begin_read_snapshot().await?;
     let r = sqlx::query_file_as!(Row, "src/store/access_snapshot.sql", alias, tenant, channel)
-        .fetch_one(&a.db)
+        .fetch_one(&mut *tx)
         .await?;
+    let scope = veyndo_core::store::environments::resolve_access(&mut *tx, &r.tenant).await?;
     Ok(Arc::new(AccessSnapshot {
         tenant: r.tenant,
         channel_id: r.channel,
-        exists: r.exists,
-        parent: r.parent,
-        status: r.status,
+        exists: scope.exists,
+        parent: scope.parent,
+        status: scope.status,
         channel: r.channel_data.map(|data| ChannelSnapshot {
             data,
             revision: r.channel_revision.unwrap_or_default(),
@@ -46,5 +45,5 @@ pub async fn load(
 
 /// The lifecycle status of the live shop behind a shop or its sandbox.
 pub async fn live_status(a: &State, t: &str) -> Result<Option<String>> {
-    Ok(sqlx::query_scalar!("SELECT t.status FROM tenants t WHERE t.id=coalesce((SELECT live_tenant FROM shop_environments WHERE tenant=$1),$1)", t).fetch_optional(&a.db).await?)
+    veyndo_core::store::tenants::status_for_scope(&a.db, t).await
 }

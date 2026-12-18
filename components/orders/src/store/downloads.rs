@@ -58,14 +58,32 @@ pub async fn file_object(
         Some(email) => accounts()?.id_by_email(a, tenant, email).await?,
         None => None,
     };
+    let guest_ok = if !cart_token.is_empty() {
+        if let Some(cart_id) =
+            crate::store::payment_ledger::order_cart_id(&a.db, tenant, order).await?
+        {
+            crate::ports::carts()?
+                .is_storefront_guest_token(a, tenant, &cart_id, cart_token)
+                .await?
+        } else {
+            false
+        }
+    } else {
+        false
+    };
     Ok(sqlx::query_as!(
         DownloadObject,
-        r#"SELECT a.mime,a.filename,a.digest,a.object_key,o.data FROM order_downloads d JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id JOIN carts c ON c.id=o.cart_id AND c.tenant=o.tenant WHERE d.tenant=$1 AND d.order_id=$3 AND d.asset_id=$4 AND (($2::text IS NOT NULL AND (o.data->'orderCustomer'->>'customerId')=$2) OR (length($5)>0 AND c.token=$5 AND c.data->>'admin_actor' IS NULL AND c.data->>'pos_actor' IS NULL))"#,
+        r#"SELECT a.mime,a.filename,a.digest,a.object_key,o.data
+           FROM order_downloads d
+           JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id
+           JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id
+           WHERE d.tenant=$1 AND d.order_id=$3 AND d.asset_id=$4
+             AND (($2::text IS NOT NULL AND (o.data->'orderCustomer'->>'customerId')=$2) OR $5)"#,
         tenant,
         customer,
         order,
         asset,
-        cart_token
+        guest_ok
     )
     .fetch_optional(&a.db)
     .await?)
@@ -85,14 +103,32 @@ pub async fn file(
         Some(email) => accounts()?.id_by_email(a, tenant, email).await?,
         None => None,
     };
+    let guest_ok = if !cart_token.is_empty() {
+        if let Some(cart_id) =
+            crate::store::payment_ledger::order_cart_id(&a.db, tenant, order).await?
+        {
+            crate::ports::carts()?
+                .is_storefront_guest_token(a, tenant, &cart_id, cart_token)
+                .await?
+        } else {
+            false
+        }
+    } else {
+        false
+    };
     Ok(sqlx::query_as!(
         DownloadFile,
-        r#"SELECT a.mime,a.filename,a.content,o.data FROM order_downloads d JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id JOIN carts c ON c.id=o.cart_id AND c.tenant=o.tenant WHERE d.tenant=$1 AND d.order_id=$3 AND d.asset_id=$4 AND (($2::text IS NOT NULL AND (o.data->'orderCustomer'->>'customerId')=$2) OR (length($5)>0 AND c.token=$5 AND c.data->>'admin_actor' IS NULL AND c.data->>'pos_actor' IS NULL))"#,
+        r#"SELECT a.mime,a.filename,a.content,o.data
+           FROM order_downloads d
+           JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id
+           JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id
+           WHERE d.tenant=$1 AND d.order_id=$3 AND d.asset_id=$4
+             AND (($2::text IS NOT NULL AND (o.data->'orderCustomer'->>'customerId')=$2) OR $5)"#,
         tenant,
         customer,
         order,
         asset,
-        cart_token
+        guest_ok
     )
     .fetch_optional(&a.db)
     .await?)

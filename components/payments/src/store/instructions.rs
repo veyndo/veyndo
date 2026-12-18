@@ -21,13 +21,8 @@ pub async fn publish(
     context: &Value,
 ) -> Result<()> {
     let input: PublishInput = view(context);
-    let mut order: Value = sqlx::query_scalar!(
-        "SELECT data FROM orders WHERE tenant=$1 AND id=$2",
-        p.tenant,
-        p.order
-    )
-    .fetch_one(&mut **tx)
-    .await?;
+    let mut order =
+        veyndo_orders::store::payment_ledger::order_document(&mut **tx, &p.tenant, &p.order).await?;
     strip_cart_token(&mut order)?;
     let available = InstructionsAvailable {
         order_id: &p.order,

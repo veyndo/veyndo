@@ -272,8 +272,12 @@ pub async fn public_version(
     tenant: &str,
     channel: &str,
 ) -> Result<Option<String>> {
-    let row = sqlx::query_file!("src/store/public_version.sql", tenant, channel)
-        .fetch_optional(&a.db)
+    let mut tx = a.db.begin_read_snapshot().await?;
+    let lang = veyndo_core::store::read_context::version_opt(&mut tx, "languages")
+        .await?
+        .unwrap_or_else(|| "-".to_owned());
+    let row = sqlx::query_file!("src/store/public_version.sql", tenant, channel, lang)
+        .fetch_optional(&mut *tx)
         .await?;
     Ok(row.filter(|r| r.channel_exists).map(|r| r.version))
 }

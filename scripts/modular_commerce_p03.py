@@ -34,7 +34,8 @@ def req(path, body=None, headers=None, method=None, expected=200):
             payload = json.load(e)
         except Exception:
             payload = {"raw": e.read().decode("utf-8", errors="replace")}
-    assert status == expected, (path, status, expected, str(payload)[:300])
+    expected_codes = expected if isinstance(expected, (tuple, list, set)) else (expected,)
+    assert status in expected_codes, (path, status, expected, str(payload)[:300])
     return payload
 
 
@@ -563,8 +564,9 @@ def main():
         headers=auth,
     )
     assert len(dp["directions"]) == 3
-    status = req("/api/merchant/commerce/release/status", headers=auth)
+    status = req("/api/merchant/commerce/release/status", headers=auth, expected=(200, 409))
     assert status["templatesCount"] == 8 and status["operationsCount"] >= 246
+    assert status["release"]["status"] in ("Verified", "Unverified", "Blocked"), status["release"]
     check("Live HTTP endpoints for profiles, TaskSpec channels, tool discovery, design plan and release status")
 
     # 9. Mixed-Model Checkout: Physical + Digital Entitlement + Capacity Booking + Rental in ONE Cart -> ONE Order

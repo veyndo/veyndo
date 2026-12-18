@@ -1,0 +1,19 @@
+{
+  "id": "dtc-retail",
+  "version": "1.0.0",
+  "title": "DTC Retail",
+  "capabilities": [
+    { "id": "catalog.resources", "version": "^1.0.0" },
+    { "id": "inventory.reservations", "version": "^1.0.0" },
+    { "id": "checkout.purchase", "version": "^1.2.0" },
+    { "id": "orders.fulfilment", "version": "^1.0.0" },
+    { "id": "payments.settlement", "version": "^1.0.0" },
+    { "id": "shipping.delivery", "version": "^1.0.0" }
+  ],
+  "parameters": {
+    "allocationMode": "unit_stock",
+    "billingMode": "prepaid_capture",
+    "fulfilmentMode": "shipment",
+    "userlandProfile": "profiles/dtc-retail"
+  }
+}

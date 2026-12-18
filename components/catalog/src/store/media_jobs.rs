@@ -186,7 +186,11 @@ pub struct Claimed {
 
 /// Takes the oldest queued job of an active shop; a preview environment counts with its live shop.
 pub async fn claim(a: &State) -> Result<Option<Claimed>> {
-    Ok(sqlx::query_as!(Claimed, r#"UPDATE media_jobs SET state='processing',started_at=now() WHERE (tenant,id)=(SELECT tenant,id FROM media_jobs WHERE state='queued' AND EXISTS(SELECT 1 FROM tenants t WHERE t.id=coalesce((SELECT live_tenant FROM shop_environments WHERE tenant=media_jobs.tenant),media_jobs.tenant) AND t.status='active') ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING tenant,id,product_id,request"#)
+    let active = veyndo_core::store::tenants::active_scope_ids(&a.db).await?;
+    if active.is_empty() {
+        return Ok(None);
+    }
+    Ok(sqlx::query_as!(Claimed, r#"UPDATE media_jobs SET state='processing',started_at=now() WHERE (tenant,id)=(SELECT tenant,id FROM media_jobs WHERE state='queued' AND tenant=ANY($1) ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING tenant,id,product_id,request"#, &active)
         .fetch_optional(&a.db)
         .await?)
 }

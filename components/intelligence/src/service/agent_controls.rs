@@ -95,7 +95,7 @@ pub async fn admit_key(a: &State, h: &RequestContext, path: &str, method: &str) 
                 "Budgeted planning agents cannot mutate commerce or delegate credentials".into(),
             ));
         }
-        let permitted = store::key_permitted(&a.db, id, &tenant(h)?).await?;
+        let permitted = store::key_permitted(a, id, &tenant(h)?).await?;
         if !permitted {
             return Err(Error(
                 StatusCode::FORBIDDEN,

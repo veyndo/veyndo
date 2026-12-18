@@ -19,13 +19,7 @@ pub async fn order_document<'e>(
     tenant: &str,
     order: &str,
 ) -> Result<Value> {
-    Ok(sqlx::query_scalar!(
-        "SELECT data FROM orders WHERE tenant=$1 AND id=$2",
-        tenant,
-        order
-    )
-    .fetch_one(db)
-    .await?)
+    veyndo_orders::store::payment_ledger::order_document(db, tenant, order).await
 }
 
 /// The order fields the ledger reads back while updating the payment state.
@@ -57,12 +51,9 @@ pub async fn update_order(
     p: &Attempt,
     state: &str,
 ) -> Result<()> {
-    let mut o: Value = sqlx::query_scalar!(
-        "SELECT data FROM orders WHERE tenant=$1 AND id=$2 FOR UPDATE",
-        p.tenant,
-        p.order
+    let mut o: Value = veyndo_orders::store::payment_ledger::order_document_locked(
+        &mut **tx, &p.tenant, &p.order,
     )
-    .fetch_one(&mut **tx)
     .await?;
     merge(field(&mut o, "payment")?, Stated { state })?;
     let current = attempts::get(&mut **tx, &p.tenant, &p.id).await?;
@@ -102,14 +93,8 @@ pub async fn update_order(
     order_fields(&mut o);
     let cart = view::<LedgerOrder>(&o).cart.id;
     let cart = cart.as_str().unwrap();
-    sqlx::query!(
-        "UPDATE orders SET data=$1 WHERE tenant=$2 AND id=$3",
-        o,
-        p.tenant,
-        p.order
-    )
-    .execute(&mut **tx)
-    .await?;
+    veyndo_orders::store::payment_ledger::save_order_document(&mut **tx, &p.tenant, &p.order, &o)
+        .await?;
     host.mirror_cart_order(tx, &p.tenant, cart, &o).await?;
     let mut event_order = o.clone();
     strip_cart_token(&mut event_order)?;
@@ -148,25 +133,14 @@ pub async fn project_risk(
     order: &str,
     risk: &Value,
 ) -> Result<()> {
-    let mut o: Value = sqlx::query_scalar!(
-        "SELECT data FROM orders WHERE tenant=$1 AND id=$2 FOR UPDATE",
-        tenant,
-        order
-    )
-    .fetch_one(&mut **tx)
-    .await?;
+    let mut o: Value =
+        veyndo_orders::store::payment_ledger::order_document_locked(&mut **tx, tenant, order)
+            .await?;
     merge(field(&mut o, "payment")?, RiskProjection { risk })?;
     let revision = view::<LedgerOrder>(&o).revision.as_i64().unwrap_or(1) + 1;
     merge(&mut o, Revised { revision })?;
     order_fields(&mut o);
-    sqlx::query!(
-        "UPDATE orders SET data=$1 WHERE tenant=$2 AND id=$3",
-        o,
-        tenant,
-        order
-    )
-    .execute(&mut **tx)
-    .await?;
+    veyndo_orders::store::payment_ledger::save_order_document(&mut **tx, tenant, order, &o).await?;
     let cart = view::<LedgerOrder>(&o).cart.id;
     if let Some(cart) = cart.as_str() {
         host.mirror_cart_order(tx, tenant, cart, &o).await?;

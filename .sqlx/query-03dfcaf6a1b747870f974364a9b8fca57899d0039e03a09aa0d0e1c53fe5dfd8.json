@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT digest AS \"digest!\"\n            FROM public.kernel_model_locks\n            WHERE tenant = $1 AND model_id = $2 AND version = $3\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "digest!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_model_locks",
+            "name": "digest"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "03dfcaf6a1b747870f974364a9b8fca57899d0039e03a09aa0d0e1c53fe5dfd8"
+}

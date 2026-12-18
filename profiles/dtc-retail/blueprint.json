@@ -1,0 +1,116 @@
+{
+  "modelId": "dtc-retail",
+  "version": "1.0.0",
+  "requiredCapabilities": [
+    "catalog.resources",
+    "inventory.reservations",
+    "checkout.purchase",
+    "orders.fulfilment",
+    "payments.settlement",
+    "shipping.delivery"
+  ],
+  "pinnedPorts": {
+    "valuation": {
+      "portId": "veyndo.linear.valuation",
+      "version": "1.0.0",
+      "runtimeKind": "nativeRust",
+      "digest": "c7376525b40853b6787a58ce226b0bc5711034561a622072c0cd706bb05db0af"
+    }
+  },
+  "parameters": {
+    "currency": {
+      "unit": "money",
+      "required": true,
+      "min": 0,
+      "currency": "EUR",
+      "default": { "amountMinor": 0, "currency": "EUR" }
+    },
+    "taxRateBps": {
+      "unit": "percentage",
+      "required": true,
+      "min": 0,
+      "max": 10000,
+      "default": 1900
+    },
+    "quantity": {
+      "unit": "quantity",
+      "required": true,
+      "min": 1,
+      "default": 1
+    },
+    "fulfilmentLeadSeconds": {
+      "unit": "duration",
+      "required": true,
+      "min": 0,
+      "default": 86400
+    }
+  },
+  "values": {
+    "currency": { "amountMinor": 0, "currency": "EUR" },
+    "taxRateBps": 1900,
+    "quantity": 1,
+    "fulfilmentLeadSeconds": 86400
+  },
+  "obligations": [
+    {
+      "nodeKey": "allocate_stock",
+      "debtorParty": "merchant",
+      "creditorParty": "buyer",
+      "typeUri": "veyndo:allocation:reserve",
+      "payload": { "kind": "unit_stock" },
+      "state": "ready",
+      "triggerKind": "on_commit"
+    },
+    {
+      "nodeKey": "book_receivable",
+      "debtorParty": "buyer",
+      "creditorParty": "merchant",
+      "typeUri": "veyndo:ledger:receivable",
+      "payload": { "doubleEntry": "receivable_to_revenue" },
+      "state": "pending",
+      "triggerKind": "auto"
+    },
+    {
+      "nodeKey": "capture_payment",
+      "debtorParty": "merchant",
+      "creditorParty": "psp",
+      "typeUri": "veyndo:effect:psp.capture",
+      "payload": { "outbox": true },
+      "state": "pending",
+      "triggerKind": "effect"
+    },
+    {
+      "nodeKey": "ship_parcel",
+      "debtorParty": "merchant",
+      "creditorParty": "buyer",
+      "typeUri": "veyndo:obligation:shipment",
+      "payload": { "partialDeliveryAllowed": true },
+      "state": "pending",
+      "triggerKind": "manual"
+    },
+    {
+      "nodeKey": "attest_delivery",
+      "debtorParty": "carrier",
+      "creditorParty": "buyer",
+      "typeUri": "veyndo:attest:delivery",
+      "payload": { "returnAmendmentSupported": true },
+      "state": "pending",
+      "triggerKind": "attestation"
+    }
+  ],
+  "edges": [
+    { "fromNode": "allocate_stock", "toNode": "book_receivable", "edgeKind": "precondition" },
+    { "fromNode": "book_receivable", "toNode": "capture_payment", "edgeKind": "precondition" },
+    { "fromNode": "capture_payment", "toNode": "ship_parcel", "edgeKind": "precondition" },
+    { "fromNode": "ship_parcel", "toNode": "attest_delivery", "edgeKind": "precondition" }
+  ],
+  "submodels": [],
+  "crossEdges": [],
+  "exports": [
+    "allocate_stock",
+    "book_receivable",
+    "capture_payment",
+    "ship_parcel",
+    "attest_delivery"
+  ]
+}

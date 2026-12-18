@@ -9,9 +9,11 @@ mod catalog;
 pub(crate) mod checkout;
 mod checkout_policy;
 mod customers;
+mod identity;
 pub(crate) mod inference;
 mod inventory;
 mod marketing;
+mod orders_kernel;
 mod payments;
 mod pricing;
 mod procurement;
@@ -29,6 +31,7 @@ pub(crate) fn register(a: &App) {
 /// Registers every process-wide port implementation; repeated calls keep the first registration.
 pub(crate) fn install() {
     veyndo_cognition::ports::install(Box::new(inference::Host));
+    veyndo_identity::ports::install_scope(Box::new(identity::Scope));
     veyndo_app_platform::ports::install_directory(Box::new(apps::Directory));
     veyndo_orders::ports::install_reservations(Box::new(inventory::Inventory));
     veyndo_payments::ports::install_reservations(Box::new(inventory::Inventory));
@@ -42,6 +45,9 @@ pub(crate) fn install() {
         veyndo_checkout::ports::install_accounts(Box::new(accounts::Accounts));
         veyndo_orders::ports::install_accounts(Box::new(accounts::Accounts));
     }
+    veyndo_orders::ports::install_carts(Box::new(checkout::OrderCartAdapter));
+    veyndo_orders::ports::install_kernel_projection(Box::new(orders_kernel::KernelOrderAdapter));
+    veyndo_payments::ports::install_carts(Box::new(payments::PaymentCartAdapter));
     if crate::project::process_includes("marketing") {
         veyndo_checkout::ports::install_policy(Box::new(checkout_policy::Policy));
     }

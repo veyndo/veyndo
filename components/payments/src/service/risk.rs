@@ -891,7 +891,7 @@ pub async fn list(a: &State, h: &RequestContext, filter: Option<&str>) -> Result
     }) {
         return Err(bad("Unknown risk filter"));
     }
-    let rows = store::list(&a.db, &t, filter).await?;
+    let rows = store::list(a, &t, filter).await?;
     let open = rows
         .iter()
         .filter(|r| r.review.as_deref() == Some("open"))
@@ -905,7 +905,7 @@ pub async fn list(a: &State, h: &RequestContext, filter: Option<&str>) -> Result
 pub async fn read(a: &State, h: &RequestContext, id: &str) -> Result<Value> {
     let t = merchant(h)?;
     permit(h, "payments.read")?;
-    let row = store::get(&a.db, &t, id).await?.ok_or(Error(
+    let row = store::get(a, &t, id).await?.ok_or(Error(
         StatusCode::NOT_FOUND,
         "Risk assessment not found".into(),
     ))?;
@@ -980,7 +980,7 @@ pub async fn review(
         "decline" => Decision::Decline,
         _ => return Err(bad("decision must be approve or decline")),
     };
-    let found = store::get(&a.db, &t, id).await?.ok_or(Error(
+    let found = store::get(a, &t, id).await?.ok_or(Error(
         StatusCode::NOT_FOUND,
         "Risk assessment not found".into(),
     ))?;

@@ -202,15 +202,17 @@ impl ModelRegistry {
             }
         }
         for (name, val) in bindings {
-            if !def.parameters.contains_key(name) {
+            let Some(spec) = def.parameters.get(name) else {
                 return Err(format!("{prefix}: unknown parameter {name} for {}", def.id));
-            }
+            };
+            validate_param_unit_and_value(name, spec, val)?;
             effective.insert(name.clone(), val.clone());
         }
         for (name, val) in &def.values {
-            if !def.parameters.contains_key(name) {
+            let Some(spec) = def.parameters.get(name) else {
                 return Err(format!("{prefix}: unknown parameter value {name} for {}", def.id));
-            }
+            };
+            validate_param_unit_and_value(name, spec, val)?;
             effective.entry(name.clone()).or_insert_with(|| val.clone());
         }
         if !effective.is_empty() {
@@ -281,11 +283,55 @@ impl ModelRegistry {
             } else {
                 format!("{prefix}::{exp}")
             };
+            let bound = out.contains_key(&fq)
+                || exports.contains(&fq)
+                || def.parameters.contains_key(exp.as_str());
+            if !bound {
+                return Err(format!("unbound export '{exp}' in {}@{}", def.id, def.version));
+            }
             exports.insert(fq);
         }
         stack.pop();
         Ok(())
     }
+}
+
+fn validate_param_unit_and_value(name: &str, spec: &ParameterSpec, val: &Value) -> Check<()> {
+    if let Some(expected_unit) = spec.unit.as_deref()
+        && let Some(actual_unit) = val.get("unit").and_then(|v| v.as_str())
+        && !actual_unit.eq_ignore_ascii_case(expected_unit)
+    {
+        return Err(format!(
+            "unit conflict for '{name}': expected '{expected_unit}', got '{actual_unit}'"
+        ));
+    }
+    match spec.value_type.trim().to_ascii_lowercase().as_str() {
+        "integer" | "i64" | "money" | "duration" | "quantity" => {
+            if val.as_i64().is_none()
+                && val.get("amountMinor").and_then(|v| v.as_i64()).is_none()
+                && val.get("seconds").and_then(|v| v.as_i64()).is_none()
+                && val.get("value").and_then(|v| v.as_i64()).is_none()
+            {
+                return Err(format!("parameter '{name}' expects integer value matching type '{}'", spec.value_type));
+            }
+        }
+        "percentage" => {
+            let bps = val
+                .as_i64()
+                .or_else(|| val.get("bps").and_then(|v| v.as_i64()))
+                .ok_or_else(|| format!("parameter '{name}' expects percentage bps integer"))?;
+            if !(0..=10_000).contains(&bps) {
+                return Err(format!("parameter '{name}' percentage bps {bps} out of 0..=10000"));
+            }
+        }
+        "boolean" | "bool" => {
+            if val.as_bool().is_none() {
+                return Err(format!("parameter '{name}' expects boolean value"));
+            }
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 /// CLI entrypoint for `--model-compile FILE ROOT [VERSION_REQ]`.
@@ -307,8 +353,48 @@ pub fn run(args: Vec<String>) -> Check<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{
+        ModelDefinition, ModelEntry, ModelRegistry, ParameterSpec,
+    };
     use serde_json::json;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn unit_conflict_and_unbound_export_fail_at_compile_time() {
+        let mut reg = ModelRegistry::default();
+        reg.register(ModelDefinition {
+            id: "broken-export".into(),
+            version: "1.0.0".into(),
+            parameters: BTreeMap::new(),
+            values: BTreeMap::new(),
+            entries: vec![],
+            exports: vec!["missing_entry".into()],
+        })
+        .unwrap();
+        let err = reg.compile("broken-export", "^1.0.0").unwrap_err();
+        assert!(err.contains("unbound export"), "{err}");
+
+        let mut reg2 = ModelRegistry::default();
+        reg2.register(ModelDefinition {
+            id: "money-node".into(),
+            version: "1.0.0".into(),
+            parameters: BTreeMap::from([(
+                "deposit".into(),
+                ParameterSpec {
+                    value_type: "money".into(),
+                    unit: Some("EUR".into()),
+                    required: true,
+                    default: None,
+                },
+            )]),
+            values: BTreeMap::from([("deposit".into(), json!({"amountMinor": 500, "unit": "USD"}))]),
+            entries: vec![],
+            exports: vec![],
+        })
+        .unwrap();
+        let unit_err = reg2.compile("money-node", "^1.0.0").unwrap_err();
+        assert!(unit_err.contains("unit conflict"), "{unit_err}");
+    }
 
     #[test]
     fn recursive_models_isolate_multiple_instances_and_are_order_invariant() {

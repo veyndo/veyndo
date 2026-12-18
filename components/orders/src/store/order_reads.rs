@@ -37,14 +37,26 @@ struct ActivityEntry<'a> {
 
 /// The order without its cart token, with creation time and the customer's email.
 pub async fn detail(a: &State, t: &str, id: &str) -> Result<Value> {
-    let r=sqlx::query!(r#"SELECT o.data #- '{cart,token}' AS "data!",o.custom,o.created_at::text AS created,coalesce(o.data->'orderCustomer'->>'email',c.data->>'email') AS email FROM orders o JOIN carts c ON c.id=o.cart_id WHERE o.tenant=$1 AND o.id=$2"#, t, id).fetch_optional(&a.db).await?.ok_or(Error(StatusCode::NOT_FOUND,"Order not found".into()))?;
+    let r = sqlx::query!(
+        r#"SELECT data #- '{cart,token}' AS "data!",custom,created_at::text AS created,cart_id,data->'orderCustomer'->>'email' AS email FROM orders WHERE tenant=$1 AND id=$2"#,
+        t,
+        id
+    )
+    .fetch_optional(&a.db)
+    .await?
+    .ok_or(Error(StatusCode::NOT_FOUND, "Order not found".into()))?;
+    let email = if r.email.is_some() {
+        r.email
+    } else {
+        crate::ports::carts()?.email_of(a, t, &r.cart_id).await?
+    };
     let mut v: Value = r.data;
     crate::domain::order_fields::order_fields(&mut v);
     merge(
         &mut v,
         DetailFacts {
             created_at: &r.created,
-            customer_email: &r.email,
+            customer_email: &email,
             custom: &r.custom,
         },
     )?;
@@ -100,7 +112,16 @@ pub async fn note(a: &State, h: &RequestContext, t: &str, id: &str, v: &Value) -
     )
     .execute(&mut *tx)
     .await?;
-    sqlx::query!("UPDATE carts SET data=jsonb_set(carts.data,'{order}',o.data) FROM orders o WHERE carts.id=o.cart_id AND o.tenant=$1 AND o.id=$2 AND carts.data->'order'->>'compact' IS DISTINCT FROM 'true'", t, id).execute(&mut *tx).await?;
+    let updated_row = sqlx::query!(
+        "SELECT cart_id, data FROM orders WHERE tenant=$1 AND id=$2",
+        t,
+        id
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    crate::ports::carts()?
+        .mirror_order_if_not_compact(&mut *tx, t, &updated_row.cart_id, &updated_row.data)
+        .await?;
     tx.commit().await?;
     Ok(())
 }

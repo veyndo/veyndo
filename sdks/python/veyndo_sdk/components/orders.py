@@ -18,6 +18,11 @@ class OrdersApi:
         """`GET /api/merchant/commerce/agreements/{id}`. Permission `orders.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/agreements/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_orders_by_id_projection(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/orders/{id}/projection`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/orders/{id}/projection", {"id": id}, body=body, query=query, headers=headers)
+
     def get_merchant_order_state_machine(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/order-state-machine`. Permission `orders.read`."""
@@ -32,6 +37,11 @@ class OrdersApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/orders/{id}`. Permission `orders.read`."""
         return self._transport.request("GET", "/api/merchant/orders/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_orders_by_id_projection(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/orders/{id}/projection`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/orders/{id}/projection", {"id": id}, body=body, query=query, headers=headers)
 
     def get_merchant_orders_by_id_receipts(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

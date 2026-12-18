@@ -4,12 +4,7 @@ use veyndo_core::{Result, State};
 
 /// The live shop behind a sandbox; account security is managed only where there is none.
 pub async fn live_shop(a: &State, tenant: &str) -> Result<Option<String>> {
-    Ok(sqlx::query_scalar!(
-        "SELECT live_tenant FROM shop_environments WHERE tenant=$1",
-        tenant
-    )
-    .fetch_optional(&a.db)
-    .await?)
+    veyndo_core::store::environments::parent(a, tenant).await
 }
 
 /// Whether the second factor is on, its revision and how many recovery codes remain.

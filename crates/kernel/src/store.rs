@@ -1,15 +1,33 @@
 //! Ring-0 PostgreSQL 7-atom store enforcing tenant RLS, pool locking, conservation triggers, and outbox isolation.
 use crate::allocation::{Allocation, AllocationState, ResourcePool, TimeWindow};
-use crate::binding::{Agreement, ModelLock, OfferVersion, Quote};
+use crate::binding::{Agreement, Amendment, ModelLock, OfferVersion, Quote};
 use crate::effects::{Attestation, EffectOutcome, EffectState, MeterReading, OutboxEffect};
 use crate::ledger::{EntrySide, LedgerAccount, LedgerTransaction};
-use crate::obligation_dag::{ObligationDag, ObligationNode, ObligationState};
+use crate::obligation_dag::{ObligationDag, ObligationEdge, ObligationNode, ObligationState};
 use crate::principal::{Mandate, Principal};
 use crate::traits::{EffectAdapterPort, KernelError, ValuationPort, VersionedPortId, canonical_sha256};
 use crate::valuation::ValuationInput;
 use serde::{Deserialize, Serialize};
-use sqlx::{PgPool, Postgres, Row, Transaction};
+use sqlx::{PgConnection, PgPool, Postgres, Row, Transaction};
 use std::collections::{BTreeMap, BTreeSet};
+
+pub use crate::binding::AgreementProjection;
+
+/// Structured delta applied when accepting an immutable Agreement amendment.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AmendmentDelta {
+    #[serde(default)]
+    pub added_obligations: Vec<ObligationNode>,
+    #[serde(default)]
+    pub added_edges: Vec<ObligationEdge>,
+    #[serde(default)]
+    pub cancel_node_keys: Vec<String>,
+    #[serde(default)]
+    pub ledger_tx: Option<LedgerTransaction>,
+    #[serde(default)]
+    pub effects: Vec<NewOutboxEffect>,
+}
 
 const KERNEL_INIT_SQL: &str = include_str!("../../../migrations/kernel/0001-kernel-atoms.sql");
 
@@ -136,12 +154,14 @@ impl PgKernelStore {
         Ok(tx)
     }
 
-    /// Atom 1: Upsert a tenant-scoped external/internal Principal.
-    pub async fn upsert_principal(&self, principal: &Principal) -> Result<Principal, KernelError> {
+    /// Atom 1: Upsert a tenant-scoped external/internal Principal inside an existing tenant connection.
+    pub async fn upsert_principal_in_conn(
+        conn: &mut PgConnection,
+        principal: &Principal,
+    ) -> Result<Principal, KernelError> {
         if principal.id.trim().is_empty() || principal.party_ref.trim().is_empty() {
             return Err(KernelError::validation("principal id and party_ref required"));
         }
-        let mut tx = self.begin_tenant_tx(&principal.tenant).await?;
         let rev = sqlx::query_scalar!(
             r#"
             INSERT INTO public.kernel_principals (tenant, id, party_ref, display_kind, active, revision)
@@ -160,14 +180,21 @@ impl PgKernelStore {
             principal.active,
             principal.revision.max(1)
         )
-        .fetch_one(&mut *tx)
+        .fetch_one(conn)
         .await
         .map_err(|e| KernelError::internal(format!("upsert principal failed: {e}")))?;
+        let mut out = principal.clone();
+        out.revision = rev;
+        Ok(out)
+    }
+
+    /// Atom 1: Upsert a tenant-scoped external/internal Principal.
+    pub async fn upsert_principal(&self, principal: &Principal) -> Result<Principal, KernelError> {
+        let mut tx = self.begin_tenant_tx(&principal.tenant).await?;
+        let out = Self::upsert_principal_in_conn(&mut *tx, principal).await?;
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit principal failed: {e}")))?;
-        let mut out = principal.clone();
-        out.revision = rev;
         Ok(out)
     }
 
@@ -784,26 +811,28 @@ impl PgKernelStore {
         Ok(())
     }
 
-    /// Atom 4: Publish an immutable ModelLock after verifying acyclicity (rejects modified digests at same ID+version).
-    pub async fn publish_model_lock(&self, tenant: &str, lock: &ModelLock) -> Result<(), KernelError> {
+    /// Atom 4: Publish an immutable ModelLock inside an active tenant connection.
+    pub async fn publish_model_lock_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        lock: &ModelLock,
+    ) -> Result<(), KernelError> {
         let dag = ObligationDag::new(lock.definition.obligations.clone(), lock.definition.edges.clone());
         dag.validate_acyclic()?;
         let canonical = serde_json::to_value(lock)
             .map_err(|e| KernelError::internal(format!("serialize model lock failed: {e}")))?;
 
-        let mut tx = self.begin_tenant_tx(tenant).await?;
         let existing_digest = sqlx::query_scalar!(
             r#"
             SELECT digest AS "digest!"
             FROM public.kernel_model_locks
             WHERE tenant = $1 AND model_id = $2 AND version = $3
-            FOR UPDATE
             "#,
             tenant,
             lock.model_id,
             lock.version
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("check existing model lock failed: {e}")))?;
 
@@ -814,9 +843,6 @@ impl PgKernelStore {
                     lock.model_id, lock.version
                 )));
             }
-            tx.commit()
-                .await
-                .map_err(|e| KernelError::internal(format!("commit model lock idempotent failed: {e}")))?;
             return Ok(());
         }
 
@@ -826,6 +852,7 @@ impl PgKernelStore {
                 tenant, id, model_id, version, digest, project_lock_digest, canonical_json, status
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7, 'published')
+            ON CONFLICT (tenant, model_id, version) DO NOTHING
             "#,
             tenant,
             lock.id,
@@ -835,20 +862,49 @@ impl PgKernelStore {
             lock.project_lock_digest,
             canonical
         )
-        .execute(&mut *tx)
+        .execute(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("insert model lock failed: {e}")))?;
+
+        let persisted_digest = sqlx::query_scalar!(
+            r#"
+            SELECT digest AS "digest!"
+            FROM public.kernel_model_locks
+            WHERE tenant = $1 AND model_id = $2 AND version = $3
+            "#,
+            tenant,
+            lock.model_id,
+            lock.version
+        )
+        .fetch_one(conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("verify published model lock failed: {e}")))?;
+        if persisted_digest != lock.digest {
+            return Err(KernelError::conflict(format!(
+                "model '{}@{}' already published with different digest '{persisted_digest}'",
+                lock.model_id, lock.version
+            )));
+        }
+        Ok(())
+    }
+
+    /// Atom 4: Publish an immutable ModelLock after verifying acyclicity (rejects modified digests at same ID+version).
+    pub async fn publish_model_lock(&self, tenant: &str, lock: &ModelLock) -> Result<(), KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        Self::publish_model_lock_in_conn(&mut *tx, tenant, lock).await?;
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit model lock failed: {e}")))?;
         Ok(())
     }
 
-    /// Atom 4: Publish a versioned Offer bound to an immutable ModelLock.
-    pub async fn publish_offer(&self, offer: &OfferVersion) -> Result<(), KernelError> {
+    /// Atom 4: Publish a versioned Offer inside an active tenant connection.
+    pub async fn publish_offer_in_conn(
+        conn: &mut PgConnection,
+        offer: &OfferVersion,
+    ) -> Result<(), KernelError> {
         let params = serde_json::to_value(&offer.parameters)
             .map_err(|e| KernelError::internal(format!("serialize offer parameters failed: {e}")))?;
-        let mut tx = self.begin_tenant_tx(&offer.tenant).await?;
         sqlx::query!(
             r#"
             INSERT INTO public.kernel_offers (
@@ -865,18 +921,26 @@ impl PgKernelStore {
             params,
             offer.active
         )
-        .execute(&mut *tx)
+        .execute(conn)
         .await
         .map_err(|e| KernelError::internal(format!("insert offer failed: {e}")))?;
+        Ok(())
+    }
+
+    /// Atom 4: Publish a versioned Offer bound to an immutable ModelLock.
+    pub async fn publish_offer(&self, offer: &OfferVersion) -> Result<(), KernelError> {
+        let mut tx = self.begin_tenant_tx(&offer.tenant).await?;
+        Self::publish_offer_in_conn(&mut *tx, offer).await?;
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit offer failed: {e}")))?;
         Ok(())
     }
 
-    /// Atom 4: Compute server-side authoritative Quote using the pinned ValuationPort (ignores any client price claims).
-    pub async fn create_quote(
-        &self,
+    /// Atom 4: Compute server-side authoritative Quote inside an active tenant connection.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn create_quote_in_conn(
+        conn: &mut PgConnection,
         tenant: &str,
         quote_id: &str,
         offer_id: &str,
@@ -886,7 +950,6 @@ impl PgKernelStore {
         input: ValuationInput,
         ttl_seconds: i64,
     ) -> Result<Quote, KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
         let offer_active = sqlx::query_scalar!(
             r#"
             SELECT active AS "active!"
@@ -897,7 +960,7 @@ impl PgKernelStore {
             offer_id,
             offer_version
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("lookup offer failed: {e}")))?
         .ok_or_else(|| KernelError::validation(format!("offer '{offer_id}@{offer_version}' not found")))?;
@@ -919,7 +982,7 @@ impl PgKernelStore {
             port_meta.port_id,
             port_meta.version
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("lookup evaluator status failed: {e}")))?;
 
@@ -964,13 +1027,9 @@ impl PgKernelStore {
             valuation.total_minor,
             ttl_seconds
         )
-        .fetch_one(&mut *tx)
+        .fetch_one(conn)
         .await
         .map_err(|e| KernelError::internal(format!("insert quote failed: {e}")))?;
-
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit quote failed: {e}")))?;
 
         Ok(Quote {
             tenant: tenant.to_string(),
@@ -987,25 +1046,45 @@ impl PgKernelStore {
         })
     }
 
-    /// Atom 4+5+6+7: Atomically freeze Quote into immutable Agreement, instantiate Obligation DAG, commit allocations, post balanced ledger entries, and enqueue pending outbox effects.
+    /// Atom 4: Compute server-side authoritative Quote using the pinned ValuationPort (ignores any client price claims).
     #[allow(clippy::too_many_arguments)]
-    pub async fn commit_agreement(
+    pub async fn create_quote(
         &self,
         tenant: &str,
         quote_id: &str,
-        allocation_ids: &[String],
-        parties: Vec<String>,
-        pinned_provider_digests: BTreeMap<String, String>,
-        initial_ledger_tx: Option<LedgerTransaction>,
-        initial_effects: Vec<NewOutboxEffect>,
-        idempotency_key: &str,
-    ) -> Result<Agreement, KernelError> {
-        if idempotency_key.trim().is_empty() {
-            return Err(KernelError::validation("idempotency_key required"));
-        }
+        offer_id: &str,
+        offer_version: i32,
+        principal_id: &str,
+        port: &dyn ValuationPort,
+        input: ValuationInput,
+        ttl_seconds: i64,
+    ) -> Result<Quote, KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
+        let quote = Self::create_quote_in_conn(
+            &mut *tx,
+            tenant,
+            quote_id,
+            offer_id,
+            offer_version,
+            principal_id,
+            port,
+            input,
+            ttl_seconds,
+        )
+        .await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit quote failed: {e}")))?;
+        Ok(quote)
+    }
 
-        if let Some(existing) = sqlx::query!(
+    /// Lookup an immutable Agreement by its idempotency key inside an active tenant connection.
+    pub async fn find_agreement_by_idempotency_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        idempotency_key: &str,
+    ) -> Result<Option<Agreement>, KernelError> {
+        let row = sqlx::query!(
             r#"
             SELECT id AS "id!", quote_id AS "quote_id!", offer_id AS "offer_id!",
                    offer_version AS "offer_version!", offer_digest AS "offer_digest!",
@@ -1019,31 +1098,50 @@ impl PgKernelStore {
             tenant,
             idempotency_key
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("check agreement idempotency failed: {e}")))?
+        .map_err(|e| KernelError::internal(format!("check agreement idempotency failed: {e}")))?;
+
+        Ok(row.map(|existing| Agreement {
+            tenant: tenant.to_string(),
+            id: existing.id,
+            quote_id: existing.quote_id,
+            offer_id: existing.offer_id,
+            offer_version: existing.offer_version,
+            offer_digest: existing.offer_digest,
+            model_lock_id: existing.model_lock_id,
+            model_lock_digest: existing.model_lock_digest,
+            quote_digest: existing.quote_digest,
+            pinned_provider_digests: serde_json::from_value(existing.pinned_provider_digests)
+                .unwrap_or_default(),
+            agreement_digest: existing.agreement_digest,
+            parties: serde_json::from_value(existing.parties).unwrap_or_default(),
+            state: existing.state,
+            idempotency_key: idempotency_key.to_string(),
+            revision: existing.revision,
+        }))
+    }
+
+    /// Atom 4+5+6+7: Atomically commit a Quote into an immutable Agreement inside an active tenant connection.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn commit_agreement_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        quote_id: &str,
+        allocation_ids: &[String],
+        parties: Vec<String>,
+        pinned_provider_digests: BTreeMap<String, String>,
+        initial_ledger_tx: Option<LedgerTransaction>,
+        initial_effects: Vec<NewOutboxEffect>,
+        idempotency_key: &str,
+    ) -> Result<Agreement, KernelError> {
+        if idempotency_key.trim().is_empty() {
+            return Err(KernelError::validation("idempotency_key required"));
+        }
+        if let Some(existing) =
+            Self::find_agreement_by_idempotency_in_conn(&mut *conn, tenant, idempotency_key).await?
         {
-            tx.commit()
-                .await
-                .map_err(|e| KernelError::internal(format!("commit agreement idempotency failed: {e}")))?;
-            return Ok(Agreement {
-                tenant: tenant.to_string(),
-                id: existing.id,
-                quote_id: existing.quote_id,
-                offer_id: existing.offer_id,
-                offer_version: existing.offer_version,
-                offer_digest: existing.offer_digest,
-                model_lock_id: existing.model_lock_id,
-                model_lock_digest: existing.model_lock_digest,
-                quote_digest: existing.quote_digest,
-                pinned_provider_digests: serde_json::from_value(existing.pinned_provider_digests)
-                    .unwrap_or_default(),
-                agreement_digest: existing.agreement_digest,
-                parties: serde_json::from_value(existing.parties).unwrap_or_default(),
-                state: existing.state,
-                idempotency_key: idempotency_key.to_string(),
-                revision: existing.revision,
-            });
+            return Ok(existing);
         }
 
         let q_row = sqlx::query!(
@@ -1058,7 +1156,7 @@ impl PgKernelStore {
             tenant,
             quote_id
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("lock quote failed: {e}")))?
         .ok_or_else(|| KernelError::validation(format!("quote '{quote_id}' not found")))?;
@@ -1080,7 +1178,7 @@ impl PgKernelStore {
             q_row.offer_id,
             q_row.offer_version
         )
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("load offer for quote failed: {e}")))?;
 
@@ -1093,7 +1191,7 @@ impl PgKernelStore {
             tenant,
             offer_row.model_lock_id
         )
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("load model lock failed: {e}")))?;
 
@@ -1110,7 +1208,7 @@ impl PgKernelStore {
             tenant,
             quote_id
         )
-        .execute(&mut *tx)
+        .execute(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("consume quote failed: {e}")))?;
 
@@ -1150,11 +1248,10 @@ impl PgKernelStore {
             parties_json,
             idempotency_key
         )
-        .execute(&mut *tx)
+        .execute(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("insert agreement failed: {e}")))?;
 
-        // Materialize Obligation DAG nodes and edges
         let mut incoming_targets: BTreeSet<String> = BTreeSet::new();
         for edge in &dag.edges {
             incoming_targets.insert(edge.to_node.clone());
@@ -1186,7 +1283,7 @@ impl PgKernelStore {
                 initial_state,
                 node.trigger_kind
             )
-            .execute(&mut *tx)
+            .execute(&mut *conn)
             .await
             .map_err(|e| KernelError::internal(format!("insert obligation node failed: {e}")))?;
             key_to_id.insert(node.node_key.clone(), ob_id);
@@ -1209,12 +1306,11 @@ impl PgKernelStore {
                 to_id,
                 edge.edge_kind
             )
-            .execute(&mut *tx)
+            .execute(&mut *conn)
             .await
             .map_err(|e| KernelError::internal(format!("insert obligation edge failed: {e}")))?;
         }
 
-        // Commit any held allocations atomically under the agreement
         let mut sorted_allocs: Vec<String> = allocation_ids.to_vec();
         sorted_allocs.sort();
         for alloc_id in sorted_allocs {
@@ -1229,7 +1325,7 @@ impl PgKernelStore {
                 tenant,
                 alloc_id
             )
-            .fetch_optional(&mut *tx)
+            .fetch_optional(&mut *conn)
             .await
             .map_err(|e| KernelError::internal(format!("lock allocation '{alloc_id}' failed: {e}")))?
             .ok_or_else(|| KernelError::validation(format!("allocation '{alloc_id}' not found")))?;
@@ -1248,7 +1344,7 @@ impl PgKernelStore {
                 alloc_id,
                 agreement_id
             )
-            .execute(&mut *tx)
+            .execute(&mut *conn)
             .await
             .map_err(|e| KernelError::internal(format!("commit allocation '{alloc_id}' failed: {e}")))?;
         }
@@ -1256,7 +1352,7 @@ impl PgKernelStore {
         if let Some(mut ledger_tx) = initial_ledger_tx {
             ledger_tx.tenant = tenant.to_string();
             ledger_tx.agreement_id = Some(agreement_id.clone());
-            Self::post_ledger_in_tx(&mut tx, &ledger_tx).await?;
+            Self::post_ledger_in_conn(&mut *conn, &ledger_tx).await?;
         }
 
         for eff in initial_effects {
@@ -1278,14 +1374,10 @@ impl PgKernelStore {
                 eff.payload,
                 eff.idempotency_key
             )
-            .execute(&mut *tx)
+            .execute(&mut *conn)
             .await
             .map_err(|e| KernelError::internal(format!("enqueue initial effect failed: {e}")))?;
         }
-
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit agreement tx failed: {e}")))?;
 
         Ok(Agreement {
             tenant: tenant.to_string(),
@@ -1306,9 +1398,44 @@ impl PgKernelStore {
         })
     }
 
-    /// Fetch an immutable Agreement snapshot (`tenant`-scoped).
-    pub async fn get_agreement(&self, tenant: &str, agreement_id: &str) -> Result<Agreement, KernelError> {
+    /// Atom 4+5+6+7: Atomically freeze Quote into immutable Agreement, instantiate Obligation DAG, commit allocations, post balanced ledger entries, and enqueue pending outbox effects.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn commit_agreement(
+        &self,
+        tenant: &str,
+        quote_id: &str,
+        allocation_ids: &[String],
+        parties: Vec<String>,
+        pinned_provider_digests: BTreeMap<String, String>,
+        initial_ledger_tx: Option<LedgerTransaction>,
+        initial_effects: Vec<NewOutboxEffect>,
+        idempotency_key: &str,
+    ) -> Result<Agreement, KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
+        let agreement = Self::commit_agreement_in_conn(
+            &mut *tx,
+            tenant,
+            quote_id,
+            allocation_ids,
+            parties,
+            pinned_provider_digests,
+            initial_ledger_tx,
+            initial_effects,
+            idempotency_key,
+        )
+        .await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit agreement tx failed: {e}")))?;
+        Ok(agreement)
+    }
+
+    /// Fetch an immutable Agreement snapshot (`tenant`-scoped) inside an active connection.
+    pub async fn get_agreement_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        agreement_id: &str,
+    ) -> Result<Agreement, KernelError> {
         let row = sqlx::query!(
             r#"
             SELECT id AS "id!", quote_id AS "quote_id!", offer_id AS "offer_id!",
@@ -1323,13 +1450,10 @@ impl PgKernelStore {
             tenant,
             agreement_id
         )
-        .fetch_optional(&mut *tx)
+        .fetch_optional(conn)
         .await
         .map_err(|e| KernelError::internal(format!("get agreement failed: {e}")))?
         .ok_or_else(|| KernelError::validation(format!("agreement '{agreement_id}' not found")))?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit get agreement tx failed: {e}")))?;
         Ok(Agreement {
             tenant: tenant.to_string(),
             id: row.id,
@@ -1349,9 +1473,22 @@ impl PgKernelStore {
         })
     }
 
-    /// Fetch obligation nodes belonging to an Agreement.
-    pub async fn list_obligations(&self, tenant: &str, agreement_id: &str) -> Result<Vec<(String, ObligationNode)>, KernelError> {
+    /// Fetch an immutable Agreement snapshot (`tenant`-scoped).
+    pub async fn get_agreement(&self, tenant: &str, agreement_id: &str) -> Result<Agreement, KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
+        let agr = Self::get_agreement_in_conn(&mut *tx, tenant, agreement_id).await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit get agreement tx failed: {e}")))?;
+        Ok(agr)
+    }
+
+    /// Fetch obligation nodes belonging to an Agreement inside an active connection.
+    pub async fn list_obligations_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        agreement_id: &str,
+    ) -> Result<Vec<(String, ObligationNode)>, KernelError> {
         let rows = sqlx::query!(
             r#"
             SELECT id AS "id!", node_key AS "node_key!", debtor_party AS "debtor_party!",
@@ -1364,12 +1501,9 @@ impl PgKernelStore {
             tenant,
             agreement_id
         )
-        .fetch_all(&mut *tx)
+        .fetch_all(conn)
         .await
         .map_err(|e| KernelError::internal(format!("list obligations failed: {e}")))?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit list obligations tx failed: {e}")))?;
         rows.into_iter()
             .map(|r| {
                 let st = parse_obligation_state(&r.state)?;
@@ -1389,9 +1523,21 @@ impl PgKernelStore {
             .collect()
     }
 
-    /// Atom 6: Create or preserve a LedgerAccount under tenant isolation.
-    pub async fn ensure_ledger_account(&self, acct: &LedgerAccount) -> Result<(), KernelError> {
-        let mut tx = self.begin_tenant_tx(&acct.tenant).await?;
+    /// Fetch obligation nodes belonging to an Agreement.
+    pub async fn list_obligations(&self, tenant: &str, agreement_id: &str) -> Result<Vec<(String, ObligationNode)>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let out = Self::list_obligations_in_conn(&mut *tx, tenant, agreement_id).await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list obligations tx failed: {e}")))?;
+        Ok(out)
+    }
+
+    /// Atom 6: Create or preserve a LedgerAccount inside an active tenant connection.
+    pub async fn ensure_ledger_account_in_conn(
+        conn: &mut PgConnection,
+        acct: &LedgerAccount,
+    ) -> Result<(), KernelError> {
         sqlx::query!(
             r#"
             INSERT INTO public.kernel_ledger_accounts (
@@ -1409,17 +1555,24 @@ impl PgKernelStore {
             acct.balance_minor,
             acct.revision.max(1)
         )
-        .execute(&mut *tx)
+        .execute(conn)
         .await
         .map_err(|e| KernelError::internal(format!("ensure ledger account failed: {e}")))?;
+        Ok(())
+    }
+
+    /// Atom 6: Create or preserve a LedgerAccount under tenant isolation.
+    pub async fn ensure_ledger_account(&self, acct: &LedgerAccount) -> Result<(), KernelError> {
+        let mut tx = self.begin_tenant_tx(&acct.tenant).await?;
+        Self::ensure_ledger_account_in_conn(&mut *tx, acct).await?;
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit ledger account failed: {e}")))?;
         Ok(())
     }
 
-    async fn post_ledger_in_tx(
-        tx: &mut Transaction<'_, Postgres>,
+    async fn post_ledger_in_conn(
+        conn: &mut PgConnection,
         ledger_tx: &LedgerTransaction,
     ) -> Result<(), KernelError> {
         ledger_tx.verify_conservation()?;
@@ -1432,7 +1585,7 @@ impl PgKernelStore {
             ledger_tx.tenant,
             ledger_tx.idempotency_key
         )
-        .fetch_optional(&mut **tx)
+        .fetch_optional(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("check ledger idempotency failed: {e}")))?;
         if exists.is_some() {
@@ -1472,7 +1625,7 @@ impl PgKernelStore {
                 ledger_tx.tenant,
                 acct_id
             )
-            .fetch_optional(&mut **tx)
+            .fetch_optional(&mut *conn)
             .await
             .map_err(|e| KernelError::internal(format!("lock ledger account '{acct_id}' failed: {e}")))?
             .ok_or_else(|| KernelError::validation(format!("ledger account '{acct_id}' not found")))?;
@@ -1491,7 +1644,7 @@ impl PgKernelStore {
                 acct_id,
                 delta
             )
-            .execute(&mut **tx)
+            .execute(&mut *conn)
             .await
             .map_err(|e| KernelError::internal(format!("update account balance failed: {e}")))?;
         }
@@ -1510,7 +1663,7 @@ impl PgKernelStore {
             ledger_tx.description,
             ledger_tx.reversals_tx_id
         )
-        .execute(&mut **tx)
+        .execute(&mut *conn)
         .await
         .map_err(|e| KernelError::internal(format!("insert ledger transaction failed: {e}")))?;
 
@@ -1534,7 +1687,7 @@ impl PgKernelStore {
                 debit_minor,
                 credit_minor
             )
-            .execute(&mut **tx)
+            .execute(&mut *conn)
             .await
             .map_err(|e| KernelError::internal(format!("insert ledger entry failed: {e}")))?;
         }
@@ -1544,20 +1697,19 @@ impl PgKernelStore {
     /// Atom 6: Post a strictly conserved double-entry LedgerTransaction atomically.
     pub async fn post_ledger_transaction(&self, ledger_tx: &LedgerTransaction) -> Result<(), KernelError> {
         let mut tx = self.begin_tenant_tx(&ledger_tx.tenant).await?;
-        Self::post_ledger_in_tx(&mut tx, ledger_tx).await?;
+        Self::post_ledger_in_conn(&mut *tx, ledger_tx).await?;
         tx.commit()
             .await
             .map_err(|e| KernelError::internal(format!("commit ledger transaction failed: {e}")))?;
         Ok(())
     }
 
-    /// Atom 6: Read exact ledger account statements (`tenant` + optional `agreement_id`).
-    pub async fn read_ledger_accounts(
-        &self,
+    /// Atom 6: Read exact ledger account statements inside an active connection (`tenant` + optional `agreement_id`).
+    pub async fn read_ledger_accounts_in_conn(
+        conn: &mut PgConnection,
         tenant: &str,
         agreement_id: Option<&str>,
     ) -> Result<Vec<LedgerAccount>, KernelError> {
-        let mut tx = self.begin_tenant_tx(tenant).await?;
         let rows = sqlx::query!(
             r#"
             SELECT id AS "id!", agreement_id, holder_ref AS "holder_ref!",
@@ -1570,12 +1722,9 @@ impl PgKernelStore {
             tenant,
             agreement_id
         )
-        .fetch_all(&mut *tx)
+        .fetch_all(conn)
         .await
         .map_err(|e| KernelError::internal(format!("read ledger accounts failed: {e}")))?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit read ledger tx failed: {e}")))?;
         Ok(rows
             .into_iter()
             .map(|r| LedgerAccount {
@@ -1589,6 +1738,20 @@ impl PgKernelStore {
                 revision: r.revision,
             })
             .collect())
+    }
+
+    /// Atom 6: Read exact ledger account statements (`tenant` + optional `agreement_id`).
+    pub async fn read_ledger_accounts(
+        &self,
+        tenant: &str,
+        agreement_id: Option<&str>,
+    ) -> Result<Vec<LedgerAccount>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let out = Self::read_ledger_accounts_in_conn(&mut *tx, tenant, agreement_id).await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit read ledger tx failed: {e}")))?;
+        Ok(out)
     }
 
     /// Atom 7: Enqueue a durable outbox effect locally inside PostgreSQL.
@@ -2078,6 +2241,677 @@ impl PgKernelStore {
             .await
             .map_err(|e| KernelError::internal(format!("commit count attestations tx failed: {e}")))?;
         Ok(count)
+    }
+
+    /// Fetch an immutable ModelLock by ID (`model@version`).
+    pub async fn get_model_lock(&self, tenant: &str, model_lock_id: &str) -> Result<ModelLock, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let raw = sqlx::query_scalar!(
+            r#"
+            SELECT canonical_json AS "canonical_json!"
+            FROM public.kernel_model_locks
+            WHERE tenant = $1 AND id = $2
+            "#,
+            tenant,
+            model_lock_id
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("get model lock failed: {e}")))?
+        .ok_or_else(|| KernelError::validation(format!("model lock '{model_lock_id}' not found")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit get model lock tx failed: {e}")))?;
+        serde_json::from_value(raw)
+            .map_err(|e| KernelError::internal(format!("decode model lock failed: {e}")))
+    }
+
+    /// List published OfferVersions (`model_id` optional filter).
+    pub async fn list_offers(
+        &self,
+        tenant: &str,
+        model_id: Option<&str>,
+    ) -> Result<Vec<OfferVersion>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let rows = sqlx::query!(
+            r#"
+            SELECT o.id AS "id!", o.model_lock_id AS "model_lock_id!",
+                   o.offer_version AS "offer_version!", o.digest AS "digest!",
+                   o.parameters AS "parameters!", o.active AS "active!"
+            FROM public.kernel_offers o
+            JOIN public.kernel_model_locks m
+              ON m.tenant = o.tenant AND m.id = o.model_lock_id
+            WHERE o.tenant = $1
+              AND ($2::text IS NULL OR m.model_id = $2)
+            ORDER BY o.id, o.offer_version
+            "#,
+            tenant,
+            model_id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("list offers failed: {e}")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list offers tx failed: {e}")))?;
+        Ok(rows
+            .into_iter()
+            .map(|r| OfferVersion {
+                tenant: tenant.to_string(),
+                id: r.id,
+                model_lock_id: r.model_lock_id,
+                offer_version: r.offer_version,
+                digest: r.digest,
+                parameters: serde_json::from_value(r.parameters).unwrap_or_default(),
+                active: r.active,
+            })
+            .collect())
+    }
+
+    /// List precondition edges of an Agreement's Obligation DAG inside an active connection.
+    pub async fn list_obligation_edges_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        agreement_id: &str,
+    ) -> Result<Vec<ObligationEdge>, KernelError> {
+        let rows = sqlx::query!(
+            r#"
+            SELECT f.node_key AS "from_node!", t.node_key AS "to_node!", e.edge_kind AS "edge_kind!"
+            FROM public.kernel_obligation_edges e
+            JOIN public.kernel_obligations f ON f.tenant = e.tenant AND f.id = e.from_node_id
+            JOIN public.kernel_obligations t ON t.tenant = e.tenant AND t.id = e.to_node_id
+            WHERE e.tenant = $1 AND e.agreement_id = $2
+            ORDER BY f.node_key, t.node_key
+            "#,
+            tenant,
+            agreement_id
+        )
+        .fetch_all(conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("list obligation edges failed: {e}")))?;
+        Ok(rows
+            .into_iter()
+            .map(|r| ObligationEdge {
+                from_node: r.from_node,
+                to_node: r.to_node,
+                edge_kind: r.edge_kind,
+            })
+            .collect())
+    }
+
+    /// List precondition edges of an Agreement's Obligation DAG.
+    pub async fn list_obligation_edges(
+        &self,
+        tenant: &str,
+        agreement_id: &str,
+    ) -> Result<Vec<ObligationEdge>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let out = Self::list_obligation_edges_in_conn(&mut *tx, tenant, agreement_id).await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list edges tx failed: {e}")))?;
+        Ok(out)
+    }
+
+    /// List outbox effects for an Agreement inside an active connection.
+    pub async fn list_outbox_effects_in_conn(
+        conn: &mut PgConnection,
+        tenant: &str,
+        agreement_id: &str,
+    ) -> Result<Vec<OutboxEffect>, KernelError> {
+        let rows = sqlx::query!(
+            r#"
+            SELECT id AS "id!", agreement_id, obligation_id, adapter_id AS "adapter_id!",
+                   action AS "action!", payload AS "payload!", idempotency_key AS "idempotency_key!",
+                   state AS "state!", external_ref, attempts AS "attempts!", last_error
+            FROM public.kernel_outbox_effects
+            WHERE tenant = $1 AND agreement_id = $2
+            ORDER BY created_at, id
+            "#,
+            tenant,
+            agreement_id
+        )
+        .fetch_all(conn)
+        .await
+        .map_err(|e| KernelError::internal(format!("list outbox effects failed: {e}")))?;
+        rows.into_iter()
+            .map(|r| {
+                Ok(OutboxEffect {
+                    tenant: tenant.to_string(),
+                    id: r.id,
+                    agreement_id: r.agreement_id,
+                    obligation_id: r.obligation_id,
+                    adapter_id: r.adapter_id,
+                    action: r.action,
+                    payload: r.payload,
+                    idempotency_key: r.idempotency_key,
+                    state: parse_effect_state(&r.state)?,
+                    external_ref: r.external_ref,
+                    attempts: r.attempts,
+                    last_error: r.last_error,
+                })
+            })
+            .collect()
+    }
+
+    /// List outbox effects for an Agreement.
+    pub async fn list_outbox_effects(
+        &self,
+        tenant: &str,
+        agreement_id: &str,
+    ) -> Result<Vec<OutboxEffect>, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let out = Self::list_outbox_effects_in_conn(&mut *tx, tenant, agreement_id).await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit list effects tx failed: {e}")))?;
+        Ok(out)
+    }
+
+    /// Assemble a full AgreementProjection from authoritative Ring-0 tables (no foreign joins).
+    pub async fn agreement_projection(
+        &self,
+        tenant: &str,
+        agreement_or_idempotency: &str,
+    ) -> Result<AgreementProjection, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+        let agreement = if let Some(found) =
+            Self::find_agreement_by_idempotency_in_conn(&mut *tx, tenant, agreement_or_idempotency)
+                .await?
+        {
+            found
+        } else {
+            Self::get_agreement_in_conn(&mut *tx, tenant, agreement_or_idempotency).await?
+        };
+        let obligations = Self::list_obligations_in_conn(&mut *tx, tenant, &agreement.id).await?;
+        let edges = Self::list_obligation_edges_in_conn(&mut *tx, tenant, &agreement.id).await?;
+        let all_accts = Self::read_ledger_accounts_in_conn(&mut *tx, tenant, None).await?;
+        let outbox_effects = Self::list_outbox_effects_in_conn(&mut *tx, tenant, &agreement.id).await?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit agreement projection failed: {e}")))?;
+        Ok(AgreementProjection {
+            agreement,
+            obligations,
+            edges,
+            ledger_accounts: all_accts,
+            outbox_effects,
+        })
+    }
+
+    /// Atom 4: Propose a versioned Agreement amendment idempotently without mutating active terms.
+    pub async fn propose_amendment(&self, amendment: &Amendment) -> Result<Amendment, KernelError> {
+        if amendment.idempotency_key.trim().is_empty() {
+            return Err(KernelError::validation("amendment idempotency_key required"));
+        }
+        let mut tx = self.begin_tenant_tx(&amendment.tenant).await?;
+        if let Some(existing) = sqlx::query!(
+            r#"
+            SELECT id AS "id!", agreement_id AS "agreement_id!", amendment_seq AS "amendment_seq!",
+                   delta_dag AS "delta_dag!", delta_ledger AS "delta_ledger!",
+                   state AS "state!", proposer_principal_id AS "proposer_principal_id!",
+                   approved_by_principal_id, digest AS "digest!"
+            FROM public.kernel_amendments
+            WHERE tenant = $1 AND idempotency_key = $2
+            "#,
+            amendment.tenant,
+            amendment.idempotency_key
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("check amendment idempotency failed: {e}")))?
+        {
+            tx.commit()
+                .await
+                .map_err(|e| KernelError::internal(format!("commit idempotent amendment failed: {e}")))?;
+            return Ok(Amendment {
+                tenant: amendment.tenant.clone(),
+                id: existing.id,
+                agreement_id: existing.agreement_id,
+                amendment_seq: existing.amendment_seq,
+                delta_dag: existing.delta_dag,
+                delta_ledger: existing.delta_ledger,
+                state: existing.state,
+                proposer_principal_id: existing.proposer_principal_id,
+                approved_by_principal_id: existing.approved_by_principal_id,
+                digest: existing.digest,
+                idempotency_key: amendment.idempotency_key.clone(),
+            });
+        }
+
+        let max_seq: i32 = sqlx::query_scalar!(
+            r#"
+            SELECT COALESCE(MAX(amendment_seq), 0)::integer AS "max_seq!"
+            FROM public.kernel_amendments
+            WHERE tenant = $1 AND agreement_id = $2
+            "#,
+            amendment.tenant,
+            amendment.agreement_id
+        )
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("query amendment seq failed: {e}")))?;
+        let seq = if amendment.amendment_seq > max_seq {
+            amendment.amendment_seq
+        } else {
+            max_seq + 1
+        };
+
+        sqlx::query!(
+            r#"
+            INSERT INTO public.kernel_amendments (
+                tenant, id, agreement_id, amendment_seq, delta_dag, delta_ledger,
+                state, proposer_principal_id, approved_by_principal_id, digest, idempotency_key
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, 'proposed', $7, NULL, $8, $9)
+            "#,
+            amendment.tenant,
+            amendment.id,
+            amendment.agreement_id,
+            seq,
+            amendment.delta_dag,
+            amendment.delta_ledger,
+            amendment.proposer_principal_id,
+            amendment.digest,
+            amendment.idempotency_key
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("insert amendment failed: {e}")))?;
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit propose amendment failed: {e}")))?;
+
+        let mut out = amendment.clone();
+        out.amendment_seq = seq;
+        out.state = "proposed".into();
+        out.approved_by_principal_id = None;
+        Ok(out)
+    }
+
+    /// Atom 4+5+6: Accept an Amendment atomically, enforcing merged DAG acyclicity and append-only ledger reversals.
+    pub async fn accept_amendment(
+        &self,
+        tenant: &str,
+        agreement_id: &str,
+        amendment_id: &str,
+        approver_principal_id: &str,
+        delta: AmendmentDelta,
+    ) -> Result<Agreement, KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+
+        let _agr_rev = sqlx::query_scalar!(
+            r#"
+            SELECT revision AS "revision!"
+            FROM public.kernel_agreements
+            WHERE tenant = $1 AND id = $2
+            FOR UPDATE
+            "#,
+            tenant,
+            agreement_id
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("lock agreement for amendment failed: {e}")))?
+        .ok_or_else(|| KernelError::validation(format!("agreement '{agreement_id}' not found")))?;
+
+        let am_state = sqlx::query_scalar!(
+            r#"
+            SELECT state AS "state!"
+            FROM public.kernel_amendments
+            WHERE tenant = $1 AND id = $2 AND agreement_id = $3
+            FOR UPDATE
+            "#,
+            tenant,
+            amendment_id,
+            agreement_id
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("lock amendment failed: {e}")))?
+        .ok_or_else(|| KernelError::validation(format!("amendment '{amendment_id}' not found")))?;
+
+        if am_state == "accepted" {
+            tx.commit()
+                .await
+                .map_err(|e| KernelError::internal(format!("commit idempotent accept failed: {e}")))?;
+            return self.get_agreement(tenant, agreement_id).await;
+        }
+        if am_state != "proposed" {
+            return Err(KernelError::conflict(format!(
+                "amendment '{amendment_id}' is in state '{am_state}'"
+            )));
+        }
+
+        // Load existing DAG and validate merged DAG acyclicity before writing ANY change!
+        let existing_nodes = sqlx::query!(
+            r#"
+            SELECT id AS "id!", node_key AS "node_key!", debtor_party AS "debtor_party!",
+                   creditor_party AS "creditor_party!", type_uri AS "type_uri!",
+                   payload AS "payload!", state AS "state!", trigger_kind AS "trigger_kind!"
+            FROM public.kernel_obligations
+            WHERE tenant = $1 AND agreement_id = $2
+            "#,
+            tenant,
+            agreement_id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("load obligations for amendment failed: {e}")))?;
+
+        let existing_edges = sqlx::query!(
+            r#"
+            SELECT f.node_key AS "from_node!", t.node_key AS "to_node!", e.edge_kind AS "edge_kind!"
+            FROM public.kernel_obligation_edges e
+            JOIN public.kernel_obligations f ON f.tenant = e.tenant AND f.id = e.from_node_id
+            JOIN public.kernel_obligations t ON t.tenant = e.tenant AND t.id = e.to_node_id
+            WHERE e.tenant = $1 AND e.agreement_id = $2
+            "#,
+            tenant,
+            agreement_id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("load edges for amendment failed: {e}")))?;
+
+        let mut key_to_id: BTreeMap<String, String> = BTreeMap::new();
+        let mut node_states: BTreeMap<String, ObligationState> = BTreeMap::new();
+        let mut all_nodes = Vec::with_capacity(existing_nodes.len() + delta.added_obligations.len());
+        for r in existing_nodes {
+            let st = parse_obligation_state(&r.state)?;
+            key_to_id.insert(r.node_key.clone(), r.id);
+            node_states.insert(r.node_key.clone(), st);
+            all_nodes.push(ObligationNode {
+                node_key: r.node_key,
+                debtor_party: r.debtor_party,
+                creditor_party: r.creditor_party,
+                type_uri: r.type_uri,
+                payload: r.payload,
+                state: st,
+                trigger_kind: r.trigger_kind,
+            });
+        }
+        for cancel_key in &delta.cancel_node_keys {
+            let Some(st) = node_states.get(cancel_key) else {
+                return Err(KernelError::validation(format!(
+                    "cannot cancel missing obligation '{cancel_key}'"
+                )));
+            };
+            if *st == ObligationState::Satisfied {
+                return Err(KernelError::conflict(format!(
+                    "cannot cancel already satisfied obligation '{cancel_key}'; use compensating obligation"
+                )));
+            }
+        }
+        for add in &delta.added_obligations {
+            all_nodes.push(add.clone());
+        }
+
+        let mut all_edges = Vec::with_capacity(existing_edges.len() + delta.added_edges.len());
+        for e in existing_edges {
+            all_edges.push(ObligationEdge {
+                from_node: e.from_node,
+                to_node: e.to_node,
+                edge_kind: e.edge_kind,
+            });
+        }
+        for e in &delta.added_edges {
+            all_edges.push(e.clone());
+        }
+
+        ObligationDag::new(all_nodes, all_edges.clone()).validate_acyclic()?;
+
+        // Insert new obligations & edges
+        let incoming_new: BTreeSet<String> = all_edges.iter().map(|e| e.to_node.clone()).collect();
+        for node in &delta.added_obligations {
+            let ob_id = uuid::Uuid::new_v4().to_string();
+            let init_state = if incoming_new.contains(&node.node_key) {
+                ObligationState::Pending.as_str()
+            } else {
+                ObligationState::Ready.as_str()
+            };
+            sqlx::query!(
+                r#"
+                INSERT INTO public.kernel_obligations (
+                    tenant, id, agreement_id, node_key, debtor_party, creditor_party,
+                    type_uri, payload, state, trigger_kind, revision
+                )
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1)
+                "#,
+                tenant,
+                ob_id,
+                agreement_id,
+                node.node_key,
+                node.debtor_party,
+                node.creditor_party,
+                node.type_uri,
+                node.payload,
+                init_state,
+                node.trigger_kind
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| KernelError::internal(format!("insert amended obligation failed: {e}")))?;
+            key_to_id.insert(node.node_key.clone(), ob_id);
+        }
+        for edge in &delta.added_edges {
+            let from_id = key_to_id
+                .get(&edge.from_node)
+                .ok_or_else(|| KernelError::validation(format!("missing edge from '{}'", edge.from_node)))?;
+            let to_id = key_to_id
+                .get(&edge.to_node)
+                .ok_or_else(|| KernelError::validation(format!("missing edge to '{}'", edge.to_node)))?;
+            sqlx::query!(
+                r#"
+                INSERT INTO public.kernel_obligation_edges (tenant, agreement_id, from_node_id, to_node_id, edge_kind)
+                VALUES ($1, $2, $3, $4, $5)
+                ON CONFLICT DO NOTHING
+                "#,
+                tenant,
+                agreement_id,
+                from_id,
+                to_id,
+                edge.edge_kind
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| KernelError::internal(format!("insert amended edge failed: {e}")))?;
+        }
+        for cancel_key in &delta.cancel_node_keys {
+            sqlx::query!(
+                r#"
+                UPDATE public.kernel_obligations
+                SET state = 'cancelled', revision = revision + 1
+                WHERE tenant = $1 AND agreement_id = $2 AND node_key = $3
+                "#,
+                tenant,
+                agreement_id,
+                cancel_key
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| KernelError::internal(format!("cancel obligation failed: {e}")))?;
+        }
+
+        if let Some(mut ledger_tx) = delta.ledger_tx {
+            ledger_tx.tenant = tenant.to_string();
+            ledger_tx.agreement_id = Some(agreement_id.to_string());
+            Self::post_ledger_in_conn(&mut *tx, &ledger_tx).await?;
+        }
+
+        for eff in delta.effects {
+            sqlx::query!(
+                r#"
+                INSERT INTO public.kernel_outbox_effects (
+                    tenant, id, agreement_id, obligation_id, adapter_id,
+                    action, payload, idempotency_key, state, attempts
+                )
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending', 0)
+                ON CONFLICT (tenant, idempotency_key) DO NOTHING
+                "#,
+                tenant,
+                eff.id,
+                agreement_id,
+                eff.obligation_id,
+                eff.adapter_id,
+                eff.action,
+                eff.payload,
+                eff.idempotency_key
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| KernelError::internal(format!("enqueue amendment effect failed: {e}")))?;
+        }
+
+        sqlx::query!(
+            r#"
+            UPDATE public.kernel_amendments
+            SET state = 'accepted', approved_by_principal_id = $4
+            WHERE tenant = $1 AND id = $2 AND agreement_id = $3
+            "#,
+            tenant,
+            amendment_id,
+            agreement_id,
+            approver_principal_id
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("mark amendment accepted failed: {e}")))?;
+
+        sqlx::query!(
+            r#"
+            UPDATE public.kernel_agreements
+            SET revision = revision + 1
+            WHERE tenant = $1 AND id = $2
+            "#,
+            tenant,
+            agreement_id
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("bump agreement revision failed: {e}")))?;
+
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit accept amendment failed: {e}")))?;
+        self.get_agreement(tenant, agreement_id).await
+    }
+
+    /// Atom 6+7: Close a metered billing period once under TX lock, evaluate usage via pinned ValuationPort, and post balanced receivable/revenue entries.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn close_billing_period(
+        &self,
+        tenant: &str,
+        agreement_id: &str,
+        period_key: &str,
+        port: &dyn ValuationPort,
+        buyer_acct: &str,
+        seller_acct: &str,
+        unit_minor_per_unit: i64,
+        tax_bps: u32,
+        currency: &str,
+        idempotency_key: &str,
+    ) -> Result<(Option<LedgerTransaction>, i64), KernelError> {
+        let mut tx = self.begin_tenant_tx(tenant).await?;
+
+        let rows = sqlx::query!(
+            r#"
+            SELECT quantity AS "quantity!", period_closed AS "period_closed!"
+            FROM public.kernel_meter_readings
+            WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3
+            FOR UPDATE
+            "#,
+            tenant,
+            agreement_id,
+            period_key
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|e| KernelError::internal(format!("lock meter readings failed: {e}")))?;
+
+        if rows.iter().any(|r| r.period_closed) {
+            return Err(KernelError::conflict(format!(
+                "billing period '{period_key}' on agreement '{agreement_id}' already closed"
+            )));
+        }
+
+        let total_qty: i64 = rows.iter().map(|r| r.quantity).sum();
+        let u64_qty = u64::try_from(total_qty)
+            .map_err(|_| KernelError::validation("negative meter sum cannot be billed"))?;
+
+        let valuation_total_minor = if u64_qty == 0 {
+            0
+        } else {
+            port.evaluate(ValuationInput {
+                selection_key: format!("period:{period_key}"),
+                unit_minor: unit_minor_per_unit,
+                quantity: 0,
+                usage_units: u64_qty,
+                tax_bps,
+                currency: currency.to_string(),
+                time_epoch_secs: 0,
+                context: BTreeMap::new(),
+            })
+            .map_err(|e| KernelError::validation(format!("period valuation failed: {e}")))?
+            .total_minor
+        };
+
+        if rows.is_empty() {
+            sqlx::query!(
+                r#"
+                INSERT INTO public.kernel_meter_readings (
+                    tenant, id, agreement_id, period_key, meter_key, quantity, unit, idempotency_key, period_closed
+                )
+                VALUES ($1, $2, $3, $4, '_period_close', 0, 'unit', $5, true)
+                "#,
+                tenant,
+                uuid::Uuid::new_v4().to_string(),
+                agreement_id,
+                period_key,
+                format!("close:{period_key}:{idempotency_key}")
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| KernelError::internal(format!("insert close marker failed: {e}")))?;
+        } else {
+            sqlx::query!(
+                r#"
+                UPDATE public.kernel_meter_readings
+                SET period_closed = true
+                WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3
+                "#,
+                tenant,
+                agreement_id,
+                period_key
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| KernelError::internal(format!("mark billing period closed failed: {e}")))?;
+        }
+
+        let posted = if valuation_total_minor > 0 {
+            let ltx = LedgerTransaction {
+                tenant: tenant.to_string(),
+                id: format!("tx-period-{}", uuid::Uuid::new_v4()),
+                agreement_id: Some(agreement_id.to_string()),
+                idempotency_key: idempotency_key.to_string(),
+                description: format!("Close billing period {period_key} ({total_qty} metered units)"),
+                reversals_tx_id: None,
+                entries: vec![
+                    crate::ledger::LedgerEntry::debit(buyer_acct, currency, valuation_total_minor),
+                    crate::ledger::LedgerEntry::credit(seller_acct, currency, valuation_total_minor),
+                ],
+            };
+            Self::post_ledger_in_conn(&mut *tx, &ltx).await?;
+            Some(ltx)
+        } else {
+            None
+        };
+
+        tx.commit()
+            .await
+            .map_err(|e| KernelError::internal(format!("commit close_billing_period failed: {e}")))?;
+        Ok((posted, total_qty))
     }
 }
 

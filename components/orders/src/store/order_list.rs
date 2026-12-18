@@ -1,11 +1,19 @@
 //! Parameter-bound global order filters and stable tuple cursors; query text never becomes SQL.
 use crate::types::list_criteria::Criteria;
-use sqlx::postgres::PgRow;
-use sqlx::{Postgres, QueryBuilder};
+use serde_json::Value;
+use sqlx::{Postgres, QueryBuilder, Row};
 use veyndo_core::{Result, State};
 
 /// The order-side search text exactly as the `order_search_text` index (orders/0006) stores it.
 const SEARCH_TEXT: &str = "lower(coalesce(x.data->>'orderNumber','')||' '||coalesce(x.data->'orderCustomer'->>'email','')||' '||coalesce(x.data->'orderCustomer'->>'name','')||' '||coalesce(x.data->'orderCustomer'->>'firstName','')||' '||coalesce(x.data->'orderCustomer'->>'lastName','')||' '||coalesce(x.data->'billingAddress'->>'name',''))";
+
+/// Projected row returned by `rows`, with legacy missing email backfilled via checkout's `OrderCarts` port.
+pub struct OrderRow {
+    pub data: Value,
+    pub custom: Option<Value>,
+    pub created: String,
+    pub email: Option<String>,
+}
 
 /// One page plus one row; `extensions` appends the predicate of admitted app filters.
 pub async fn rows(
@@ -14,10 +22,33 @@ pub async fn rows(
     c: &Criteria,
     n: i64,
     extensions: &(dyn Fn(&mut QueryBuilder<Postgres>) + Sync),
-) -> Result<Vec<PgRow>> {
+) -> Result<Vec<OrderRow>> {
     let (sort, direction) = c.sort_for("orders")?;
+    let query_carts = if !c.query.is_empty() {
+        Some(crate::ports::carts()?.ids_matching_email(a, t, &c.query).await?)
+    } else {
+        None
+    };
+    let customer_carts = if !c.customer.is_empty() {
+        Some(
+            crate::ports::carts()?
+                .ids_matching_email(a, t, &c.customer)
+                .await?,
+        )
+    } else {
+        None
+    };
+    let channel_carts = if !c.channel_id.is_empty() {
+        Some(
+            crate::ports::carts()?
+                .ids_in_sales_channel(a, t, &c.channel_id)
+                .await?,
+        )
+    } else {
+        None
+    };
     let mut q = QueryBuilder::<Postgres>::new(
-        "SELECT o.data #- '{cart,token}' AS data,o.custom,o.created_at::text AS created,coalesce(o.data->'orderCustomer'->>'email',c.data->>'email') AS email FROM orders o JOIN carts c ON c.tenant=o.tenant AND c.id=o.cart_id WHERE o.tenant=",
+        "SELECT o.data #- '{cart,token}' AS data,o.custom,o.created_at::text AS created,o.cart_id,o.data->'orderCustomer'->>'email' AS email FROM orders o WHERE o.tenant=",
     );
     q.push_bind(t.to_string());
     if !c.after.is_empty() {
@@ -30,15 +61,12 @@ pub async fn rows(
             .push_bind(c.after.clone())
             .push(")");
     }
-    let customer = "coalesce(o.data->'orderCustomer'->>'email',c.data->>'email','')||' '||coalesce(o.data->'orderCustomer'->>'name','')||' '||coalesce(o.data->'orderCustomer'->>'firstName','')||' '||coalesce(o.data->'orderCustomer'->>'lastName','')||' '||coalesce(o.data->'billingAddress'->>'name','')";
+    let customer = "coalesce(o.data->'orderCustomer'->>'email','')||' '||coalesce(o.data->'orderCustomer'->>'name','')||' '||coalesce(o.data->'orderCustomer'->>'firstName','')||' '||coalesce(o.data->'orderCustomer'->>'lastName','')||' '||coalesce(o.data->'billingAddress'->>'name','')";
     // Text filters first narrow the orders through the `order_search_text` trigram index, plus the
     // orders without an order email (their email falls back to the cart, which the index cannot
     // see); the exact `strpos` predicates below still decide, so the result is unchanged.
     for text in [&c.query, &c.customer] {
         if !text.is_empty() {
-            // Lower-casing in SQL keeps the pattern identical to the `lower()` of the exact predicate.
-            // Uncorrelated (bound tenant) and collected into one array first, so PostgreSQL reads
-            // the candidates by primary key instead of scanning every order to join them.
             q.push(" AND o.id=ANY(ARRAY(SELECT x.id FROM orders x WHERE x.tenant=")
                 .push_bind(t.to_string())
                 .push(format!(" AND {SEARCH_TEXT} LIKE '%'||replace(replace(replace(lower("))
@@ -48,29 +76,36 @@ pub async fn rows(
                 .push(" AND (x.data->'orderCustomer'->>'email') IS NULL))");
         }
     }
-    if !c.query.is_empty() {
+    if let Some(q_carts) = query_carts {
         q.push(format!(
-            " AND strpos(lower(coalesce(o.data->>'orderNumber','')||' '||{customer}),lower("
+            " AND (strpos(lower(coalesce(o.data->>'orderNumber','')||' '||{customer}),lower("
         ))
         .push_bind(c.query.clone())
-        .push("))>0");
+        .push("))>0 OR (o.data->'orderCustomer'->>'email' IS NULL AND o.cart_id=ANY(")
+        .push_bind(q_carts)
+        .push(")))");
     }
-    if !c.customer.is_empty() {
-        q.push(format!(" AND strpos(lower({customer}),lower("))
+    if let Some(cust_carts) = customer_carts {
+        q.push(format!(" AND (strpos(lower({customer}),lower("))
             .push_bind(c.customer.clone())
-            .push("))>0");
+            .push("))>0 OR (o.data->'orderCustomer'->>'email' IS NULL AND o.cart_id=ANY(")
+            .push_bind(cust_carts)
+            .push(")))");
     }
     for (value, field) in [
         (&c.state, "o.data->>'state'"),
         (&c.payment_state, "o.data->'payment'->>'state'"),
-        (
-            &c.channel_id,
-            "coalesce(o.data->>'salesChannelId',c.data->>'salesChannel','default')",
-        ),
     ] {
         if !value.is_empty() {
             q.push(format!(" AND {field}=")).push_bind(value.clone());
         }
+    }
+    if let Some(ch_carts) = channel_carts {
+        q.push(" AND (o.data->>'salesChannelId'=")
+            .push_bind(c.channel_id.clone())
+            .push(" OR (o.data->>'salesChannelId' IS NULL AND o.cart_id=ANY(")
+            .push_bind(ch_carts)
+            .push(")))");
     }
     if !c.delivery_state.is_empty() {
         q.push(" AND EXISTS(SELECT 1 FROM jsonb_array_elements(o.data->'deliveries') d WHERE d->>'state'=").push_bind(c.delivery_state.clone()).push(")");
@@ -90,5 +125,35 @@ pub async fn rows(
         " ORDER BY {sort} {direction},o.id {direction} LIMIT "
     ))
     .push_bind(n + 1);
-    Ok(q.build().fetch_all(&a.db).await?)
+    let raw = q.build().fetch_all(&a.db).await?;
+    let mut missing = Vec::new();
+    for r in &raw {
+        let email: Option<String> = r.try_get("email")?;
+        if email.is_none() {
+            missing.push(r.try_get::<String, _>("cart_id")?);
+        }
+    }
+    let fallback: std::collections::HashMap<String, Option<String>> = if missing.is_empty() {
+        std::collections::HashMap::new()
+    } else {
+        crate::ports::carts()?
+            .emails_of(a, t, &missing)
+            .await?
+            .into_iter()
+            .collect()
+    };
+    let mut out = Vec::with_capacity(raw.len());
+    for r in raw {
+        let cart_id: String = r.try_get("cart_id")?;
+        let email = r
+            .try_get::<Option<String>, _>("email")?
+            .or_else(|| fallback.get(&cart_id).and_then(|e| e.clone()));
+        out.push(OrderRow {
+            data: r.try_get("data")?,
+            custom: r.try_get("custom")?,
+            created: r.try_get("created")?,
+            email,
+        });
+    }
+    Ok(out)
 }

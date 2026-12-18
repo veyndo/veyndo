@@ -259,13 +259,25 @@ pub struct Workspace {
 
 /// The user's active shops by name (at most 100).
 pub async fn workspaces(tx: &mut sqlx::PgConnection, user: &str) -> Result<Vec<Workspace>> {
-    Ok(sqlx::query_as!(
-        Workspace,
-        "SELECT t.id,t.name FROM membership_grants m JOIN tenants t ON t.id=m.tenant WHERE m.user_id=$1 AND m.active AND t.status='active' ORDER BY t.name LIMIT 100",
+    let ids: Vec<String> = sqlx::query_scalar!(
+        r#"SELECT tenant AS "tenant!" FROM membership_grants WHERE user_id=$1 AND active"#,
         user
     )
-    .fetch_all(tx)
-    .await?)
+    .fetch_all(&mut *tx)
+    .await?;
+    if ids.is_empty() {
+        return Ok(vec![]);
+    }
+    Ok(veyndo_core::store::tenants::meta_for_ids(tx, &ids)
+        .await?
+        .into_iter()
+        .filter(|t| t.status == "active")
+        .take(100)
+        .map(|t| Workspace {
+            id: t.id,
+            name: t.name,
+        })
+        .collect())
 }
 
 /// The account behind an email and its first active shop.
@@ -276,11 +288,29 @@ pub struct FirstWorkspace {
 
 /// The account of the email with its first active membership in an active shop.
 pub async fn first_workspace(a: &State, email: &str) -> Result<Option<FirstWorkspace>> {
-    Ok(sqlx::query_as!(
-        FirstWorkspace,
-        r#"SELECT u.id,m.tenant AS "tenant!" FROM merchant_users u JOIN membership_grants m ON m.user_id=u.id AND m.active JOIN tenants t ON t.id=m.tenant AND t.status='active' WHERE u.email=$1 ORDER BY m.tenant LIMIT 1"#,
+    let mut tx = a.db.begin_read_snapshot().await?;
+    let row = sqlx::query!(
+        r#"SELECT u.id, array_agg(m.tenant ORDER BY m.tenant) AS "tenants!"
+           FROM merchant_users u
+           JOIN membership_grants m ON m.user_id=u.id AND m.active
+           WHERE u.email=$1
+           GROUP BY u.id"#,
         email
     )
-    .fetch_optional(&a.db)
-    .await?)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    let meta = veyndo_core::store::tenants::meta_for_ids(&mut *tx, &row.tenants).await?;
+    let active: std::collections::HashSet<&str> = meta
+        .iter()
+        .filter(|t| t.status == "active")
+        .map(|t| t.id.as_str())
+        .collect();
+    Ok(row
+        .tenants
+        .into_iter()
+        .find(|id| active.contains(id.as_str()))
+        .map(|tenant| FirstWorkspace { id: row.id, tenant }))
 }

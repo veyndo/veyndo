@@ -32,14 +32,14 @@ pub async fn exposure(
     tenant: &str,
     session: &str,
 ) -> Result<Option<Exposure>> {
-    Ok(sqlx::query_as!(
-        Exposure,
-        "SELECT variant,propensity FROM exposures WHERE tenant=$1 AND session=$2",
-        tenant,
-        session
+    Ok(
+        veyndo_checkout::store::cart_signals::exposure(e, tenant, session)
+            .await?
+            .map(|r| Exposure {
+                variant: r.variant,
+                propensity: r.propensity,
+            }),
     )
-    .fetch_optional(e)
-    .await?)
 }
 
 /// Observed views and purchases of one layout variant.
@@ -68,17 +68,11 @@ pub async fn expose(
     variant: &str,
     propensity: f64,
 ) -> Result<()> {
-    let n = sqlx::query!(
-        "INSERT INTO exposures(tenant,session,variant,propensity) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING",
-        tenant,
-        session,
-        variant,
-        propensity
+    let inserted = veyndo_checkout::store::cart_signals::record_exposure(
+        tx, tenant, session, variant, propensity,
     )
-    .execute(&mut *tx)
-    .await?
-    .rows_affected();
-    if n == 1 {
+    .await?;
+    if inserted {
         sqlx::query!(
             "UPDATE policy SET views=views+1 WHERE tenant=$1 AND variant=$2",
             tenant,

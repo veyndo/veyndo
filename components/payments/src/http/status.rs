@@ -30,7 +30,7 @@ struct Settled {
 
 /// One attempt with its latest job, and the sale when a cart is given.
 async fn status_row(a: &State, t: &str, id: &str, cart: Option<&str>) -> Result<Status> {
-    attempts::status(&a.db, t, id, cart)
+    attempts::status(a, t, id, cart)
         .await?
         .ok_or(Error(StatusCode::NOT_FOUND, "Payment not found".into()))
 }

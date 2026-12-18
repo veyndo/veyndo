@@ -56,7 +56,15 @@ pub async fn work_once(a: &State) -> Result<bool> {
         }
         tx.commit().await?;
     }
-    worked |= db::fold_sales(a, SALES_STEP).await? > 0;
+    let mut sales_tx = a.db.begin().await?;
+    let taken = settings
+        .take_product_sales(&mut sales_tx, SALES_STEP)
+        .await?;
+    if !taken.is_empty() {
+        worked = true;
+        db::apply_sales(&mut sales_tx, &taken).await?;
+    }
+    sales_tx.commit().await?;
     Ok(worked)
 }
 

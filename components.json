@@ -91,12 +91,6 @@
         "core",
         "inference"
       ],
-      "foreign_tables": {
-        "app_packages": "read: stays: identity.sql admits an app integration key only while its package is active with the same digest, inside the one authoritative credential snapshot (identity.sql)",
-        "sales_channels": "read: stays: identity.sql reads the request channel document inside the one authoritative credential snapshot (identity.sql)",
-        "shop_environments": "read: stays: identity.sql scopes the selected stage or preview to its live shop inside the one authoritative credential snapshot; agent authority and MFA resolve the live shop the same way (agent_authority.rs, identity.sql, mfa.rs)",
-        "tenants": "read: stays: identity.sql reads the live shop status inside the one authoritative credential snapshot; workspace lists and agent authority join shop status and names to memberships (agent_authority.rs, broker.rs, identity.sql, sessions.rs)"
-      },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
@@ -142,12 +136,7 @@
         "pricing"
       ],
       "foreign_tables": {
-        "company_logos": "write: stays: the sandbox copy and release copy company logos with the settings they belong to inside the staging transaction (staging.rs)",
-        "company_overrides": "write: stays: the sandbox copy and release copy per-channel company data with the channel settings inside the staging transaction; channel deletion counts them under the same lock (staging.rs, channel_settings.rs)",
-        "read_context_versions": "read: stays: public_version.sql combines the language registry version with the settings, override and channel versions in the one statement a cached public response is keyed on (public_version.sql)",
-        "sales_channels": "read: stays: access_snapshot.sql and settings_snapshot.sql admit the request channel inside one statement with the shop status and settings; public_version.sql keys public responses on the channel revision; the operator list counts active channels with each shop page (access_snapshot.sql, operator_control.rs, operator_metrics.rs, public_version.sql, settings.rs, settings_snapshot.sql)",
-        "shop_environments": "read: stays: access_snapshot.sql scopes a stage or preview to its live shop inside the request snapshot; operator views exclude sandboxes from live shops (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)",
-        "tenants": "write: stays: the access snapshot reads the live shop status in one statement; operator lifecycle locks and changes the status and status revision of a live shop next to the sandbox check (access_snapshot.rs, access_snapshot.sql, operator_control.rs, operator_metrics.rs)"
+        "sales_channels": "read: stays: access_snapshot.sql and settings_snapshot.sql admit the request channel inside one statement with the shop status and settings; public_version.sql keys public responses on the channel revision; the operator list counts active channels with each shop page (access_snapshot.sql, operator_control.rs, operator_metrics.rs, public_version.sql, settings.rs, settings_snapshot.sql)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
@@ -211,10 +200,7 @@
         "pricing"
       ],
       "foreign_tables": {
-        "languages": "read: stays: product translation reads join the global language registry to map locales inside the paginated or locked catalogue statement (app_references.rs, translation_runs.rs, workspace.rs, imported_lines/labels.sql)",
-        "order_product_sales": "write: stays: the storefront listing worker consumes (reads and deletes) the append-only sales log in the statement that folds it into the bestseller key (listing.rs)",
-        "shop_environments": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)",
-        "tenants": "read: stays: the media job claim admits only jobs of active live shops inside its SKIP LOCKED claim statement (media_jobs.rs)"
+        "languages": "read: stays: product translation reads join the global language registry to map locales inside the paginated or locked catalogue statement (app_references.rs, translation_runs.rs, workspace.rs, imported_lines/labels.sql)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
@@ -411,9 +397,7 @@
       ],
       "foreign_tables": {
         "carts": "read: stays: the customer's recent orders join their carts in one statement to match guest orders by the cart email (manual_orders.rs)",
-        "orders": "read: stays: the CRM detail and manual-order drafts read the customer's recent orders with the customer row in one statement (manual_orders.rs)",
-        "shop_environments": "read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)",
-        "tenants": "read: checks that a current buyer session belongs to an active live shop in the same statement (buyer_sessions.rs)"
+        "orders": "read: stays: the CRM detail and manual-order drafts read the customer's recent orders with the customer row in one statement (manual_orders.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
@@ -468,7 +452,6 @@
         "shop"
       ],
       "foreign_tables": {
-        "carts": "write: order mutations and notes mirror the order into the cart order snapshot the buyer reads (account_orders.rs, downloads.rs, order_list.rs, order_mutation.rs)",
         "order_downloads": "read: reads download grants to project an order for the buyer (downloads.rs)",
         "product_assets": "read: reads product asset metadata in the same statement as product rows (downloads.rs)",
         "sales_channels": "read: reads the sales channel document (kind, activity, catalogue scope) to admit the request channel inside the same statement (company.rs, company_logos.rs)"
@@ -539,9 +522,7 @@
       ],
       "foreign_tables": {
         "app_packages": "read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)",
-        "carts": "read: commands.rs checks the original cart token against the attempt and order. The ledger mirrors updates through the host port (order_ledger.rs).",
         "customers": "read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)",
-        "orders": "write: the payment ledger updates the order payment state (commands.rs, instructions.rs, order_ledger.rs, remote.rs)",
         "products": "read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)",
         "sales_channels": "read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)"
       },
@@ -764,10 +745,6 @@
         "pricing",
         "shop"
       ],
-      "foreign_tables": {
-        "shop_environments": "read: the delivery and schedule claims exclude staging environments and resolve the live shop inside their single SKIP LOCKED claim statement (event_deliveries.rs, schedules.rs); other environment reads go through veyndo_core::store::previews, the preview expiry through the Directory port",
-        "tenants": "read: the delivery claim locks the owning shop row (FOR UPDATE OF d,owner SKIP LOCKED) and the schedule claim checks the live shop status inside the same claim statement (event_deliveries.rs, schedules.rs); other shop reads go through veyndo_core::store::tenants"
-      },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
@@ -907,24 +884,19 @@
         "channel_metrics": "read: the shop overview and the planner facts read channel traffic counters next to learning state in one statement (overview.sql, personalization.rs)",
         "commerce_settings": "read: hybrid search reads the shop's search weights inside the ranked retrieval statement (search.sql)",
         "customers": "read: behaviour journeys join the identified customer in the consent-bound composed statement; entity checks of model evidence read customer existence (behavior.rs, product_reads.rs)",
-        "exposures": "write: storefront personalization records and reads experiment exposures; the shop overview counts them in its learning timeline (overview.sql, personalization.rs)",
         "order_daily_totals": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
         "order_projection_state": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
         "order_total_deltas": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
         "order_totals": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
         "orders": "read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence (behavior.rs, experiments_report.sql, observations.rs, overview.sql, product_reads.rs)",
         "payment_attempts": "read: experiment reports and price suggestions join payment attempts of the experiment's orders in one statement (experiments.rs, experiments_report.sql)",
-        "privacy_consents": "write: consent receipts are written and the shared consent filter joins them with behaviour events (behavior_eligible.sql, consent.rs)",
         "product_reviews": "read: product facts and the knowledge inventory count published reviews in the same statement as their own records (documents.rs)",
-        "products": "write: retrieval, embeddings, relations and evidence join products inside their own statements; autonomy revert restores a price at the product revision (autonomy.rs, documents.rs, embedding_jobs.rs, relations.rs, search.sql, staging.rs and others)",
-        "shop_environments": "read: sandbox and preview requests resolve their live shop inside admission, claim and work statements; studio owns the table and depends on this component (agent_controls.rs, embedding_job_claim.sql, embedding_jobs.rs, product_reads.rs, scenario_reports.rs, vector_claim.sql, work_tasks.rs)",
-        "tenants": "read: embedding and vector claims join the shop row to skip inactive shops inside the claim statement (embedding_generations.rs, embedding_job_claim.sql, vector_claim.sql)",
-        "translation_jobs": "write: agent runs cancel the translation jobs they started and wake work tasks once their jobs stopped (agent_runs.rs, work_tasks.rs)"
+        "products": "read: stays: retrieval, embeddings, relations, behavior and staging join products read-only inside their own statements (autonomy.rs, documents.rs, embedding_jobs.rs, relations.rs, search.sql, staging.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
-      "runtime_sql": 16,
+      "runtime_sql": 15,
       "contract": {
         "provides": "intelligence.proposals",
         "version": "1.0.0",
@@ -981,9 +953,7 @@
         "merchant_users": "read: history listings join the acting merchant's name to each recorded version in the same statement (history.rs)",
         "orders": "read: the CRM directory page derives guest contacts from orders and the report source aggregates orders, each in one statement (customer_directory.sql, customer_directory_default.sql, reports/source.sql)",
         "payment_attempts": "read: the report source joins refund and simulation state of each order's payment attempt in the same read-snapshot statement (reports/source.sql)",
-        "sales_channels": "read: the report source joins the channel kind of each order in the same read-snapshot statement (reports/source.sql)",
-        "shop_environments": "write: app_previews.rs extends preview_until directly. Staging, task and reporting paths also read environment records. Move the preview update behind the core environment owner.",
-        "tenants": "read: the bulk export lease admits only jobs of active shops inside its SKIP LOCKED claim statement (bulk_exports.rs)"
+        "sales_channels": "read: the report source joins the channel kind of each order in the same read-snapshot statement (reports/source.sql)"
       },
       "glob_imports": 0,
       "untyped_access": 0,

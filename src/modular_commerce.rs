@@ -6,11 +6,12 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use veyndo_checkout::domain::draft_selection::DraftSelection;
 use veyndo_core::document::lenient;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::tenant;
-use veyndo_core::{Error, Result, StatusCode, bad, uid};
+use veyndo_core::{Error, Result, StatusCode, bad, conflict, uid};
 use veyndo_host::autonomous::{
     DeveloperRolePolicy, handover_to_production_with_definitions,
 };
@@ -23,6 +24,22 @@ use veyndo_host::profile::BusinessModelProfile;
 use veyndo_host::tasks::{SurfaceChannel, compile_surface_plan};
 use veyndo_host::templates::TemplateCatalog;
 use veyndo_inventory::store::allocations as cap_store;
+use veyndo_kernel::algebra::{AlgebraicBlueprint, compile_algebraic_model};
+use veyndo_kernel::binding::{
+    ModelDefinition as KernelModelDef, ModelLock as KernelModelLock,
+    OfferVersion as KernelOfferVersion,
+};
+use veyndo_kernel::ledger::{
+    LedgerAccount as KernelLedgerAccount, LedgerEntry as KernelLedgerEntry,
+    LedgerTransaction as KernelLedgerTransaction,
+};
+use veyndo_kernel::obligation_dag::{
+    ObligationNode as KernelObligationNode, ObligationState as KernelObligationState,
+};
+use veyndo_kernel::principal::Principal as KernelPrincipal;
+use veyndo_kernel::store::PgKernelStore;
+use veyndo_kernel::traits::{ProjectLock as KernelProjectLock, ValuationPort, canonical_sha256};
+use veyndo_kernel::valuation::{ReferenceLinearValuation, ValuationInput};
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation, ObligationState};
 use veyndo_orders::domain::reconciliation::ReconciliationPlan;
 use veyndo_orders::store::commerce_models as order_store;
@@ -238,7 +255,57 @@ async fn exec_compile_models(a: &App, t: &str, req: CompileModelReq) -> Result<V
         reg.register(def.clone()).map_err(bad)?;
     }
     let compiled = reg.compile(&req.root_id, &req.version_req).map_err(bad)?;
+    let kernel_nodes: Vec<KernelObligationNode> = compiled
+        .entries
+        .iter()
+        .map(|(full_key, entry)| KernelObligationNode {
+            node_key: full_key.clone(),
+            debtor_party: "merchant".into(),
+            creditor_party: "buyer".into(),
+            type_uri: format!("veyndo:capability:{}", entry.capability),
+            payload: serde_json::to_value(entry).unwrap_or_default(),
+            state: KernelObligationState::Ready,
+            trigger_kind: "manual".into(),
+        })
+        .collect();
+    let mut kernel_params: BTreeMap<String, Value> = BTreeMap::new();
+    for (ns, map) in &compiled.parameter_bindings {
+        for (k, v) in map {
+            let scoped = if ns.is_empty() {
+                k.clone()
+            } else {
+                format!("{ns}::{k}")
+            };
+            kernel_params.insert(scoped, v.clone());
+        }
+    }
+    let required_capabilities: Vec<String> = compiled
+        .entries
+        .values()
+        .map(|e| e.capability.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let lock_digest = canonical_sha256(&required_capabilities).map_err(bad)?;
+    let kernel_lock = KernelModelLock {
+        id: format!("{}@{}", compiled.root_id, compiled.root_version),
+        model_id: compiled.root_id.clone(),
+        version: compiled.root_version.clone(),
+        project_lock_digest: lock_digest,
+        digest: compiled.digest.clone(),
+        definition: KernelModelDef {
+            model_id: compiled.root_id.clone(),
+            version: compiled.root_version.clone(),
+            required_capabilities,
+            parameters: kernel_params,
+            obligations: kernel_nodes,
+            edges: Vec::new(),
+        },
+    };
     let mut tx = a.core.db.begin().await?;
+    veyndo_orders::ports::kernel_projection()?
+        .store_model_lock(&mut tx, t, &kernel_lock)
+        .await?;
     for def in &req.definitions {
         let def_val = serde_json::to_value(def).map_err(|e| bad(e.to_string()))?;
         order_store::save_model_definition(
@@ -295,7 +362,7 @@ async fn exec_bind_agreement(a: &App, t: &str, req: BindAgreementReq) -> Result<
                 ),
             ));
         }
-    } else if req.model_id != "checkout-composite" {
+    } else {
         let builtin = load_builtin_profile(&req.model_id).map_err(|_| {
             Error(
                 StatusCode::BAD_REQUEST,
@@ -372,11 +439,46 @@ async fn get_agreement(
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
     let mut tx = a.core.db.begin().await?;
-    let agreement = order_store::get_agreement(&mut tx, &t, &id)
-        .await?
-        .ok_or_else(|| veyndo_core::Error(veyndo_core::StatusCode::NOT_FOUND, "Agreement not found".into()))?;
+    let legacy = order_store::get_agreement(&mut tx, &t, &id).await?;
+    let kernel_lookup = id
+        .strip_prefix("agr_")
+        .map(|order_id| format!("checkout:order:{order_id}"))
+        .unwrap_or_else(|| id.clone());
+    let kernel_proj = veyndo_orders::ports::kernel_projection()?
+        .rebuild_order_projection(&mut tx, &t, &kernel_lookup)
+        .await?;
     tx.commit().await?;
-    Ok(Json(serde_json::to_value(agreement).map_err(|e| bad(e.to_string()))?))
+    match (legacy, kernel_proj) {
+        (Some(agr), Some(proj)) => {
+            let mut val = serde_json::to_value(agr).map_err(|e| bad(e.to_string()))?;
+            if let Some(obj) = val.as_object_mut() {
+                obj.insert(
+                    "kernelProjection".into(),
+                    serde_json::to_value(proj).map_err(|e| bad(e.to_string()))?,
+                );
+            }
+            Ok(Json(val))
+        }
+        (Some(agr), None) => Ok(Json(serde_json::to_value(agr).map_err(|e| bad(e.to_string()))?)),
+        (None, Some(proj)) => Ok(Json(serde_json::to_value(proj).map_err(|e| bad(e.to_string()))?)),
+        (None, None) => Err(Error(StatusCode::NOT_FOUND, "Agreement not found".into())),
+    }
+}
+
+async fn order_kernel_projection(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(id): Path<String>,
+) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let mut tx = a.core.db.begin().await?;
+    let key = format!("checkout:order:{id}");
+    let proj = veyndo_orders::ports::kernel_projection()?
+        .rebuild_order_projection(&mut tx, &t, &key)
+        .await?
+        .ok_or_else(|| Error(StatusCode::NOT_FOUND, "Order kernel projection not found".into()))?;
+    tx.commit().await?;
+    Ok(Json(serde_json::to_value(proj).map_err(|e| bad(e.to_string()))?))
 }
 
 async fn retire_check(
@@ -895,6 +997,7 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
         }
     }
     for id in [
+        "dtc-retail",
         "combined-messdienst",
         "physical-goods",
         "digital-access",
@@ -1131,6 +1234,7 @@ fn collect_unmapped_task_actions() -> Vec<String> {
         .collect();
     let mut unmapped = BTreeSet::new();
     for id in [
+        "dtc-retail",
         "physical-goods",
         "digital-access",
         "rental",
@@ -1368,10 +1472,35 @@ fn parse_channel(ch: &str) -> Result<SurfaceChannel> {
     }
 }
 
-/// Persist transactional entitlements, capacity reservations, rentals and pinned agreements from checkout offer lines.
+const DEFAULT_USERLAND_BLUEPRINT: &str = include_str!("../profiles/dtc-retail/blueprint.json");
+
+fn compile_userland_blueprint_lock(raw: &str) -> Result<KernelModelLock> {
+    let bp: AlgebraicBlueprint = serde_json::from_str(raw).map_err(|e| bad(e.to_string()))?;
+    let lock_digest = canonical_sha256(&bp.required_capabilities).map_err(bad)?;
+    let project_lock = KernelProjectLock {
+        project_id: format!("userland:{}", bp.model_id),
+        modules: BTreeMap::new(),
+        capabilities: bp.required_capabilities.clone(),
+        lock_digest,
+    };
+    let model_id = bp.model_id.clone();
+    let version = bp.version.clone();
+    compile_algebraic_model(&model_id, &version, &[bp], &project_lock).map_err(|e| bad(e.0))
+}
+
+fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
+    if err.code == "conflict" {
+        conflict(&err.message)
+    } else {
+        bad(err.message)
+    }
+}
+
+/// Bind every checkout DraftSelection into Ring-0 kernel atoms (`ModelLock -> OfferVersion -> Quote -> Agreement + DAG + Ledger`) plus userland fulfilment records.
 pub(crate) async fn bind_checkout_obligations(
     tx: &mut sqlx::PgConnection,
     tenant: &str,
+    draft: &DraftSelection,
     order: &mut Value,
 ) -> Result<()> {
     #[derive(Deserialize, Default)]
@@ -1406,31 +1535,197 @@ pub(crate) async fn bind_checkout_obligations(
     #[serde(rename_all = "camelCase")]
     struct ModularDetails {
         agreement_id: String,
+        kernel_agreement_id: String,
+        agreement_digest: String,
+        model_id: String,
         records: Vec<AttachedRecord>,
     }
 
     let parsed: OrderView = veyndo_core::document::view(order);
-    if parsed.obligations.is_empty() || parsed.id.is_empty() {
+    let order_id = if !draft.order_id.is_empty() {
+        draft.order_id.clone()
+    } else {
+        parsed.id.clone()
+    };
+    if order_id.is_empty() {
         return Ok(());
     }
+
+    // Ring-0 kernel commit via authoritative Quote + Agreement + DAG + conserved Ledger
+    let model_lock = compile_userland_blueprint_lock(DEFAULT_USERLAND_BLUEPRINT)?;
+    let idem_key = format!("checkout:order:{order_id}");
+    let kernel_agreement = if let Some(existing) =
+        PgKernelStore::find_agreement_by_idempotency_in_conn(&mut *tx, tenant, &idem_key)
+            .await
+            .map_err(map_kernel_err)?
+    {
+        existing
+    } else {
+        let buyer_ref = if draft.buyer_ref.trim().is_empty() {
+            format!("order:{order_id}")
+        } else {
+            draft.buyer_ref.clone()
+        };
+        let principal_id = format!("principal:{buyer_ref}");
+        PgKernelStore::upsert_principal_in_conn(
+            &mut *tx,
+            &KernelPrincipal {
+                tenant: tenant.to_string(),
+                id: principal_id.clone(),
+                party_ref: buyer_ref.clone(),
+                display_kind: "customer".into(),
+                active: true,
+                revision: 1,
+            },
+        )
+        .await
+        .map_err(map_kernel_err)?;
+
+        PgKernelStore::publish_model_lock_in_conn(&mut *tx, tenant, &model_lock)
+            .await
+            .map_err(map_kernel_err)?;
+
+        let offer_id = format!("offer:{}", model_lock.id);
+        let offer_digest = canonical_sha256(&(&model_lock.digest, 1_i32)).map_err(bad)?;
+        PgKernelStore::publish_offer_in_conn(
+            &mut *tx,
+            &KernelOfferVersion {
+                tenant: tenant.to_string(),
+                id: offer_id.clone(),
+                model_lock_id: model_lock.id.clone(),
+                offer_version: 1,
+                digest: offer_digest,
+                parameters: BTreeMap::new(),
+                active: true,
+            },
+        )
+        .await
+        .map_err(map_kernel_err)?;
+
+        let currency = {
+            let up = draft.currency.trim().to_ascii_uppercase();
+            if up.len() == 3 && up.bytes().all(|b| b.is_ascii_uppercase()) {
+                up
+            } else {
+                "EUR".to_string()
+            }
+        };
+        let val_port = ReferenceLinearValuation::new("veyndo.linear.valuation", "1.0.0");
+        let quote_id = format!("quote:checkout:{order_id}");
+        let quote = PgKernelStore::create_quote_in_conn(
+            &mut *tx,
+            tenant,
+            &quote_id,
+            &offer_id,
+            1,
+            &principal_id,
+            &val_port,
+            ValuationInput {
+                selection_key: format!("order:{order_id}"),
+                unit_minor: draft.total_minor.max(0),
+                quantity: 1,
+                usage_units: 0,
+                tax_bps: 0,
+                currency: currency.clone(),
+                time_epoch_secs: 0,
+                context: BTreeMap::new(),
+            },
+            300,
+        )
+        .await
+        .map_err(map_kernel_err)?;
+
+        let initial_ledger_tx = if draft.total_minor > 0 {
+            let receivable_acct = format!("acct:receivable:{order_id}:{currency}");
+            let revenue_acct = format!("acct:revenue:{order_id}:{currency}");
+            PgKernelStore::ensure_ledger_account_in_conn(
+                &mut *tx,
+                &KernelLedgerAccount {
+                    tenant: tenant.to_string(),
+                    id: receivable_acct.clone(),
+                    agreement_id: None,
+                    holder_ref: buyer_ref.clone(),
+                    account_kind: "receivable".into(),
+                    unit: currency.clone(),
+                    balance_minor: 0,
+                    revision: 1,
+                },
+            )
+            .await
+            .map_err(map_kernel_err)?;
+            PgKernelStore::ensure_ledger_account_in_conn(
+                &mut *tx,
+                &KernelLedgerAccount {
+                    tenant: tenant.to_string(),
+                    id: revenue_acct.clone(),
+                    agreement_id: None,
+                    holder_ref: "merchant".into(),
+                    account_kind: "revenue".into(),
+                    unit: currency.clone(),
+                    balance_minor: 0,
+                    revision: 1,
+                },
+            )
+            .await
+            .map_err(map_kernel_err)?;
+            Some(KernelLedgerTransaction {
+                tenant: tenant.to_string(),
+                id: format!("ltx:checkout:{order_id}"),
+                agreement_id: None,
+                idempotency_key: format!("ledger:checkout:{order_id}"),
+                description: format!("Order {order_id} receivable and revenue recognition"),
+                reversals_tx_id: None,
+                entries: vec![
+                    KernelLedgerEntry::debit(receivable_acct, &currency, draft.total_minor),
+                    KernelLedgerEntry::credit(revenue_acct, &currency, draft.total_minor),
+                ],
+            })
+        } else {
+            None
+        };
+
+        let mut pinned_providers = BTreeMap::new();
+        pinned_providers.insert(
+            val_port.port_id().port_id.clone(),
+            val_port.port_id().digest.clone(),
+        );
+        PgKernelStore::commit_agreement_in_conn(
+            &mut *tx,
+            tenant,
+            &quote.id,
+            &[],
+            vec![principal_id, "merchant".into()],
+            pinned_providers,
+            initial_ledger_tx,
+            Vec::new(),
+            &idem_key,
+        )
+        .await
+        .map_err(map_kernel_err)?
+    };
+
+    if parsed.obligations.is_empty() {
+        return Ok(());
+    }
+
     let holder_id = parsed
         .party_context
         .as_ref()
         .map(|p| p.economic_party.id.clone())
         .filter(|id| !id.is_empty())
-        .unwrap_or_else(|| parsed.id.clone());
+        .unwrap_or_else(|| order_id.clone());
 
     let mut records = Vec::new();
     for ob in &parsed.obligations {
         let subject_key = format!("{}:{}:{}", ob.subject.source, ob.subject.resource_type, ob.subject.id);
         match &ob.fulfilment {
             FulfilmentKind::Entitlement => {
-                let ent_id = format!("ent_{}_{}", parsed.id, ob.line_id);
+                let ent_id = format!("ent_{}_{}", order_id, ob.line_id);
                 let ent = order_store::grant_entitlement(
                     &mut *tx,
                     tenant,
                     &ent_id,
-                    &parsed.id,
+                    &order_id,
                     &subject_key,
                     &holder_id,
                     true,
@@ -1449,16 +1744,16 @@ pub(crate) async fn bind_checkout_obligations(
                     .term
                     .ok_or_else(|| bad("Capacity reservation line requires term window"))?;
                 let alloc = if let Some(alloc_id) = ob.subject.id.strip_prefix("alloc:") {
-                    cap_store::attach_order(&mut *tx, tenant, alloc_id, &parsed.id).await?
+                    cap_store::attach_order(&mut *tx, tenant, alloc_id, &order_id).await?
                 } else {
-                    let cap_id = format!("cap_{}_{}", parsed.id, ob.line_id);
+                    let cap_id = format!("cap_{}_{}", order_id, ob.line_id);
                     let qty = i32::try_from(ob.quantity).unwrap_or(1);
                     cap_store::reserve_window(
                         &mut *tx,
                         tenant,
                         &cap_id,
                         &ob.subject.id,
-                        Some(&parsed.id),
+                        Some(&order_id),
                         term.start_epoch_secs,
                         term.end_epoch_secs,
                         qty,
@@ -1474,14 +1769,14 @@ pub(crate) async fn bind_checkout_obligations(
                 let alloc_id = if let Some(term) = ob.term
                     && cap_store::pool_exists(&mut *tx, tenant, &ob.subject.id).await?
                 {
-                    let cap_id = format!("cap_{}_{}", parsed.id, ob.line_id);
+                    let cap_id = format!("cap_{}_{}", order_id, ob.line_id);
                     let qty = i32::try_from(ob.quantity).unwrap_or(1);
                     let alloc = cap_store::reserve_window(
                         &mut *tx,
                         tenant,
                         &cap_id,
                         &ob.subject.id,
-                        Some(&parsed.id),
+                        Some(&order_id),
                         term.start_epoch_secs,
                         term.end_epoch_secs,
                         qty,
@@ -1491,12 +1786,12 @@ pub(crate) async fn bind_checkout_obligations(
                 } else {
                     None
                 };
-                let rent_id = format!("rent_{}_{}", parsed.id, ob.line_id);
+                let rent_id = format!("rent_{}_{}", order_id, ob.line_id);
                 let rental = order_store::create_rental(
                     &mut *tx,
                     tenant,
                     &rent_id,
-                    &parsed.id,
+                    &order_id,
                     &ob.subject.id,
                     alloc_id.as_deref(),
                     0,
@@ -1512,16 +1807,16 @@ pub(crate) async fn bind_checkout_obligations(
             | FulfilmentKind::Extension { .. } => {}
         }
     }
-    let agreement_id = format!("agr_{}", parsed.id);
+    let agreement_id = format!("agr_{order_id}");
     let obligations_val =
         serde_json::to_value(&parsed.obligations).map_err(|e| bad(e.to_string()))?;
     order_store::bind_agreement(
         &mut *tx,
         tenant,
         &agreement_id,
-        "checkout-mixed-offer",
-        "1.0.0",
-        &format!("order:{}", parsed.id),
+        &model_lock.model_id,
+        &model_lock.version,
+        &kernel_agreement.agreement_digest,
         &json!({"catalog": "1"}),
         &obligations_val,
         parsed.obligations.len() as i64,
@@ -1532,6 +1827,9 @@ pub(crate) async fn bind_checkout_obligations(
         ModularAttachment {
             modular_commerce: ModularDetails {
                 agreement_id,
+                kernel_agreement_id: kernel_agreement.id,
+                agreement_digest: kernel_agreement.agreement_digest,
+                model_id: model_lock.model_id,
                 records,
             },
         },
@@ -1902,6 +2200,16 @@ pub(crate) fn router() -> Router<App> {
             get(get_agreement),
         )
         .secure_route(
+            "/api/merchant/commerce/orders/{id}/projection",
+            &[("GET", "orders.read")],
+            get(order_kernel_projection),
+        )
+        .secure_route(
+            "/api/merchant/orders/{id}/projection",
+            &[("GET", "orders.read")],
+            get(order_kernel_projection),
+        )
+        .secure_route(
             "/api/merchant/commerce/agreements/settle",
             &[("POST", "orders.write")],
             post(settle_agreement),
@@ -2051,4 +2359,20 @@ pub(crate) fn router() -> Router<App> {
             &[("GET", "orders.read")],
             get(commerce_overview_http),
         )
+}
+
+#[cfg(test)]
+mod strangler_tests {
+    use super::{DEFAULT_USERLAND_BLUEPRINT, compile_userland_blueprint_lock, load_builtin_profile};
+
+    #[test]
+    fn dtc_retail_profile_and_blueprint_compile_via_algebra_compiler() {
+        let profile = load_builtin_profile("dtc-retail").expect("dtc-retail userland profile");
+        assert_eq!(profile.id, "dtc-retail");
+        let lock = compile_userland_blueprint_lock(DEFAULT_USERLAND_BLUEPRINT)
+            .expect("compile profiles/dtc-retail/blueprint.json");
+        assert_eq!(lock.id, "dtc-retail@1.0.0");
+        assert_eq!(lock.definition.obligations.len(), 5);
+        assert_eq!(lock.definition.edges.len(), 4);
+    }
 }

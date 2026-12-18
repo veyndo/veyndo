@@ -100,21 +100,34 @@ pub async fn lock_of_attempt(
 }
 
 /// One assessment of the shop with its payment state and order number.
-pub async fn get<'e>(
-    db: impl Executor<'e, Database = Postgres>,
+pub async fn get(
+    a: &veyndo_core::State,
     tenant: &str,
     id: &str,
 ) -> Result<Option<AssessmentRow>> {
-    Ok(sqlx::query_as!(
+    let mut tx = a.db.begin_read_snapshot().await?;
+    let mut row = sqlx::query_as!(
         AssessmentRow,
-        r#"SELECT r.id,r.attempt_id,r.order_id,o.data->>'orderNumber' AS order_number,r.status,r.decision,r.review,r.action,r.score,r.reasons,r.signals,r.sources,r.guarantee,r.outcome,r.claim,r.amount_minor,r.currency,r.currency_scale,r.agent_key,r.instrument_key,r.customer_key,r.held_operation,r.revision,r.decided_by,to_jsonb(r.created_at)#>>'{}' AS "created_at!",to_jsonb(r.decided_at)#>>'{}' AS decided_at,p.state AS payment_state,p.provider
-           FROM payment_risk_assessments r JOIN payment_attempts p ON p.tenant=r.tenant AND p.id=r.attempt_id LEFT JOIN orders o ON o.tenant=r.tenant AND o.id=r.order_id
+        r#"SELECT r.id,r.attempt_id,r.order_id,NULL::text AS order_number,r.status,r.decision,r.review,r.action,r.score,r.reasons,r.signals,r.sources,r.guarantee,r.outcome,r.claim,r.amount_minor,r.currency,r.currency_scale,r.agent_key,r.instrument_key,r.customer_key,r.held_operation,r.revision,r.decided_by,to_jsonb(r.created_at)#>>'{}' AS "created_at!",to_jsonb(r.decided_at)#>>'{}' AS decided_at,p.state AS payment_state,p.provider
+           FROM payment_risk_assessments r JOIN payment_attempts p ON p.tenant=r.tenant AND p.id=r.attempt_id
            WHERE r.tenant=$1 AND r.id=$2"#,
         tenant,
         id
     )
-    .fetch_optional(db)
-    .await?)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(r) = &mut row {
+        let numbers = veyndo_orders::store::payment_ledger::order_numbers(
+            &mut *tx,
+            tenant,
+            std::slice::from_ref(&r.order_id),
+        )
+        .await?;
+        if let Some(num) = numbers.get(&r.order_id) {
+            r.order_number = num.clone();
+        }
+    }
+    Ok(row)
 }
 
 /// The assessment of an attempt, without a lock.
@@ -135,22 +148,32 @@ pub async fn of_attempt<'e>(
 }
 
 /// The shop's assessments: open reviews first, then the newest; at most 200.
-pub async fn list<'e>(
-    db: impl Executor<'e, Database = Postgres>,
+pub async fn list(
+    a: &veyndo_core::State,
     tenant: &str,
     filter: Option<&str>,
 ) -> Result<Vec<AssessmentRow>> {
-    Ok(sqlx::query_as!(
+    let mut tx = a.db.begin_read_snapshot().await?;
+    let mut rows = sqlx::query_as!(
         AssessmentRow,
-        r#"SELECT r.id,r.attempt_id,r.order_id,o.data->>'orderNumber' AS order_number,r.status,r.decision,r.review,r.action,r.score,r.reasons,r.signals,r.sources,r.guarantee,r.outcome,r.claim,r.amount_minor,r.currency,r.currency_scale,r.agent_key,r.instrument_key,r.customer_key,r.held_operation,r.revision,r.decided_by,to_jsonb(r.created_at)#>>'{}' AS "created_at!",to_jsonb(r.decided_at)#>>'{}' AS decided_at,p.state AS payment_state,p.provider
-           FROM payment_risk_assessments r JOIN payment_attempts p ON p.tenant=r.tenant AND p.id=r.attempt_id LEFT JOIN orders o ON o.tenant=r.tenant AND o.id=r.order_id
+        r#"SELECT r.id,r.attempt_id,r.order_id,NULL::text AS order_number,r.status,r.decision,r.review,r.action,r.score,r.reasons,r.signals,r.sources,r.guarantee,r.outcome,r.claim,r.amount_minor,r.currency,r.currency_scale,r.agent_key,r.instrument_key,r.customer_key,r.held_operation,r.revision,r.decided_by,to_jsonb(r.created_at)#>>'{}' AS "created_at!",to_jsonb(r.decided_at)#>>'{}' AS decided_at,p.state AS payment_state,p.provider
+           FROM payment_risk_assessments r JOIN payment_attempts p ON p.tenant=r.tenant AND p.id=r.attempt_id
            WHERE r.tenant=$1 AND ($2::text IS NULL OR ($2='open' AND r.review='open') OR r.decision=$2 OR r.outcome=$2)
            ORDER BY (r.review='open') DESC NULLS LAST, r.created_at DESC LIMIT 200"#,
         tenant,
         filter
     )
-    .fetch_all(db)
-    .await?)
+    .fetch_all(&mut *tx)
+    .await?;
+    let order_ids: Vec<String> = rows.iter().map(|r| r.order_id.clone()).collect();
+    let numbers =
+        veyndo_orders::store::payment_ledger::order_numbers(&mut *tx, tenant, &order_ids).await?;
+    for r in &mut rows {
+        if let Some(num) = numbers.get(&r.order_id) {
+            r.order_number = num.clone();
+        }
+    }
+    Ok(rows)
 }
 
 /// A decision and everything that explains it.

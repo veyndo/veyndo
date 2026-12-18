@@ -14,10 +14,10 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | core | 0 | 0 | 0 |
 | pricing | 126 | 9 | 117 |
 | inventory | 10 | 1 | 9 |
-| checkout | 25 | 3 | 22 |
+| checkout | 27 | 3 | 24 |
 | payments | 132 | 3 | 129 |
 | orders | 57 | 4 | 53 |
-| **all** | **350** | **20** | **330** |
+| **all** | **352** | **20** | **332** |
 
 ## Functions that bind proved rules
 
@@ -61,12 +61,13 @@ Money representation and exact arithmetic outside the bool/u64 subset: minor-uni
 - `components/pricing/src/domain/pricing.rs`: `Rounding::new`, `Rounding::plain`, `calculate`, `merged_rules`, `percent`, `proportional_tax_rules`
 - `components/pricing/src/domain/quote.rs`: `LinePriceUpdate::new`, `QuoteTax::at_scale`, `QuoteTotals::of_lines`
 
-### document-shape (38)
+### document-shape (40)
 
 Reads, writes or projects JSON/serde documents; data mapping, not a decision rule.
 
 - `components/checkout/src/domain/admin_order.rs`: `order`
 - `components/checkout/src/domain/cart_quote.rs`: `explain_quote`
+- `components/checkout/src/domain/draft_selection.rs`: `DraftSelection::from_cart_and_order`, `deserialize_minor_opt`
 - `components/checkout/src/domain/quote_view.rs`: `QuoteView::first_line`, `QuoteView::method`, `digital`, `flags`, `quote_view`
 - `components/orders/src/domain/company_model.rs`: `order_prefix`, `public`, `resolve`
 - `components/orders/src/domain/import_product.rs`: `projection`

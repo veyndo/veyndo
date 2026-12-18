@@ -129,7 +129,15 @@ impl Purchase for Server<'_> {
     ) -> PortFuture<'a, ()> {
         Box::pin(async move {
             pos::settle(tx, h, cart, order).await?;
-            crate::modular_commerce::bind_checkout_obligations(tx, &cart.tenant, order).await
+            let draft =
+                veyndo_checkout::domain::draft_selection::DraftSelection::from_cart_and_order(
+                    &cart.tenant,
+                    cart,
+                    order,
+                    "dtc-retail",
+                );
+            crate::modular_commerce::bind_checkout_obligations(tx, &cart.tenant, &draft, order)
+                .await
         })
     }
     fn fence<'a, 'c: 'a>(&'a self, tx: &'a mut Tx<'c>) -> PortFuture<'a, ()> {

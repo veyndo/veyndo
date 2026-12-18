@@ -218,7 +218,7 @@ async fn orders(
     rows: &[Transaction],
 ) -> Result<HashMap<String, (String, Option<String>)>> {
     let ids: Vec<String> = rows.iter().filter_map(|r| r.attempt_id.clone()).collect();
-    let found = payout_orders::of_attempts(&a.db, t, &b.app, &ids).await?;
+    let found = payout_orders::of_attempts(a, t, &b.app, &ids).await?;
     Ok(found
         .into_iter()
         .map(|r| (r.id, (r.order_id, r.order_number)))

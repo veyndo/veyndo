@@ -271,13 +271,12 @@ pub async fn transition(
     )
     .execute(&mut *tx)
     .await?;
-    sqlx::query!(
-        "UPDATE translation_jobs SET status=$3,error=NULL,error_code=NULL,lease=NULL,lease_until=NULL WHERE tenant=$1 AND run_task=$2 AND status IN ('queued','processing','failed')",
+    veyndo_catalog::store::translation_runs::requeue_task_jobs(
+        &mut *tx,
         t,
         id,
-        if state == "cancelled" { "cancelled" } else { "queued" }
+        if state == "cancelled" { "cancelled" } else { "queued" },
     )
-    .execute(&mut *tx)
     .await?;
     Ok(())
 }

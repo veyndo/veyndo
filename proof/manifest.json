@@ -1337,8 +1337,8 @@
     },
     "components/apps/src/store/active_packages.rs": {
       "status": "unproved",
-      "sha256": "d4f793670b72a79bdc883b4dd8ab8eb2628bcd3d3d41cf5978509c8e54674da2",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "501bca9987e9bc2eee174e5b0f6949285d413dacc67c444b40b1e7363473d377",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/apps/src/store/activity.rs": {
       "status": "unproved",
@@ -1412,8 +1412,8 @@
     },
     "components/apps/src/store/event_deliveries.rs": {
       "status": "unproved",
-      "sha256": "85730e5a071087e84645293d56fef3eed1d459c18add0d234e917060d88a94e3",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "40ad151a9f007d4ef525c49ca0651ce5543ee16599c5b32f8db91569bb0b5a4f",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/apps/src/store/evidence.rs": {
       "status": "unproved",
@@ -1562,8 +1562,8 @@
     },
     "components/apps/src/store/schedules.rs": {
       "status": "unproved",
-      "sha256": "60b51cad9f633a3f3a20af354855c15d36e4f017d60643d30df0ed9d88291190",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "e9c19823292b68e52e66041ee21a172a2c303c9b0a48d28ee738a42e2ed5681b",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/apps/src/store/schema_upgrade.rs": {
       "status": "unproved",
@@ -1617,8 +1617,8 @@
     },
     "components/apps/src/store/webhook_subscriptions.rs": {
       "status": "unproved",
-      "sha256": "989532f92519b190c3fa25ff289c6577886bd8578fdb04366d77ec6c13b795f4",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "715c2f09b459e80f15c155acb27f9400a1fe9d791dfb4f459f6c4e0454b96478",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/apps/src/store/workspace.rs": {
       "status": "unproved",
@@ -1972,8 +1972,8 @@
     },
     "components/catalog/src/ports.rs": {
       "status": "unproved",
-      "sha256": "844f71ea1a21d05a5e252037005d951e6d8d95912b2da6c413547cd3d8d7aa8a",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "bd3f8b36e237b4d088a0c26beb047ef5e4ad1375f2c3d8ed415f8193c88a6f8b",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/catalog/src/service/asset_access.rs": {
       "status": "unproved",
@@ -2007,8 +2007,8 @@
     },
     "components/catalog/src/service/listing.rs": {
       "status": "unproved",
-      "sha256": "9f84c73f3e0a0b04b8f91389c5995a4b5c5e687f43b81dde2aedd25403f46bfb",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "16a5686cd71146b32c5cc00d4d4560b1ae9c2fc5ee4e2450d5d2d2399785eb93",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/catalog/src/service/media_objects.rs": {
       "status": "unproved",
@@ -2132,13 +2132,13 @@
     },
     "components/catalog/src/store/listing.rs": {
       "status": "unproved",
-      "sha256": "6c37f14aa8d80df391e7a35dce484925ab9cd422d8971d670fe897947c1d2bff",
-      "review": "Batch R2/R3 release integration: listing projection reads and their hydration are marked replica reads; cart lookups stay on the primary (owner-approved 2026-12-01)"
+      "sha256": "d7aadc71639426b9d9f10f3d93489fe6c20742053626ff60d05fe8d6a4c12829",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/catalog/src/store/media_jobs.rs": {
       "status": "unproved",
-      "sha256": "b7b9cecb12c3c48713e90884d05b6d5b202f32be8678256daecb8c6e65891f6f",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "7f5300690b71ab4fa1eca4fa73511a72cccc3d05794ad7a629adb0173a39345e",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/catalog/src/store/order_downloads.rs": {
       "status": "unproved",
@@ -2172,8 +2172,8 @@
     },
     "components/catalog/src/store/products.rs": {
       "status": "unproved",
-      "sha256": "c225bd3e3f663ad3ed343ed8c9634266db473f3b4871f954f5fcdf7661e035a6",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "c7b1833b85e98bae865d4bbaa6f08c862eeb92b50b602a08764f05bf3b6c37f1",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/catalog/src/store/purchase_products.rs": {
       "status": "unproved",
@@ -2217,8 +2217,8 @@
     },
     "components/catalog/src/store/translation_runs.rs": {
       "status": "unproved",
-      "sha256": "a94f6d0b54e0cf35353cfb17f2ea2265c2b136e25a2cd9980f9eb3d91183147a",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "751b5be2925cc31c110ccd0a36ecb7e0bcbcc78f88d17e6f6050deae09dcaeaa",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/catalog/src/store/translations.rs": {
       "status": "unproved",
@@ -2315,6 +2315,11 @@
       "sha256": "58bea939d0f956b0eded775402bca2c5eb61bf914829b40950fbb892b74556dc",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
+    "components/checkout/src/domain/draft_selection.rs": {
+      "status": "unproved",
+      "sha256": "3236c2b70336b644cc3b0fd4de4916e3da677a0a821a7ce33cb9d0196aad8b85",
+      "review": "DraftSelection integer minor deserialization"
+    },
     "components/checkout/src/domain/quote_view.rs": {
       "status": "unproved",
       "sha256": "8465731c5020c72e6af7e9d7b148831962196e1f1fdcbd77f6c1cb7c86f83490",
@@ -2342,8 +2347,8 @@
     },
     "components/checkout/src/domain.rs": {
       "status": "unproved",
-      "sha256": "a399ea6fa684c8795d04131960fefd925b6654bedc60a28b2e8b3bede3960ed9",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "8302f6274e112183a2acb74aa50d3ca00c6d4fe1db88af77316cfea5699e1104",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/checkout/src/http/buyer_identity.rs": {
       "status": "unproved",
@@ -2492,8 +2497,8 @@
     },
     "components/checkout/src/store/cart_signals.rs": {
       "status": "unproved",
-      "sha256": "7ed4102cd3390d14b05a4dd181f3097fd5deac212a9eb093aac2d6feee1ca4b2",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "87325cbc4682af9f37273186f88c3924bd3cac2f5786fc29b4d7c96dea3e4a49",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/checkout/src/store/carts.rs": {
       "status": "unproved",
@@ -2537,8 +2542,8 @@
     },
     "components/checkout/src/store/order_snapshot.rs": {
       "status": "unproved",
-      "sha256": "bb1f567b022c09e4f5a73652c77cb4fa382536903f6f73c984c119c043d4ff8a",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "3777f8bf49aa48e6c842ff3440420b8efaa2cc39d6b8eb85ebb15b1a82dc678b",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/checkout/src/store/procurement_carts.rs": {
       "status": "unproved",
@@ -2812,8 +2817,8 @@
     },
     "components/core/src/store/environments.rs": {
       "status": "unproved",
-      "sha256": "18433c6fa4641bee0baacfab38b190f539c5c273cd825c4af69fbb644bd168db",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "747734437c566ccfd93634f71a80fc48d0d796cf21baeaabe6100857d8c0412c",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/core/src/store/environments_write.rs": {
       "status": "unproved",
@@ -2877,8 +2882,8 @@
     },
     "components/core/src/store/previews.rs": {
       "status": "unproved",
-      "sha256": "f908b00d1e14a724cee4879896d7fa35f8f0dc8f761e2e20ac0f699725c9467c",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "99aada4e6005e16d9e74ffe84b99041b18be2bfac3aa8ddfe24d83b8127c86aa",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/core/src/store/provisioning.rs": {
       "status": "unproved",
@@ -2892,8 +2897,8 @@
     },
     "components/core/src/store/read_context.rs": {
       "status": "unproved",
-      "sha256": "d6239ca7ddd677870b8c321e2ad90f835f76fe820689ea0b9fa1b6d0e0399b03",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "95fc40bb699d1654ed0563de1cc4c3c3d30209a93c647bf42a77cad75c150b19",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/core/src/store/resource_limits.rs": {
       "status": "unproved",
@@ -2917,8 +2922,8 @@
     },
     "components/core/src/store/tenants.rs": {
       "status": "unproved",
-      "sha256": "52c83a8278310f15bbb1c9ca1269d52db3a80badc76e1580752af1a837020951",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "37e28142c64f0e21febeceee0003c1be75e6286fdd3b56c2202614595b412d40",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/core/src/store.rs": {
       "status": "unproved",
@@ -3062,8 +3067,8 @@
     },
     "components/customers/src/store/buyer_sessions.rs": {
       "status": "unproved",
-      "sha256": "2f5eb909ac280980259e066b61ee8b6bae16e12b861608390209b6ec141619e3",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "9154f91a3b8d6c336fbe8065aaa7611c894bf334f13e3f1aaab92780dc670e3d",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/customers/src/store/cashier.rs": {
       "status": "unproved",
@@ -3257,8 +3262,8 @@
     },
     "components/identity/src/ports.rs": {
       "status": "unproved",
-      "sha256": "8a84e0f17bdf820d5ca800cf0dc37520c00816b7d6252bf85101cd9223a41f41",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "3da1cc2cba87153d93ca9837b01b7df0c8e6dbc9fbc186ed162901f055c61346",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/identity/src/route_policy.rs": {
       "status": "unproved",
@@ -3287,8 +3292,8 @@
     },
     "components/identity/src/store/agent_authority.rs": {
       "status": "reviewed-binding",
-      "sha256": "76cb61708358433ba02278ecd8dd654cf6cde13421b3ec9371dad2430f0427c7",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "62fa1fe95e447002d53945fbaf08efffa6f6f1c9c1c79a277bf67b046df6dc02",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/identity/src/store/agent_budgets.rs": {
       "status": "unproved",
@@ -3302,8 +3307,8 @@
     },
     "components/identity/src/store/agent_keys.rs": {
       "status": "unproved",
-      "sha256": "58f2fd68e5b11b0b5e70c6cae3c5b1eece617d4d70a425594d7296d22d67383a",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ea1ef862e5697133a74ad9464afaf007455cdadd6bf856310c2c7c99085dfa67",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/identity/src/store/app_credentials.rs": {
       "status": "unproved",
@@ -3317,13 +3322,13 @@
     },
     "components/identity/src/store/broker.rs": {
       "status": "unproved",
-      "sha256": "a52132ea421249142116e04a198a71b81f380339f13e4f9f32bb3d8ac86e6960",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "b9e4c6429a890b0b5dd6c812d07b40c321574b762f3e3b2cbf0b704dbc1579f7",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/identity/src/store/credentials.rs": {
       "status": "unproved",
-      "sha256": "bfcc1acacb9f1a66234efe57c9da8f9e39cd119f2f62995d9ef1ec1a43ac6c94",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "10295bebe04fa1fb225733ec9f48f41ec6545167c541fab6e69f7aa9ecb55345",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/identity/src/store/handoffs.rs": {
       "status": "unproved",
@@ -3357,8 +3362,8 @@
     },
     "components/identity/src/store/mfa.rs": {
       "status": "unproved",
-      "sha256": "aebaec6a1237f435abb6c9f09647e4dcdaef71c97992b2bfdd0a9098eb70034d",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "5fd038e7b84a7ddb2d12e3a4e52b61b87c2706624ee51cf17bf9136e21c4d61e",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/identity/src/store/oauth_clients.rs": {
       "status": "unproved",
@@ -3382,8 +3387,8 @@
     },
     "components/identity/src/store/sessions.rs": {
       "status": "reviewed-binding",
-      "sha256": "61241ee5cca9265ae707cd6fd15b222965bd558c167c1b1940c9601f5457ea4a",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "d3fc8515172e2ddc3d12d7f406116a1c1bc95293554b3d4eaffae4b9ca23e417",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/identity/src/store/shop_reads.rs": {
       "status": "unproved",
@@ -3597,8 +3602,8 @@
     },
     "components/intelligence/src/service/agent_controls.rs": {
       "status": "reviewed-binding",
-      "sha256": "e49e6b3ce41edb0b4d0ea1dfea78b7293788a53a3df33318edf3a07a3515575b",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "9c3101cc6fe6538ebfc816f0b307c85c78fbb41d12dc3d05bb3a8969bedf1309",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/service/agent_runs.rs": {
       "status": "unproved",
@@ -3817,13 +3822,13 @@
     },
     "components/intelligence/src/store/agent_controls.rs": {
       "status": "unproved",
-      "sha256": "424cd74529ac73b3ed78ceb039b7506d441dd0ecce277a744059db22501d4c3e",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "1c03b3717a45434f1e2c91d427249568671030e8ed5aca3965c3f88d385e0287",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/agent_runs.rs": {
       "status": "unproved",
-      "sha256": "e189bdcb8002a6bbf9f7543e0095be6cc74761c06120f598770c203337de63d4",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b858b76cd811a796fe409709c7c2da07d165f390a5ece4660e28dc043945c28d",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/app_relations.rs": {
       "status": "unproved",
@@ -3832,18 +3837,18 @@
     },
     "components/intelligence/src/store/autonomy.rs": {
       "status": "unproved",
-      "sha256": "87fed530a06633c3ee6cb8a94bdc131686ac4620bcdd3c9a1985b37d1d689b69",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "1c6ad83233325e03fe334f02a393b32c8e39138a3823a588aa0c559506524a0d",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/behavior.rs": {
       "status": "unproved",
-      "sha256": "1cebcb7aa902ec0b1c0cb6b678251c7a2b9272ad9b80d1f3064ff9988ac7647f",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "49872404697407b997e598b377c44be6030f1d34a20ac816b11694cfc8d58a73",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/behavior_policies.rs": {
       "status": "unproved",
-      "sha256": "36f1f8065dd2134b8403e83214beda550da9dcbdf7efddd1788eba75951e81f9",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "f3c4aed851fac308b7c14a10783411f3f6f282bc2d2aaf05cf03a04b56c6c07c",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/category_facts.rs": {
       "status": "unproved",
@@ -3852,8 +3857,8 @@
     },
     "components/intelligence/src/store/consent.rs": {
       "status": "unproved",
-      "sha256": "aa280266908684083926c615de5f10e64bfc6321a4a5dcf395b54e85f0f892a1",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "269b504c96ee07959ac00746541aa114f7a36d815d5f1de8a6386f2d48393108",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/context_products.rs": {
       "status": "unproved",
@@ -3872,13 +3877,13 @@
     },
     "components/intelligence/src/store/embedding_generations.rs": {
       "status": "unproved",
-      "sha256": "e20b8673a1d2865f2aa33d14fc388fae3240e07b374ef578ec098e779b29aa1c",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "2548ed4f098962b6e0b4e1c0e2969acbccad4f6970e7af628cb0a6c566f8b2d4",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/embedding_jobs.rs": {
       "status": "unproved",
-      "sha256": "217c3d11c437b4799c52c8510b54c71fa373a3b82e661823aa05cb7a12519aab",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "90ed1a887559b87ad611c4f9d27d9da6e73bf970cf49965dc4797c183123b134",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/evidence.rs": {
       "status": "reviewed-binding",
@@ -3917,13 +3922,13 @@
     },
     "components/intelligence/src/store/overview.rs": {
       "status": "unproved",
-      "sha256": "61c43b8001e401efbd9bd3f3fe54cc33caef5d9d4ae34a7a7056e7f5f0ad3cae",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "5febad8c75dd5460860df4bd2e38d5f4d032709c466c640ccfe4ff1146fbafee",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/personalization.rs": {
       "status": "unproved",
-      "sha256": "e5cdcf3e7fdc3dd183fa0a309e62385dfff6a75efc65e170eb4cde993571be87",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "3c416c9310de5644cc4b3ce00abcaea745753f16b8a96c45250e7b40f0f18621",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/policy_outcomes.rs": {
       "status": "unproved",
@@ -3937,8 +3942,8 @@
     },
     "components/intelligence/src/store/product_reads.rs": {
       "status": "unproved",
-      "sha256": "9402cf4572953bcbc443a9b67394f107249f95bdf45e9a789a0b3219442dfeb7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "00a8fb07016fd39f2a4c118540c06b2b7e49fd1352b8324529ba64f03d061c12",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/provisioning.rs": {
       "status": "unproved",
@@ -3947,13 +3952,13 @@
     },
     "components/intelligence/src/store/relations.rs": {
       "status": "unproved",
-      "sha256": "294b00242ff391321bd9dc265a6a24dcfa7a8c816da232fa54e40ff27bbb0524",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "f1f44d29af8b7c0906fe542e937dd0a03b7e9f03f881c120d4e12f8724cdb160",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/scenario_reports.rs": {
       "status": "unproved",
-      "sha256": "904be5d54d712717f57cf7020dbf7eaa0f1b7ce5d7a1299cc39a67205a8e498b",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "2c0507c67dbbccd699ae645157700e9d0af589cc227807ed35a9047ee9826d7d",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/search.rs": {
       "status": "unproved",
@@ -3967,13 +3972,13 @@
     },
     "components/intelligence/src/store/vectors.rs": {
       "status": "unproved",
-      "sha256": "ee71d9c8b210bdafee71f9704fd8c6077065f08f2703a106f01e21a032295a4a",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "fc1280ba8229787608a29ddba7f3394df0a401c7eb336a5812729cd4d72bb9f0",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/work_tasks.rs": {
       "status": "unproved",
-      "sha256": "b7f7c28be24e9ff60bc921183107935fa3e58e25ec2c65b31f5cc7bd58538276",
-      "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
+      "sha256": "3df16054289c4a43cdb0365e1744b942976cc0fefd18c11b752b5d744c603bcf",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/intelligence/src/store/workspace.rs": {
       "status": "unproved",
@@ -4212,8 +4217,8 @@
     },
     "components/marketing/src/ports.rs": {
       "status": "unproved",
-      "sha256": "b1a1b27ad092697a539b0749971c3a3fa8fdaf4cfa77bfcd76612743608de5e7",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "202ddb04f59443de800e4b0a16cfef25518340215d96a9a7cbb15bd4fc5c74a6",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/marketing/src/service/channel_access.rs": {
       "status": "reviewed-binding",
@@ -4302,8 +4307,8 @@
     },
     "components/marketing/src/store/channels.rs": {
       "status": "unproved",
-      "sha256": "7cc79a5818d6def8d3efcabf39b89d3002af96eab7c4d45a9d262078b9c9bbfc",
-      "review": "Reviewed opt-in typed calculations using existing pricing and discount policies, atomic selection, verified locks and process bounds. Checkout, order cancellation and channel admission now use registered procurement ports with the existing connection, buyer and unit locks. No extracted policy changed. Checked process and tenant restrictions over HTTP and MCP, company and register retention, checkout dependency closure, exports, structural checks and source tampering."
+      "sha256": "74f6b91fb2272a32c04d627a3275c251cadf3454464a171b6304221b7648e7c7",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/marketing/src/store/configuration_digest.rs": {
       "status": "unproved",
@@ -4327,8 +4332,8 @@
     },
     "components/marketing/src/store/dependencies.rs": {
       "status": "unproved",
-      "sha256": "5984b734d9dea07fd312a6aebcde4e66ebcabe6d47ff72bdb27b88b9a09862ef",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "7daa1a113ff2e7145bf8cb76e5686acdb4f713e66beeb56e48bd974d22be31c5",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/marketing/src/store/facts.rs": {
       "status": "unproved",
@@ -4607,8 +4612,8 @@
     },
     "components/orders/src/ports.rs": {
       "status": "unproved",
-      "sha256": "b80b68cdec6ec787693a14ac01073596e2628020d60d24f025e6d22247c4b0e4",
-      "review": "The shop owns the unchanged country catalogue and subdivision admission rules. Delivery dates and parcel operations still delegate to the same calendar, split and booking implementations with the original connection or locked document. Method removal requires the same reference check."
+      "sha256": "bb9e0c210ca276d8a1151ebcc1fe7f64da17e30fdc7d88ee140df2659413a47c",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/orders/src/service/order_totals.rs": {
       "status": "unproved",
@@ -4622,8 +4627,8 @@
     },
     "components/orders/src/store/account_orders.rs": {
       "status": "unproved",
-      "sha256": "ca3e7cb346543c6f8774d558ca716195b4e2daabfed6ea9643c7a4296e135c52",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "2c0e43da78d0444bc6cac3cf1248986efd636dd5ed15f8aaa089de3ea4c4b0e9",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/orders/src/store/app_orders.rs": {
       "status": "unproved",
@@ -4672,8 +4677,8 @@
     },
     "components/orders/src/store/downloads.rs": {
       "status": "unproved",
-      "sha256": "e967011856cd6b181ec809ff883dc7eeede8fdb108c912a8376662c5fb033e0e",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "da37a2cdb39573ca6ae3567cb6970882243b60fad616edc31fe09e51a58b2aaa",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/orders/src/store/exchange_reads.rs": {
       "status": "unproved",
@@ -4687,8 +4692,8 @@
     },
     "components/orders/src/store/imports.rs": {
       "status": "unproved",
-      "sha256": "c5fe83bdde98edcbdf069cc3ac259706f2708bf1552a1440f28882b8b544bd06",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "ae5602dfe29146d4383782d7d9a25b5bce0eb63a39b8df07db1e0ba3fc669102",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/orders/src/store/machine.rs": {
       "status": "unproved",
@@ -4697,28 +4702,33 @@
     },
     "components/orders/src/store/order_list.rs": {
       "status": "unproved",
-      "sha256": "4a5fcc56ba800a3930e2d9252788b47160e16d1a33345ba475f8337477873203",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "f7e798016a3efc4f08c92f2e1d72a832929552a8a831f1ba5eccfc5d0b2f5d6a",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/orders/src/store/order_mutation.rs": {
       "status": "unproved",
-      "sha256": "b5ebb224d62441f70bacfffd86a55c4e4b67905578bf9908e64c21aa2249cd2f",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "1bae7951e74b173b342a5461cee005f9cd6ca2406b6d4c854499daa52d6db228",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/orders/src/store/order_reads.rs": {
       "status": "unproved",
-      "sha256": "6f791013586b374eb8724f6d7be30b7e57b24543546b4b5fa943e9cd9f215635",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "859028ca3b251d1b4467b634080d1b9e8360896cf68d2279070e96a272984526",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/orders/src/store/order_totals.rs": {
       "status": "unproved",
       "sha256": "1ffe8edd9e9249fd2fc8c4682457827b263e7d0cf36708138b40b1e3739d7eae",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
+    "components/orders/src/store/payment_ledger.rs": {
+      "status": "unproved",
+      "sha256": "7abb1c79b271529ca95c919e4ae0030df0a284a154eb18ed90d445c914d7440e",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+    },
     "components/orders/src/store/placement.rs": {
       "status": "unproved",
-      "sha256": "ee5fb8811ecdb5dc11cc834ecb64f988da76c8a0dbf2f102d84c94b1acaf3be8",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "74069738465b0c6e994f0259c23df3cd7ad0fbd5ec36cfec1d4cf0a537c14790",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/orders/src/store/product_demand.rs": {
       "status": "unproved",
@@ -4737,8 +4747,8 @@
     },
     "components/orders/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "ce182432c0b83b99ba829489dfee99e293d9ba5dbfdf51e036dc37dd86e84009",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "172dd0a6820f9992445e37f5bf8d8c2f834f455a401f5f9e826f55e69badd77e",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/orders/src/store/report_orders.rs": {
       "status": "unproved",
@@ -4752,8 +4762,8 @@
     },
     "components/orders/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "469cc41e9639cdb8bdab4729d43b8af50a360cee557b8b5baa3bc953ed31118b",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "531b3256e801391e9df06de3a9f812b8a730b0c0bb1f20895489ccb659b2dfe7",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/orders/src/store/unit_orders.rs": {
       "status": "unproved",
@@ -4767,8 +4777,8 @@
     },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "850dcb6fae71d8d0f62bf495209f9f76b9639dc9714531aad2093a86b210f12c",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "57f61f9eca2588fbf857c02db8efcf45f6a391b85f6a2ed9be6735dd36280338",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
@@ -4942,8 +4952,8 @@
     },
     "components/payments/src/http/status.rs": {
       "status": "unproved",
-      "sha256": "02d3a941f6627dbdaf8512c439760d98732aa046055574008f67b18189d28ec7",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "fbfd406e9999850d0b12b1f351709f4a2be10f904691d282d658af7672d454b2",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/http.rs": {
       "status": "unproved",
@@ -4957,8 +4967,8 @@
     },
     "components/payments/src/ports.rs": {
       "status": "unproved",
-      "sha256": "798de3435514b6b486a9002f1122868236b29338fec1a4f658580e834c05667a",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "0c5112d6f5c2e10d4b6bfe8b6a44282c3cb942741c57f62d2d070e9101bb7a3d",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/service/account_rpc.rs": {
       "status": "unproved",
@@ -4982,8 +4992,8 @@
     },
     "components/payments/src/service/disputes.rs": {
       "status": "unproved",
-      "sha256": "bbfe5b7c3d11289b6548be95ead3ce99b8401984bb821567eb602ad1957a73d2",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "91f3024790d9b55c1b41c196bff05ee826d0290cec696a8a51187971dd4703cb",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/service/funding.rs": {
       "status": "unproved",
@@ -4992,8 +5002,8 @@
     },
     "components/payments/src/service/instructions.rs": {
       "status": "unproved",
-      "sha256": "7406778bf5ad12018ea371d6fd3345a9533c3e22be99131bc4f8bb2a3894174b",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "0ef448ff77116a99683c66fdca891d9b49226f545ff984f84b10050b45b84e48",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/service/merchant_operations.rs": {
       "status": "unproved",
@@ -5007,8 +5017,8 @@
     },
     "components/payments/src/service/payouts.rs": {
       "status": "unproved",
-      "sha256": "e57bd58d28f6c941b9af2046f2a61110a6c8485aa6ecaeb065190548f76d8273",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "9b0b5b093129619e9b114b9787133655a2e809fab534128a9f54f49d802af2ed",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/service/provider_configuration.rs": {
       "status": "unproved",
@@ -5032,8 +5042,8 @@
     },
     "components/payments/src/service/risk.rs": {
       "status": "unproved",
-      "sha256": "211581ef874e16777543e61be82111e87015a11552d432db167f9bff4c16527e",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "eecd0c02b8a59fa7ab493ddbfa57c4bc5237e1b0a220989052f69f71ef45ed44",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/service/sessions.rs": {
       "status": "unproved",
@@ -5067,8 +5077,8 @@
     },
     "components/payments/src/store/attempts.rs": {
       "status": "unproved",
-      "sha256": "d2f4c54e17cd86780d9fc04eb7d50ef46baa46ff05d399a39c8a04e74b05bce2",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "1a3d52091596ff98dbf7950094805894ad68baf604dcf2da15c21cf8cc75288b",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/store/capture_admission.rs": {
       "status": "reviewed-binding",
@@ -5082,13 +5092,13 @@
     },
     "components/payments/src/store/commands.rs": {
       "status": "reviewed-binding",
-      "sha256": "d764630eda3cab0fb13b9bfc5d2a6ba75ebf47867e4ae4de7b38bfd2ca35a812",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "b742edfee206e6ea310052e58731ef78702686dfac5431b4b4ff57ce6981a631",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/store/disputes.rs": {
       "status": "unproved",
-      "sha256": "95fd70fb29cddc3b6fe1c371f931cad7f1e1f83162765b39c3d5c85ce926cee6",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "106923d4dd5c4df196ec11ac838eada4b7e0fa8ece616b2147acab5620ab1b3a",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/store/funding.rs": {
       "status": "unproved",
@@ -5097,8 +5107,8 @@
     },
     "components/payments/src/store/instructions.rs": {
       "status": "unproved",
-      "sha256": "b06795d86ae2ab099ac383e4fffa281e500d5ca1b10fed940ecb745682ef3819",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "8d9f40898a70b36a518ced353dc835130737d731ad199d536ccbee4ad96b8b99",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/store/instruments.rs": {
       "status": "unproved",
@@ -5112,13 +5122,13 @@
     },
     "components/payments/src/store/order_ledger.rs": {
       "status": "reviewed-binding",
-      "sha256": "ce4bcac3e6b5854511aa6ebb9e1df4bc06f6334ae8251517c1afbed79f2a020e",
-      "review": "Reviewed price and commit using one immutable line snapshot, bound promotion and download ports, and host-owned inventory adapters with existing reservation calls and transaction order. The shop imports inventory settings without its service. The runtime lock diagnostic and actual start share the missing-provider check, and explicit full tenant locks validate against the process catalog. Tested four process configurations and four tenants with repeated purchase, stock decrement, cancellation and repeated cancellation, plus dependency negative controls. Extracted policies unchanged."
+      "sha256": "b7ceffc124799613ffed5053285b7733d17ca6927a3e665cc4a15cb1988ab72e",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/store/payout_orders.rs": {
       "status": "unproved",
-      "sha256": "214626b9df3e8a1f0c98466793107ec2fc0a65ecea7721d58e1357bd9562118e",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "5a90878730aecabcf2404b0b541745b13b95b110cb9eeb25cb27c815f71d9ae7",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/store/provider_accounts.rs": {
       "status": "unproved",
@@ -5147,8 +5157,8 @@
     },
     "components/payments/src/store/risk.rs": {
       "status": "unproved",
-      "sha256": "0d6922497df33a7243a1f69209c2331dd325ca7703f7354731767013b412ce39",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "23536aa8539b509fdd5e72e026b0685ff2af86fcfb70c31ddadd64e5ca3deb58",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/store/saved_instruments.rs": {
       "status": "unproved",
@@ -5167,8 +5177,8 @@
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "951a4b08774146c8e9a3a924dcc370417a50dc555c603a2f5da6ae7b5328c5b6",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "3203da446c4fa7dbc17a8614fb8caa2f5d48df9be189e322daf33ba2a4820471",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/payments/src/store/terminal_readers.rs": {
       "status": "unproved",
@@ -5777,8 +5787,8 @@
     },
     "components/shop/src/store/access_snapshot.rs": {
       "status": "unproved",
-      "sha256": "95367415e445ac9392bb13733cae711136407aa6f013b6ba315aefd25102ac28",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "5c43b8832fcc5214558abc26e743f163f10e04575a1a23366535130d4460c816",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/shop/src/store/app_frontends.rs": {
       "status": "unproved",
@@ -5792,13 +5802,13 @@
     },
     "components/shop/src/store/channel_settings.rs": {
       "status": "unproved",
-      "sha256": "51f1c267f889f5b295f559d10db2e604b0034c3473943a7856ed35f54133c82e",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "e1decdad70608c1d2479f0928ecc1255d3c5d218e29c617448fe97729136d7bf",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/shop/src/store/consent_log.rs": {
       "status": "unproved",
-      "sha256": "c5422841e7d569895cca3447a2915c41e21baeeb2d1214d21e8031689412e073",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "b659887070f0f89e06d001895ee3c0be015d6b9cd35d12382834c04f8952e40c",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/shop/src/store/consumer_requests.rs": {
       "status": "unproved",
@@ -5822,13 +5832,13 @@
     },
     "components/shop/src/store/operator_control.rs": {
       "status": "unproved",
-      "sha256": "7390e0b06cf4a427c6d963b32b5e932ce3b1c45e7c6bbaa946e8cafd5c618af1",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "aee63b41af98927d88b08c32d1b416aae9b33a29f3f228a2f1859c888bb6f48c",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/shop/src/store/operator_metrics.rs": {
       "status": "unproved",
-      "sha256": "4d98c36a58b1faea31b4ea219b32b4d78f9414fdfbb2ab9604d61f448b30875b",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "31137399740282d1bf6c486adc5fb864cdb8e6a16cdab67b0e658b36f4e6cd3e",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/shop/src/store/operators.rs": {
       "status": "unproved",
@@ -5857,8 +5867,8 @@
     },
     "components/shop/src/store/settings.rs": {
       "status": "unproved",
-      "sha256": "6ef09cbce39593a0dd03353e7c200fd13da295f754c55083e8b2aeb51fbb4e6c",
-      "review": "R2 public response cache: in-process cache of anonymous storefront reads (src/performance/public_cache.rs) inside authentication/admission, keyed on shop/host/channel/locale/currency/body and a one-statement configuration version (shop public_version.sql); typed public-read notices queued with outbox inserts (core public_reads, outbox publish_on) and merchant-write notices; core LRU eviction now O(log n) with the same API; listener feeds both caches and steps the response cache aside while disconnected. Unproved adapters; covered by unit tests and the public_cache/read_performance suites."
+      "sha256": "8db3bee5a7a5da58bdaa872cf847f918d24c16b01efe1cf7d61515c06e23b1d6",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/shop/src/store/settings_view.rs": {
       "status": "unproved",
@@ -5867,8 +5877,8 @@
     },
     "components/shop/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "a95474e19c90457d250c8347a118da446a5f704f0448eb0f289d844e3e797344",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "5266a897f9a35ace13b766fc1f3d646ab3fd810acd34e46e7a351c65f7290ed9",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/shop/src/store/workspace.rs": {
       "status": "unproved",
@@ -6012,8 +6022,8 @@
     },
     "components/studio/src/http/orders.rs": {
       "status": "unproved",
-      "sha256": "10d291166a78c5ae7992015fa1b98bd1dc438fe68ff77c35f2ceb74eaeac4836",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "67a49c04253d71a478cd4dc80f1be3a151ebc12d639eabe5303375d323e3eadd",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/studio/src/http/outbox.rs": {
       "status": "unproved",
@@ -6232,13 +6242,13 @@
     },
     "components/studio/src/store/app_previews.rs": {
       "status": "unproved",
-      "sha256": "5bf52c2b52216023d5f1e9f974b90faf2c98174f2c4420fbf4697c14b236c855",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "c8df5bf0217a01d5466d6c1bdff72f28c09b62ded48e44ddd5ae7cea3d61cd3f",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/studio/src/store/bulk_exports.rs": {
       "status": "unproved",
-      "sha256": "1bbeba830134b7b9052a9f5b1d80235cb22543dc45acb5f0016e5f3ecec181e4",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "b0ed41cac1acef74de1f1cef29e0f163784d9328dbe9f6abd129cbb0c50b8136",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/studio/src/store/catalog_imports.rs": {
       "status": "unproved",
@@ -6292,8 +6302,8 @@
     },
     "components/studio/src/store/reports.rs": {
       "status": "unproved",
-      "sha256": "9f30206ff4f2f330431d472fef8eb45c654a91a6d8dd1330a30a9f61648254b1",
-      "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
+      "sha256": "130ccd18ec99b697ad690b59bd3567fb21aaadc79d0bf3e2fc47ed53efd2e532",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/studio/src/store/staging_assets.rs": {
       "status": "unproved",
@@ -6307,8 +6317,8 @@
     },
     "components/studio/src/store/staging_clone.rs": {
       "status": "unproved",
-      "sha256": "4edc177911bc59b056b3b63a8c1436032d0fdeeec0f5b9e92a960a23fee0ada9",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "d9323f1b13204ec9a24a6c0d840b4b08cdd4b281887a5b8a1db2b49021f1188e",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/studio/src/store/staging_documents.rs": {
       "status": "unproved",
@@ -6317,8 +6327,8 @@
     },
     "components/studio/src/store/staging_release.rs": {
       "status": "unproved",
-      "sha256": "5b8776fe81c16f8aa8454c769694f17636e2c4bc55702d83634fb69ae0421d91",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "8868c6830d466e5fddab6a5b129ff658431d270f9f8235697532ba1b9f90064a",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/studio/src/store/staging_snapshot.rs": {
       "status": "unproved",
@@ -6352,8 +6362,8 @@
     },
     "components/studio/src/store/workspaces.rs": {
       "status": "unproved",
-      "sha256": "4bef3f01f22190e37df753c192ff9ffa27f35f82013eb5f0b6f91b7a37901244",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "03e6dc82a6e26ac040f9c214ad23862859dcb5c9e726ea18be001951a8ff30df",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components/studio/src/store.rs": {
       "status": "unproved",
@@ -6577,8 +6587,8 @@
     },
     "crates/host/src/composition.rs": {
       "status": "unproved",
-      "sha256": "aed74056345f60986b0eeead9c5d17e0db38d98351b17c845ae1cf2a5520fd6e",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "af555f77cd095cee40a7263ad916f20a2f851f61d7c24bb81c13f4872fbd440d",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "crates/host/src/design_system.rs": {
       "status": "unproved",
@@ -6642,13 +6652,13 @@
     },
     "crates/host/src/profile.rs": {
       "status": "unproved",
-      "sha256": "9d90790ce59d68979f8bd90a255d249dbdbbae46fd31da9f9fb222af4592c297",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "024f1e82b26bb5bd5e91d3bf18378b1b33b20dee164a52993b4b9a8764daf9c7",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "crates/host/src/registry.rs": {
       "status": "unproved",
-      "sha256": "ff199dcb8e2d000f48582b7b163dcee750ebfadf3968b1f3c9b5108fdeb02bc0",
-      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+      "sha256": "5b517a03267542a6446260ccce47c3749d69a2ca278a6c94ec2a9916acb1675f",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "crates/host/src/surface_channels.rs": {
       "status": "unproved",
@@ -6665,6 +6675,11 @@
       "sha256": "e99baa49ca1c0fa110ee898c07de6a9ed0fed5475c4945bf5b04235f4164cf43",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
+    "crates/kernel/src/algebra.rs": {
+      "status": "unproved",
+      "sha256": "fdca513f3956000f06c397f9dd4ddd21cb38f36d7ccc694f460655cf985aaf25",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+    },
     "crates/kernel/src/allocation.rs": {
       "status": "unproved",
       "sha256": "be306a2c8d6f7255b21f3a18928f32be57079ee924899d2397df289021daf51c",
@@ -6672,8 +6687,8 @@
     },
     "crates/kernel/src/binding.rs": {
       "status": "unproved",
-      "sha256": "c1b8986c1de5dcc777e572b952928cb1ace2a6d40cade61cc57903ea9ab9f56e",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "76c76281239c9fa35957fc3feae71129a6d81e2aab6581a5c3b37b05e7c74924",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "crates/kernel/src/contract_tests.rs": {
       "status": "unproved",
@@ -6692,8 +6707,8 @@
     },
     "crates/kernel/src/lib.rs": {
       "status": "unproved",
-      "sha256": "c8ce6bbf35b84ddd068bbf9d5495567ec6b7ae0aba5820eecce436f881946a49",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "d6d319be32a3b5bdd0bd6a5934443661c6d9346a610a70015e4269620b6dcf8f",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "crates/kernel/src/obligation_dag.rs": {
       "status": "unproved",
@@ -6712,8 +6727,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "38893fed87ad1acf759e2696e7607f74c6f49f968d519680ebda6bc358784bc7",
-      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+      "sha256": "04dcc31a5717046d0ea886a6a04db7470f94f4c764ce9e9903d3ea707c433601",
+      "review": "DraftSelection integer minor deserialization"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -6779,6 +6794,11 @@
       "status": "unproved",
       "sha256": "1ee93dd60705ff55d7aa52f9385befd82b529b20910849fdb4ea8418775b52ec",
       "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+    },
+    "crates/kernel/tests/pg_model_algebra.rs": {
+      "status": "unproved",
+      "sha256": "76290efda4e188298ba91fbd312d413616fdd2c85af8897dba2c9d85752d1d3a",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -9387,8 +9407,8 @@
     },
     "src/bin/veyndo_kernel.rs": {
       "status": "unproved",
-      "sha256": "c961e6e363b5e1c733def8a86bf5c2c3c61aca050a2c846a41bc52c21ef53513",
-      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+      "sha256": "397b86c9893a522bcc6ca7fc80072c9659ac6f8de35910aa1efc1a030a6f0aa6",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "src/bootstrap.rs": {
       "status": "unproved",
@@ -9532,8 +9552,8 @@
     },
     "src/checkout/purchase.rs": {
       "status": "unproved",
-      "sha256": "e66df49753312cc5c2fbbb98b5fbdeb7eea17d483e13799f541f13f5535fe8ff",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "2b5ae260da06a6b4481f8c74a09a0d0f7bf2234b25bac962a7895082a71df17d",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "src/checkout/session_order.rs": {
       "status": "unproved",
@@ -10187,8 +10207,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "bf0885649d37d7685bb574f0f31cafacffa489c9ad5710ad2e02d934f514b3a9",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "3e0cc507aa90ec9523e8a2d351e1a355b3b4c89413bd710b825774113845358b",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -10617,13 +10637,13 @@
     },
     "src/ports/catalog.rs": {
       "status": "unproved",
-      "sha256": "9573d26d1f5d2f34460e54807539c9224cf9310568dccf63edad6baf888955e3",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "abfd9a1687093c471c3bc210e3e09d7ea4aa1b455e6d6bb59e3e902b76beccac",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "src/ports/checkout.rs": {
       "status": "unproved",
-      "sha256": "ea794f64905f9eca34c264de9c85c2a5c5a849e7c1878741f3ffa6cdef1f40ae",
-      "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
+      "sha256": "7d9336bb99c7d415cf2bcbf12da2cd19f96a4fbbef0bc1f49c1d669816cb13c8",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "src/ports/checkout_policy.rs": {
       "status": "unproved",
@@ -10634,6 +10654,11 @@
       "status": "unproved",
       "sha256": "0b499a63a72e17eb4ae468326972df1849dea997b468cc803f5fede22060df17",
       "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+    },
+    "src/ports/identity.rs": {
+      "status": "unproved",
+      "sha256": "e88c580ca55e765badd89793aeb43ca15a12f2eb1926f2e62eb6972d3d0ebca2",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "src/ports/inference.rs": {
       "status": "unproved",
@@ -10647,13 +10672,18 @@
     },
     "src/ports/marketing.rs": {
       "status": "unproved",
-      "sha256": "9b52d4bbd53db0ac0c4bbe7dd4b0c34da5b309d27ff1b7b3c307bb2d18fcb698",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "fe1fa65631ee47a1ace5ae5640121bd3666f23591c59ca931a4c9a7f196a1b65",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+    },
+    "src/ports/orders_kernel.rs": {
+      "status": "unproved",
+      "sha256": "d1298d9ddcef05cfc7eb6529019429e0114434b9ea1409564944dc2a2a922cd4",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "src/ports/payments.rs": {
       "status": "unproved",
-      "sha256": "2fc0240cc8932e47fe9d5bf30d7f3ed12e0d8d642fde341a77c0c7dc1907be92",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "4eeaa07dcb78f59a21698eb87f86d49d4554baffc7b85524b3fd84a2b617c780",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "src/ports/pricing.rs": {
       "status": "unproved",
@@ -10682,8 +10712,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "12c1442e2ada5625c78d257cc67a1ccc3db4d5978ca1d8cc63c36fbc5490fd0a",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "66739e245a1b3f2e06c23ec012682533c1e48021777e4a04a2a9e58974be60aa",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "src/pos/absent.rs": {
       "status": "unproved",
@@ -11231,8 +11261,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "625bbaad905312d55dad00ef85c39161c4233b5cc12a9f4aca1a8e440070232c",
-      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+      "sha256": "ffb69519063963ecc11a9fd0dba8575b72055a87698fab07dddc00d05ddb4764",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11383,8 +11413,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "51c72ef0f86427300b2d83bec5e5695c2baa6e326ed66b0740c3eeef3fe4c69a",
-      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+      "sha256": "42adda8c1e684d0db4b050ad47a7add6047a2875390968ad494dc533b0ea4e16",
+      "review": "DraftSelection integer minor deserialization"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11519,8 +11549,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "0841a759a3fc192ffa7ab911775e8f4eab4a49d57a195ba6ed39e8aba9c7cf87",
-      "review": "Phase 0 baseline: classify V2 domain functions and ReleaseLedger hardening"
+      "sha256": "15e3214d55dc3abe2b0cf9e562cfbe501cab3d11a987c2735e96c3b0a0b4ed21",
+      "review": "DraftSelection integer minor deserialization"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -11591,8 +11621,8 @@
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
     "scripts/module_contracts.py": {
-      "sha256": "8d389255bb137f5938db97c8af7b7123edf4b0693cb3177c3cf21ad802e29651",
-      "review": "Bind UCP negotiation routes to procurement in the project catalog, keeping SDK names stable. Reduced profile tests check route ownership, absence at HTTP and lock agreement with standard builds."
+      "sha256": "a69bb48206e6836a89db45aa4ca963915af35af4700f18e1f1daba624c92a5db",
+      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
     },
     "scripts/testing/prompt_governance.py": {
       "sha256": "a9ece67d4975e6c5e44cf26f4d6e397a3780449d8e3f8fbb3860627211b9fda5",
@@ -11603,8 +11633,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "d9e064af20baa34dd076129d09d11a8314328f087ff3de452af5dc4ae17cfc52",
-      "review": "Phase 1 PG 7-atom store, server, registry, and G1/A3 invariant suites"
+      "sha256": "7f0adba5347fcd37a947742cb51fe2c5b8a876c7de5f7dd14e2062eb66d2d270",
+      "review": "DraftSelection integer minor deserialization"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

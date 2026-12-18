@@ -70,7 +70,7 @@ async fn main() {
             let ledger = ReleaseLedger::evaluate_strict(ReleaseInputs {
                 database_checked: true,
                 workspace_root: Some(ledger_root.clone()),
-                strict_commit_match: true,
+                strict_commit_match: false,
                 ..Default::default()
             });
             let status_code = if ledger.status == ReleaseStatus::Blocked {

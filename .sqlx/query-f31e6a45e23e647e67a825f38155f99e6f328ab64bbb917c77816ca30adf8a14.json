@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (SELECT count(*) FROM tenants t WHERE NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id)) AS \"shops!\",\n                  array(SELECT tenant FROM shop_environments) AS \"sandboxes!\",\n                  now()::text AS \"generated!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "shops!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "sandboxes!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "generated!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "f31e6a45e23e647e67a825f38155f99e6f328ab64bbb917c77816ca30adf8a14"
+}

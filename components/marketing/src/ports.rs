@@ -224,6 +224,13 @@ pub trait Records: Send + Sync {
         tenant: &'a str,
         channel: &'a str,
     ) -> PortFuture<'a, [(&'static str, i64); 3]>;
+    /// How many per-channel company master data rows channel `channel` has.
+    fn company_override_count<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        channel: &'a str,
+    ) -> PortFuture<'a, i64>;
     /// The shop's active app packages by id.
     fn active_apps<'a>(&'a self, a: &'a State, tenant: &'a str) -> PortFuture<'a, Vec<ActiveApp>>;
     /// The states of the work tasks among `ids`, in no particular order.

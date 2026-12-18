@@ -34,10 +34,6 @@ WITH proj AS (
  coalesce(sum(b.revenue),0)::text AS revenue
  FROM generate_series((SELECT today FROM proj)-6,(SELECT today FROM proj),interval '1 day') d
  LEFT JOIN by_day b ON b.day=d::date GROUP BY d ORDER BY d
-), learning AS (
- SELECT d::date::text AS day,count(e.session) AS views,count(e.session) FILTER(WHERE e.rewarded) AS rewarded
- FROM generate_series(current_date-6,current_date,interval '1 day') d
- LEFT JOIN exposures e ON e.tenant=$1 AND e.created_at>=d AND e.created_at<d+interval '1 day' GROUP BY d ORDER BY d
 ), variants AS (
  SELECT variant,views,purchases FROM policy WHERE tenant=$1 ORDER BY variant
 ), indexed AS (
@@ -62,7 +58,6 @@ SELECT jsonb_build_object(
  'total',data->'cart'->'price'->'totalPrice','currency',coalesce(data->'cart'->'price'->>'currency','EUR'),
  'channel',coalesce(data->'channel','"unknown"'::jsonb),'time',time,'payment','simulated')) FROM recent),'[]'::jsonb),
  'timeline',coalesce((SELECT jsonb_agg(to_jsonb(r)) FROM timeline r),'[]'::jsonb),
- 'learningTimeline',coalesce((SELECT jsonb_agg(to_jsonb(r)) FROM learning r),'[]'::jsonb),
  'variants',coalesce((SELECT jsonb_agg(to_jsonb(r)) FROM variants r),'[]'::jsonb),
  'indexedProducts',indexed.count,'lastIndexed',indexed.updated,
  'activity',coalesce((SELECT jsonb_agg(to_jsonb(r)) FROM activity r),'[]'::jsonb),

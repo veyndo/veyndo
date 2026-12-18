@@ -1,4 +1,6 @@
 //! Atom 4 (Binding): ModelLock, OfferVersion, Quote, immutable Agreement, and Amendment snapshots.
+use crate::effects::OutboxEffect;
+use crate::ledger::LedgerAccount;
 use crate::obligation_dag::{ObligationEdge, ObligationNode};
 use crate::traits::{KernelError, canonical_sha256};
 use serde::{Deserialize, Serialize};
@@ -158,4 +160,15 @@ pub fn freeze_agreement(
         idempotency_key,
         revision: 1,
     })
+}
+
+/// Rebuildable Ring-2/Userland projection assembled strictly from authoritative kernel atoms.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgreementProjection {
+    pub agreement: Agreement,
+    pub obligations: Vec<(String, ObligationNode)>,
+    pub edges: Vec<ObligationEdge>,
+    pub ledger_accounts: Vec<LedgerAccount>,
+    pub outbox_effects: Vec<OutboxEffect>,
 }
