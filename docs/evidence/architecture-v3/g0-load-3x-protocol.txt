@@ -25,17 +25,17 @@ PASS Batched diagnostic counters reach PostgreSQL without a database task per re
   "familyVariants": 120,
   "independentEdits": 64,
   "competingEdits": [
+    409,
+    409,
+    409,
     200,
-    409,
-    409,
-    409,
     409,
     409,
     409,
     409
   ]
 }
-ELAPSED 3.25s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/scalability.py
+ELAPSED 3.34s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/scalability.py
 START /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/capacity_limits.py
 PASS Store API: burst then 429 rate_limited problem with Retry-After and RateLimit-* headers; another shop unaffected
 PASS the shop bucket refills after Retry-After
@@ -43,10 +43,10 @@ PASS Admin API: one API key is limited per credential while another credential o
 PASS MCP: its own bucket refuses with 429 after the burst
 PASS operator API: plan + overrides with revision conflict, validation, audit and immediate effect on this replica
 PASS graceful stop releases the replica registration
-PASS fairness: flooding shop admitted 139/24039 (rest 429); the other shop got 401/401 200, p95 9 ms
-PASS graceful shutdown under load: 10025 requests, 0 failed; SIGTERM replica drained and released its leases
+PASS fairness: flooding shop admitted 139/21144 (rest 429); the other shop got 396/396 200, p95 10 ms
+PASS graceful shutdown under load: 8877 requests, 0 failed; SIGTERM replica drained and released its leases
 PASS capacity limits (8 checks)
-ELAPSED 57.54s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/capacity_limits.py
+ELAPSED 57.52s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/capacity_limits.py
 START /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/production_foundations.py
 PASS strict startup rejects a runtime with core TRUNCATE privilege
 PASS currency job FORCE-RLS hides foreign jobs and rejects foreign delete and forged insert
@@ -69,7 +69,7 @@ PASS A day-old completed cart keeps only an order reference (624 bytes) and read
 PASS The host quote matches native price and legal context, and changed policy or unsupported payment cannot reserve stock
 PASS One host order, one stock change and an exact receipt without the cart token; another buyer cannot recover it
 PASS Checkout grants preserve buyer/shop binding, cannot replace a native login and stop working after logout
-ELAPSED 58.77s: python3 scripts/checkout_review.py
+ELAPSED 58.58s: python3 scripts/checkout_review.py
 START python3 scripts/merchant_operations.py
 PASS bounded CRM and orders are personal-login and workspace scoped
 PASS central issuer updates advance revisions, reject stale/foreign writes and serialize concurrent saves
@@ -117,7 +117,7 @@ PASS workflow definitions stage and release selectively while terminal orders re
     "workflow definitions stage and release selectively while terminal orders remain protected"
   ]
 }
-ELAPSED 4.88s: python3 scripts/merchant_operations.py
+ELAPSED 3.92s: python3 scripts/merchant_operations.py
 START python3 scripts/tenant_isolation.py
 PASS Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions
 PASS Changing shop headers and forging internal principals cannot change membership
@@ -162,8 +162,8 @@ PASS Database denies foreign link: refunds_job_attempt_scope
 PASS Schema-wide guard rejects ID-only links between tenant tables without a scoped counterpart
 PASS Negative schema control detects a newly introduced unscoped order reference
 PASS App RLS denies missing/foreign context and resets on pooled connection reuse under NOSUPERUSER NOBYPASSRLS
-{"suite": "tenant-isolation", "passed": 43, "checks": ["Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Workspace-bound integration keys cannot inherit a person's second membership, widen scopes or survive revocation", "Database denies foreign link: behavior_channel_fk", "Database denies foreign link: behavior_cart_fk", "Database denies foreign link: behavior_customer_fk", "Database denies foreign link: behavior_product_fk", "Database denies foreign link: hosted_frontends_app_fk", "Database denies foreign link: orders_cart_scope", "Database denies foreign link: products_parent_scope", "Database denies foreign link: promotion_uses_order_scope", "Database denies foreign link: payment_attempts_order_scope", "Database denies foreign link: payment_jobs_attempt_scope", "Database denies foreign link: reservations_attempt_scope", "Database denies foreign link: order_activity_order_scope", "Database denies foreign link: receipts_order_scope", "Database denies foreign link: downloads_order_scope", "Database denies foreign link: transition_order_scope", "Database denies foreign link: handoffs_cart_scope", "Database denies foreign link: projections_event_scope", "Database denies foreign link: knowledge_receipts_event_scope", "Database denies foreign link: observed_pairs_event_scope", "Database denies foreign link: pair_evidence_event_scope", "Database denies foreign link: flow_jobs_event_scope", "Database denies foreign link: app_deliveries_event_scope", "Database denies foreign link: schedule_runs_event_scope", "Database denies foreign link: webhook_receipts_event_scope", "Database denies foreign link: releases_environment_scope", "Database denies foreign link: builds_environment_scope", "Database denies foreign link: refunds_job_attempt_scope", "Schema-wide guard rejects ID-only links between tenant tables without a scoped counterpart", "Negative schema control detects a newly introduced unscoped order reference", "App RLS denies missing/foreign context and resets on pooled connection reuse under NOSUPERUSER NOBYPASSRLS"], "database": "actual PostgreSQL", "paidCalls": 0, "coreRls": true, "runtimeRoleVerified": true, "wholeSystemCertified": false, "measuredAt": "2026-12-18T10:33:02.625986+00:00", "sourceCommit": "7776a0eba41f9436c188fc8282b6a93410975985", "workingTreeChanged": true, "sourceHashes": {"src/migrations.rs": "4989c3771c65f991acccba7c056ffc09790e758c2fb6ff0a92ae22f23674b0bc", "fixtures/schema/reference.sql": "838590976afa94fb4fbc77bc6fb9ff7fc53ae63af372fccf43112a3b4a0330a9", "scripts/tenant_isolation.py": "2bfc532820c8213439db08c56728fb83793010a8a33784d5cfa1d792517749ea", "scripts/security/tenant_schema.py": "3bc1d1bdbfa06531859e2288c0af8f30e90cec92ce585d1a74cae939bff31a4e"}}
-ELAPSED 6.22s: python3 scripts/tenant_isolation.py
+{"suite": "tenant-isolation", "passed": 43, "checks": ["Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Workspace-bound integration keys cannot inherit a person's second membership, widen scopes or survive revocation", "Database denies foreign link: behavior_channel_fk", "Database denies foreign link: behavior_cart_fk", "Database denies foreign link: behavior_customer_fk", "Database denies foreign link: behavior_product_fk", "Database denies foreign link: hosted_frontends_app_fk", "Database denies foreign link: orders_cart_scope", "Database denies foreign link: products_parent_scope", "Database denies foreign link: promotion_uses_order_scope", "Database denies foreign link: payment_attempts_order_scope", "Database denies foreign link: payment_jobs_attempt_scope", "Database denies foreign link: reservations_attempt_scope", "Database denies foreign link: order_activity_order_scope", "Database denies foreign link: receipts_order_scope", "Database denies foreign link: downloads_order_scope", "Database denies foreign link: transition_order_scope", "Database denies foreign link: handoffs_cart_scope", "Database denies foreign link: projections_event_scope", "Database denies foreign link: knowledge_receipts_event_scope", "Database denies foreign link: observed_pairs_event_scope", "Database denies foreign link: pair_evidence_event_scope", "Database denies foreign link: flow_jobs_event_scope", "Database denies foreign link: app_deliveries_event_scope", "Database denies foreign link: schedule_runs_event_scope", "Database denies foreign link: webhook_receipts_event_scope", "Database denies foreign link: releases_environment_scope", "Database denies foreign link: builds_environment_scope", "Database denies foreign link: refunds_job_attempt_scope", "Schema-wide guard rejects ID-only links between tenant tables without a scoped counterpart", "Negative schema control detects a newly introduced unscoped order reference", "App RLS denies missing/foreign context and resets on pooled connection reuse under NOSUPERUSER NOBYPASSRLS"], "database": "actual PostgreSQL", "paidCalls": 0, "coreRls": true, "runtimeRoleVerified": true, "wholeSystemCertified": false, "measuredAt": "2026-12-18T12:04:51.249442+00:00", "sourceCommit": "bb5c8caef46b18b3adf077e1950990144926425e", "workingTreeChanged": true, "sourceHashes": {"src/migrations.rs": "4989c3771c65f991acccba7c056ffc09790e758c2fb6ff0a92ae22f23674b0bc", "fixtures/schema/reference.sql": "77c349427a5cdeb72094a6ba60bc4076ed12b986ada00b4414c16a3d172d1487", "scripts/tenant_isolation.py": "2bfc532820c8213439db08c56728fb83793010a8a33784d5cfa1d792517749ea", "scripts/security/tenant_schema.py": "3bc1d1bdbfa06531859e2288c0af8f30e90cec92ce585d1a74cae939bff31a4e"}}
+ELAPSED 4.79s: python3 scripts/tenant_isolation.py
 PASS committed event reaches both replicas; isolated rollback preserves revision/outbox and emits no notification
 PASS daily interactive AI quota is atomic and shared across replicas
 PASS least-recently-served tenant dispatch prevents an older noisy backlog from starving a quiet shop
@@ -172,30 +172,20 @@ PASS retention retires duplicate delivered payloads while preserving provenance 
 PASS poison event cannot block a healthy event; quarantine and tenant-scoped retry recover it
 PASS replicas share tenant concurrency caps; another tenant remains available; expired leases recover
 PASS failed login backoff persists across replicas rather than resetting on another process
-ELAPSED 85.13s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/production_foundations.py
+ELAPSED 76.67s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/production_foundations.py
 START /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/structure.py
-PASS commerce plan V3 structure. **0 von 5 Phasen abgenommen** · **0 von 23 Arbeitspaketen** · **0 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
-...
-----------------------------------------------------------------------
-Ran 3 tests in 0.024s
-
-OK
+PASS commerce plan V3 structure. **1 von 5 Phasen abgenommen** · **4 von 23 Arbeitspaketen** · **0 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
 PASS mirror negative controls: port adapter kinds, server dependency and escaping path refused
 PASS component workspace inherits shared Cargo metadata without server features
 PASS exact component commits, owner paths, file sets, SHA-256 contents and runtime/SDK WIT parity
 PASS host contract fields agree with native order/line/amount/address DTOs and versioned job admission
 PASS component snapshot: content, missing/extra files, links, wrong repository/commit/owner and traversal rejection
-...............
-----------------------------------------------------------------------
-Ran 15 tests in 0.890s
-
-OK
 core candidate prepared: candidate-build; no deployment was changed
 experience candidate prepared: experience-candidate; no deployment was changed
 Core and App Worker: pinned shared migration history matched
 PASS plugin ownership, private returns runtime, leak and symlink negative controls
 PASS 398 API methods: explicit route rights, no wildcard route fallback
-PASS 22 components own 1680 Rust sources and 220 tables; 127 declared dependencies, 0 mutual crate pairs, 0 mutual pairs through server files and 58 foreign table accesses and 7 files with glob imports remain; negative controls rejected
+PASS 22 components own 1695 Rust sources and 238 tables; 127 declared dependencies, 0 mutual crate pairs, 0 mutual pairs through server files and 58 foreign table accesses and 7 files with glob imports remain; negative controls rejected
 PASS typed inputs: component and server JSON parameters read through typed views; 3 listed readers (keyed-lookup 4); negative controls rejected
 PASS 22 module contracts and frontend architecture checks
 PASS no untranslated rendered UI literals; 250 countries and bundled methods/classes localized EN/DE/FR/ES. catalogue placeholders verified.
@@ -206,10 +196,21 @@ PASS contracts: 22 components, API v1 (38 paths), 537 route/method pairs, 246 na
 PASS SDKs: 73 generated files for python, rust, typescript
 PASS API reference: 21 pages
 PASS 4 templates: index, descriptors, languages and shared files
-PASS 2028 Rust modules: responsibility documented; main <=120; every WAT example documented
-ELAPSED 25.83s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/structure.py
+PASS 2043 Rust modules: responsibility documented; main <=120; every WAT example documented
+ELAPSED 26.92s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/structure.py
 PASS selected HTTP suites plus provider, browser-contract and tooling checks
-TOTAL integration 173.35s
+TOTAL integration 166.16s
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.023s
+
+OK
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.936s
+
+OK
+
 === G0 CONSECUTIVE LOAD RUN 2 / 3 ===
 START /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/scalability.py
 PASS Cursor pages cover the complete tenant catalog without duplicates or whole-catalog totals
@@ -239,15 +240,15 @@ PASS Batched diagnostic counters reach PostgreSQL without a database task per re
   "competingEdits": [
     409,
     409,
-    200,
     409,
+    200,
     409,
     409,
     409,
     409
   ]
 }
-ELAPSED 3.21s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/scalability.py
+ELAPSED 3.25s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/scalability.py
 START /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/capacity_limits.py
 PASS Store API: burst then 429 rate_limited problem with Retry-After and RateLimit-* headers; another shop unaffected
 PASS the shop bucket refills after Retry-After
@@ -255,10 +256,10 @@ PASS Admin API: one API key is limited per credential while another credential o
 PASS MCP: its own bucket refuses with 429 after the burst
 PASS operator API: plan + overrides with revision conflict, validation, audit and immediate effect on this replica
 PASS graceful stop releases the replica registration
-PASS fairness: flooding shop admitted 139/24897 (rest 429); the other shop got 404/404 200, p95 9 ms
-PASS graceful shutdown under load: 10228 requests, 0 failed; SIGTERM replica drained and released its leases
+PASS fairness: flooding shop admitted 139/22580 (rest 429); the other shop got 398/398 200, p95 9 ms
+PASS graceful shutdown under load: 9845 requests, 0 failed; SIGTERM replica drained and released its leases
 PASS capacity limits (8 checks)
-ELAPSED 57.57s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/capacity_limits.py
+ELAPSED 57.51s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/capacity_limits.py
 START /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/production_foundations.py
 PASS strict startup rejects a runtime with core TRUNCATE privilege
 PASS currency job FORCE-RLS hides foreign jobs and rejects foreign delete and forged insert
@@ -281,7 +282,7 @@ PASS A day-old completed cart keeps only an order reference (624 bytes) and read
 PASS The host quote matches native price and legal context, and changed policy or unsupported payment cannot reserve stock
 PASS One host order, one stock change and an exact receipt without the cart token; another buyer cannot recover it
 PASS Checkout grants preserve buyer/shop binding, cannot replace a native login and stop working after logout
-ELAPSED 58.73s: python3 scripts/checkout_review.py
+ELAPSED 58.67s: python3 scripts/checkout_review.py
 START python3 scripts/merchant_operations.py
 PASS bounded CRM and orders are personal-login and workspace scoped
 PASS central issuer updates advance revisions, reject stale/foreign writes and serialize concurrent saves
@@ -329,7 +330,7 @@ PASS workflow definitions stage and release selectively while terminal orders re
     "workflow definitions stage and release selectively while terminal orders remain protected"
   ]
 }
-ELAPSED 3.74s: python3 scripts/merchant_operations.py
+ELAPSED 3.98s: python3 scripts/merchant_operations.py
 START python3 scripts/tenant_isolation.py
 PASS Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions
 PASS Changing shop headers and forging internal principals cannot change membership
@@ -374,8 +375,8 @@ PASS Database denies foreign link: refunds_job_attempt_scope
 PASS Schema-wide guard rejects ID-only links between tenant tables without a scoped counterpart
 PASS Negative schema control detects a newly introduced unscoped order reference
 PASS App RLS denies missing/foreign context and resets on pooled connection reuse under NOSUPERUSER NOBYPASSRLS
-{"suite": "tenant-isolation", "passed": 43, "checks": ["Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Workspace-bound integration keys cannot inherit a person's second membership, widen scopes or survive revocation", "Database denies foreign link: behavior_channel_fk", "Database denies foreign link: behavior_cart_fk", "Database denies foreign link: behavior_customer_fk", "Database denies foreign link: behavior_product_fk", "Database denies foreign link: hosted_frontends_app_fk", "Database denies foreign link: orders_cart_scope", "Database denies foreign link: products_parent_scope", "Database denies foreign link: promotion_uses_order_scope", "Database denies foreign link: payment_attempts_order_scope", "Database denies foreign link: payment_jobs_attempt_scope", "Database denies foreign link: reservations_attempt_scope", "Database denies foreign link: order_activity_order_scope", "Database denies foreign link: receipts_order_scope", "Database denies foreign link: downloads_order_scope", "Database denies foreign link: transition_order_scope", "Database denies foreign link: handoffs_cart_scope", "Database denies foreign link: projections_event_scope", "Database denies foreign link: knowledge_receipts_event_scope", "Database denies foreign link: observed_pairs_event_scope", "Database denies foreign link: pair_evidence_event_scope", "Database denies foreign link: flow_jobs_event_scope", "Database denies foreign link: app_deliveries_event_scope", "Database denies foreign link: schedule_runs_event_scope", "Database denies foreign link: webhook_receipts_event_scope", "Database denies foreign link: releases_environment_scope", "Database denies foreign link: builds_environment_scope", "Database denies foreign link: refunds_job_attempt_scope", "Schema-wide guard rejects ID-only links between tenant tables without a scoped counterpart", "Negative schema control detects a newly introduced unscoped order reference", "App RLS denies missing/foreign context and resets on pooled connection reuse under NOSUPERUSER NOBYPASSRLS"], "database": "actual PostgreSQL", "paidCalls": 0, "coreRls": true, "runtimeRoleVerified": true, "wholeSystemCertified": false, "measuredAt": "2026-12-18T10:36:00.817355+00:00", "sourceCommit": "7776a0eba41f9436c188fc8282b6a93410975985", "workingTreeChanged": true, "sourceHashes": {"src/migrations.rs": "4989c3771c65f991acccba7c056ffc09790e758c2fb6ff0a92ae22f23674b0bc", "fixtures/schema/reference.sql": "838590976afa94fb4fbc77bc6fb9ff7fc53ae63af372fccf43112a3b4a0330a9", "scripts/tenant_isolation.py": "2bfc532820c8213439db08c56728fb83793010a8a33784d5cfa1d792517749ea", "scripts/security/tenant_schema.py": "3bc1d1bdbfa06531859e2288c0af8f30e90cec92ce585d1a74cae939bff31a4e"}}
-ELAPSED 4.56s: python3 scripts/tenant_isolation.py
+{"suite": "tenant-isolation", "passed": 43, "checks": ["Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Workspace-bound integration keys cannot inherit a person's second membership, widen scopes or survive revocation", "Database denies foreign link: behavior_channel_fk", "Database denies foreign link: behavior_cart_fk", "Database denies foreign link: behavior_customer_fk", "Database denies foreign link: behavior_product_fk", "Database denies foreign link: hosted_frontends_app_fk", "Database denies foreign link: orders_cart_scope", "Database denies foreign link: products_parent_scope", "Database denies foreign link: promotion_uses_order_scope", "Database denies foreign link: payment_attempts_order_scope", "Database denies foreign link: payment_jobs_attempt_scope", "Database denies foreign link: reservations_attempt_scope", "Database denies foreign link: order_activity_order_scope", "Database denies foreign link: receipts_order_scope", "Database denies foreign link: downloads_order_scope", "Database denies foreign link: transition_order_scope", "Database denies foreign link: handoffs_cart_scope", "Database denies foreign link: projections_event_scope", "Database denies foreign link: knowledge_receipts_event_scope", "Database denies foreign link: observed_pairs_event_scope", "Database denies foreign link: pair_evidence_event_scope", "Database denies foreign link: flow_jobs_event_scope", "Database denies foreign link: app_deliveries_event_scope", "Database denies foreign link: schedule_runs_event_scope", "Database denies foreign link: webhook_receipts_event_scope", "Database denies foreign link: releases_environment_scope", "Database denies foreign link: builds_environment_scope", "Database denies foreign link: refunds_job_attempt_scope", "Schema-wide guard rejects ID-only links between tenant tables without a scoped counterpart", "Negative schema control detects a newly introduced unscoped order reference", "App RLS denies missing/foreign context and resets on pooled connection reuse under NOSUPERUSER NOBYPASSRLS"], "database": "actual PostgreSQL", "paidCalls": 0, "coreRls": true, "runtimeRoleVerified": true, "wholeSystemCertified": false, "measuredAt": "2026-12-18T12:07:38.673583+00:00", "sourceCommit": "bb5c8caef46b18b3adf077e1950990144926425e", "workingTreeChanged": true, "sourceHashes": {"src/migrations.rs": "4989c3771c65f991acccba7c056ffc09790e758c2fb6ff0a92ae22f23674b0bc", "fixtures/schema/reference.sql": "77c349427a5cdeb72094a6ba60bc4076ed12b986ada00b4414c16a3d172d1487", "scripts/tenant_isolation.py": "2bfc532820c8213439db08c56728fb83793010a8a33784d5cfa1d792517749ea", "scripts/security/tenant_schema.py": "3bc1d1bdbfa06531859e2288c0af8f30e90cec92ce585d1a74cae939bff31a4e"}}
+ELAPSED 5.86s: python3 scripts/tenant_isolation.py
 PASS committed event reaches both replicas; isolated rollback preserves revision/outbox and emits no notification
 PASS daily interactive AI quota is atomic and shared across replicas
 PASS least-recently-served tenant dispatch prevents an older noisy backlog from starving a quiet shop
@@ -384,30 +385,20 @@ PASS retention retires duplicate delivered payloads while preserving provenance 
 PASS poison event cannot block a healthy event; quarantine and tenant-scoped retry recover it
 PASS replicas share tenant concurrency caps; another tenant remains available; expired leases recover
 PASS failed login backoff persists across replicas rather than resetting on another process
-ELAPSED 76.50s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/production_foundations.py
+ELAPSED 78.69s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/production_foundations.py
 START /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/structure.py
-PASS commerce plan V3 structure. **0 von 5 Phasen abgenommen** · **0 von 23 Arbeitspaketen** · **0 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
-...
-----------------------------------------------------------------------
-Ran 3 tests in 0.023s
-
-OK
+PASS commerce plan V3 structure. **1 von 5 Phasen abgenommen** · **4 von 23 Arbeitspaketen** · **0 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
 PASS mirror negative controls: port adapter kinds, server dependency and escaping path refused
 PASS component workspace inherits shared Cargo metadata without server features
 PASS exact component commits, owner paths, file sets, SHA-256 contents and runtime/SDK WIT parity
 PASS host contract fields agree with native order/line/amount/address DTOs and versioned job admission
 PASS component snapshot: content, missing/extra files, links, wrong repository/commit/owner and traversal rejection
-...............
-----------------------------------------------------------------------
-Ran 15 tests in 0.925s
-
-OK
 core candidate prepared: candidate-build; no deployment was changed
 experience candidate prepared: experience-candidate; no deployment was changed
 Core and App Worker: pinned shared migration history matched
 PASS plugin ownership, private returns runtime, leak and symlink negative controls
 PASS 398 API methods: explicit route rights, no wildcard route fallback
-PASS 22 components own 1680 Rust sources and 220 tables; 127 declared dependencies, 0 mutual crate pairs, 0 mutual pairs through server files and 58 foreign table accesses and 7 files with glob imports remain; negative controls rejected
+PASS 22 components own 1695 Rust sources and 238 tables; 127 declared dependencies, 0 mutual crate pairs, 0 mutual pairs through server files and 58 foreign table accesses and 7 files with glob imports remain; negative controls rejected
 PASS typed inputs: component and server JSON parameters read through typed views; 3 listed readers (keyed-lookup 4); negative controls rejected
 PASS 22 module contracts and frontend architecture checks
 PASS no untranslated rendered UI literals; 250 countries and bundled methods/classes localized EN/DE/FR/ES. catalogue placeholders verified.
@@ -418,10 +409,21 @@ PASS contracts: 22 components, API v1 (38 paths), 537 route/method pairs, 246 na
 PASS SDKs: 73 generated files for python, rust, typescript
 PASS API reference: 21 pages
 PASS 4 templates: index, descriptors, languages and shared files
-PASS 2028 Rust modules: responsibility documented; main <=120; every WAT example documented
-ELAPSED 26.55s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/structure.py
+PASS 2043 Rust modules: responsibility documented; main <=120; every WAT example documented
+ELAPSED 29.44s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/structure.py
 PASS selected HTTP suites plus provider, browser-contract and tooling checks
-TOTAL integration 171.75s
+TOTAL integration 170.62s
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.046s
+
+OK
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 1.107s
+
+OK
+
 === G0 CONSECUTIVE LOAD RUN 3 / 3 ===
 START /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/scalability.py
 PASS Cursor pages cover the complete tenant catalog without duplicates or whole-catalog totals
@@ -452,14 +454,14 @@ PASS Batched diagnostic counters reach PostgreSQL without a database task per re
     409,
     409,
     409,
+    409,
+    409,
     200,
-    409,
-    409,
     409,
     409
   ]
 }
-ELAPSED 3.17s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/scalability.py
+ELAPSED 3.34s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/scalability.py
 START /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/capacity_limits.py
 PASS Store API: burst then 429 rate_limited problem with Retry-After and RateLimit-* headers; another shop unaffected
 PASS the shop bucket refills after Retry-After
@@ -467,10 +469,10 @@ PASS Admin API: one API key is limited per credential while another credential o
 PASS MCP: its own bucket refuses with 429 after the burst
 PASS operator API: plan + overrides with revision conflict, validation, audit and immediate effect on this replica
 PASS graceful stop releases the replica registration
-PASS fairness: flooding shop admitted 139/23693 (rest 429); the other shop got 400/400 200, p95 9 ms
-PASS graceful shutdown under load: 10010 requests, 0 failed; SIGTERM replica drained and released its leases
+PASS fairness: flooding shop admitted 139/14571 (rest 429); the other shop got 365/365 200, p95 33 ms
+PASS graceful shutdown under load: 5711 requests, 0 failed; SIGTERM replica drained and released its leases
 PASS capacity limits (8 checks)
-ELAPSED 57.47s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/capacity_limits.py
+ELAPSED 58.56s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/capacity_limits.py
 START /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/production_foundations.py
 PASS strict startup rejects a runtime with core TRUNCATE privilege
 PASS currency job FORCE-RLS hides foreign jobs and rejects foreign delete and forged insert
@@ -493,7 +495,7 @@ PASS A day-old completed cart keeps only an order reference (624 bytes) and read
 PASS The host quote matches native price and legal context, and changed policy or unsupported payment cannot reserve stock
 PASS One host order, one stock change and an exact receipt without the cart token; another buyer cannot recover it
 PASS Checkout grants preserve buyer/shop binding, cannot replace a native login and stop working after logout
-ELAPSED 58.91s: python3 scripts/checkout_review.py
+ELAPSED 58.26s: python3 scripts/checkout_review.py
 START python3 scripts/merchant_operations.py
 PASS bounded CRM and orders are personal-login and workspace scoped
 PASS central issuer updates advance revisions, reject stale/foreign writes and serialize concurrent saves
@@ -541,7 +543,7 @@ PASS workflow definitions stage and release selectively while terminal orders re
     "workflow definitions stage and release selectively while terminal orders remain protected"
   ]
 }
-ELAPSED 6.40s: python3 scripts/merchant_operations.py
+ELAPSED 4.56s: python3 scripts/merchant_operations.py
 START python3 scripts/tenant_isolation.py
 PASS Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions
 PASS Changing shop headers and forging internal principals cannot change membership
@@ -586,8 +588,8 @@ PASS Database denies foreign link: refunds_job_attempt_scope
 PASS Schema-wide guard rejects ID-only links between tenant tables without a scoped counterpart
 PASS Negative schema control detects a newly introduced unscoped order reference
 PASS App RLS denies missing/foreign context and resets on pooled connection reuse under NOSUPERUSER NOBYPASSRLS
-{"suite": "tenant-isolation", "passed": 43, "checks": ["Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Workspace-bound integration keys cannot inherit a person's second membership, widen scopes or survive revocation", "Database denies foreign link: behavior_channel_fk", "Database denies foreign link: behavior_cart_fk", "Database denies foreign link: behavior_customer_fk", "Database denies foreign link: behavior_product_fk", "Database denies foreign link: hosted_frontends_app_fk", "Database denies foreign link: orders_cart_scope", "Database denies foreign link: products_parent_scope", "Database denies foreign link: promotion_uses_order_scope", "Database denies foreign link: payment_attempts_order_scope", "Database denies foreign link: payment_jobs_attempt_scope", "Database denies foreign link: reservations_attempt_scope", "Database denies foreign link: order_activity_order_scope", "Database denies foreign link: receipts_order_scope", "Database denies foreign link: downloads_order_scope", "Database denies foreign link: transition_order_scope", "Database denies foreign link: handoffs_cart_scope", "Database denies foreign link: projections_event_scope", "Database denies foreign link: knowledge_receipts_event_scope", "Database denies foreign link: observed_pairs_event_scope", "Database denies foreign link: pair_evidence_event_scope", "Database denies foreign link: flow_jobs_event_scope", "Database denies foreign link: app_deliveries_event_scope", "Database denies foreign link: schedule_runs_event_scope", "Database denies foreign link: webhook_receipts_event_scope", "Database denies foreign link: releases_environment_scope", "Database denies foreign link: builds_environment_scope", "Database denies foreign link: refunds_job_attempt_scope", "Schema-wide guard rejects ID-only links between tenant tables without a scoped counterpart", "Negative schema control detects a newly introduced unscoped order reference", "App RLS denies missing/foreign context and resets on pooled connection reuse under NOSUPERUSER NOBYPASSRLS"], "database": "actual PostgreSQL", "paidCalls": 0, "coreRls": true, "runtimeRoleVerified": true, "wholeSystemCertified": false, "measuredAt": "2026-12-18T10:38:49.324816+00:00", "sourceCommit": "7776a0eba41f9436c188fc8282b6a93410975985", "workingTreeChanged": true, "sourceHashes": {"src/migrations.rs": "4989c3771c65f991acccba7c056ffc09790e758c2fb6ff0a92ae22f23674b0bc", "fixtures/schema/reference.sql": "838590976afa94fb4fbc77bc6fb9ff7fc53ae63af372fccf43112a3b4a0330a9", "scripts/tenant_isolation.py": "2bfc532820c8213439db08c56728fb83793010a8a33784d5cfa1d792517749ea", "scripts/security/tenant_schema.py": "3bc1d1bdbfa06531859e2288c0af8f30e90cec92ce585d1a74cae939bff31a4e"}}
-ELAPSED 4.75s: python3 scripts/tenant_isolation.py
+{"suite": "tenant-isolation", "passed": 43, "checks": ["Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Foreign reads/writes blocked and DELETE leaves foreign integration intact in both directions", "Changing shop headers and forging internal principals cannot change membership", "Direct MCP invocation uses the same foreign-object guards", "Customer sessions, cart tokens, UCP IDs and binary assets cannot cross shops", "Same app/record IDs remain separate; body scope injection and public writes fail", "Victim state and private publication remain unchanged after denied mutations", "Workspace-bound integration keys cannot inherit a person's second membership, widen scopes or survive revocation", "Database denies foreign link: behavior_channel_fk", "Database denies foreign link: behavior_cart_fk", "Database denies foreign link: behavior_customer_fk", "Database denies foreign link: behavior_product_fk", "Database denies foreign link: hosted_frontends_app_fk", "Database denies foreign link: orders_cart_scope", "Database denies foreign link: products_parent_scope", "Database denies foreign link: promotion_uses_order_scope", "Database denies foreign link: payment_attempts_order_scope", "Database denies foreign link: payment_jobs_attempt_scope", "Database denies foreign link: reservations_attempt_scope", "Database denies foreign link: order_activity_order_scope", "Database denies foreign link: receipts_order_scope", "Database denies foreign link: downloads_order_scope", "Database denies foreign link: transition_order_scope", "Database denies foreign link: handoffs_cart_scope", "Database denies foreign link: projections_event_scope", "Database denies foreign link: knowledge_receipts_event_scope", "Database denies foreign link: observed_pairs_event_scope", "Database denies foreign link: pair_evidence_event_scope", "Database denies foreign link: flow_jobs_event_scope", "Database denies foreign link: app_deliveries_event_scope", "Database denies foreign link: schedule_runs_event_scope", "Database denies foreign link: webhook_receipts_event_scope", "Database denies foreign link: releases_environment_scope", "Database denies foreign link: builds_environment_scope", "Database denies foreign link: refunds_job_attempt_scope", "Schema-wide guard rejects ID-only links between tenant tables without a scoped counterpart", "Negative schema control detects a newly introduced unscoped order reference", "App RLS denies missing/foreign context and resets on pooled connection reuse under NOSUPERUSER NOBYPASSRLS"], "database": "actual PostgreSQL", "paidCalls": 0, "coreRls": true, "runtimeRoleVerified": true, "wholeSystemCertified": false, "measuredAt": "2026-12-18T12:10:31.934295+00:00", "sourceCommit": "bb5c8caef46b18b3adf077e1950990144926425e", "workingTreeChanged": true, "sourceHashes": {"src/migrations.rs": "4989c3771c65f991acccba7c056ffc09790e758c2fb6ff0a92ae22f23674b0bc", "fixtures/schema/reference.sql": "77c349427a5cdeb72094a6ba60bc4076ed12b986ada00b4414c16a3d172d1487", "scripts/tenant_isolation.py": "2bfc532820c8213439db08c56728fb83793010a8a33784d5cfa1d792517749ea", "scripts/security/tenant_schema.py": "3bc1d1bdbfa06531859e2288c0af8f30e90cec92ce585d1a74cae939bff31a4e"}}
+ELAPSED 5.59s: python3 scripts/tenant_isolation.py
 PASS committed event reaches both replicas; isolated rollback preserves revision/outbox and emits no notification
 PASS daily interactive AI quota is atomic and shared across replicas
 PASS least-recently-served tenant dispatch prevents an older noisy backlog from starving a quiet shop
@@ -596,30 +598,20 @@ PASS retention retires duplicate delivered payloads while preserving provenance 
 PASS poison event cannot block a healthy event; quarantine and tenant-scoped retry recover it
 PASS replicas share tenant concurrency caps; another tenant remains available; expired leases recover
 PASS failed login backoff persists across replicas rather than resetting on another process
-ELAPSED 83.78s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/production_foundations.py
+ELAPSED 79.06s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/production_foundations.py
 START /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/structure.py
-PASS commerce plan V3 structure. **0 von 5 Phasen abgenommen** · **0 von 23 Arbeitspaketen** · **0 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
-...
-----------------------------------------------------------------------
-Ran 3 tests in 0.022s
-
-OK
+PASS commerce plan V3 structure. **1 von 5 Phasen abgenommen** · **4 von 23 Arbeitspaketen** · **0 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
 PASS mirror negative controls: port adapter kinds, server dependency and escaping path refused
 PASS component workspace inherits shared Cargo metadata without server features
 PASS exact component commits, owner paths, file sets, SHA-256 contents and runtime/SDK WIT parity
 PASS host contract fields agree with native order/line/amount/address DTOs and versioned job admission
 PASS component snapshot: content, missing/extra files, links, wrong repository/commit/owner and traversal rejection
-...............
-----------------------------------------------------------------------
-Ran 15 tests in 0.966s
-
-OK
 core candidate prepared: candidate-build; no deployment was changed
 experience candidate prepared: experience-candidate; no deployment was changed
 Core and App Worker: pinned shared migration history matched
 PASS plugin ownership, private returns runtime, leak and symlink negative controls
 PASS 398 API methods: explicit route rights, no wildcard route fallback
-PASS 22 components own 1680 Rust sources and 220 tables; 127 declared dependencies, 0 mutual crate pairs, 0 mutual pairs through server files and 58 foreign table accesses and 7 files with glob imports remain; negative controls rejected
+PASS 22 components own 1695 Rust sources and 238 tables; 127 declared dependencies, 0 mutual crate pairs, 0 mutual pairs through server files and 58 foreign table accesses and 7 files with glob imports remain; negative controls rejected
 PASS typed inputs: component and server JSON parameters read through typed views; 3 listed readers (keyed-lookup 4); negative controls rejected
 PASS 22 module contracts and frontend architecture checks
 PASS no untranslated rendered UI literals; 250 countries and bundled methods/classes localized EN/DE/FR/ES. catalogue placeholders verified.
@@ -630,7 +622,17 @@ PASS contracts: 22 components, API v1 (38 paths), 537 route/method pairs, 246 na
 PASS SDKs: 73 generated files for python, rust, typescript
 PASS API reference: 21 pages
 PASS 4 templates: index, descriptors, languages and shared files
-PASS 2028 Rust modules: responsibility documented; main <=120; every WAT example documented
-ELAPSED 26.37s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/structure.py
+PASS 2043 Rust modules: responsibility documented; main <=120; every WAT example documented
+ELAPSED 28.87s: /opt/homebrew/opt/python@3.14/bin/python3.14 scripts/structure.py
 PASS selected HTTP suites plus provider, browser-contract and tooling checks
-TOTAL integration 172.40s
+TOTAL integration 172.48s
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.026s
+
+OK
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 1.143s
+
+OK

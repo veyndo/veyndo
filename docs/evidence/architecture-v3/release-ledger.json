@@ -2,8 +2,8 @@
   "schemaVersion": 3,
   "v2HistoricalWithdrawn": true,
   "claimedStatus": "Unverified",
-  "commit": "7776a0eba41f9436c188fc8282b6a93410975985",
-  "sourceTreeSha": "0b480c6ce03ca65b2887d022f38f5f8988ede7c46c28fb25b303758ccf4d8166",
+  "commit": "bb5c8caef46b18b3adf077e1950990144926425e",
+  "sourceTreeSha": "93c679e434d94b2e87f83ffff56f4841725a724f6009e080ab64fcba1f5146e6",
   "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
   "foreignTablesTriaged": 58,
   "foreignTablesUnclassified": 0,
@@ -12,19 +12,33 @@
     "G0": {
       "gate": "G0",
       "state": "verified",
-      "commit": "7776a0eba41f9436c188fc8282b6a93410975985",
+      "commit": "bb5c8caef46b18b3adf077e1950990144926425e",
       "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
       "evidencePath": "docs/evidence/architecture-v3/g0-baseline.json",
-      "evidenceSha256": "bbc0612252745c3033aa21bfe568d92e026441b472c4b18e63db697d584c6a20",
+      "evidenceSha256": "2bd911a4a7c0abaa6724eef5988ebd5da076d87fadd4e096ad727f74b27fd7ca",
       "foreignTablesRemaining": 58,
-      "independentReviewer": "gate-g0-reviewer-subagent",
-      "verifiedAt": "2026-12-18T10:40:00Z",
+      "independentReviewer": "gate-g1-reviewer-subagent",
+      "verifiedAt": "2026-12-18T12:15:00Z",
       "testProtocols": [
         {
           "name": "3x consecutive PostgreSQL load stability",
           "logPath": "docs/evidence/architecture-v3/g0-load-3x-protocol.txt",
-          "sha256": "a5545bf4b453dfe8d79e7254eda84758d559b49a2ed3e311da5c170b85dabef0",
+          "sha256": "d62a26b6436834f51c55d86c7f8d931e1af618cf014cf052c9da0e7721b26fd5",
           "passed": 3,
+          "failed": 0
+        },
+        {
+          "name": "boundaries + project_build + structure + sqlx",
+          "logPath": "docs/evidence/architecture-v3/g0-modular-sqlx-protocol.txt",
+          "sha256": "e87feb040dc6e99b2c0a52332aa73c325a20f575305776887563dce4e2d4e67a",
+          "passed": 1,
+          "failed": 0
+        },
+        {
+          "name": "schema_baseline (3068 statements)",
+          "logPath": "docs/evidence/architecture-v3/g0-schema-protocol.txt",
+          "sha256": "9d2b1c91c3ef1f71848a3945f05c78b3064b12d35dc148b40babbdacd68ec5e6",
+          "passed": 1,
           "failed": 0
         },
         {
@@ -33,23 +47,41 @@
           "sha256": "676bef5b5545ed4e50197f8e88703370c5a2e42c36160c2cb039affa4e209ea6",
           "passed": 16,
           "failed": 0
-        },
-        {
-          "name": "modular_commerce + sql_prepare + structure",
-          "logPath": "docs/evidence/architecture-v3/g0-modular-sqlx-protocol.txt",
-          "sha256": "a15bb6ba24570f8b1912841bcb8eb2180756a0a9a97c5e767a9005ceb033ce21",
-          "passed": 19,
-          "failed": 0
-        },
-        {
-          "name": "schema_baseline (2884 statements)",
-          "logPath": "docs/evidence/architecture-v3/g0-schema-protocol.txt",
-          "sha256": "b804ac585013db785d481ec7ceba6f879448faa664acea152c53b40774e466de",
-          "passed": 1,
-          "failed": 0
         }
       ]
+    },
+    "G1": {
+      "gate": "G1",
+      "state": "verified",
+      "commit": "bb5c8caef46b18b3adf077e1950990144926425e",
+      "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+      "evidencePath": "docs/evidence/architecture-v3/g1-kernel.json",
+      "evidenceSha256": "b4d541fe1ce0ed7424b5b6d4a2a5642d133aa843b794ab32cb9b17f879d2b99d",
+      "adversarialVerified": [
+        "A3"
+      ],
+      "independentReviewer": "gate-g1-reviewer-subagent",
+      "verifiedAt": "2026-12-18T12:15:00Z",
+      "testProtocols": [
+        {
+          "name": "7-atom empty-host, 10k proptest, 32-way PG race, A3 crash recovery, Wasm/WIT",
+          "logPath": "docs/evidence/architecture-v3/g1-kernel-protocol.txt",
+          "sha256": "4832aad6c1578ae3eb6169f471d8f4c6452cabb3bb44aaaca4c955f34c2011ca",
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "name": "formal Lean theorem & conformance check",
+          "logPath": "docs/evidence/architecture-v3/g1-formal-protocol.txt",
+          "sha256": "a40fdeb112944fb1c636b0c33c2ef0555cd461308205ae3f4253172693f8d3bd",
+          "passed": 74,
+          "failed": 0
+        }
+      ],
+      "projectLockDigest": "6e8c5e00a787880b62466b63bffdd2b51534fca85343d16bdfb2a2c5ee8dd1b2"
     }
   },
-  "adversarial": {}
+  "adversarial": {
+    "A3": "verified"
+  }
 }

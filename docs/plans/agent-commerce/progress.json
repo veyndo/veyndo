@@ -37,13 +37,66 @@
         "implementation": "crates/host/src/operations.rs",
         "caller": "scripts/testing/architecture_counterexamples.py",
         "proof": "docs/evidence/architecture-v3/g0-baseline.json",
-        "commit": "7776a0eba41f9436c188fc8282b6a93410975985",
+        "commit": "bb5c8caef46b18b3adf077e1950990144926425e",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
-        "proofSha256": "bbc0612252745c3033aa21bfe568d92e026441b472c4b18e63db697d584c6a20"
+        "proofSha256": "2bd911a4a7c0abaa6724eef5988ebd5da076d87fadd4e096ad727f74b27fd7ca"
+      }
+    },
+    "Phase1": {
+      "gate": "G1",
+      "delivered": {
+        "P1_KERNEL_ATOMS": {
+          "gain": "Isolated 7-atom microkernel modules (principal, allocation, valuation, binding, obligation_dag, ledger, effects) + PgKernelStore over 18 RLS tables with 0 foreign shop SQL",
+          "implementation": "crates/kernel/src/store.rs",
+          "caller": "crates/kernel/src/server.rs",
+          "proof": "docs/evidence/architecture-v3/g1-kernel.json"
+        },
+        "P1_KERNEL_MIGRATIONS": {
+          "gain": "Dedicated 18-table standalone kernel migration (migrations/kernel/0001-kernel-atoms.sql) and additive core expansion (0020-kernel-atoms.sql) with DEFERRABLE conservation triggers and forced RLS",
+          "implementation": "migrations/kernel/0001-kernel-atoms.sql",
+          "caller": "components/core/migrations/0020-kernel-atoms.sql",
+          "proof": "docs/evidence/architecture-v3/g0-schema-protocol.txt"
+        },
+        "P1_PORT_REGISTRY_WASM": {
+          "gain": "Unified Ring-0 HostPortRegistry swapping native Rust ReferenceLinearValuation and isolated Wasmtime/WIT WasmValuationPort with fuel & memory limits",
+          "implementation": "crates/host/src/registry.rs",
+          "caller": "extensions/sdk/wit/kernel-valuation.wit",
+          "proof": "docs/evidence/architecture-v3/g1-kernel-protocol.txt"
+        },
+        "P1_EMPTY_HOST_BUILD": {
+          "gain": "Empty host binary veyndo-kernel builds with --no-default-features containing solely [veyndo, veyndo-host, veyndo-kernel], 0 shop crates, 19 kernel tables, and 404 on domain routes",
+          "implementation": "src/bin/veyndo_kernel.rs",
+          "caller": "crates/kernel/src/server.rs",
+          "proof": "docs/evidence/architecture-v3/g1-kernel-protocol.txt"
+        },
+        "P1_KERNEL_INVARIANTS_SUITE": {
+          "gain": "All 5 Gate G1 invariant suites passed against real PostgreSQL 17.11: empty host, 10k ledger proptest, 32-way last allocation + workerless TTL, A3 SIGABRT crash recovery, and Wasm/Rust equivalence",
+          "implementation": "scripts/testing/kernel_invariants.py",
+          "caller": "crates/kernel/tests/pg_invariants.rs",
+          "proof": "docs/evidence/architecture-v3/g1-kernel.md"
+        }
+      },
+      "remaining": [],
+      "integrated": {
+        "gain": "Gate G1 certified on frozen commit bb5c8cae against fresh empty PostgreSQL 17.11 with 0 foreign-table SQL in crates/kernel and crates/host",
+        "implementation": "crates/kernel/src/lib.rs",
+        "caller": "scripts/testing/kernel_invariants.py",
+        "proof": "docs/evidence/architecture-v3/g1-kernel.json",
+        "commit": "bb5c8caef46b18b3adf077e1950990144926425e",
+        "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+        "proofSha256": "b4d541fe1ce0ed7424b5b6d4a2a5642d133aa843b794ab32cb9b17f879d2b99d"
       }
     }
   },
   "current": {},
-  "adversarial": {},
+  "adversarial": {
+    "A3": {
+      "gain": "Verified A3 (concurrent last capacity unit + OS SIGABRT crash directly after external PSP HTTP POST + duplicate webhook -> reconciliation converges to 1 charge & 1 attestation)",
+      "implementation": "crates/kernel/tests/pg_invariants.rs",
+      "caller": "scripts/testing/kernel_invariants.py",
+      "proof": "docs/evidence/architecture-v3/g1-kernel-protocol.txt",
+      "commit": "bb5c8caef46b18b3adf077e1950990144926425e"
+    }
+  },
   "blocker": null
 }

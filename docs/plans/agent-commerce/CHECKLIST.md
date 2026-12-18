@@ -2,7 +2,7 @@
 
 [Masterplan V3](MASTERPLAN.md) · [README](README.md) · [Prüfbelege](progress.json) · [Layer 2A](LAYER2_OPTIMIZATION.md) · [Layer 2B](LAYER2_BENCHMARK_PILOTS.md)
 
-**1 von 5 Phasen abgenommen** · **4 von 23 Arbeitspaketen** · **0 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
+**2 von 5 Phasen abgenommen** · **9 von 23 Arbeitspaketen** · **1 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Frühere V2-Abnahme bleibt unter [`docs/evidence/architecture-v2/`](../../evidence/architecture-v2/README.md) archiviert und zurückgezogen.
 
@@ -20,12 +20,12 @@ Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Fr
 
 Reiner Kernel-Build (`cargo build --no-default-features --bin veyndo-kernel`) ohne Fach-Crates besteht vollständigen Lebenszyklus einer externen Ressource gegen echtes PostgreSQL; 0 Fremdtabellenzugriffe in `crates/kernel` und `crates/host`; alle 5 Pflicht-Tests inkl. `proptest` und Crash-Recovery (A3) grün.
 
-- [ ] P1_KERNEL_ATOMS
-- [ ] P1_KERNEL_MIGRATIONS
-- [ ] P1_PORT_REGISTRY_WASM
-- [ ] P1_EMPTY_HOST_BUILD
-- [ ] P1_KERNEL_INVARIANTS_SUITE
-- [ ] Gate G1 Gesamtabnahme
+- [x] P1_KERNEL_ATOMS · [Nachweis](../../../docs/evidence/architecture-v3/g1-kernel.json)
+- [x] P1_KERNEL_MIGRATIONS · [Nachweis](../../../docs/evidence/architecture-v3/g0-schema-protocol.txt)
+- [x] P1_PORT_REGISTRY_WASM · [Nachweis](../../../docs/evidence/architecture-v3/g1-kernel-protocol.txt)
+- [x] P1_EMPTY_HOST_BUILD · [Nachweis](../../../docs/evidence/architecture-v3/g1-kernel-protocol.txt)
+- [x] P1_KERNEL_INVARIANTS_SUITE · [Nachweis](../../../docs/evidence/architecture-v3/g1-kernel.md)
+- [x] Gate G1 Gesamtabnahme · [Nachweis](../../../docs/evidence/architecture-v3/g1-kernel.json)
 
 ## Phase2 · Algebraischer Modell-Compiler & Demotion des Shops ins Userland (Gate G2)
 
@@ -63,7 +63,7 @@ Alle 5 Adversarial-Szenarien (A1–A5) auf demselben Commit grün; vollständige
 
 - [ ] A1
 - [ ] A2
-- [ ] A3
+- [x] A3 · [Nachweis](../../../docs/evidence/architecture-v3/g1-kernel-protocol.txt)
 - [ ] A4
 - [ ] A5
 
