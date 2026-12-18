@@ -20,19 +20,30 @@ pub(crate) fn app_enabled(role: &str) -> bool {
 /// Memory-worker projections: the storefront listing, product feeds, the overview order totals
 /// and the compaction of completed carts.
 fn start_projections(a: &App) {
-    if crate::project::process_includes("catalog") {
+    if ["catalog", "shop"]
+        .into_iter()
+        .all(crate::project::process_includes)
+    {
         // The storefront listing projection follows committed product changes and order sales.
         let listing = a.clone();
         veyndo::tenant_scope::spawn(async move {
             let mut ticks = work_signal::subscribe();
             loop {
                 ticks.tick().await;
+                if veyndo_core::store::capacity::draining() {
+                    break;
+                }
                 match veyndo_catalog::service::listing::work_once(&listing.core).await {
                     Ok(worked) => ticks.worked(worked),
                     Err(e) => eprintln!("listing worker status={}", e.0.as_u16()),
                 }
             }
         });
+    }
+    if ["catalog", "shop", "apps"]
+        .into_iter()
+        .all(crate::project::process_includes)
+    {
         // Product feeds follow the same committed product changes, then map, publish and diagnose
         // through the surface apps.
         let feeds = a.clone();
@@ -40,6 +51,9 @@ fn start_projections(a: &App) {
             let mut ticks = work_signal::subscribe();
             loop {
                 ticks.tick().await;
+                if veyndo_core::store::capacity::draining() {
+                    break;
+                }
                 match veyndo_catalog::service::feeds::work_once(&feeds.core).await {
                     Ok(worked) => ticks.worked(worked),
                     Err(e) => eprintln!("feed worker status={}", e.0.as_u16()),
@@ -55,6 +69,9 @@ fn start_projections(a: &App) {
                 let mut ticks = work_signal::subscribe();
                 loop {
                     ticks.tick().await;
+                    if veyndo_core::store::capacity::draining() {
+                        break;
+                    }
                     match veyndo_orders::service::order_totals::once(&projector).await {
                         Ok(worked) => ticks.worked(worked),
                         Err(e) => eprintln!("order totals projection status={}", e.0.as_u16()),
@@ -100,6 +117,61 @@ fn select_app_lane(role: &str, value: Option<&str>) -> Option<bool> {
     }
 }
 
+/// One subscriber schedule per owning module. Also used when installing outbox defaults.
+pub(crate) fn subscriber_owner(subscriber: &str) -> &'static str {
+    match subscriber {
+        "flows" => "marketing",
+        "apps" => "apps",
+        "cognition" => "intelligence",
+        "audit" => "core",
+        _ => unreachable!("unknown core subscriber"),
+    }
+}
+
+fn start_memory(a: &App) {
+    if crate::project::process_includes("intelligence")
+        && crate::project::process_includes("catalog")
+    {
+        let indexer = a.clone();
+        veyndo::tenant_scope::spawn(async move {
+            let mut ticks = work_signal::subscribe();
+            loop {
+                ticks.tick().await;
+                if veyndo_core::store::capacity::draining() {
+                    break;
+                }
+                match cognition::indexing::index_once(&indexer).await {
+                    Ok(worked) => ticks.worked(worked),
+                    Err(e) => eprintln!("embedding worker status={}", e.0.as_u16()),
+                }
+            }
+        });
+    }
+    start_projections(a);
+    for subscriber in outbox::SUBSCRIBERS {
+        let owner = subscriber_owner(subscriber);
+        if !crate::project::process_includes(owner) {
+            continue;
+        }
+        let worker = a.clone();
+        veyndo::tenant_scope::spawn(async move {
+            let mut ticks = work_signal::subscribe();
+            loop {
+                ticks.tick().await;
+                if veyndo_core::store::capacity::draining() {
+                    break;
+                }
+                match outbox::consume_subscriber(&worker, subscriber).await {
+                    Ok(worked) => ticks.worked(worked),
+                    Err(e) => {
+                        eprintln!("outbox subscriber={subscriber} status={}", e.0.as_u16())
+                    }
+                }
+            }
+        });
+    }
+}
+
 pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers> {
     assert!(
         [
@@ -125,6 +197,9 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
                 let mut ticks = work_signal::subscribe();
                 loop {
                     ticks.tick().await;
+                    if veyndo_core::store::capacity::draining() {
+                        break;
+                    }
                     match agent_runs::once(&worker).await {
                         Ok(worked) => ticks.worked(worked),
                         Err(e) => eprintln!("agent worker status={}", e.0.as_u16()),
@@ -140,12 +215,19 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
             });
         }
     }
-    if ["all", "translation-worker"].contains(&role) && crate::project::process_includes("catalog") {
+    if ["all", "translation-worker"].contains(&role)
+        && ["catalog", "studio", "inference"]
+            .into_iter()
+            .all(crate::project::process_includes)
+    {
         let worker = a.clone();
         veyndo::tenant_scope::spawn(async move {
             let mut ticks = work_signal::subscribe();
             loop {
                 ticks.tick().await;
+                if veyndo_core::store::capacity::draining() {
+                    break;
+                }
                 match translations::once(&worker).await {
                     Ok(worked) => ticks.worked(worked),
                     Err(e) => eprintln!("translation worker: {}", e.1),
@@ -161,6 +243,9 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
                 let mut ticks = work_signal::subscribe();
                 loop {
                     ticks.tick().await;
+                    if veyndo_core::store::capacity::draining() {
+                        break;
+                    }
                     match veyndo_studio::service::catalog_import::once(&worker).await {
                         Ok(worked) => ticks.worked(worked),
                         Err(e) => eprintln!("catalog import worker: {}", e.1),
@@ -180,6 +265,9 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
             let mut ticks = work_signal::subscribe();
             loop {
                 ticks.tick().await;
+                if veyndo_core::store::capacity::draining() {
+                    break;
+                }
                 match assets::image_once(&worker).await {
                     Ok(worked) => ticks.worked(worked),
                     Err(e) => eprintln!("image worker: {}", e.1),
@@ -193,42 +281,15 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
             let mut ticks = tokio::time::interval(std::time::Duration::from_secs(1));
             loop {
                 ticks.tick().await;
+                if veyndo_core::store::capacity::draining() {
+                    break;
+                }
                 worker.metrics.flush(&worker.db).await;
             }
         });
     }
     if ["all", "memory-worker"].contains(&role) {
-        if crate::project::process_includes("intelligence") {
-            let indexer = a.clone();
-            veyndo::tenant_scope::spawn(async move {
-                let mut ticks = work_signal::subscribe();
-                loop {
-                    ticks.tick().await;
-                    match cognition::indexing::index_once(&indexer).await {
-                        Ok(worked) => ticks.worked(worked),
-                        Err(e) => eprintln!("embedding worker status={}", e.0.as_u16()),
-                    }
-                }
-            });
-        }
-        start_projections(a);
-        if crate::project::process_includes("marketing") || crate::project::process_includes("apps") {
-            for subscriber in outbox::SUBSCRIBERS {
-                let worker = a.clone();
-                veyndo::tenant_scope::spawn(async move {
-                    let mut ticks = work_signal::subscribe();
-                    loop {
-                        ticks.tick().await;
-                        match outbox::consume_subscriber(&worker, subscriber).await {
-                            Ok(worked) => ticks.worked(worked),
-                            Err(e) => {
-                                eprintln!("outbox subscriber={subscriber} status={}", e.0.as_u16())
-                            }
-                        }
-                    }
-                });
-            }
-        }
+        start_memory(a);
     }
 
     if ["all", "payment-worker"].contains(&role) && crate::project::process_includes("payments") {
@@ -237,6 +298,9 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
             let mut ticks = work_signal::subscribe();
             loop {
                 ticks.tick().await;
+                if veyndo_core::store::capacity::draining() {
+                    break;
+                }
                 match payments::payment_once(&worker).await {
                     Ok(worked) => ticks.worked(worked),
                     Err(e) => eprintln!("payment worker: {}", e.1),
@@ -244,11 +308,12 @@ pub(crate) fn start(a: &App, role: &str, app_enabled: bool) -> Option<AppWorkers
             }
         });
     }
-    let app_lane = app_enabled && crate::project::process_includes("apps");
+    let apps = app_enabled && crate::project::process_includes("apps");
+    let flows = app_enabled && crate::project::process_includes("marketing");
     if matches!(role, "all" | "app-worker") {
-        println!("app_worker_enabled={app_lane} process_role={role}");
+        println!("app_worker_enabled={apps} process_role={role}");
     }
-    app_lane.then(|| AppWorkers::start(a))
+    (apps || flows).then(|| AppWorkers::start(a, apps, flows))
 }
 
 #[cfg(test)]

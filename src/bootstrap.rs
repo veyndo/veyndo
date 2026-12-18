@@ -21,7 +21,9 @@ pub(crate) async fn bootstrap() -> App {
         .with_env_filter(env::var("RUST_LOG").unwrap_or("info".into()))
         .init();
     let _configuration = runtime_config::get();
-    veyndo_catalog::service::media_objects::validate();
+    if crate::project::process_includes("catalog") {
+        veyndo_catalog::service::media_objects::validate();
+    }
     // An invalid GRAPHQL_* value stops startup here, before the fleet connection lease is taken.
     crate::graphql::runtime::settings();
     // Refuse a stale build before opening a pool, starting a worker or serving a request.
@@ -107,7 +109,17 @@ pub(crate) async fn bootstrap() -> App {
         && crate::project::process_includes("shop")
         && crate::project::process_includes("pricing")
         && crate::project::process_includes("marketing")
-        && crate::project::process_includes("intelligence");
+        && crate::project::process_includes("intelligence")
+        && [
+            "apps",
+            "customers",
+            "inventory",
+            "orders",
+            "checkout",
+            "payments",
+        ]
+        .into_iter()
+        .all(crate::project::process_includes);
     if let Some(setup) = setup {
         if seed_full_demo && env::var("SEED_DEMO").as_deref() != Ok("false") {
             migrations::seed_demo(&a, &setup).await;
@@ -129,6 +141,9 @@ pub(crate) async fn bootstrap() -> App {
         seeded || env::var("SEED_DEMO").as_deref() == Ok("false"),
         "Setup is incomplete: run BOOTSTRAP_MODE=migrate"
     );
+    if !crate::project::process_includes("apps") {
+        return a;
+    }
     // Only the two built-in demo policies are eager. Other tenant policies are
     // validated lazily against their persisted source in the existing checkout path.
     for t in ["atelier", "workshop"] {
@@ -163,10 +178,12 @@ pub(crate) async fn run() {
         provision::after_migrate(&db)
             .await
             .unwrap_or_else(|e| panic!("Release grants: {e}"));
-        let aliases = knowledge::vector_namespace::migrate_configured()
-            .await
-            .expect("Qdrant namespace migration failed");
-        println!("Qdrant namespace aliases created: {aliases}");
+        if crate::project::process_includes("intelligence") {
+            let aliases = knowledge::vector_namespace::migrate_configured()
+                .await
+                .expect("Qdrant namespace migration failed");
+            println!("Qdrant namespace aliases created: {aliases}");
+        }
         db.close().await;
         println!("Migration-only setup complete");
         return;

@@ -1,0 +1,10 @@
+[
+  "ALTER TABLE public.outbox ALTER COLUMN subscriber_mask SET DEFAULT 0;",
+  "ALTER TABLE public.outbox ALTER COLUMN subscriber_mask SET DEFAULT 1;",
+  "ALTER TABLE public.outbox ALTER COLUMN subscriber_mask SET DEFAULT 2;",
+  "ALTER TABLE public.outbox ALTER COLUMN subscriber_mask SET DEFAULT 3;",
+  "ALTER TABLE public.outbox ALTER COLUMN subscriber_mask SET DEFAULT 4;",
+  "ALTER TABLE public.outbox ALTER COLUMN subscriber_mask SET DEFAULT 5;",
+  "ALTER TABLE public.outbox ALTER COLUMN subscriber_mask SET DEFAULT 6;",
+  "ALTER TABLE public.outbox ALTER COLUMN subscriber_mask SET DEFAULT 7;"
+]

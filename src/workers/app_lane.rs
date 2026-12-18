@@ -13,7 +13,7 @@ pub(crate) struct AppWorkers {
 }
 
 impl AppWorkers {
-    pub(super) fn start(a: &App) -> Self {
+    pub(super) fn start(a: &App, apps: bool, flows: bool) -> Self {
         let (stop, signal) = watch::channel(false);
         let mut tasks = Vec::with_capacity(11);
         let db = a.db.clone();
@@ -29,52 +29,58 @@ impl AppWorkers {
                 queue_health::report(&db).await;
             }
         }));
-        let collector = a.clone();
-        let mut halt = signal.clone();
-        tasks.push(veyndo::tenant_scope::spawn(async move {
-            let mut ticks = tokio::time::interval(Duration::from_secs(5));
-            while next(&mut halt, async {
-                ticks.tick().await;
-            })
-            .await
-            {
-                let _ = apps::collect_sources(&collector).await;
-                if let Err(e) = apps::schedule_once(&collector).await {
-                    eprintln!("app scheduler: {}", e.1);
-                }
-            }
-        }));
-        let worker = a.clone();
-        let mut halt = signal.clone();
-        tasks.push(veyndo::tenant_scope::spawn(async move {
-            let mut ticks = work_signal::subscribe();
-            while next(&mut halt, ticks.tick()).await {
-                match marketing::flow_once(&worker).await {
-                    Ok(worked) => ticks.worked(worked),
-                    Err(e) => eprintln!("flow worker: {}", e.1),
-                }
-            }
-        }));
-        // Keep delivery concurrency independent from the Flow and scheduler tasks.
-        for _ in 0..8 {
-            let worker = a.clone();
+        if apps {
+            let collector = a.clone();
             let mut halt = signal.clone();
             tasks.push(veyndo::tenant_scope::spawn(async move {
-                let mut wake = work_signal::subscribe();
-                while !*halt.borrow() {
-                    match apps::deliver_once(&worker).await {
-                        Ok(true) => tokio::task::yield_now().await,
-                        result => {
-                            if let Err(e) = result {
-                                eprintln!("app delivery: {}", e.1);
-                            }
-                            if !next(&mut halt, wake.tick()).await {
-                                break;
-                            }
-                        }
+                let mut ticks = tokio::time::interval(Duration::from_secs(5));
+                while next(&mut halt, async {
+                    ticks.tick().await;
+                })
+                .await
+                {
+                    let _ = apps::collect_sources(&collector).await;
+                    if let Err(e) = apps::schedule_once(&collector).await {
+                        eprintln!("app scheduler: {}", e.1);
                     }
                 }
             }));
+        }
+        if flows {
+            let worker = a.clone();
+            let mut halt = signal.clone();
+            tasks.push(veyndo::tenant_scope::spawn(async move {
+                let mut ticks = work_signal::subscribe();
+                while next(&mut halt, ticks.tick()).await {
+                    match marketing::flow_once(&worker).await {
+                        Ok(worked) => ticks.worked(worked),
+                        Err(e) => eprintln!("flow worker: {}", e.1),
+                    }
+                }
+            }));
+        }
+        if apps {
+            // Keep delivery concurrency independent from the Flow and scheduler tasks.
+            for _ in 0..8 {
+                let worker = a.clone();
+                let mut halt = signal.clone();
+                tasks.push(veyndo::tenant_scope::spawn(async move {
+                    let mut wake = work_signal::subscribe();
+                    while !*halt.borrow() {
+                        match apps::deliver_once(&worker).await {
+                            Ok(true) => tokio::task::yield_now().await,
+                            result => {
+                                if let Err(e) = result {
+                                    eprintln!("app delivery: {}", e.1);
+                                }
+                                if !next(&mut halt, wake.tick()).await {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }));
+            }
         }
         Self { stop, tasks }
     }

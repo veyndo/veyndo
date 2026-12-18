@@ -20,7 +20,15 @@ pub(crate) async fn short_lock_timeout(conn: &mut PgConnection) -> Result<()> {
 pub(crate) async fn oldest_due<'e, E: sqlx::PgExecutor<'e> + Copy>(
     db: E,
 ) -> Result<(Option<i64>, Option<i64>)> {
-    let flow = veyndo_marketing::store::queue_health::oldest_due_flow(db).await?;
-    let delivery = veyndo_app_platform::store::queue_health::oldest_due_delivery(db).await?;
+    let flow = if crate::project::process_includes("marketing") {
+        veyndo_marketing::store::queue_health::oldest_due_flow(db).await?
+    } else {
+        None
+    };
+    let delivery = if crate::project::process_includes("apps") {
+        veyndo_app_platform::store::queue_health::oldest_due_delivery(db).await?
+    } else {
+        None
+    };
     Ok((flow, delivery))
 }

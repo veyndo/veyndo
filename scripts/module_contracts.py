@@ -18,6 +18,7 @@ from sdks import contracts
 ROOT = components.ROOT
 CATALOG = ROOT / 'src/project/catalog.json'
 REPORT = ROOT / 'docs/module-contracts.md'
+RINGS = ('kernel', 'primitives', 'transactional', 'verticals', 'experience')
 KINDS = ('required', 'optional', 'projection', 'host')
 
 
@@ -34,6 +35,8 @@ def validate(rows, suites):
     for name, row in rows.items():
         spec = row['contract']
         cap = spec['provides']
+        if spec.get('ring') not in RINGS:
+            raise ValueError(f'{name}: missing or invalid composition ring')
         if cap in seen or not re.fullmatch(r'[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+', cap):
             raise ValueError(f'{name}: duplicate or invalid capability {cap}')
         seen.add(cap)
@@ -62,6 +65,8 @@ def validate(rows, suites):
         if name not in visited:
             for dep, kind in rows[name]['contract']['bindings'].items():
                 if kind == 'required':
+                    if RINGS.index(rows[dep]['contract']['ring']) > RINGS.index(rows[name]['contract']['ring']):
+                        raise ValueError(f'{name}: cannot require higher-ring provider {dep}')
                     visit(dep, (*path, name))
             visited.add(name)
     for name in rows:
@@ -80,6 +85,8 @@ def negative_controls(rows, suites):
     edit('provides', rows['orders']['contract']['provides'])
     edit('tests', ['nonexistent/suite'])
     edit('version', 'latest')
+    edit('ring', 'absent')
+    edit('ring', 'kernel')
     edit('bindings', {})
     edit('bindings', dict(rows['checkout']['contract']['bindings'], inventory='any'))
     edit('portBindings', {})
@@ -183,7 +190,18 @@ def build(tree):
         http = [r for r in routes if r['component'] == name]
         ops = [o for o in operations if o['component'] == name]
         emitted = [e for e in events if name in e['producers']]
-        files = migrations.get(name, [])
+        # An immutable historical baseline may own multiple contributions. Advertise
+        # the complete installation units, including all of their activation guards.
+        files = sorted(migrations.get(name, []))
+        snapshots = sorted((ROOT / 'src/migrations/install').glob(f'{name}-*.json'))
+        files.extend(snapshots)
+        tables = set(row['tables'])
+        channels = {'channel_previews', 'sales_channels'}
+        if name == 'shop':
+            tables.update(channels)
+        elif name == 'marketing':
+            tables.difference_update(channels)
+        tables = sorted(tables)
         # Keep the interface digest independent of local paths, test-only adapters and build timestamps.
         schemas = {op['name']: {k: op[k] for k in ('inputSchema', 'outputSchema') if k in op} for op in ops}
         port_ids = sorted(ports[name])
@@ -209,7 +227,7 @@ def build(tree):
             'http': http, 'events': emitted,
         }
         modules[name] = {
-            'id': spec['provides'], 'version': spec['version'], 'bindings': bindings,
+            'id': spec['provides'], 'version': spec['version'], 'bindings': bindings, 'ring': spec['ring'],
             'ports': port_ids, 'sourceHash': fingerprints[name],
             'operations': {op['name']: {'permissions': op['facts']['permissions'],
                                         'requires': op['facts']['requires'],
@@ -219,8 +237,9 @@ def build(tree):
             'routes': [r['method'] + ' ' + r['path'] for r in http],
             'events': [e['file'] for e in emitted],
             'migrations': [str(p.relative_to(ROOT)) for p in files],
-            'surfaces': views, 'studio': sources, 'tables': row['tables'], 'tests': spec['tests'],
-            'contractHash': digest([spec, ops, http, emitted, row['tables'], sources, views, port_ids,
+            'migrationDigests': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
+            'surfaces': views, 'studio': sources, 'tables': tables, 'tests': spec['tests'],
+            'contractHash': digest([spec, ops, http, emitted, tables, sources, views, port_ids,
                                     [[p.name, hashlib.sha256(p.read_bytes()).hexdigest()] for p in files]]),
         }
     return modules, details

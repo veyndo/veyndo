@@ -14,6 +14,7 @@ use sqlx::PgPool;
 use veyndo_core::hash;
 use veyndo_intelligence::knowledge;
 
+mod modules;
 mod schema;
 mod selection;
 
@@ -77,6 +78,9 @@ pub(crate) async fn apply(pool: &PgPool) {
         earlier.is_none(),
         "This database was set up by the pre-baseline release; there is no upgrade path from it. Set up a new database"
     );
+    if modules::apply(pool).await {
+        return;
+    }
     let parts = selection::installed(pool).await;
     let mut applied = Vec::with_capacity(schema::MIGRATIONS.len());
     let mut missing = Vec::new();
@@ -118,32 +122,36 @@ pub(crate) async fn apply(pool: &PgPool) {
             Some(part) if !purchasing => (part.version.as_str(), part.shared.as_str()),
             _ => (version, source),
         };
-        let checksum = hash(source);
-        if let Some(steps) = steps(source) {
-            // The one setup connection (holding the lock) runs every step, then records the migration.
-            let mut conn = pool.acquire().await.expect("migration connection");
-            for step in steps {
-                store::run_step(&mut conn, step)
-                    .await
-                    .unwrap_or_else(|e| panic!("Migration {version}: {}", e.1));
-            }
-            drop(conn);
-            let mut tx = pool.begin().await.expect("migration transaction");
-            store::record(&mut tx, version, &checksum)
+        run_migration(pool, version, source).await;
+    }
+}
+
+async fn run_migration(pool: &PgPool, version: &str, source: &'static str) {
+    let checksum = hash(source);
+    if let Some(steps) = steps(source) {
+        // The one setup connection (holding the lock) runs every step, then records the migration.
+        let mut conn = pool.acquire().await.expect("migration connection");
+        for step in steps {
+            store::run_step(&mut conn, step)
                 .await
-                .expect("record migration");
-            tx.commit().await.expect("commit migration");
-            continue;
+                .unwrap_or_else(|e| panic!("Migration {version}: {}", e.1));
         }
+        drop(conn);
         let mut tx = pool.begin().await.expect("migration transaction");
-        store::run_script(&mut tx, source)
-            .await
-            .unwrap_or_else(|e| panic!("Migration {version}: {}", e.1));
         store::record(&mut tx, version, &checksum)
             .await
             .expect("record migration");
         tx.commit().await.expect("commit migration");
+        return;
     }
+    let mut tx = pool.begin().await.expect("migration transaction");
+    store::run_script(&mut tx, source)
+        .await
+        .unwrap_or_else(|e| panic!("Migration {version}: {}", e.1));
+    store::record(&mut tx, version, &checksum)
+        .await
+        .expect("record migration");
+    tx.commit().await.expect("commit migration");
 }
 
 pub(crate) async fn seed_demo(a: &App, setup: &PgPool) {
@@ -203,6 +211,9 @@ pub(crate) async fn procurement_absent(conn: &mut sqlx::PgConnection) -> veyndo_
     if crate::project::process_includes("b2b") {
         return Ok(false);
     }
+    if modules::absent(conn, selection::PROCUREMENT).await? {
+        return Ok(true);
+    }
     let part = &selection::CURRENT[selection::PROCUREMENT];
     if store::applied_checksum(&mut *conn, &part.version).await? != Some(hash(&part.shared)) {
         return Ok(false);
@@ -212,9 +223,16 @@ pub(crate) async fn procurement_absent(conn: &mut sqlx::PgConnection) -> veyndo_
         .is_none())
 }
 
+pub(crate) async fn channels_absent(conn: &mut sqlx::PgConnection) -> veyndo_core::Result<bool> {
+    modules::absent(conn, "shop/0001-baseline").await
+}
+
 /// Every migration this binary ships must be recorded with the checksum of the shipped file. Migrations
 /// a newer release recorded are not this binary's concern: expand/contract keeps them compatible.
 pub(crate) async fn ready(db: &veyndo::scoped_pool::ScopedPool) {
+    if modules::ready(db).await {
+        return;
+    }
     let parts = selection::installed(db).await;
     for (version, source) in schema::MIGRATIONS {
         let current = store::applied_checksum(db, version)

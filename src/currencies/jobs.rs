@@ -12,6 +12,11 @@ pub(crate) fn worker(a: &App) {
         return;
     }
     let a = a.clone();
+    let catalog = crate::project::process_includes("catalog");
+    let shop = crate::project::process_includes("shop");
+    if !(catalog || shop) {
+        return;
+    }
     let pricing = Pricing::from_ref(&a);
     tokio::spawn(veyndo::tenant_scope::scoped(
         veyndo::tenant_scope::Scope::System,
@@ -20,14 +25,15 @@ pub(crate) fn worker(a: &App) {
             let mut cursor = String::new();
             let mut refreshing = true;
             loop {
-                if let Err(e) = batch(&pricing).await {
+                if catalog && let Err(e) = batch(&pricing).await {
                     eprintln!("currency job error: {}", e.1);
                 }
                 if ticks.is_multiple_of(3600) {
                     refreshing = true;
                     cursor.clear();
                 }
-                if refreshing
+                if shop
+                    && refreshing
                     && ticks.is_multiple_of(60)
                     && let Ok(rows) = veyndo_shop::store::settings::auto_refresh(&a, &cursor).await
                 {

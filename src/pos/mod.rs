@@ -32,6 +32,11 @@ pub(crate) use schema::schema;
 pub(crate) use settlement::{check_locked, payment_captured, settle, validate_settlement};
 /// Any register, including an inactive one, may have existing sales and receipts.
 pub(crate) async fn unused(a: &App, tenant: &str) -> veyndo_core::Result<bool> {
+    if !crate::project::process_includes("shop")
+        && crate::migrations::channels_absent(&mut *a.db.begin().await?).await?
+    {
+        return Ok(true);
+    }
     Ok(
         veyndo_marketing::store::pos_channels::channels(&a.core, tenant)
             .await?

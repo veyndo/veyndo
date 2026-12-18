@@ -1,31 +1,16 @@
-//! Separate optional DDL from immutable baseline files. A reduced installation gets its own
-//! ledger entries. Only completing the missing statements earns the original checksums.
-use super::{schema, store};
+//! Compatibility with procurement-only partial deployments. Restore deferred DDL atomically
+//! before recording the original checksums. New owner selections live in modules.rs.
+#[cfg(test)]
+use super::schema;
+use super::store;
 use sqlx::PgPool;
 use std::{collections::BTreeMap, sync::LazyLock};
 use veyndo_core::hash;
 
-// Only these reviewed snapshots have whole statements separated by blank lines at each
-// extraction site. Never apply this partition to new migrations or arbitrary SQL.
-const SNAPSHOTS: &[(&str, &str)] = &[
-    (
-        "b2b/0001-baseline",
-        "49f76cbb456f844b8b219d95d3a14f4c8d4cbe5b5a06f39d9a58467ec15e58fb",
-    ),
-    (
-        "customers/0001-baseline",
-        "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
-    ),
-    (
-        "orders/0001-baseline",
-        "f0f013b9af34583ec9af7117bd9b6e60881a736037a9733dea6df9654fa0830a",
-    ),
-    (
-        "checkout/0001-baseline",
-        "2e379d1de9434ddcf03ec89a43a0b45ce8e0f5e59fc7a14fa1ffb32a4591ff16",
-    ),
-];
-
+// These exact installations predate the general project installer. Preserve both the
+// old ledger digests and the ordered DDL for completing an in-flight upgrade. The
+// runtime never infers statement boundaries from historic SQL.
+#[cfg(test)]
 const TABLES: &[&str] = &[
     "b2b_approvals",
     "b2b_budget_allocations",
@@ -34,7 +19,9 @@ const TABLES: &[&str] = &[
     "b2b_quotes",
 ];
 
+#[derive(serde::Deserialize)]
 pub(super) struct Split {
+    #[serde(skip)]
     pub version: String,
     pub shared: String,
     deferred: String,
@@ -43,65 +30,68 @@ pub(super) struct Split {
 const APPS: &str = "apps/0001-baseline";
 pub(super) const PROCUREMENT: &str = "b2b/0001-baseline";
 pub(super) const LEGACY: &str = "b2b/0001-baseline/without-procurement-v1";
+#[cfg(test)]
 const APP_GUARD: &str = "ALTER TABLE ONLY public.app_record_references ADD CONSTRAINT app_no_procurement CHECK (company_id IS NULL AND unit_id IS NULL);";
+#[cfg(test)]
 const RELEASE_GUARD: &str =
     "ALTER TABLE ONLY public.app_record_references DROP CONSTRAINT app_no_procurement;";
 
 pub(super) type Parts = BTreeMap<&'static str, Split>;
 
-fn split(version: &str, source: &str, checksum: &str, legacy: bool) -> Split {
-    assert_eq!(hash(source), checksum, "Unreviewed baseline {version}");
-    let mut shared = String::new();
-    let mut deferred = String::new();
-    for block in source.split_inclusive("\n\n") {
-        let optional = if legacy {
-            TABLES
-                .iter()
-                .any(|name| block.contains(&format!("public.{name}")))
-        } else {
-            block.contains("public.b2b_")
-        };
-        if optional {
-            assert!(block.trim_end().ends_with(';') && block.matches(';').count() == 1);
-            deferred.push_str(block);
-        } else {
-            shared.push_str(block);
-        }
-    }
-    assert!(!deferred.is_empty() && !shared.is_empty());
-    if version == APPS {
-        // App records still support every other reference type. Until the two
-        // foreign keys can be installed the database must reject these values.
-        shared.push_str(APP_GUARD);
-        deferred.push_str(RELEASE_GUARD);
-    }
-    let generation = if legacy { 1 } else { 2 };
-    Split {
-        version: format!("{version}/without-procurement-v{generation}"),
-        shared,
-        deferred,
-    }
-}
-
 fn parts(legacy: bool) -> Parts {
-    let mut sources = SNAPSHOTS.to_vec();
-    if !legacy {
-        sources.push((
-            APPS,
-            "541710e2a49ce3b34cf3d6b05ae94d19f50a53400030c633b4bcf7a432545496",
-        ));
+    let generation = if legacy { 1 } else { 2 };
+    let mut parts = Parts::new();
+    macro_rules! register {
+        ($name:expr, $file:literal, $checksum:literal) => {{
+            let mut item: Split =
+                serde_json::from_str(include_str!(concat!("legacy/", $file, ".json")))
+                    .expect("frozen installation");
+            assert_eq!(
+                hash(&format!("{}\0{}", item.shared, item.deferred)),
+                $checksum,
+                "Changed legacy installation"
+            );
+            item.version = format!("{}/without-procurement-v{generation}", $name);
+            parts.insert($name, item);
+        }};
     }
-    sources
-        .into_iter()
-        .map(|(version, checksum)| {
-            let source = schema::MIGRATIONS
-                .iter()
-                .find(|m| m.0 == version)
-                .unwrap()
-                .1;
-            (version, split(version, source, checksum, legacy))
-        })
-        .collect()
+    if legacy {
+        register!(
+            PROCUREMENT,
+            "b2b-v1",
+            "3c064732b7f395d15ddf8d86e39c221ae3800baa2c0b4ece8c6f536991cd28b7"
+        );
+    }
+    register!(
+        "orders/0001-baseline",
+        "orders",
+        "4758bde3f5466304977d701a6faa21a42ac0f9c76e5a3796541f1b3c76e5ca5c"
+    );
+    register!(
+        "checkout/0001-baseline",
+        "checkout",
+        "e88aa561c761f64c1b5faa484400eb4a5934deccfa0cb7cf16066a7f9e6eeb07"
+    );
+    register!(
+        "customers/0001-baseline",
+        "customers",
+        "b2527d8e87b805b5f9c89dae914e5b8ebf843b3b5252602bdf17012ac1885895"
+    );
+    if !legacy {
+        register!(
+            PROCUREMENT,
+            "b2b-v2",
+            "6c87a54765c1e7c65ac9421ed202736f2dc5029f783ebfa1bfca488da5171e82"
+        );
+    }
+    if !legacy {
+        register!(
+            APPS,
+            "apps",
+            "4ead3fce92e82fccd3f2fb248e2a549ab745e6aff5f2799203c286468b5e3d5d"
+        );
+    }
+    parts
 }
 
 static V1: LazyLock<Parts> = LazyLock::new(|| parts(true));
