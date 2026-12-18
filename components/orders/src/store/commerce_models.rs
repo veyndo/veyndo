@@ -147,6 +147,19 @@ pub async fn settle_agreement_obligation(
     agreement_id: &str,
     revision: i64,
 ) -> Result<StoredAgreement> {
+    // An acceptance and its agreement become visible together. Read the agreement first
+    // so a concurrent acceptance cannot appear between a negative lookup and UPDATE.
+    if get_agreement(tx, tenant, agreement_id).await?.is_none() {
+        return Err(conflict("Unknown agreement"));
+    }
+    if super::commercial_quotes::acceptance(tx, tenant, agreement_id)
+        .await?
+        .is_some()
+    {
+        return Err(conflict(
+            "Quoted commitments require settlement by their owning module",
+        ));
+    }
     let updated = sqlx::query_as!(
         StoredAgreement,
         r#"UPDATE business_model_agreements

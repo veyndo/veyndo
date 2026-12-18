@@ -89,7 +89,7 @@ def main():
     bundle_a = {
         "id": "messdienst-bundle",
         "version": "1.0.0",
-        "parameters": {},
+        "parameters": {"supportHint": {"valueType": "string", "required": False, "default": "internal-test-marker"}},
         "entries": [
             {
                 "kind": "sub_model",
@@ -181,11 +181,15 @@ def main():
     assert req(publish, offer, headers=auth) == release
     req(publish, {**offer, "lines": [{**digital, "grossMinor": 1}]}, headers=auth, expected=409)
     req(publish, {**offer, "offerVersion": 3, "lines": [{**digital, "entry": "archive::entitlement"}]}, headers=auth, expected=409)
+    hidden = {**digital, "entry": "archive::entitlement", "charge": {**digital["charge"], "period": "year"}}
+    req(publish, {**offer, "offerVersion": 4, "lines": [hidden]}, headers=auth, expected=409)
     selection = {"offerId": "course", "offerVersion": 1, "quantity": 2}
     req(quote, selection, headers=other_auth, expected=404)
     req(quote, {**selection, "grossMinor": 1}, headers=auth, expected=422)
     q = req(quote, selection, headers=auth)
     assert q["terms"]["dueNowMinor"] == 238 and q["terms"]["charges"][0]["taxMinor"] == 38
+    assert q["terms"]["modelLock"] == {"digest": comp_a["digest"]}
+    assert "internal-test-marker" not in json.dumps(q) and "actor" not in q["terms"]
     key = {"quoteId": q["quoteId"], "idempotencyKey": "agreement-once"}
     req(accept, key, headers=other_auth, expected=409)
     receipt = req(accept, key, headers=auth)
@@ -197,14 +201,32 @@ def main():
     upgrade = {**offer, "modelVersion": "2.0.0", "compiledDigest": comp_v2["digest"], "offerVersion": 2}
     req(publish, upgrade, headers=auth, expected=409)
     req(publish, {**upgrade, "lines": [annual]}, headers=auth)
+    # An ancestor's required calendar period constrains an exported leaf without its own binding.
+    child = {**base_sub, "id": "access-leaf", "parameters": {}}
+    parent = {**bundle_a, "id": "annual-access", "parameters": base_sub["parameters"], "values": {"period": "year"},
+              "entries": [{**bundle_a["entries"][0], "modelId": child["id"], "bindings": {}}]}
+    root = req("/api/merchant/commerce/models/compile", {"rootId": parent["id"], "definitions": [child, parent]}, headers=auth)
+    constrained = {**offer, "offerId": "annual-only", "modelId": parent["id"], "compiledDigest": root["digest"]}
+    req(publish, constrained, headers=auth, expected=409)
+    req(publish, {**constrained, "lines": [annual]}, headers=auth)
     assert req(accept, key, headers=auth) == receipt
     persisted = req("/api/merchant/commerce/agreements/" + receipt["agreementId"], headers=auth)
     assert persisted["compiledDigest"] == comp_a["digest"] and persisted["acceptance"] == receipt
+    req("/api/merchant/commerce/agreements/settle",
+        {"agreementId": receipt["agreementId"], "revision": persisted["revision"]}, headers=auth, expected=409)
+    assert req("/api/merchant/commerce/agreements/" + receipt["agreementId"], headers=auth) == persisted
+    req("/api/merchant/commerce/agreements/retire-check", retirement, headers=auth, expected=409)
     import time
     req(publish, {**offer, "offerVersion": 4, "ttlSeconds": 1}, headers=auth)
     expired = req(quote, {**selection, "offerVersion": 4}, headers=auth)
     time.sleep(1.05)
     req(accept, {"quoteId": expired["quoteId"], "idempotencyKey": "expired-test"}, headers=auth, expected=409)
+    latest = req("/store-api/commerce/offers?profileId=messdienst-bundle", headers=public)["offers"]
+    assert [(o["offerVersion"], o["modelVersion"], o["compiledDigest"]) for o in latest] == [(2, "2.0.0", comp_v2["digest"])]
+    for version in ("1.10.0", "1.9.9"):
+        backfill = {**child, "id": "version-order", "version": version}
+        req("/api/merchant/commerce/models/compile", {"rootId": backfill["id"], "definitions": [backfill]}, headers=auth)
+    assert req("/store-api/commerce/tasks/version-order", headers=public)["surface"]["profileVersion"] == "1.10.0"
     check("Immutable offers, server tax, actor scope, expiry, annual mismatch, replay and historical terms")
 
     # 2. B03 Concurrency against real PostgreSQL: 6 parallel reservation threads for capacity=2
@@ -572,9 +594,9 @@ def main():
     cap_room_id = f"cap-room-{suffix}"
     req("/api/merchant/commerce/capacity/pools", {"resourceKey": cap_room_id, "totalCapacity": 1, "unit": "slot"}, headers=auth)
 
-    room = {"kind": "capability", "entryId": "booking", "capability": "inventory.reservations", "version": "^1"}
+    room = {"kind": "capability", "entryId": "booking", "capability": "inventory.reservations", "version": "^1", "unit": "slot"}
     rental = {"kind": "capability", "entryId": "loan", "capability": "orders.fulfilment", "version": "^1"}
-    model = {**bundle_a, "id": "mixed", "entries": [*bundle_a["entries"], room, rental]}
+    model = {**bundle_a, "id": "mixed", "entries": [*bundle_a["entries"], room, rental], "exports": ["monthly::entitlement", "booking", "loan"]}
     mixed_lock = req("/api/merchant/commerce/models/compile", {"rootId": model["id"], "definitions": [base_sub, model]}, headers=auth)
     window = {"startEpochSecs": int(time.time()) + 3600, "endEpochSecs": int(time.time()) + 7200}
     slot = {"entry": "booking", "subject": {"tenant": tenant, "source": "inventory", "resourceType": "room",
@@ -604,19 +626,33 @@ def main():
     another = {**slot, "subject": {**slot["subject"], "id": "sensor-kit"}, "term": held_window}
     req(publish, {**mix, "offerVersion": 5, "lines": [another]}, headers=auth)
     req(store_quote, {**held_selection, "offerVersion": 5}, headers=guest, expected=409)
+    req(store_quote, {**chosen, "offerVersion": 5}, headers=guest, expected=409)  # devices cannot substitute for slots
     shadow = req("/api/merchant/commerce/models/compile", {"rootId": model["id"], "definitions": [base_sub, model]}, headers=other_auth)
     foreign = {**slot, "subject": {**slot["subject"], "tenant": other_ws["workspace"]}, "term": held_window}
     req(publish, {**mix, "offerVersion": 3, "compiledDigest": shadow["digest"], "lines": [foreign]}, headers=other_auth)
     req(store_quote, held_selection, headers={**guest, "x-tenant": other_ws["workspace"]}, expected=409)
+    req(store_quote, held_selection, headers={**guest, "x-commerce-buyer-token": uuid.uuid4().hex}, expected=409)
     hold_quote = req(store_quote, held_selection, headers=guest)
     hold_receipt = req(store_accept, {"quoteId": hold_quote["quoteId"], "idempotencyKey": "held-once"}, headers=guest)
     assert hold_receipt["records"][0]["id"] == hold["id"]
     req(store_quote, held_selection, headers=guest, expected=409)
     check("Capacity claims bind the exact window, resource and quantity, with private single-use hold ids")
+    # Inventory identifiers are not interchangeable with external references.
+    impostor = {**slot, "subject": {**slot["subject"], "source": "app:garage"}}
+    req(publish, {**mix, "offerVersion": 6, "lines": [impostor]}, headers=auth, expected=400)
+    unknown_rental = {**gear, "subject": {**gear["subject"], "source": "inventory", "id": "missing-pool"}}
+    req(publish, {**mix, "offerVersion": 7, "lines": [unknown_rental]}, headers=auth)
+    req(store_quote, {**chosen, "offerVersion": 7}, headers=guest, expected=400)
+    # A provider using the same resource ID as a full native pool still owns its own resource.
+    external_rental = {**gear, "subject": {**gear["subject"], "id": cap_room_id}, "term": held_window}
+    req(publish, {**mix, "offerVersion": 8, "lines": [external_rental]}, headers=auth)
+    req(store_quote, {**chosen, "offerVersion": 8}, headers=guest)
+    check("Unknown inventory rentals and forged sources rejected, external provider resources isolated")
     existing = req(store_quote, chosen, headers=guest)
     claim = {"quoteId": existing["quoteId"], "idempotencyKey": "guest-claim"}
     req(store_accept, claim, headers={**public, "x-commerce-buyer-token": uuid.uuid4().hex}, expected=409)
     assert existing["terms"]["futureMinor"] == 119
+    assert "internal-test-marker" not in json.dumps(existing) and "actor" not in existing["terms"]
     cart = req("/store-api/checkout/cart", {}, headers=public)
     buyer = {**public, "sw-context-token": cart["token"]}
     policy = req("/store-api/legal", headers=buyer)
@@ -635,17 +671,17 @@ def main():
     req(store_accept, {"quoteId": stale["quoteId"], "idempotencyKey": "stale-cart"}, headers=buyer, expected=409)
     accepted = req(store_quote, chosen, headers=buyer)
     buyer = {**buyer, "x-commerce-quote-id": accepted["quoteId"]}
-    order = req(
-        "/store-api/checkout/order",
-        {},
-        headers={
-            **buyer,
-            "Idempotency-Key": f"mixed-order-{suffix}",
-            "x-commerce-cart-revision": str(cart["revision"]),
-            "x-commerce-total-minor": total_minor,
-            "x-commerce-currency": "EUR",
-        },
-    )
+    purchase_headers = {
+        **buyer,
+        "Idempotency-Key": f"mixed-order-{suffix}",
+        "x-commerce-cart-revision": str(cart["revision"]),
+        "x-commerce-total-minor": total_minor,
+        "x-commerce-currency": "EUR",
+    }
+    order = req("/store-api/checkout/order", {}, headers=purchase_headers)
+    assert req("/store-api/checkout/order", {}, headers=purchase_headers)["id"] == order["id"]
+    req("/store-api/checkout/order", {}, headers={**purchase_headers, "x-commerce-quote-id": stale["quoteId"]}, expected=409)
+    req("/store-api/checkout/order", {}, headers={k: v for k,v in purchase_headers.items() if k != "x-commerce-quote-id"}, expected=409)
     assert order.get("modularCommerce", {}).get("agreementId") == f"agr_{order['id']}", order
     kinds = {r["kind"] for r in order["modularCommerce"]["records"]}
     assert kinds == {"entitlement", "capacity_allocation", "rental"}, kinds

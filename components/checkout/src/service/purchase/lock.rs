@@ -7,7 +7,7 @@ use crate::store::admin_order::lock_checkout;
 use crate::store::carts::lock_by_token;
 use crate::store::purchase::lock_key as lock_idempotency_key;
 use crate::store::session::admit_channel;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use veyndo_core::request_context::PosAdmission;
@@ -92,6 +92,31 @@ fn purchase_fingerprint(h: &RequestContext, c: &StoredCart) -> String {
     ))
 }
 
+/// The cart fingerprint is intentionally relaxed once a cart closes. Its quote must still match.
+fn check_replay_quote(order: &Value, requested: Option<&str>) -> Result<()> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct PlacedOrder {
+        modular_commerce: Option<Receipt>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Receipt {
+        quote_id: String,
+    }
+    let stored =
+        PlacedOrder::deserialize(order).map_err(|_| conflict("Stored order receipt is invalid"))?;
+    if stored
+        .modular_commerce
+        .as_ref()
+        .map(|r| r.quote_id.as_str())
+        != requested
+    {
+        return Err(conflict("Idempotency key was used with a different quote"));
+    }
+    Ok(())
+}
+
 /// Takes the purchase locks in their fixed order; a repeated key with the same purchase replays the first order.
 pub(super) async fn run<P>(
     a: &State,
@@ -135,6 +160,10 @@ pub(super) async fn run<P>(
             return Err(conflict("Idempotency key was used for another purchase"));
         }
         let order = r.data;
+        check_replay_quote(
+            &order,
+            veyndo_core::shop_scope::header(h, "x-commerce-quote-id"),
+        )?;
         if let Some(review) = review {
             admit_channel(&mut tx, &c).await?;
             review.check_replay(&order, process_config::get().strict)?;
@@ -161,6 +190,16 @@ mod tests {
     use serde_json::{Value, json};
     use veyndo_core::request_context::PosAdmission;
     use veyndo_shop::types::cart::StoredCart;
+
+    #[test]
+    fn replay_requires_the_same_quote_even_after_cart_closure() {
+        let placed = json!({"modularCommerce":{"quoteId":"original"}});
+        assert!(super::check_replay_quote(&placed, Some("original")).is_ok());
+        assert!(super::check_replay_quote(&placed, Some("changed")).is_err());
+        assert!(super::check_replay_quote(&placed, None).is_err());
+        assert!(super::check_replay_quote(&json!({}), Some("new")).is_err());
+        assert!(super::check_replay_quote(&json!({}), None).is_ok());
+    }
 
     /// The previous indexed construction, kept as the oracle of the typed document.
     fn legacy(c: &StoredCart, pos: Option<&PosAdmission>) -> Value {

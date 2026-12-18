@@ -88,6 +88,8 @@ pub struct CompiledModel {
     #[serde(default)]
     pub instance_models: BTreeMap<String, String>,
     pub exports: BTreeSet<String>,
+    #[serde(default)]
+    pub instance_exports: BTreeMap<String, BTreeSet<String>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub parameter_bindings: BTreeMap<String, BTreeMap<String, Value>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -291,7 +293,9 @@ pub struct ModelRegistry {
 
 impl ModelRegistry {
     pub fn register(&mut self, def: ModelDefinition) -> Check<()> {
-        if def.id.trim().is_empty() || Version::parse(&def.version).is_err() {
+        if def.id.bytes().any(|b| b.is_ascii_uppercase())
+            || !Version::parse(&def.version).is_ok_and(|v| v.build.is_empty())
+        {
             return Err(format!(
                 "invalid model id or semver: {}@{}",
                 def.id, def.version
@@ -347,7 +351,7 @@ impl ModelRegistry {
         let root = self.resolve(root_id, version_req)?;
         let mut entries = BTreeMap::new();
         let mut instances = BTreeSet::new();
-        let mut exports = BTreeSet::new();
+        let mut instance_exports = BTreeMap::new();
         let mut parameter_bindings = BTreeMap::new();
         let mut parameter_specs = BTreeMap::new();
         let mut stack = Vec::new();
@@ -360,7 +364,7 @@ impl ModelRegistry {
             &mut instance_models,
             &mut entries,
             &mut instances,
-            &mut exports,
+            &mut instance_exports,
             &mut parameter_bindings,
             &mut parameter_specs,
         )?;
@@ -370,7 +374,7 @@ impl ModelRegistry {
             &entries,
             &instances,
             &instance_models,
-            &exports,
+            &instance_exports,
             &parameter_bindings,
             &parameter_specs,
         ));
@@ -380,7 +384,8 @@ impl ModelRegistry {
             entries,
             instances,
             instance_models,
-            exports,
+            exports: instance_exports.get("").cloned().unwrap_or_default(),
+            instance_exports,
             parameter_bindings,
             parameter_specs,
             digest,
@@ -397,7 +402,7 @@ impl ModelRegistry {
         instance_models: &mut BTreeMap<String, String>,
         out: &mut BTreeMap<String, CompiledEntry>,
         instances: &mut BTreeSet<String>,
-        exports: &mut BTreeSet<String>,
+        instance_exports: &mut BTreeMap<String, BTreeSet<String>>,
         parameter_bindings: &mut BTreeMap<String, BTreeMap<String, Value>>,
         parameter_specs: &mut BTreeMap<String, ParameterSpec>,
     ) -> Check<()> {
@@ -512,13 +517,14 @@ impl ModelRegistry {
                         instance_models,
                         out,
                         instances,
-                        exports,
+                        instance_exports,
                         parameter_bindings,
                         parameter_specs,
                     )?;
                 }
             }
         }
+        let mut exported = BTreeSet::new();
         for exp in &def.exports {
             let fq = if prefix.is_empty() {
                 exp.clone()
@@ -528,8 +534,32 @@ impl ModelRegistry {
             if !out.contains_key(&fq) {
                 return Err(format!("unknown export {fq}"));
             }
-            exports.insert(fq);
+            if let Some((child, rest)) = exp.split_once("::") {
+                let child = if prefix.is_empty() {
+                    child.to_string()
+                } else {
+                    format!("{prefix}::{child}")
+                };
+                if !instance_exports
+                    .get(&child)
+                    .is_some_and(|visible| visible.contains(rest))
+                {
+                    return Err(format!("private child export {fq}"));
+                }
+            }
+            if !exported.insert(exp.clone()) {
+                return Err(format!("duplicate export {fq}"));
+            }
         }
+        // Unrestricted leaf-only definitions predate explicit exports. They expose
+        // their local capability entries but never re-export a nested dependency.
+        if def.exports.is_empty() {
+            exported.extend(def.entries.iter().filter_map(|e| match e {
+                ModelEntry::Capability { entry_id, .. } => Some(entry_id.clone()),
+                _ => None,
+            }));
+        }
+        instance_exports.insert(prefix.to_owned(), exported);
         stack.pop();
         Ok(())
     }
@@ -681,6 +711,19 @@ mod tests {
         );
         assert_eq!(compiled_a.instances.len(), 2);
 
+        assert!(compiled_a.exports.contains("monthly_seat::entitlement"));
+        assert!(!compiled_a.exports.contains("annual_archive::entitlement"));
+        let mut hidden = make_bundle(false);
+        hidden.exports.clear();
+        let mut scoped = ModelRegistry::default();
+        scoped
+            .register(reg.models["recurring-access"][0].clone())
+            .unwrap();
+        scoped.register(hidden).unwrap();
+        assert_ne!(
+            compiled_a.digest,
+            scoped.compile("dual-sub-bundle", "*").unwrap().digest
+        );
         let mut reg_b = ModelRegistry::default();
         reg_b
             .register(reg.models["recurring-access"][0].clone())

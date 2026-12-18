@@ -59,6 +59,52 @@ struct Terms {
 }
 
 impl Terms {
+    /// The private quote contains the complete compiled model and principal for acceptance.
+    /// Only the agreed commercial details and their model digest belong in a public receipt.
+    fn public(&self) -> Value {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct PublicTerms<'a> {
+            offer: &'a OfferVersion,
+            offer_digest: &'a str,
+            quantity: u32,
+            currency_scale: u8,
+            channel: &'a str,
+            model_lock: Value,
+            #[serde(flatten)]
+            plan: &'a ChargePlan,
+        }
+        json!(PublicTerms {
+            offer: &self.offer,
+            offer_digest: &self.offer_digest,
+            quantity: self.quantity,
+            currency_scale: self.currency_scale,
+            channel: &self.channel,
+            model_lock: json!({"digest":self.model_lock.graph.digest}),
+            plan: &self.plan,
+        })
+    }
+
+    /// Reservation and hold attachment both retain the pool lock until this transaction ends.
+    async fn verify_pool_units(&self, tx: &mut sqlx::PgConnection, tenant: &str) -> Result<()> {
+        for line in &self.offer.lines {
+            if line.subject.source == "inventory"
+                && let Some(unit) = self
+                    .model_lock
+                    .graph
+                    .entries
+                    .get(&line.entry)
+                    .and_then(|entry| entry.unit.as_ref())
+                && super::cap_store::pool(tx, tenant, &line.subject.id)
+                    .await?
+                    .is_none_or(|pool| pool.unit != *unit)
+            {
+                return Err(conflict("Capacity unit differs from model"));
+            }
+        }
+        Ok(())
+    }
+
     fn obligations(&self, tenant: &str, order_id: &str) -> Result<Vec<Obligation>> {
         let mut items = Vec::new();
         let mut holds = self.holds.clone();
@@ -89,13 +135,32 @@ impl Terms {
     }
 }
 
-fn validate_binding(offer: &OfferVersion, lock: &ModelLock) -> Result<()> {
+fn validate_binding(h: &RequestContext, offer: &OfferVersion, lock: &ModelLock) -> Result<()> {
     for line in &offer.lines {
+        if !lock.graph.exports.contains(&line.entry) {
+            return Err(conflict("Offer entry is not exported by the model"));
+        }
         let entry = lock
             .graph
             .entries
             .get(&line.entry)
             .ok_or_else(|| bad("Unknown model entry"))?;
+        if matches!(line.commitment, CommitmentKind::ReserveWindow)
+            && line.subject.source != "inventory"
+        {
+            return Err(bad("Capacity reservation requires an inventory resource"));
+        }
+        if line.subject.source == "inventory" {
+            crate::project::require(h, "inventory")?;
+            if !lock
+                .graph
+                .entries
+                .values()
+                .any(|e| e.capability == "inventory.reservations")
+            {
+                return Err(conflict("Native inventory must be pinned in the model"));
+            }
+        }
         let expected = match line.commitment {
             CommitmentKind::ReserveWindow => "inventory.reservations",
             CommitmentKind::ProcessUsage => "pricing.quote",
@@ -104,12 +169,18 @@ fn validate_binding(offer: &OfferVersion, lock: &ModelLock) -> Result<()> {
         if entry.capability != expected {
             return Err(bad("Commitment incompatible with model entry"));
         }
-        if let Some(bindings) = lock.graph.parameter_bindings.get(&entry.namespace) {
+        for (namespace, bindings) in &lock.graph.parameter_bindings {
+            if !namespace.is_empty()
+                && *namespace != entry.namespace
+                && !entry.namespace.starts_with(&format!("{namespace}::"))
+            {
+                continue;
+            }
             for (name, value) in bindings {
-                let path = if entry.namespace.is_empty() {
+                let path = if namespace.is_empty() {
                     name.clone()
                 } else {
-                    format!("{}::{name}", entry.namespace)
+                    format!("{namespace}::{name}")
                 };
                 let unit = lock
                     .graph
@@ -156,7 +227,7 @@ pub(super) async fn publish_offer(
     .await?;
     lock.verify(crate::project::active_project(h)?)
         .map_err(|e| conflict(&e))?;
-    validate_binding(&offer, &lock)?;
+    validate_binding(h, &offer, &lock)?;
     let terms = json!({"offer":offer,"currencyScale":scale});
     let digest = digest(&terms);
     store::publish_offer(&mut tx, t, &offer, &digest, &terms).await?;
@@ -205,7 +276,7 @@ pub(super) async fn issue_quote(
     .await?;
     lock.verify(crate::project::active_project(h)?)
         .map_err(|e| conflict(&e))?;
-    validate_binding(&offer, &lock)?;
+    validate_binding(h, &offer, &lock)?;
     let terms = Terms {
         plan: offer.rate(selection.quantity, currency_scale)?,
         offer,
@@ -223,6 +294,7 @@ pub(super) async fn issue_quote(
     let probe_id = uid();
     let obligations = terms.obligations(t, &probe_id)?;
     apply_obligations(&mut probe, t, &probe_id, &actor, &obligations, false, true).await?;
+    terms.verify_pool_units(&mut probe, t).await?;
     probe.rollback().await?;
     let now = store::now(&mut tx).await?;
     let expires_at = terms
@@ -246,7 +318,7 @@ pub(super) async fn issue_quote(
     store::save_quote(&mut tx, t, &actor, &terms.offer, &quote).await?;
     tx.commit().await?;
     Ok(
-        json!({"quoteId":quote.quote_id,"digest":quote.digest,"terms":quote.terms,"expiresAt":quote.expires_at}),
+        json!({"quoteId":quote.quote_id,"digest":quote.digest,"terms":terms.public(),"expiresAt":quote.expires_at}),
     )
 }
 
@@ -255,6 +327,14 @@ pub(super) fn merchant_actor(h: &RequestContext) -> Result<String> {
     if p.user.is_none() && p.app.is_none() && p.agent_key.is_none() {
         return Err(bad("Principal required"));
     }
+    let integration = if !p.personal_session && p.agent_key.is_none() {
+        let token = header(h, "authorization")
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .ok_or_else(|| bad("Missing integration credential"))?;
+        Some(veyndo_core::hash(token))
+    } else {
+        None
+    };
     Ok(format!(
         "merchant:{}",
         digest(&(
@@ -262,6 +342,7 @@ pub(super) fn merchant_actor(h: &RequestContext) -> Result<String> {
             &p.app,
             &p.agent_key,
             p.personal_session,
+            integration,
             channel(h)
         ))
     ))
@@ -303,6 +384,15 @@ fn buyer_actor(h: &RequestContext, cart: Option<&StoredCart>) -> Result<String> 
             digest(&(tenant(h)?, channel(h), bearer))
         ))
     }
+}
+
+pub(super) async fn hold_actor(a: &App, h: &RequestContext) -> Result<String> {
+    let cart = if token(h).is_ok() {
+        Some(crate::cart_storage::load_cart(a, h).await?)
+    } else {
+        None
+    };
+    buyer_actor(h, cart.as_ref())
 }
 
 struct NativePurchase<'a> {
@@ -347,6 +437,7 @@ async fn accept(
     .await?;
     lock.verify(crate::project::active_project(h)?)
         .map_err(|e| conflict(&e))?;
+    validate_binding(h, offer, &lock)?;
     if digest(&lock) != digest(&terms.model_lock)
         || terms.actor != actor
         || terms.channel != channel(h)
@@ -382,6 +473,7 @@ async fn accept(
         false,
     )
     .await?;
+    terms.verify_pool_units(tx, t).await?;
     let agreement_id = format!("agr_{order_id}");
     let agreement = commerce_models::bind_agreement(
         tx,
@@ -395,7 +487,7 @@ async fn accept(
         obligations.len() as i64,
     )
     .await?;
-    let receipt = json!({"agreementId":agreement_id,"quoteId":q.quote_id,"quoteDigest":q.digest,"terms":q.terms,
+    let receipt = json!({"agreementId":agreement_id,"quoteId":q.quote_id,"quoteDigest":q.digest,"terms":terms.public(),
         "records":records,"obligations":agreement.obligations,"orderId":order_id});
     store::accept(
         tx,
@@ -460,7 +552,20 @@ pub(super) async fn list_offers_http(
 ) -> Result<Json<Value>> {
     let t = tenant(&h)?;
     let mut tx = a.core.db.begin().await?;
-    let offers = store::listed(&mut tx, &t, &req.profile_id).await?;
+    let Some(stored) = store::model(&mut tx, &t, &req.profile_id, None).await? else {
+        return Ok(Json(json!({"offers":[]})));
+    };
+    let lock: ModelLock = decode(stored.model_lock)?;
+    lock.verify(crate::project::active_project(&h)?)
+        .map_err(|e| conflict(&e))?;
+    let offers = store::listed(
+        &mut tx,
+        &t,
+        &req.profile_id,
+        &lock.graph.root_version,
+        &lock.graph.digest,
+    )
+    .await?;
     tx.commit().await?;
     let offers = offers
         .into_iter()
@@ -473,14 +578,8 @@ pub(super) async fn store_quote_http(
     h: RequestContext,
     Json(req): Json<Selection>,
 ) -> Result<Json<Value>> {
-    let cart = if token(&h).is_ok() {
-        Some(crate::cart_storage::load_cart(&a, &h).await?)
-    } else {
-        None
-    };
-    Ok(Json(
-        issue_quote(&a, &h, &tenant(&h)?, buyer_actor(&h, cart.as_ref())?, req).await?,
-    ))
+    let actor = hold_actor(&a, &h).await?;
+    Ok(Json(issue_quote(&a, &h, &tenant(&h)?, actor, req).await?))
 }
 pub(super) async fn store_accept_http(
     State(a): State<App>,
@@ -551,16 +650,12 @@ pub(super) async fn store_receipt_http(
     h: RequestContext,
     Json(req): Json<Accept>,
 ) -> Result<Json<Value>> {
-    let cart = if token(&h).is_ok() {
-        Some(crate::cart_storage::load_cart(&a, &h).await?)
-    } else {
-        None
-    };
+    let actor = hold_actor(&a, &h).await?;
     let mut tx = a.core.db.begin().await?;
     let receipt = store::replay(
         &mut tx,
         &tenant(&h)?,
-        &buyer_actor(&h, cart.as_ref())?,
+        &actor,
         &req.quote_id,
         &req.idempotency_key,
     )
@@ -568,4 +663,83 @@ pub(super) async fn store_receipt_http(
     .ok_or_else(|| Error(StatusCode::NOT_FOUND, "No receipt".into()))?;
     tx.commit().await?;
     Ok(Json(receipt))
+}
+
+/// A task may only publish, quote or accept offers pinned to the task's exact model.
+/// The operation still owns input validation. Malformed arguments reach its needs-input path.
+pub(super) async fn check_task_scope(
+    a: &App,
+    h: &RequestContext,
+    profile: &super::BusinessModelProfile,
+    operation: &str,
+    input: &Value,
+) -> Result<()> {
+    let denied = || {
+        Error(
+            StatusCode::FORBIDDEN,
+            "Offer unavailable for this task".into(),
+        )
+    };
+    let t = tenant(h)?;
+    let offer = match operation {
+        "commerce.offers.list" => {
+            if let Ok(filter) = OfferFilter::deserialize(input)
+                && filter.profile_id != profile.id
+            {
+                return Err(denied());
+            }
+            return Ok(());
+        }
+        "commerce.offers.publish" => {
+            let Ok(offer) = OfferVersion::deserialize(input) else {
+                return Ok(());
+            };
+            offer
+        }
+        "commerce.offers.request" | "commerce.offers.quote" => {
+            let Ok(s) = Selection::deserialize(input) else {
+                return Ok(());
+            };
+            let mut tx = a.core.db.begin().await?;
+            let stored = store::offer(&mut tx, &t, &s.offer_id, s.offer_version.into())
+                .await?
+                .ok_or_else(denied)?;
+            tx.commit().await?;
+            decode::<Published>(stored.terms)?.offer
+        }
+        "commerce.quotes.accept" | "commerce.quotes.confirm" | "commerce.quotes.receipt" => {
+            let Ok(req) = Accept::deserialize(input) else {
+                return Ok(());
+            };
+            let actor = if operation == "commerce.quotes.accept" {
+                merchant_actor(h)?
+            } else {
+                hold_actor(a, h).await?
+            };
+            let mut tx = a.core.db.begin().await?;
+            let quote = store::lock_quote(&mut tx, &t, &actor, &req.quote_id)
+                .await
+                .map_err(|e| {
+                    if e.0 == StatusCode::CONFLICT {
+                        denied()
+                    } else {
+                        e
+                    }
+                })?;
+            tx.commit().await?;
+            decode::<Terms>(quote.terms)?.offer
+        }
+        _ => return Ok(()),
+    };
+    if offer.model_id != profile.id
+        || offer.model_version != profile.version
+        || profile
+            .parameters
+            .get("compiledDigest")
+            .and_then(Value::as_str)
+            != Some(offer.compiled_digest.as_str())
+    {
+        return Err(denied());
+    }
+    Ok(())
 }
