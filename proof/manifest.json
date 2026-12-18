@@ -6637,8 +6637,8 @@
     },
     "crates/host/src/operations.rs": {
       "status": "unproved",
-      "sha256": "28a8ee1ca39ecc9d5a2c5fb73045c12249d53c2ed58ba2337e7c31cd1e8c77a7",
-      "review": "Phase 0 operations.rs unit test isolation fix"
+      "sha256": "fe1f316010236f1f58b82f4ccc8338eee982eff3d3e9020c5d821851ff5f27d1",
+      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
     },
     "crates/host/src/plan.rs": {
       "status": "unproved",
@@ -6727,8 +6727,8 @@
     },
     "crates/kernel/src/store.rs": {
       "status": "unproved",
-      "sha256": "04dcc31a5717046d0ea886a6a04db7470f94f4c764ce9e9903d3ea707c433601",
-      "review": "DraftSelection integer minor deserialization"
+      "sha256": "6eb014815ed9a89ea646630c5cc694cb3af793bb45d2d8b341e03232bfde6977",
+      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
     },
     "crates/kernel/src/traits.rs": {
       "status": "unproved",
@@ -6797,8 +6797,8 @@
     },
     "crates/kernel/tests/pg_model_algebra.rs": {
       "status": "unproved",
-      "sha256": "76290efda4e188298ba91fbd312d413616fdd2c85af8897dba2c9d85752d1d3a",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "ccde075d44c5380d2069ab3b3ddabdc34ec347ba6d6b2a0dc12c1805292efb27",
+      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -10207,8 +10207,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "3e0cc507aa90ec9523e8a2d351e1a355b3b4c89413bd710b825774113845358b",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "bf8b1c7517d881c2ed7e3be1c99660ee2c1750f5a843c849559ebb7f0024888b",
+      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -10677,8 +10677,8 @@
     },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
-      "sha256": "d1298d9ddcef05cfc7eb6529019429e0114434b9ea1409564944dc2a2a922cd4",
-      "review": "Masterplan V3 Phase 2: algebraic compiler, foreign-access elimination, DraftSelection and OrderKernelProjection"
+      "sha256": "a4badba233e7b8843f84f5db2323704736c7aa3589f483e2cf84a916b27bd828",
+      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
     },
     "src/ports/payments.rs": {
       "status": "unproved",
@@ -11413,8 +11413,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "42adda8c1e684d0db4b050ad47a7add6047a2875390968ad494dc533b0ea4e16",
-      "review": "DraftSelection integer minor deserialization"
+      "sha256": "81ba3f8b1abf9d3e5e349ed36c08d4e06ed30f667196a8337c07f0e9f2cb9036",
+      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11633,8 +11633,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "7f0adba5347fcd37a947742cb51fe2c5b8a876c7de5f7dd14e2062eb66d2d270",
-      "review": "DraftSelection integer minor deserialization"
+      "sha256": "fb97baa8cdd28d2bc7efc12c82971b8db5f8e111a07b7fbb59cb96734f68f7ab",
+      "review": "Phase 2 reviewer fixes: strict ancestor release check, order-scoped ledger projection, dynamic blueprint lookup"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
