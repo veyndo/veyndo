@@ -31,6 +31,7 @@ Einzelprüfungen zählen erst mit unabhängiger Gesamtabnahme für das jeweilige
 
 - [Vertrag und Beleg sind an Käufer, Modell, Version, Bedingungen und Angebotsannahme gebunden. Der gemischte Kauf schreibt alle vier Datensätze in einer Transaktion.](../../../scripts/modular_commerce_p03.py)
 - [In sieben Minimalprojekten nach Modellwechsel und Prozessneustart den ursprünglichen Vertrag weiter bedienen und den Beleg ohne Doppelbuchung wiederholen](../../../scripts/testing/profile_lifecycles.py)
+- [Versionierte Modelle lokal kombinieren, dieselbe Definition mit eigenen Parametern mehrfach einsetzen und das Ergebnis rekursiv weiterverwenden. Der Server prüft den Entwurf beim ausdrücklichen Speichern](../../../scripts/cli_client.py)
 - [ ] Sofort fällige Zusatzbeträge in gemischten Angeboten bis zur Provider-Abrechnung führen. Langfristige Weiterbedienung eingefrorener Verträge über Upgrades prüfen.
 
 ## P04 · Typisierte Operationen, Tasks, dynamische Beiträge, SDK

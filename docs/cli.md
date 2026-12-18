@@ -210,6 +210,34 @@ integration key, because a personal session expires after 12 hours. The Claude D
 snippet starts `veyndo mcp serve`, a stdio bridge that forwards each JSON-RPC line to the
 server with the stored credential, so no secret goes into the client's configuration.
 
+## Combine reusable models locally
+
+Pass individual JSON model definitions or the complete output of a previous `compose` command.
+Each `--part` names a separate instance. Reusing the same definition keeps one copy and
+allows different bindings per instance. The optional bindings file is an object keyed by
+instance name, with one parameter object per entry. Use `--export` for each public entry.
+
+```bash
+veyndo model compose combined 1.0.0 \
+  --part access=access.json --part booking=capacity.json \
+  --bindings parameters.json --export access::grant --export booking::reserve > combined.json
+```
+
+This command writes a draft to stdout and makes no network requests. Inspect the JSON before
+using it. The draft pins child model versions. Capability ranges stay in the definitions for
+the server to resolve against the active project. To nest the result, use
+`--part service=combined.json` in another composition and export paths such as
+`service::access::grant`. Each nested bundle must contain exactly its reachable definitions,
+with exact sub-model references. The CLI rejects conflicting copies of a model version.
+
+```bash
+veyndo --json model compile combined.json
+```
+
+**This second command writes to the selected shop.** The server checks parameter types, units,
+cycles, visibility and installed providers. It persists all the supplied definitions and their
+locks in one transaction. Retain the returned digest and use a new version for changed terms.
+
 ## Resolve and execute a task
 
 ```bash

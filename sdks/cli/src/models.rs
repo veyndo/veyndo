@@ -4,6 +4,7 @@ use crate::failure::{Exit, Failure, Outcome};
 use crate::output::{self, column};
 use clap::Subcommand;
 use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use veyndo_sdk::RequestOptions;
 use veyndo_sdk::tools::{CommerceTasksPlanInput, CommerceToolsDiscoverInput};
@@ -37,7 +38,9 @@ pub enum ModelCommand {
     },
     /// Invoke one installed action through the merchant task dispatcher.
     Invoke(Invocation),
-    /// Compile a JSON/YAML-derived model bundle definition file via native `commerce.models.compile`
+    /// Assemble a recursive model request locally without contacting the server.
+    Compose(Composition),
+    /// Validate and persist all model definitions on the selected shop via commerce.models.compile.
     Compile {
         /// Path to a JSON model compilation request (`{rootId, versionReq, definitions}`)
         file: PathBuf,
@@ -78,26 +81,28 @@ pub enum ModelCommand {
 
 /// Dispatch `veyndo model …` subcommands via the generated `veyndo-sdk` client.
 pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
-    let client = run.context.client()?;
+    let client = || run.context.client();
     let body = |value| RequestOptions {
         body: Some(value),
         ..Default::default()
     };
-    let studio = client.studio();
     let result = match cmd {
         ModelCommand::Design { profile, brand } => {
             let input = json!({"profileId":profile, "brandName":brand});
-            studio
+            client()?
+                .studio()
                 .post_merchant_commerce_design_plan(body(input))
                 .await?
         }
         ModelCommand::Preview { file } => {
-            studio
+            client()?
+                .studio()
                 .post_merchant_commerce_design_preview(payload(&file)?)
                 .await?
         }
         ModelCommand::Review { revision } => {
-            studio
+            client()?
+                .studio()
                 .get_merchant_commerce_design_review_by_revision(
                     &revision,
                     RequestOptions::default(),
@@ -105,17 +110,20 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
                 .await?
         }
         ModelCommand::Approve { review } => {
-            studio
+            client()?
+                .studio()
                 .post_merchant_commerce_design_approve(payload(&review)?)
                 .await?
         }
         ModelCommand::Release { approval } => {
-            studio
+            client()?
+                .studio()
                 .post_merchant_commerce_design_publish(payload(&approval)?)
                 .await?
         }
         ModelCommand::Rollback { approval } => {
-            studio
+            client()?
+                .studio()
                 .post_merchant_commerce_design_rollback(payload(&approval)?)
                 .await?
         }
@@ -125,17 +133,19 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
             revoke_agent_key,
         } => {
             let input = json!({"profileId":profile, "artifactDigest":artifact_digest, "revokeAgentKeys":revoke_agent_key});
-            studio
+            client()?
+                .studio()
                 .post_merchant_commerce_handover_export(body(input))
                 .await?
         }
         ModelCommand::Import { file } => {
-            studio
+            client()?
+                .studio()
                 .post_merchant_commerce_handover_import(payload(&file)?)
                 .await?
         }
         ModelCommand::Invoke(call) => {
-            let result = client
+            let result = client()?
                 .orders()
                 .post_merchant_commerce_tasks_invoke(call.request()?)
                 .await?;
@@ -143,7 +153,7 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
             return task_outcome(&result);
         }
         ModelCommand::Plan { profile, channel } => {
-            let result = client
+            let result = client()?
                 .mcp()
                 .call(&CommerceTasksPlanInput {
                     profile_id: profile,
@@ -175,7 +185,7 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
             include_schema,
         } => {
             let scoped = profile.is_some();
-            let result = client
+            let result = client()?
                 .mcp()
                 .call(&CommerceToolsDiscoverInput {
                     q: (!query.is_empty()).then_some(query),
@@ -199,22 +209,8 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
             output::rows(run.format, &val, &result.tools, &columns);
             return Ok(());
         }
-        ModelCommand::Compile { file } => {
-            let val = client
-                .orders()
-                .post_merchant_commerce_models_compile(payload(&file)?)
-                .await?;
-            if run.json() {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&val)
-                        .map_err(|e| Failure::invalid(e.to_string()))?
-                );
-            } else {
-                println!("{}", val["digest"].as_str().unwrap_or("compiled"));
-            }
-            return Ok(());
-        }
+        ModelCommand::Compose(input) => input.assemble()?,
+        ModelCommand::Compile { file } => return compile_request(run, &file).await,
         ModelCommand::ReleaseStatus {
             expect_commit,
             expect_project,
@@ -224,6 +220,174 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
     };
     output::json(&result);
     Ok(())
+}
+
+async fn compile_request(run: &Run, file: &Path) -> Outcome {
+    let val = run
+        .context
+        .client()?
+        .orders()
+        .post_merchant_commerce_models_compile(payload(file)?)
+        .await?;
+    let digest = val["digest"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| Failure::new(Exit::Failure, "The server did not return a model digest"))?;
+    if run.json() {
+        output::json(&val);
+    } else {
+        println!("{digest}");
+    }
+    Ok(())
+}
+
+/// Assemble an ordinary compile request. Only the server can bind it to an installation.
+#[derive(clap::Args, Debug)]
+pub struct Composition {
+    /// New root model ID.
+    id: String,
+    /// Exact release version of the new root.
+    model_version: String,
+    /// A named instance of a definition or of a previous compose result. Repeatable.
+    #[arg(long = "part", value_name = "INSTANCE=FILE", required = true)]
+    parts: Vec<String>,
+    /// JSON file mapping instance names to their parameter objects.
+    #[arg(long)]
+    bindings: Option<PathBuf>,
+    /// Expose a child entry to the parent. Omitted entries stay private.
+    #[arg(long = "export", value_name = "INSTANCE::ENTRY")]
+    exports: Vec<String>,
+}
+
+type Definitions = BTreeMap<(String, String), Value>;
+
+fn release_key(def: &Value) -> Outcome<(String, String)> {
+    let (Some(id), Some(version)) = (def["id"].as_str(), def["version"].as_str()) else {
+        return Err(Failure::invalid("Expected model id and version"));
+    };
+    if id.is_empty() || version.is_empty() || !def["entries"].is_array() {
+        return Err(Failure::invalid(
+            "Expected a versioned model definition with entries",
+        ));
+    }
+    Ok((id.to_owned(), format!("={version}")))
+}
+
+/// Never introduce unrelated definitions into the transaction. Only follow exact links from
+/// compose output. Version range resolution and business validation belong to the host.
+fn unpack(part: Value) -> Outcome<((String, String), Definitions)> {
+    if part.get("definitions").is_none() {
+        let root = release_key(&part)?;
+        if part["entries"]
+            .as_array()
+            .is_some_and(|entries| entries.iter().any(|e| e["kind"] == "sub_model"))
+        {
+            return Err(Failure::invalid(
+                "Nested parts need a complete compose result",
+            ));
+        }
+        return Ok((root.clone(), BTreeMap::from([(root, part)])));
+    }
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Bundle {
+        root_id: String,
+        version_req: String,
+        definitions: Vec<Value>,
+    }
+    let bundle: Bundle = serde_json::from_value(part)
+        .map_err(|_| Failure::invalid("Expected a complete compose result"))?;
+    let root = (bundle.root_id, bundle.version_req);
+    let mut defs = Definitions::new();
+    for def in bundle.definitions {
+        if defs.insert(release_key(&def)?, def).is_some() {
+            return Err(Failure::invalid("Duplicate definition in a part"));
+        }
+    }
+    let mut pending = vec![root.clone()];
+    let mut seen = BTreeSet::new();
+    while let Some(key) = pending.pop() {
+        if !seen.insert(key.clone()) {
+            continue;
+        }
+        let def = defs
+            .get(&key)
+            .ok_or_else(|| Failure::invalid("Missing or unpinned model dependency"))?;
+        for entry in def["entries"].as_array().expect("checked entries") {
+            if entry["kind"] == "sub_model" {
+                pending.push((
+                    entry["modelId"].as_str().unwrap_or_default().to_owned(),
+                    entry["version"].as_str().unwrap_or_default().to_owned(),
+                ));
+            }
+        }
+    }
+    if seen.len() != defs.len() {
+        return Err(Failure::invalid("Unrelated definition in a part"));
+    }
+    Ok((root, defs))
+}
+
+impl Composition {
+    fn assemble(self) -> Outcome<Value> {
+        let mut bindings = match self.bindings {
+            Some(path) => serde_json::from_value::<BTreeMap<String, Value>>(read_json(&path)?)
+                .map_err(|_| Failure::invalid("Expected bindings by instance name"))?,
+            None => BTreeMap::new(),
+        };
+        let mut parts = BTreeMap::new();
+        for arg in self.parts {
+            let (name, file) = arg
+                .split_once('=')
+                .ok_or_else(|| Failure::invalid("Use --part INSTANCE=FILE"))?;
+            if name.is_empty() || name.contains("::") || parts.contains_key(name) {
+                return Err(Failure::invalid("Empty, nested or duplicate instance name"));
+            }
+            parts.insert(name.to_owned(), read_json(Path::new(file))?);
+        }
+        let mut exports = self.exports;
+        exports.sort();
+        if exports.windows(2).any(|pair| pair[0] == pair[1])
+            || exports.iter().any(|e| {
+                !e.split_once("::")
+                    .is_some_and(|(name, path)| parts.contains_key(name) && !path.is_empty())
+            })
+        {
+            return Err(Failure::invalid(
+                "Expected unique exports from named instances",
+            ));
+        }
+        let mut defs = Definitions::new();
+        let mut entries = Vec::new();
+        for (name, part) in parts {
+            let ((id, pin), dependencies) = unpack(part)?;
+            for (key, def) in dependencies {
+                if key.0 == self.id || defs.get(&key).is_some_and(|prev| prev != &def) {
+                    return Err(Failure::invalid(
+                        "Root collision or conflicting model definitions",
+                    ));
+                }
+                defs.insert(key, def);
+            }
+            let values = bindings.remove(&name).unwrap_or_else(|| json!({}));
+            if !values.is_object() {
+                return Err(Failure::invalid(
+                    "Expected an object for each instance's bindings",
+                ));
+            }
+            entries.push(json!({"kind":"sub_model","instanceId":name,"modelId":id,"version":pin,"bindings":values}));
+        }
+        if !bindings.is_empty() {
+            return Err(Failure::invalid("Bindings name an unknown instance"));
+        }
+        let mut definitions: Vec<_> = defs.into_values().collect();
+        definitions.push(
+            json!({"id":self.id,"version":self.model_version,"entries":entries,"exports":exports}),
+        );
+        Ok(
+            json!({"rootId":self.id,"versionReq":format!("={}", self.model_version),"definitions":definitions}),
+        )
+    }
 }
 
 /// Keep the action address and confirmation outside the argument file.
@@ -366,6 +530,29 @@ async fn release_status(run: &Run, commit: Option<&str>, project: Option<&str>) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn composition_reuses_only_exact_reachable_dependencies() {
+        let leaf = json!({"id":"first","version":"2.0.0","entries":[{"kind":"capability","entryId":"item","capability":"orders.fulfilment","version":"^1"}]});
+        let parent = json!({"id":"pair","version":"1.0.0","entries":[{"kind":"sub_model","instanceId":"left","modelId":"first","version":"=2.0.0"}]});
+        let package = json!({"rootId":"pair","versionReq":"=1.0.0","definitions":[parent,leaf]});
+        let (key, defs) = unpack(package.clone()).unwrap();
+        assert_eq!(key, ("pair".into(), "=1.0.0".into()));
+        assert_eq!(defs.len(), 2);
+        assert!(unpack(parent.clone()).is_err());
+        for bad in [
+            json!([parent]),
+            json!([parent, leaf, leaf]),
+            json!([parent,leaf,{"id":"extra","version":"1.0.0","entries":[]}]),
+        ] {
+            let mut changed = package.clone();
+            changed["definitions"] = bad;
+            assert!(unpack(changed).is_err());
+        }
+        let mut changed = package;
+        changed["definitions"][0]["entries"][0]["version"] = json!("^2");
+        assert!(unpack(changed).is_err());
+    }
 
     #[test]
     fn arguments_cannot_change_the_selected_action_or_consent() {

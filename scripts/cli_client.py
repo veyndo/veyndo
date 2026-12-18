@@ -61,6 +61,46 @@ def cli_json(*args, **kwargs):
     return json.loads(cli('--json', *args, **kwargs).stdout)
 
 
+def compose_models():
+    """Assemble two instances, then use that composition as a part without credentials."""
+    leaf = {'id': 'access', 'version': '1.0.0',
+            'parameters': {'period': {'valueType': 'string', 'unit': 'calendar_period', 'required': True}},
+            'entries': [{'kind': 'capability', 'entryId': 'grant', 'capability': 'orders.fulfilment', 'version': '^1'}],
+            'exports': ['grant']}
+    second = {'id': 'reservation', 'version': '1.0.0', 'entries': [
+        {'kind': 'capability', 'entryId': 'reserve', 'capability': 'inventory.reservations', 'version': '^1'}]}
+    (WORK / 'access.json').write_text(json.dumps(leaf))
+    (WORK / 'pool.json').write_text(json.dumps(second))
+    params = WORK / 'params.json'
+    params.write_text(json.dumps({'primary': {'period': 'month'}, 'archive': {'period': 'year'}}))
+    command = ['model', 'compose', 'terms', '1.0.0', '--bindings', 'params.json', '--export', 'primary::grant']
+    parts = ['--part', 'primary=access.json', '--part', 'archive=access.json']
+    terms = cli_json(*command, *parts)
+    assert len(terms['definitions']) == 2 and terms == cli_json(*command, *parts[2:], *parts[:2])
+    cli(*command, *parts, *parts[:2], code=6)
+    (WORK / 'changed.json').write_text(json.dumps({**leaf, 'exports': []}))
+    cli(*command, *parts[:2], '--part', 'archive=changed.json', code=6)
+    params.write_text(json.dumps({'missing': {}}))
+    cli(*command, *parts, code=6)
+    (WORK / 'terms.json').write_text(json.dumps(terms))
+    bundle = cli_json('model', 'compose', 'combined', '2.0.0', '--part', 'rights=terms.json',
+                      '--part', 'capacity=pool.json', '--export', 'rights::primary::grant', '--export', 'capacity::reserve')
+    assert bundle['versionReq'] == '=2.0.0' and len(bundle['definitions']) == 4
+    (WORK / 'bundle.json').write_text(json.dumps(bundle))
+    return bundle
+
+
+def compile_composition():
+    lock = cli_json('model', 'compile', 'bundle.json')
+    assert lock['rootId'] == 'combined' and lock['rootVersion'] == '2.0.0'
+    assert set(lock['entries']) == {'rights::primary::grant', 'rights::archive::grant', 'capacity::reserve'}
+    assert set(lock['exports']) == {'rights::primary::grant', 'capacity::reserve'}
+    assert lock['parameterBindings']['rights::primary']['period'] == 'month'
+    assert lock['parameterBindings']['rights::archive']['period'] == 'year'
+    assert cli_json('model', 'compile', 'bundle.json')['digest'] == lock['digest']
+
+
+compose_models()
 suffix = f'{time.time_ns():x}'
 email, password = f'cli-{suffix}@example.test', 'Synthetic-cli-2026!'
 SECRETS.append(password)
@@ -119,6 +159,7 @@ def exercise_model_action():
     cli(*call, task['initialState'], code=6)
 
 
+compile_composition()
 exercise_model_action()
 
 # Integration keys are created by a personal administrator; the CLI signs in with one from stdin.

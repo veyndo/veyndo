@@ -131,7 +131,11 @@ veyndo model plan marketplace admin
 # Discover only goal-relevant permitted tools without loading the entire registry
 veyndo model discover entitlement
 
-# Compile a recursive custom business model bundle & verify server release readiness
+# Combine reusable definitions locally and inspect the draft before persisting it
+veyndo model compose combined 1.0.0 --part access=access.json --part booking=capacity.json \
+  --export access::grant --export booking::reserve > model-bundle.json
+
+# Persist the reviewed definitions on the selected shop and inspect release readiness
 veyndo model compile ./model-bundle.json
 veyndo model release-status
 ```

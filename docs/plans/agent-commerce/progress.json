@@ -801,6 +801,12 @@
           "implementation": "components/orders/src/store/commerce_models.rs",
           "caller": "src/modular_commerce/offers.rs",
           "proof": "scripts/testing/profile_lifecycles.py"
+        },
+        {
+          "gain": "Versionierte Modelle lokal kombinieren, dieselbe Definition mit eigenen Parametern mehrfach einsetzen und das Ergebnis rekursiv weiterverwenden. Der Server prüft den Entwurf beim ausdrücklichen Speichern",
+          "implementation": "sdks/cli/src/models.rs",
+          "caller": "sdks/cli/src/main.rs",
+          "proof": "scripts/cli_client.py"
         }
       ],
       "remaining": "Sofort fällige Zusatzbeträge in gemischten Angeboten bis zur Provider-Abrechnung führen. Langfristige Weiterbedienung eingefrorener Verträge über Upgrades prüfen."
