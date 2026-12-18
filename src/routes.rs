@@ -121,7 +121,6 @@ fn workspace_routes() -> Router<App> {
             &[("POST", "settings.write")],
             post(veyndo_studio::http::outbox::retry),
         )
-        .route("/health", get(health))
         .secure_route(
             "/api/auth/register",
             &[("POST", "public")],
@@ -387,7 +386,6 @@ fn layered(a: App) -> Router {
         .merge(commerce_routes())
         .merge(assistant_routes())
         .fallback_service(performance::delivery::assets())
-        .layer(axum::middleware::from_fn(crate::project::route_gate))
         .layer(axum::extract::DefaultBodyLimit::max(64 * 1024))
         // Inside authentication: a replayed v1 POST is keyed by the shop and the caller's credentials.
         .layer(axum::middleware::from_fn_with_state(
@@ -407,6 +405,7 @@ fn layered(a: App) -> Router {
             a.clone(),
             track_channels,
         ))
+        .layer(axum::middleware::from_fn(crate::project::route_gate))
         .layer(axum::middleware::from_fn_with_state(
             a.clone(),
             auth::authenticate,
@@ -424,6 +423,9 @@ fn layered(a: App) -> Router {
             a.clone(),
             shop_domains::resolve,
         ))
+        // Process health has no shop or identity dependency, including on minimal builds.
+        .route("/health", get(health))
+        .layer(axum::middleware::from_fn(crate::project::process_gate))
         .layer(performance::delivery::compression())
         .layer(axum::middleware::from_fn(security_headers::apply))
         .layer(axum::middleware::from_fn(brand_redirect::apply))

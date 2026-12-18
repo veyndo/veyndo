@@ -2,7 +2,10 @@
 use crate::{Binding, Catalog, Check, Module};
 
 /// Composition rings define the allowed downward direction of required module dependencies.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
 pub enum CompositionRing {
     /// Neutral host, core transactions/outbox and identity admission.
     Kernel = 0,
@@ -17,20 +20,6 @@ pub enum CompositionRing {
 }
 
 impl CompositionRing {
-    /// Canonical ring assignment for the compiled first-party modules.
-    pub fn of(module: &str) -> Option<Self> {
-        match module {
-            "host" | "core" | "identity" => Some(Self::Kernel),
-            "automation" | "pricing" | "inventory" => Some(Self::Primitives),
-            "catalog" | "customers" | "shop" | "checkout" | "orders" | "payments" | "shipping" => {
-                Some(Self::Transactional)
-            }
-            "b2b" | "pos" | "marketing" | "apps" | "connectors" => Some(Self::Verticals),
-            "inference" | "intelligence" | "studio" | "protocols" => Some(Self::Experience),
-            _ => None,
-        }
-    }
-
     pub fn label(self) -> &'static str {
         match self {
             Self::Kernel => "ring0-kernel",
@@ -67,9 +56,12 @@ pub fn register(catalog: &mut Catalog, module: &dyn CapabilityModule) -> Check<(
     }
     let descriptor = module.descriptor();
     let ring = module.ring();
+    if descriptor.ring != ring {
+        return Err(format!("{name}: descriptor and adapter rings disagree"));
+    }
     for (dep, binding) in &descriptor.bindings {
         if *binding == Binding::Required
-            && let Some(dep_ring) = CompositionRing::of(dep)
+            && let Some(dep_ring) = catalog.get(dep).map(|d| d.ring)
             && dep_ring > ring
         {
             return Err(format!(
@@ -86,16 +78,16 @@ pub fn register(catalog: &mut Catalog, module: &dyn CapabilityModule) -> Check<(
 /// Enforce that no compiled module's `Required` binding points upward to a higher composition ring.
 pub fn verify_ring_boundaries(catalog: &Catalog) -> Check<()> {
     for (name, module) in catalog {
-        let Some(ring) = CompositionRing::of(name) else {
-            continue;
-        };
+        let ring = module.ring;
         for (dep, binding) in &module.bindings {
             if *binding != Binding::Required {
                 continue;
             }
-            if let Some(dep_ring) = CompositionRing::of(dep)
-                && dep_ring > ring
-            {
+            let dep_ring = catalog
+                .get(dep)
+                .ok_or_else(|| format!("{name}: missing provider {dep}"))?
+                .ring;
+            if dep_ring > ring {
                 return Err(format!(
                     "{name} ({}) requires higher-ring module {dep} ({})",
                     ring.label(),
@@ -112,8 +104,13 @@ mod tests {
     use super::*;
     use std::collections::BTreeMap;
 
-    fn sample_module(id: &str, bindings: BTreeMap<String, Binding>) -> Module {
+    fn sample_module(
+        ring: CompositionRing,
+        id: &str,
+        bindings: BTreeMap<String, Binding>,
+    ) -> Module {
         Module {
+            ring,
             id: id.into(),
             version: "1.0.0".into(),
             bindings,
@@ -122,6 +119,7 @@ mod tests {
             routes: vec![],
             events: vec![],
             migrations: vec![],
+            migration_digests: Default::default(),
             surfaces: vec![],
             studio: vec![],
             tables: vec![],
@@ -129,6 +127,7 @@ mod tests {
             contract_hash: "0".repeat(64),
             source_hash: "0".repeat(64),
             package: None,
+            release: None,
         }
     }
 
@@ -137,11 +136,16 @@ mod tests {
         let mut catalog = Catalog::new();
         catalog.insert(
             "core".into(),
-            sample_module("runtime.transactions", BTreeMap::new()),
+            sample_module(
+                CompositionRing::Kernel,
+                "runtime.transactions",
+                BTreeMap::new(),
+            ),
         );
         catalog.insert(
             "pricing".into(),
             sample_module(
+                CompositionRing::Primitives,
                 "pricing.quote",
                 BTreeMap::from([("core".into(), Binding::Required)]),
             ),
@@ -149,6 +153,7 @@ mod tests {
         catalog.insert(
             "checkout".into(),
             sample_module(
+                CompositionRing::Transactional,
                 "checkout.purchase",
                 BTreeMap::from([
                     ("core".into(), Binding::Required),
@@ -166,8 +171,17 @@ mod tests {
         catalog.insert(
             "core".into(),
             sample_module(
+                CompositionRing::Kernel,
                 "runtime.transactions",
                 BTreeMap::from([("apps".into(), Binding::Required)]),
+            ),
+        );
+        catalog.insert(
+            "apps".into(),
+            sample_module(
+                CompositionRing::Verticals,
+                "apps.extensions",
+                BTreeMap::new(),
             ),
         );
         let err = verify_ring_boundaries(&catalog).unwrap_err();

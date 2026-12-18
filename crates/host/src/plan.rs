@@ -1,5 +1,5 @@
 //! Offline resolution of native project profiles. Planning never installs providers or grants access.
-use super::{Binding, Catalog, Check, OperationRef, PackageRef, visit};
+use super::{Binding, Catalog, Check, OperationRef, PackageRef};
 use semver::{Version, VersionReq};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -15,6 +15,8 @@ pub struct ProjectSpec {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Requirement {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instance: Option<Installation>,
     pub id: String,
     pub version: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -23,11 +25,29 @@ pub struct Requirement {
 
 #[derive(Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Installation {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub bindings: BTreeMap<String, String>,
+}
+
+#[derive(Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Provider {
-    capability: String,
-    version: String,
-    contract_hash: String,
-    source_hash: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provider: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instance: Option<Installation>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tasks: Vec<crate::tasks::TaskSpec>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub migration_digests: BTreeMap<String, String>,
+    pub capability: String,
+    pub version: String,
+    pub contract_hash: String,
+    pub source_hash: String,
     pub bound: BTreeMap<String, Binding>,
     #[serde(skip_serializing_if = "Option::is_none")]
     package: Option<PackageRef>,
@@ -100,53 +120,291 @@ pub fn resolve(catalog: &Catalog, spec: ProjectSpec) -> Check<ProjectLock> {
 
 type Resolved<'a> = (ProjectLock, Missing<'a>, BTreeSet<&'a str>);
 
-fn resolve_with_diagnostics(catalog: &Catalog, spec: ProjectSpec) -> Check<Resolved<'_>> {
+/// Never resolve an ambiguous contract by the iteration order of the catalog.
+pub(crate) fn choose<'a>(
+    catalog: &'a Catalog,
+    id: &str,
+    version: &str,
+    provider: Option<&str>,
+) -> Check<&'a str> {
+    let range = VersionReq::parse(version)
+        .map_err(|e| format!("{id}: invalid requirement {version} ({e})"))?;
+    let mut candidates = Vec::new();
+    let mut known = false;
+    for (name, module) in catalog.iter().filter(|(_, module)| module.id == id) {
+        known = true;
+        if provider.is_none_or(|selected| selected == name)
+            && range.matches(&Version::parse(&module.version).map_err(|e| e.to_string())?)
+        {
+            candidates.push(name.as_str());
+        }
+    }
+    match candidates.as_slice() {
+        [name] => Ok(*name),
+        [] if !known => Err(format!("unknown capability {id}")),
+        [] => Err(format!(
+            "{id}: unavailable provider {} or version does not satisfy {version}",
+            provider.unwrap_or("*")
+        )),
+        _ => Err(format!(
+            "{id}: ambiguous providers {}. Select one explicitly",
+            candidates.join(", ")
+        )),
+    }
+}
+
+struct Node<'a> {
+    owner: &'a str,
+    instance: Option<Installation>,
+    bound: BTreeMap<String, Binding>,
+}
+
+fn roots<'a>(catalog: &'a Catalog, spec: ProjectSpec) -> Check<BTreeMap<String, Node<'a>>> {
     if spec.format != 1 || spec.capabilities.len() > 64 {
         return Err("expected format 1 with at most 64 capabilities".into());
     }
-    let mut requested = BTreeSet::new();
+    let mut requested = BTreeMap::new();
+    let mut defaults = BTreeSet::new();
     for req in spec.capabilities {
-        let (name, module) = catalog
-            .iter()
-            .find(|(_, m)| m.id == req.id)
-            .ok_or_else(|| format!("unknown capability {}", req.id))?;
-        if !requested.insert(name.as_str()) {
-            return Err(format!("duplicate capability {}", req.id));
-        }
-        if let Some(provider) = req.provider
-            && provider != *name
-        {
-            return Err(format!(
-                "{}: unavailable provider {provider}, expected {name}",
-                req.id
-            ));
-        }
-        let range = VersionReq::parse(&req.version)
-            .map_err(|e| format!("{}: invalid requirement {} ({e})", req.id, req.version))?;
-        let version = Version::parse(&module.version).map_err(|e| e.to_string())?;
-        if !range.matches(&version) {
-            return Err(format!(
-                "{}: {} does not satisfy {}",
-                req.id, version, req.version
-            ));
+        let owner = choose(catalog, &req.id, &req.version, req.provider.as_deref())?;
+        let key = if let Some(instance) = &req.instance {
+            if !crate::registry::identifier(&instance.name)
+                || catalog.contains_key(&instance.name)
+                || catalog[owner].release.is_none()
+            {
+                return Err(format!(
+                    "{}: invalid or unsupported instance {}",
+                    req.id, instance.name
+                ));
+            }
+            instance.name.clone()
+        } else {
+            if !defaults.insert(req.id.clone()) {
+                return Err(format!("duplicate capability {}", req.id));
+            }
+            owner.to_owned()
+        };
+        let node = Node {
+            owner,
+            instance: req.instance,
+            bound: BTreeMap::new(),
+        };
+        if requested.insert(key.clone(), node).is_some() {
+            return Err(format!("duplicate instance {key}"));
         }
     }
-    let mut order = Vec::new();
-    for &name in &requested {
-        visit(catalog, name, &mut BTreeSet::new(), &mut order)?;
-    }
-    let mut providers = BTreeMap::new();
-    for &name in &order {
-        let module = &catalog[name];
-        let bound = module
+    Ok(requested)
+}
+
+fn connect<'a>(
+    catalog: &'a Catalog,
+    nodes: &BTreeMap<String, Node<'a>>,
+    key: &str,
+) -> Check<BTreeMap<String, Binding>> {
+    let node = &nodes[key];
+    let module = &catalog[node.owner];
+    let Some(release) = &module.release else {
+        return Ok(module
             .bindings
             .iter()
-            .filter(|(provider, _)| order.contains(&provider.as_str()))
-            .map(|(provider, kind)| (provider.clone(), *kind))
-            .collect();
+            .filter(|(_, kind)| **kind == Binding::Required)
+            .map(|(name, kind)| (name.clone(), *kind))
+            .collect());
+    };
+    release.validate()?;
+    let cap = &release.capability;
+    let unit = node.instance.as_ref().and_then(|i| i.unit.as_ref());
+    if release.provider != node.owner
+        || release.artifact_digest != module.source_hash
+        || cap.id != module.id
+        || cap.version != module.version
+        || module.contract_hash != release.contract_digest()
+        || module.operations.len() != 1
+        || !module.bindings.is_empty()
+        || module.package.is_some()
+        || !module.migrations.is_empty()
+        || !module.tables.is_empty()
+        || !module.routes.is_empty()
+        || !module.studio.is_empty()
+        || !module.events.is_empty()
+        || !module.surfaces.is_empty()
+        || module.ring != crate::module::CompositionRing::Primitives
+        || module.ports.iter().ne(cap.consumes.keys())
+        || module.operations.get(&cap.id).is_none_or(|op| {
+            op.schema_hash != cap.schema_hash()
+                || !op.has_output
+                || op.requires_approval
+                || !op.permissions.is_empty()
+                || !op.requires.is_empty()
+        })
+    {
+        return Err(format!("{key}: manifest digest mismatch"));
+    }
+    if unit.map_or(!cap.units.is_empty(), |u| !cap.units.contains(u)) {
+        return Err(format!("{key}: missing or unsupported unit"));
+    }
+    if let Some(instance) = &node.instance
+        && let Some(port) = instance
+            .bindings
+            .keys()
+            .find(|port| !cap.consumes.contains_key(*port))
+    {
+        return Err(format!("{key} -> {port}: undeclared port"));
+    }
+    let mut bound = BTreeMap::new();
+    for (port, requirement) in &cap.consumes {
+        let explicit = node.instance.as_ref().and_then(|i| i.bindings.get(port));
+        let target = match explicit {
+            Some(target) if nodes.contains_key(target) => target.clone(),
+            Some(target) => return Err(format!("{key} -> {port}: unknown instance {target}")),
+            None if requirement.optional => continue,
+            None => {
+                let candidates = nodes
+                    .iter()
+                    .filter(|(_, n)| catalog[n.owner].id == *port)
+                    .map(|(k, _)| k)
+                    .collect::<Vec<_>>();
+                match candidates.as_slice() {
+                    [target] => (*target).clone(),
+                    [] => choose(catalog, port, &requirement.version, None)
+                        .map_err(|e| format!("{key} -> {port}: {e}"))?
+                        .to_owned(),
+                    _ => return Err(format!("{key} -> {port}: ambiguous instances")),
+                }
+            }
+        };
+        let owner = nodes.get(&target).map_or(target.as_str(), |n| n.owner);
+        let provider = &catalog[owner];
+        if provider.release.is_none()
+            || provider.id != *port
+            || !VersionReq::parse(&requirement.version)
+                .unwrap()
+                .matches(&Version::parse(&provider.version).map_err(|e| e.to_string())?)
+            || provider
+                .operations
+                .get(port)
+                .is_none_or(|op| op.schema_hash != requirement.schema_hash)
+        {
+            return Err(format!(
+                "{key} -> {port} -> {target}: incompatible capability, version or schema"
+            ));
+        }
+        bound.insert(
+            target,
+            if requirement.optional {
+                Binding::Optional
+            } else {
+                Binding::Required
+            },
+        );
+    }
+    Ok(bound)
+}
+
+fn traverse<'a>(
+    catalog: &'a Catalog,
+    nodes: &mut BTreeMap<String, Node<'a>>,
+    key: &str,
+    visiting: &mut BTreeSet<String>,
+    order: &mut Vec<String>,
+) -> Check<()> {
+    if order.iter().any(|k| k == key) {
+        return Ok(());
+    }
+    if !visiting.insert(key.to_owned()) {
+        return Err(format!("required module cycle through {key}"));
+    }
+    if !nodes.contains_key(key) {
+        let (owner, _) = catalog
+            .get_key_value(key)
+            .ok_or_else(|| format!("unknown module {key}"))?;
+        nodes.insert(
+            key.to_owned(),
+            Node {
+                owner,
+                instance: None,
+                bound: BTreeMap::new(),
+            },
+        );
+    }
+    let bound = connect(catalog, nodes, key)?;
+    for dep in bound.keys() {
+        if catalog[nodes[key].owner].release.is_none()
+            && let Some(provider) = catalog.get(dep)
+            && provider.ring > catalog[nodes[key].owner].ring
+        {
+            return Err(format!("{key}: higher-ring dependency {dep}"));
+        }
+        traverse(catalog, nodes, dep, visiting, order).map_err(|e| format!("{key} -> {e}"))?;
+    }
+    nodes.get_mut(key).unwrap().bound = bound;
+    visiting.remove(key);
+    order.push(key.to_owned());
+    Ok(())
+}
+
+pub fn operation(id: &str, instance: Option<&Installation>) -> String {
+    instance.map_or_else(|| id.to_owned(), |i| format!("{}.{id}", i.name))
+}
+
+fn resolve_with_diagnostics(catalog: &Catalog, spec: ProjectSpec) -> Check<Resolved<'_>> {
+    let mut nodes = roots(catalog, spec)?;
+    let roots = nodes.keys().cloned().collect::<Vec<_>>();
+    let mut order = Vec::new();
+    for name in &roots {
+        traverse(catalog, &mut nodes, name, &mut BTreeSet::new(), &mut order)?;
+    }
+    let mut providers = BTreeMap::new();
+    let mut operations = BTreeSet::new();
+    let mut packages = false;
+    for (name, node) in nodes {
+        let module = &catalog[node.owner];
+        packages |= module.package.is_some();
+        if module.package.is_none()
+            && (module.migrations.len() != module.migration_digests.len()
+                || module.migrations.iter().any(|path| {
+                    module
+                        .migration_digests
+                        .get(path)
+                        .is_none_or(|hash| !crate::registry::sha256(hash))
+                }))
+        {
+            return Err(format!("{name}: missing or invalid migration digest"));
+        }
+        let mut bound = node.bound;
+        for (target, kind) in &module.bindings {
+            if order.contains(target) {
+                bound.insert(target.clone(), *kind);
+            }
+        }
+        for id in module.operations.keys() {
+            let op = operation(id, node.instance.as_ref());
+            // Never let an instance shadow an unselected native operation in a shared dispatcher.
+            if node.instance.is_some() && catalog.values().any(|m| m.operations.contains_key(&op)) {
+                return Err(format!("{name}: instance operation shadows {op}"));
+            }
+            if !operations.insert(op.clone()) {
+                return Err(format!("{name}: duplicate operation {op}"));
+            }
+        }
+        let mut tasks = module
+            .release
+            .as_ref()
+            .map(|r| r.capability.tasks.clone())
+            .unwrap_or_default();
+        for task in &mut tasks {
+            task.module = name.clone();
+            for action in &mut task.actions {
+                action.operation = operation(&action.operation, node.instance.as_ref());
+            }
+        }
         providers.insert(
-            name.to_owned(),
+            name,
             Provider {
+                provider: node.instance.as_ref().map(|_| node.owner.to_owned()),
+                instance: node.instance,
+                tasks,
+                migration_digests: module.migration_digests.clone(),
                 package: module.package.clone(),
                 capability: module.id.clone(),
                 version: module.version.clone(),
@@ -158,14 +416,14 @@ fn resolve_with_diagnostics(catalog: &Catalog, spec: ProjectSpec) -> Check<Resol
     }
     let mut lock = ProjectLock {
         format: 1,
-        source: if order.iter().any(|name| catalog[*name].package.is_some()) {
+        source: if packages {
             "compiled-native-and-active-packages"
         } else {
             "compiled-native-catalog"
         }
         .into(),
-        order: order.into_iter().map(str::to_owned).collect(),
-        roots: requested.into_iter().map(str::to_owned).collect(),
+        order,
+        roots,
         providers,
         selected: Contributions::default(),
     };
@@ -205,8 +463,15 @@ fn describe<'a>(
     let mut view = Contributions::default();
     let mut operations = BTreeMap::new();
     for name in &lock.order {
-        let m = &catalog[name];
-        view.modules.insert(name.clone());
+        let provider = &lock.providers[name];
+        let owner = provider.provider_name(name);
+        let m = &catalog[owner];
+        view.modules.insert(owner.to_owned());
+        if provider.instance.is_some() {
+            view.operations
+                .insert(operation(&m.id, provider.instance.as_ref()));
+            continue;
+        }
         if let Some(package) = &m.package {
             view.package_permissions
                 .extend(package.permissions.iter().map(|p| format!("{name}/{p}")));
@@ -249,6 +514,10 @@ pub struct Frozen {
 }
 
 impl Provider {
+    pub fn provider_name<'a>(&'a self, key: &'a str) -> &'a str {
+        self.provider.as_deref().unwrap_or(key)
+    }
+
     pub(crate) fn matches(&self, version: &str, contract_hash: &str, source_hash: &str) -> bool {
         self.version == version
             && self.contract_hash == contract_hash
@@ -277,6 +546,13 @@ pub fn freeze(catalog: &Catalog, spec: ProjectSpec) -> Check<Frozen> {
 }
 
 impl Frozen {
+    pub(crate) fn from_lock(lock: ProjectLock) -> Self {
+        Self {
+            lock_sha256: checksum(&lock),
+            lock,
+        }
+    }
+
     fn verify(self) -> Check<ProjectLock> {
         if self.lock.format != 1 || self.lock_sha256 != checksum(&self.lock) {
             return Err("unsupported or altered project lock".into());
@@ -297,7 +573,8 @@ pub fn verified(catalog: &Catalog, frozen: Frozen) -> Check<ProjectLock> {
         capabilities.push(Requirement {
             id: p.capability.clone(),
             version: format!("={}", p.version),
-            provider: Some(root.clone()),
+            provider: Some(p.provider_name(root).to_owned()),
+            instance: p.instance.clone(),
         });
     }
     let fresh = resolve(

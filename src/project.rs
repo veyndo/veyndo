@@ -1,12 +1,14 @@
 //! Validate the compiled module catalog against the canonical operation registry before host startup.
 mod installed;
+mod wasm;
 mod web;
 use veyndo_host::{Binding, Catalog, Check, Module, OperationRef, plan, visit};
 pub(crate) use web::web_root;
 mod runtime;
 pub(crate) use runtime::{
-    event_available, module_available, module_for_shop, operation_available, optional_routers,
-    prepare, process_includes, project_access, project_surface, require, route_gate,
+    active_project, event_available, invoke_local, module_available, module_for_shop,
+    operation_available, optional_routers, prepare, process_gate, process_includes, project_access,
+    project_surface, require, route_gate,
 };
 mod schema;
 
@@ -106,7 +108,8 @@ pub(crate) fn compiled() {
 // dispatched through the authenticated registry. Both lock readers validate identical sources.
 static PROJECT: LazyLock<(Catalog, veyndo_host::local::Registry)> = LazyLock::new(|| {
     let mut catalog = COMPILED.clone();
-    let local = veyndo_modules::register(&mut catalog).expect("invalid local modules");
+    let mut local = veyndo_modules::register(&mut catalog).expect("invalid local modules");
+    wasm::load(&mut catalog, &mut local).expect("invalid WIT provider configuration");
     (catalog, local)
 });
 
@@ -119,6 +122,10 @@ pub(crate) fn start_process() -> bool {
     let mut args: Vec<_> = std::env::args().skip(1).collect();
     if args == ["init", "commerce"] {
         args[1] = "full".into();
+    }
+    if args.is_empty() && std::env::var_os("VEYNDO_WIT_PROVIDERS_FILE").is_some() {
+        eprintln!("WIT providers require an explicit project installation");
+        std::process::exit(2);
     }
     let (catalog, local) = &*PROJECT;
     veyndo_host::process::enter_application(
@@ -271,6 +278,7 @@ mod plan_tests {
                     id: id.to_string(),
                     version: "^1".into(),
                     provider: None,
+                    instance: None,
                 })
                 .collect(),
         }

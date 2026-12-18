@@ -49,7 +49,7 @@ fn provider() -> Value {
     );
     json!({"type":"object","properties":{"capability":text(),"version":text(),"contractHash":digest(),"sourceHash":digest(),
         "bound":map(json!({"type":"string","enum":["required","optional","host","projection"]})),
-        "package":package},"required":["capability","version","contractHash","sourceHash","bound"],"additionalProperties":false})
+        "migrationDigests":map(digest()),"package":package},"required":["capability","version","contractHash","sourceHash","bound"],"additionalProperties":false})
 }
 
 fn contributions() -> Value {

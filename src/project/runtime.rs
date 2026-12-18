@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{LazyLock, OnceLock};
 use veyndo::tenant_scope::{Scope, scoped};
 use veyndo_core::{Error, RequestContext, Result, StatusCode, shop_scope::tenant};
+use veyndo_orders::store::provider_pins::{self, ProviderPin};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -15,7 +16,19 @@ struct Installation {
     project: plan::Frozen,
 }
 
-type Profiles = BTreeMap<String, plan::Contributions>;
+struct Active {
+    lock: plan::ProjectLock,
+    local: veyndo_host::local::Installed<'static>,
+}
+
+impl Active {
+    fn install(lock: plan::ProjectLock) -> Check<Self> {
+        let local = super::PROJECT.1.bind_verified(&super::PROJECT.0, &lock)?;
+        Ok(Self { lock, local })
+    }
+}
+
+type Profiles = BTreeMap<String, Active>;
 
 /// Only module-exclusive menu scopes belong here. Shared rights such as settings.write survive.
 struct OptionalOwner {
@@ -83,9 +96,12 @@ fn parse(data: &[u8]) -> Check<Profiles> {
     for installation in entries {
         let shop = installation.tenant;
         veyndo_core::validate_tenant(&shop).map_err(|_| "invalid project tenant")?;
-        let selected = plan::verified(&super::PROJECT.0, installation.project)?.selected;
-        supported(&selected).map_err(|error| format!("{shop}: {error}"))?;
-        if profiles.insert(shop.clone(), selected).is_some() {
+        let selected = plan::verified(&super::PROJECT.0, installation.project)?;
+        supported(&selected.selected).map_err(|error| format!("{shop}: {error}"))?;
+        if profiles
+            .insert(shop.clone(), Active::install(selected)?)
+            .is_some()
+        {
             return Err(format!("duplicate project for {shop}"));
         }
     }
@@ -102,48 +118,172 @@ static PROFILES: LazyLock<Profiles> = LazyLock::new(|| {
 
 // A process may only narrow the installation. Unlisted and newly created tenants inherit
 // this ceiling. A conflicting explicit installation fails before any bootstrap side effect.
-static PROCESS: OnceLock<plan::Contributions> = OnceLock::new();
+static PROCESS: OnceLock<Active> = OnceLock::new();
 
-fn compatible(selection: &plan::Contributions, profiles: &Profiles) -> Check<()> {
-    supported(selection)?;
-    for (shop, profile) in profiles {
-        if let Some(name) = profile.modules.difference(&selection.modules).next() {
+fn narrower(selection: &plan::ProjectLock, profile: &plan::ProjectLock) -> Check<()> {
+    if let Some(name) = profile
+        .selected
+        .modules
+        .difference(&selection.selected.modules)
+        .next()
+    {
+        return Err(format!("{name} is absent from the process installation"));
+    }
+    for (name, p) in &profile.providers {
+        let Some(parent) = selection.providers.get(name) else {
             return Err(format!(
-                "{shop}: {name} is absent from the process installation"
+                "instance {name} is absent from the process installation"
+            ));
+        };
+        if parent.provider_name(name) != p.provider_name(name)
+            || p.instance != parent.instance
+            || p.contract_hash != parent.contract_hash
+            || p.source_hash != parent.source_hash
+            || p.version != parent.version
+            || p.bound
+                .iter()
+                .any(|(target, kind)| parent.bound.get(target) != Some(kind))
+        {
+            return Err(format!("incompatible provider binding {name}"));
+        }
+    }
+    if !profile
+        .selected
+        .operations
+        .is_subset(&selection.selected.operations)
+    {
+        return Err("operation outside process installation".into());
+    }
+    Ok(())
+}
+
+fn compatible(selection: &plan::ProjectLock, profiles: &Profiles) -> Check<()> {
+    supported(&selection.selected)?;
+    for (shop, profile) in profiles {
+        narrower(selection, &profile.lock).map_err(|e| format!("{shop}: {e}"))?;
+    }
+    Ok(())
+}
+
+pub(super) fn preflight(selection: plan::ProjectLock) -> Check<()> {
+    compatible(&selection, &PROFILES)?;
+    PROCESS
+        .set(Active::install(selection)?)
+        .map_err(|_| "process installation already set".into())
+}
+
+/// Only the authenticated shop or a verified, narrower stage may select an installed lock.
+/// Never substitute a full catalog lock when a scope is unavailable.
+fn active(h: &RequestContext) -> Result<&'static Active> {
+    let shop = tenant(h)?;
+    let denied = || Error(StatusCode::FORBIDDEN, "Project scope unavailable".into());
+    let mut ceiling = PROCESS.get().ok_or_else(denied)?;
+    if let Some(snapshot) = &h.access {
+        if snapshot.tenant != shop {
+            return Err(denied());
+        }
+        if let Some(parent) = snapshot.parent.as_ref().and_then(|id| PROFILES.get(id)) {
+            ceiling = parent;
+        }
+    }
+    if let Some(profile) = PROFILES.get(&shop) {
+        narrower(&ceiling.lock, &profile.lock).map_err(|_| denied())?;
+        return Ok(profile);
+    }
+    Ok(ceiling)
+}
+
+pub(crate) fn active_project(h: &RequestContext) -> Result<&'static plan::ProjectLock> {
+    Ok(&active(h)?.lock)
+}
+
+pub(crate) fn invoke_local(h: &RequestContext, operation: &str, input: &Value) -> Result<Value> {
+    let installation = active(h)?;
+    if !installation.lock.selected.operations.contains(operation) {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "Operation is not installed".into(),
+        ));
+    }
+    installation
+        .local
+        .call(operation, input.clone())
+        .map_err(veyndo_core::bad)
+}
+
+fn partial() -> bool {
+    !complete_build()
+        || PROCESS.get().is_some_and(|p| {
+            COMPILED
+                .keys()
+                .any(|name| !p.lock.selected.modules.contains(name))
+        })
+}
+
+fn unrestricted() -> bool {
+    !partial() && PROFILES.is_empty()
+}
+
+/// A server release may change unrelated native source files. Native providers retain
+/// their public version. For independently replaceable pure instances also require
+/// the exact pinned provider, artifact and configuration, even at the same version.
+fn retain_pins(lock: &plan::ProjectLock, pins: &[ProviderPin]) -> Check<()> {
+    if pins.len() > 256 {
+        return Err("too many distinct open provider bindings to verify".into());
+    }
+    if !pins.is_empty() && !lock.selected.modules.contains("orders") {
+        return Err("open agreements still need the orders module".into());
+    }
+    for pin in pins {
+        if lock.providers.get(&pin.instance).is_none_or(|provider| {
+            let name = provider.provider_name(&pin.instance);
+            provider.version != pin.version
+                || (!COMPILED.contains_key(name)
+                    && pin.digest.as_ref() != Some(&plan::digest(provider)))
+        }) {
+            return Err(format!(
+                "cannot retire {}@{}: pinned by an open agreement",
+                pin.instance, pin.version
             ));
         }
     }
     Ok(())
 }
 
-pub(super) fn preflight(selection: plan::Contributions) -> Check<()> {
-    compatible(&selection, &PROFILES)?;
-    if COMPILED
-        .keys()
-        .any(|name| !selection.modules.contains(name))
-    {
-        PROCESS
-            .set(selection)
-            .map_err(|_| "process installation already set")?;
-    }
-    Ok(())
-}
-
-fn unrestricted() -> bool {
-    complete_build() && PROCESS.get().is_none() && PROFILES.is_empty()
+async fn check_pins(a: &App, shop: &str) -> Result<()> {
+    let lock = PROFILES
+        .get(shop)
+        .or_else(|| PROCESS.get())
+        .expect("process installation");
+    let mut tx = a.db.begin().await?;
+    let pins = provider_pins::open_provider_pins(&mut tx, shop).await?;
+    retain_pins(&lock.lock, &pins).map_err(veyndo_core::bad)
 }
 
 /// Check existing obligations before starting any worker or listener. Include explicitly
 /// configured shops even when they have not been provisioned yet.
 pub(crate) async fn prepare(a: &App) {
     let mut shops: BTreeSet<_> = PROFILES.keys().cloned().collect();
-    if !complete_build() || PROCESS.get().is_some() {
+    let has_locks = {
+        let mut tx = a.db.begin().await.expect("Cannot inspect installed schema");
+        provider_pins::has_locked_agreements(&mut tx)
+            .await
+            .expect("Cannot inspect agreement storage")
+    };
+    if partial() || has_locks {
         let tenants = veyndo_core::store::tenants::all(&a.db)
             .await
             .expect("Cannot list shops to check project obligations");
         shops.extend(tenants.into_iter().map(|(id, _)| id));
     }
     for shop in shops {
+        if has_locks {
+            scoped(Scope::Tenant(shop.clone()), check_pins(a, &shop))
+                .await
+                .unwrap_or_else(|e| {
+                    panic!("{shop}: cannot verify open agreement providers: {e:?}")
+                });
+        }
         for owner in OPTIONAL
             .iter()
             .filter(|o| !module_for_shop(&shop, o.module))
@@ -170,14 +310,17 @@ pub(crate) fn optional_routers() -> axum::Router<App> {
 }
 
 pub(crate) fn process_includes(module: &str) -> bool {
-    built(module) && PROCESS.get().is_none_or(|p| p.modules.contains(module))
+    super::PROJECT.0.contains_key(module)
+        && PROCESS
+            .get()
+            .is_none_or(|p| p.lock.selected.modules.contains(module))
 }
 
 pub(crate) fn module_for_shop(shop: &str, module: &str) -> bool {
     process_includes(module)
         && PROFILES
             .get(shop)
-            .is_none_or(|p| p.modules.contains(module))
+            .is_none_or(|p| p.lock.selected.modules.contains(module))
 }
 
 /// A stage cannot expand its live parent's installation. Use the same resolved request scope
@@ -186,7 +329,10 @@ fn available(
     h: &RequestContext,
     includes_selection: impl Fn(&plan::Contributions) -> bool,
 ) -> bool {
-    if PROCESS.get().is_some_and(|p| !includes_selection(p)) {
+    if PROCESS
+        .get()
+        .is_some_and(|p| !includes_selection(&p.lock.selected))
+    {
         return false;
     }
     if PROFILES.is_empty() {
@@ -200,16 +346,20 @@ fn available(
             return false;
         }
         if let Some(parent) = &snapshot.parent
-            && PROFILES.get(parent).is_some_and(|p| !includes_selection(p))
+            && PROFILES
+                .get(parent)
+                .is_some_and(|p| !includes_selection(&p.lock.selected))
         {
             return false;
         }
     }
-    PROFILES.get(&shop).is_none_or(includes_selection)
+    PROFILES
+        .get(&shop)
+        .is_none_or(|p| includes_selection(&p.lock.selected))
 }
 
 pub(crate) fn module_available(h: &RequestContext, module: &str) -> bool {
-    built(module) && available(h, |p| p.modules.contains(module))
+    super::PROJECT.0.contains_key(module) && available(h, |p| p.modules.contains(module))
 }
 
 fn route_matches(pattern: &str, path: &str) -> bool {
@@ -242,53 +392,64 @@ static ROUTE_OWNERS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| 
 });
 
 fn route_owner(method: &str, path: &str) -> Option<&'static str> {
-    if matches!(path, "/health" | "/mcp" | "/api/capabilities") {
+    if path == "/health" {
         return None;
     }
+    let method = if method == "HEAD" { "GET" } else { method };
     ROUTE_OWNERS
         .iter()
         .find(|(m, pat, _)| m == method && route_matches(pat, path))
         .map(|(_, _, owner)| owner.as_str())
 }
 
-/// Ingress gate enforcing per-process and per-tenant module selection on every registered route.
-pub(crate) async fn route_gate(
+/// Application-wide route admission precedes shop resolution and authentication. Disabled
+/// owners must not reach SQL, caches or replay middleware through an uninstalled route.
+pub(crate) async fn process_gate(
     request: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
     use axum::response::IntoResponse;
     if let Some(owner) = route_owner(request.method().as_str(), request.uri().path())
-        && !matches!(owner, "core" | "host")
+        && !process_includes(owner)
     {
-        if !process_includes(owner) {
-            return Error(
-                StatusCode::NOT_FOUND,
-                format!("Module {owner} is not installed in this process"),
-            )
-            .into_response();
-        }
-        if let Some(h) = request.extensions().get::<RequestContext>()
-            && !module_available(h, owner)
-        {
-            return Error(
-                StatusCode::FORBIDDEN,
-                "Module is not installed for this project".into(),
-            )
-            .into_response();
-        }
+        return Error(
+            StatusCode::NOT_FOUND,
+            format!("Module {owner} is not installed in this process"),
+        )
+        .into_response();
+    }
+    next.run(request).await
+}
+
+/// The narrower tenant gate must run after authentication, before caches and replay.
+pub(crate) async fn route_gate(
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    if !PROFILES.is_empty()
+        && let Some(owner) = route_owner(request.method().as_str(), request.uri().path())
+        && request
+            .extensions()
+            .get::<RequestContext>()
+            .is_none_or(|h| !module_available(h, owner))
+    {
+        return Error(
+            StatusCode::FORBIDDEN,
+            "Module is not installed for this project".into(),
+        )
+        .into_response();
     }
     next.run(request).await
 }
 
 pub(crate) fn operation_available(h: &RequestContext, name: &str) -> bool {
-    !OPTIONAL
-        .iter()
-        .any(|o| o.router.is_none() && KNOWN[o.module].operations.contains_key(name))
-        && KNOWN
-            .iter()
-            .find(|(_, m)| m.operations.contains_key(name))
-            .is_none_or(|(owner, _)| owner == "core" || owner == "host" || process_includes(owner))
-        && available(h, |p| p.operations.contains(name))
+    COMPILED.iter().any(|(owner, m)| {
+        m.operations.contains_key(name)
+            && available(h, |p| {
+                p.modules.contains(owner) && p.operations.contains(name)
+            })
+    })
 }
 
 /// A trigger remains selectable while any installed producer supplies it. Unknown and app
@@ -368,12 +529,86 @@ mod tests {
     }
 
     #[test]
+    fn tenant_installations_preserve_instance_names_and_reject_wider_dispatch() {
+        if !super::super::PROJECT.1.contains("pricing.quantity") {
+            return; // the reduced commerce build may omit all local calculations
+        }
+        let project = |tenant: &str, names: &[&str]| {
+            let mut capabilities = vec![json!({"id":"runtime.transactions","version":"^1"})];
+            capabilities.extend(names.iter().map(|name| {
+                json!({"id":"pricing.quantity","version":"^1",
+                "instance":{"name":name}})
+            }));
+            let desired =
+                serde_json::from_value(json!({"format":1,"capabilities":capabilities})).unwrap();
+            let frozen = plan::freeze(&super::super::PROJECT.0, desired).unwrap();
+            json!({"tenant":tenant,"project":frozen})
+        };
+        let profiles = parse(
+            &serde_json::to_vec(&[
+                project("first-shop", &["first"]),
+                project("second-shop", &["second"]),
+                project("both", &["first", "second"]),
+            ])
+            .unwrap(),
+        )
+        .unwrap();
+        let process = &profiles["both"].lock;
+        compatible(process, &profiles).unwrap();
+        let first = &profiles["first-shop"];
+        let second = &profiles["second-shop"];
+        assert!(narrower(&first.lock, &second.lock).is_err());
+        assert_ne!(plan::digest(&first.lock), plan::digest(&second.lock));
+        let input = json!({"unitMinor":1190,"quantity":3,"scale":2,"taxBps":1900});
+        for (installation, active, missing) in
+            [(first, "first", "second"), (second, "second", "first")]
+        {
+            assert_eq!(
+                installation
+                    .local
+                    .call(&format!("{active}.pricing.quantity"), input.clone())
+                    .unwrap(),
+                json!({"totalMinor":3570,"taxMinor":570,"scale":2})
+            );
+            assert!(
+                installation
+                    .local
+                    .call(&format!("{missing}.pricing.quantity"), input.clone())
+                    .is_err()
+            );
+            assert!(
+                installation
+                    .local
+                    .call("pricing.quantity", input.clone())
+                    .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn provider_retirement_needs_zero_open_pins() {
+        let profiles = parse(&serde_json::to_vec(&[entry(&[])]).unwrap()).unwrap();
+        let lock = &profiles["plain-shop"].lock;
+        assert!(retain_pins(lock, &[]).is_ok());
+        let mut pin = ProviderPin {
+            instance: "orders".into(),
+            version: lock.providers["orders"].version.clone(),
+            digest: None,
+        };
+        retain_pins(lock, std::slice::from_ref(&pin)).unwrap();
+        pin.version = "999.0.0".into();
+        assert!(retain_pins(lock, std::slice::from_ref(&pin)).is_err());
+        pin.instance = "removed".into();
+        assert!(retain_pins(lock, &[pin]).is_err());
+    }
+
+    #[test]
     #[cfg(feature = "pos")]
     fn process_bounds_all_explicit_tenant_selections() {
         let profiles =
             |exclude: &[&str]| parse(&serde_json::to_vec(&[entry(exclude)]).unwrap()).unwrap();
         let process = profiles(&["pos"]);
-        let selected = &process["plain-shop"];
+        let selected = &process["plain-shop"].lock;
         assert!(
             compatible(selected, &profiles(&[]))
                 .unwrap_err()
@@ -388,7 +623,7 @@ mod tests {
     fn only_a_verified_supported_profile_can_be_installed_once() {
         for excluded in [&[][..], &["b2b"], &["pos"], &["pos", "b2b"]] {
             let profiles = parse(&serde_json::to_vec(&[entry(excluded)]).unwrap()).unwrap();
-            let active = &profiles["plain-shop"];
+            let active = &profiles["plain-shop"].lock.selected;
             for (name, module) in COMPILED.iter() {
                 let present = !excluded.contains(&name.as_str());
                 assert_eq!(active.modules.contains(name), present);
@@ -404,17 +639,56 @@ mod tests {
         let profiles = parse(&serde_json::to_vec(&[&one]).unwrap()).unwrap();
         assert!(
             !profiles["plain-shop"]
+                .lock
+                .selected
                 .operations
                 .contains("b2b.company.create")
         );
-        assert!(profiles["plain-shop"].operations.contains("cart.create"));
+        assert!(
+            profiles["plain-shop"]
+                .lock
+                .selected
+                .operations
+                .contains("cart.create")
+        );
         assert!(parse(&serde_json::to_vec(&[&one, &one]).unwrap()).is_err());
         // A minimal rental subset without catalog, customers, shipping or marketing now resolves and passes runtime verification.
-        let minimal = parse(&serde_json::to_vec(&[entry(&["b2b", "pos", "catalog", "customers", "shipping", "marketing", "intelligence", "inference", "apps", "studio", "protocols"])]).unwrap()).unwrap();
-        assert!(!minimal["plain-shop"].modules.contains("catalog"));
-        assert!(minimal["plain-shop"].modules.contains("inventory"));
+        let minimal = parse(
+            &serde_json::to_vec(&[entry(&[
+                "b2b",
+                "pos",
+                "catalog",
+                "customers",
+                "shipping",
+                "marketing",
+                "intelligence",
+                "inference",
+                "apps",
+                "studio",
+                "protocols",
+            ])])
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(
+            !minimal["plain-shop"]
+                .lock
+                .selected
+                .modules
+                .contains("catalog")
+        );
+        assert!(
+            minimal["plain-shop"]
+                .lock
+                .selected
+                .modules
+                .contains("inventory")
+        );
         assert_eq!(route_owner("POST", "/store-api/product"), Some("catalog"));
-        assert_eq!(route_owner("POST", "/api/merchant/commerce/capacity/reserve"), Some("inventory"));
+        assert_eq!(
+            route_owner("POST", "/api/merchant/commerce/capacity/reserve"),
+            Some("inventory")
+        );
         let mut stale = one;
         stale["project"]["lockSha256"] = json!("0".repeat(64));
         assert!(parse(&serde_json::to_vec(&[stale]).unwrap()).is_err());

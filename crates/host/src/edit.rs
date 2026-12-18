@@ -27,14 +27,13 @@ pub(super) fn change(catalog: &Catalog, add: bool, names: &[String]) -> Check<()
                 if at.is_some() {
                     return Err(format!("already selected: {name}"));
                 }
-                let (owner, module) = catalog
-                    .iter()
-                    .find(|(_, m)| m.id == *name)
-                    .ok_or_else(|| format!("unknown capability {name}"))?;
+                let owner = plan::choose(catalog, name, "*", None)?;
+                let module = &catalog[owner];
                 spec.capabilities.push(Requirement {
                     id: name.clone(),
                     version: format!("={}", module.version),
-                    provider: Some(owner.clone()),
+                    provider: Some(owner.to_owned()),
+                    instance: None,
                 });
             } else {
                 spec.capabilities
@@ -44,7 +43,7 @@ pub(super) fn change(catalog: &Catalog, add: bool, names: &[String]) -> Check<()
         let lock = plan::resolve(catalog, spec.clone())?;
         if !add {
             for name in names {
-                if lock.order.iter().any(|owner| catalog[owner].id == *name) {
+                if lock.providers.values().any(|p| p.capability == *name) {
                     return Err(format!(
                         "{name} still required by another selected capability"
                     ));

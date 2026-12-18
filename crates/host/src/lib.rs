@@ -13,6 +13,7 @@ pub mod operations;
 pub mod plan;
 pub mod process;
 pub mod profile;
+pub mod registry;
 pub mod surface_channels;
 pub mod tasks;
 pub mod templates;
@@ -44,6 +45,9 @@ pub struct OperationRef {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Module {
+    pub ring: module::CompositionRing,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub release: Option<registry::ModuleRelease>,
     pub id: String,
     pub version: String,
     pub bindings: BTreeMap<String, Binding>,
@@ -52,6 +56,8 @@ pub struct Module {
     pub routes: Vec<String>,
     pub events: Vec<String>,
     pub migrations: Vec<String>,
+    #[serde(default)]
+    pub migration_digests: BTreeMap<String, String>,
     pub surfaces: Vec<String>,
     pub studio: Vec<String>,
     pub tables: Vec<String>,

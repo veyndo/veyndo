@@ -28,6 +28,82 @@ def compile_modules(destination, selected=None):
         shutil.copy2(TARGET / 'debug' / 'veyndo-modules', destination)
 
 
+def trusted_adapters(paths):
+    """Only operator-supplied crate paths are executable. Project specs never name code locations."""
+    adapters = {}
+    for path in paths:
+        path = path.resolve(strict=True)
+        with (path / 'Cargo.toml').open('rb') as source:
+            package = tomllib.load(source)['package']
+        provider = package['metadata']['veyndo']['provider']
+        if not isinstance(provider, str) or not provider or provider in adapters:
+            raise ValueError(f'Invalid or duplicate trusted provider {provider!r}')
+        adapters[provider] = (package['name'], path)
+    return adapters
+
+
+def compile_adapters(destination, adapters, selected=None):
+    """Link only selected native adapters into an ordinary host executable.
+
+    A trusted crate exports register(&mut Catalog, &mut Registry) -> Check<()> and a single
+    package.metadata.veyndo.provider key. Enforce the mapping on the resulting executable.
+    """
+    enabled = sorted(adapters if selected is None else set(selected) & adapters.keys())
+    if not enabled:
+        compile_modules(destination, selected)
+        return
+    features = ['default'] if selected is None else sorted(set(selected) - adapters.keys())
+    manifest = ['[workspace]', '[package]', 'name = "veyndo-project"', 'version = "0.1.0"',
+                'edition = "2024"', '[dependencies]']
+    imports = [('veyndo-host', 'veyndo-host', ROOT / 'crates/host', []),
+               ('veyndo-modules', 'veyndo-modules', ROOT / 'crates/modules', features)]
+    program = ['//! Link explicitly trusted providers to the standard project host.',
+               'fn main() -> veyndo_host::Check<()> {',
+               'let mut catalog = veyndo_host::Catalog::new();',
+               'let mut registry = veyndo_modules::register(&mut catalog)?;']
+    for i, provider in enumerate(enabled):
+        alias = f'adapter_{i}'
+        package, path = adapters[provider]
+        imports.append((alias, package, path, []))
+        program.extend(['let before = catalog.len();', f'{alias}::register(&mut catalog, &mut registry)?;',
+                        f'assert!(catalog.len()==before+1 && registry.contains({json.dumps(provider)}));'])
+    program.extend(['let args = std::env::args().skip(1).collect::<Vec<_>>();',
+                    'veyndo_host::process::enter_with(&catalog, &registry, &args);', 'Ok(())', '}'])
+    for alias, package, path, flags in imports:
+        manifest.append(f'{alias} = {{ package = {json.dumps(package)}, path = {json.dumps(str(path))}, '
+                        f'default-features = false, features = {json.dumps(flags)} }}')
+    TARGET.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=TARGET) as tmp, (TARGET / 'project-build.lock').open('a') as guard:
+        fcntl.flock(guard, fcntl.LOCK_EX)
+        project = Path(tmp)
+        (project / 'src').mkdir()
+        (project / 'Cargo.toml').write_text('\n'.join(manifest))
+        (project / 'src/main.rs').write_text('\n'.join(program))
+        shutil.copyfile(ROOT / 'Cargo.lock', project / 'Cargo.lock')
+        # Keep dependency versions from the workspace. Permit only already-available crates.
+        subprocess.run(['cargo', 'metadata', '--offline', '--format-version', '1'],
+                       cwd=project, stdout=subprocess.DEVNULL, check=True)
+        subprocess.run(['cargo', 'build', '--frozen', '--target-dir', TARGET], cwd=project, check=True)
+        shutil.copy2(TARGET / 'debug' / 'veyndo-project', destination)
+
+
+def sha256(path):
+    with path.open('rb') as source:
+        return hashlib.file_digest(source, 'sha256').hexdigest()
+
+
+def artifact_manifest(bundle):
+    """The build output binds exact executable bytes separately from the portable project lock."""
+    lock = json.loads((bundle / 'project.lock.json').read_text())
+    migrations = {name: digest for provider in lock['lock']['providers'].values()
+                  for name, digest in provider.get('migrationDigests', {}).items()}
+    if migrations != {name: sha256(ROOT / name) for name in lock['lock']['selected']['migrationFiles']}:
+        raise ValueError('Compiled migration set differs from source')
+    return {'lockSha256': lock['lockSha256'], 'binarySha256': sha256(bundle / 'veyndo'),
+            'migrationDigests': migrations,
+            'uiSha256': sha256(bundle / 'ui.json') if (bundle / 'ui.json').is_file() else None}
+
+
 def read(binary, *args):
     return subprocess.check_output([binary, *args], text=True)
 
@@ -71,7 +147,10 @@ def compile_server(source, binary, lock):
     return sorted(selected)
 
 
-def build(source, output, server=False):
+def build(source, output, server=False, trusted=()):
+    if server and trusted:
+        raise ValueError('Trusted native adapters are only supported by the standalone pure host')
+    adapters = trusted_adapters(trusted)
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
@@ -84,10 +163,10 @@ def build(source, output, server=False):
         if server:
             selected = compile_server(source, binary, lock)
         else:
-            compile_modules(compiler)
+            compile_adapters(compiler, adapters)
             lock.write_text(read(compiler, '--project-lock', source))
             selected = json.loads(lock.read_text())['lock']['selected']['modules']
-            compile_modules(binary, selected)
+            compile_adapters(binary, adapters, selected)
         if sorted(json.loads(read(binary, '--project-catalog'))) != sorted(selected):
             raise ValueError('compiled providers do not match the project')
         read(binary, '--project-check', lock)
@@ -103,13 +182,16 @@ def build(source, output, server=False):
             ui['files'] = {path.relative_to(dist).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                            for path in sorted(dist.rglob('*')) if path.is_file()}
             manifest.write_text(json.dumps(ui, indent=2)+'\n')
+        (bundle / 'artifact.json').write_text(json.dumps(artifact_manifest(bundle), indent=2, sort_keys=True)+'\n')
         bundle.rename(output)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--server', action='store_true', help='build the native server and web assets for the selected modules')
+    parser.add_argument('--trusted-provider', type=Path, action='append', default=[],
+                        help='link a trusted native provider crate (executes local code, repeatable)')
     parser.add_argument('source', type=Path, help='veyndo.json for the project')
     parser.add_argument('output', type=Path, help='new directory for the executable and verified lock')
     args = parser.parse_args()
-    build(args.source, args.output, args.server)
+    build(args.source, args.output, args.server, args.trusted_provider)

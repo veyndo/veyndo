@@ -18,7 +18,7 @@ EMPTY = ROOT / 'docs/plans/agent-commerce/examples/empty.json'
 
 def isolated():
     # Keep compiler coverage variables, but never let a fallback application reach an actual DB.
-    keys = ('DATABASE_URL', 'DATABASE_RUNTIME_URL', 'VEYNDO_PROJECTS_FILE', 'MERCHANT_TOKEN',
+    keys = ('VEYNDO_WIT_PROVIDERS_FILE', 'DATABASE_URL', 'DATABASE_RUNTIME_URL', 'VEYNDO_PROJECTS_FILE', 'MERCHANT_TOKEN',
             'BOOTSTRAP_MODE', 'PROCESS_ROLE')
     return {**{k: v for k, v in os.environ.items() if k not in keys}, 'BIND_ADDR': '127.0.0.1:0'}
 
@@ -148,9 +148,37 @@ def check_local(cwd, spec, lock, empty):
     print('PASS atomic install and removal, local calls and streams, schema discovery and source drift')
 
 
+def check_wit(cwd):
+    """Use the embedded bounded WIT executor through the real project CLI."""
+    source = (ROOT / 'extensions/sdk/wit/snapshot-price.component.wat').read_text()
+    providers = cwd / 'wit.json'
+    row = {'publisher': 'laboratory', 'provider': 'laboratory.component', 'id': 'laboratory.calculate',
+           'version': '2.0.0', 'source': source, 'artifactDigest': hashlib.sha256(source.encode()).hexdigest()}
+    providers.write_text(json.dumps([row]))
+    config = {'VEYNDO_WIT_PROVIDERS_FILE': str(providers)}
+    spec, lock = cwd / 'wit-project.json', cwd / 'wit-project.lock.json'
+    spec.write_text(json.dumps({'format': 1, 'capabilities': [{'id': row['id'], 'version': '^2'}]}))
+    lock.write_text(run(cwd, APP, '--project-lock', spec, **config))
+    selection = json.loads(lock.read_text())['lock']
+    assert selection['providers'][row['provider']]['sourceHash'] == row['artifactDigest']
+    assert selection['selected']['operations'] == [row['id']]
+    assert not selection['selected']['migrationFiles']
+    payload = {'minor': 25000, 'currency': 'EUR', 'scale': 2, 'input': '{}'}
+    call = (cwd, APP, '--project-run', lock, row['id'])
+    assert json.loads(run(*call, stdin=json.dumps(payload), **config))['minor'] == 250
+    run(*call, stdin=json.dumps(dict(payload, tenant='other')), error='unknown field', **config)
+    run(*call, stdin=json.dumps(payload), error='unknown capability')
+    row['source'] += ' '
+    row['artifactDigest'] = hashlib.sha256(row['source'].encode()).hexdigest()
+    providers.write_text(json.dumps([row]))
+    run(*call, stdin=json.dumps(payload), error='disagrees', **config)
+    print('PASS isolated WIT component, declared input, missing provider and artifact drift')
+
+
 def check():
     with tempfile.TemporaryDirectory() as tmp:
         cwd = Path(tmp)
+        check_wit(cwd)
         spec, lock = cwd / 'veyndo.json', cwd / 'project.lock.json'
         run(cwd, APP, 'dev', error='veyndo.json')
         run(cwd, HOST, 'init', 'empty')

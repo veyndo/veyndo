@@ -7,7 +7,7 @@ use std::time::Duration;
 enum Start {
     Printed,
     Empty,
-    Application(Box<plan::Contributions>),
+    Application(Box<plan::ProjectLock>),
 }
 
 fn project(catalog: &Catalog) -> ProjectSpec {
@@ -19,6 +19,7 @@ fn project(catalog: &Catalog) -> ProjectSpec {
                 id: m.id.clone(),
                 version: format!("={}", m.version),
                 provider: Some(name.clone()),
+                instance: None,
             })
             .collect(),
     }
@@ -121,7 +122,7 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
         }
         [cmd, name] if cmd == "call" => {
             local
-                .bind(plan::resolve(catalog, read("veyndo.json")?)?)?
+                .bind(catalog, plan::resolve(catalog, read("veyndo.json")?)?)?
                 .one(name)?;
         }
         [cmd, file] if cmd == "--project-tools" => {
@@ -178,7 +179,12 @@ fn start(
             return Ok(Start::Printed);
         }
     };
-    let application = lock.order.iter().any(|name| !local.contains(name));
+    let application = lock
+        .selected
+        .modules
+        .iter()
+        .any(|name| !local.contains(name));
+    let installed = local.bind(catalog, lock.clone())?;
     let missing: Vec<_> = catalog
         .iter()
         .filter(|(name, _)| {
@@ -203,7 +209,7 @@ fn start(
             "mode": mode,
             "supportedByBuild": missing.is_empty(),
             "missingCapabilities": missing,
-            "localOperations": lock.order.iter().filter(|name| local.contains(name)).collect::<Vec<_>>(),
+            "localOperations": installed.contracts().map(|c| &c.name).collect::<Vec<_>>(),
             "requiresApplicationChecks": application,
         });
         println!("{report}");
@@ -232,11 +238,10 @@ fn start(
         if lock.order.is_empty() {
             return Ok(Start::Empty);
         }
-        let installed = local.bind(lock)?;
         installed.stream(std::io::stdin().lock(), std::io::stdout().lock())?;
         return Ok(Start::Printed);
     }
-    Ok(Start::Application(Box::new(lock.selected)))
+    Ok(Start::Application(Box::new(lock)))
 }
 
 pub fn enter(catalog: &Catalog, args: &[String]) -> bool {
@@ -255,7 +260,7 @@ pub fn enter_application(
     local: &Registry,
     args: &[String],
     optional: fn(&str) -> bool,
-    admit: impl FnOnce(plan::Contributions) -> Check<()>,
+    admit: impl FnOnce(plan::ProjectLock) -> Check<()>,
 ) -> bool {
     match start(catalog, local, args, optional) {
         Ok(Start::Printed) => false,

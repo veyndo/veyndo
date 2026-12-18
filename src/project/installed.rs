@@ -53,12 +53,14 @@ async fn load(a: &App, h: &RequestContext) -> Result<Packages> {
         if !row.active {
             continue;
         }
+        if row.digest != value_digest(&row.manifest) {
+            return Err(conflict("Installed package manifest digest mismatch"));
+        }
         let manifest: Manifest =
             serde_json::from_value(row.manifest).map_err(|_| bad("Invalid installed package"))?;
         let contract = contracts.remove(&row.id);
         if manifest.id != row.id
             || manifest.version != row.version
-            || row.digest.is_empty()
             || contract
                 .as_ref()
                 .is_some_and(|c| c.app != row.id || c.version != row.version)
@@ -194,12 +196,15 @@ fn module(p: &Package, packages: &Packages, installed: &[Installed<'_>]) -> Chec
             .iter()
             .map(|s| format!("{}/{}", s.location, s.id))
             .collect(),
+        migration_digests: Default::default(),
         migrations: m
             .schema_migrations
             .iter()
             .map(|s| format!("{}->{}", s.from_version, m.version))
             .collect(),
+        ring: veyndo_host::module::CompositionRing::Experience,
         package: Some(package),
+        release: None,
         tables: Vec::new(),
         studio: Vec::new(),
         tests: Vec::new(),
