@@ -1,9 +1,9 @@
 //! Autonomous agent development, ephemeral sandboxes, goal-based tool discovery, secret-free portable handover and client distribution (F01–F08, N08, K05–K06).
+use crate::Catalog;
 use crate::Check;
 use crate::plan::{self, Frozen};
 use crate::profile::BusinessModelProfile;
 use crate::tasks::{ActionBinding, SurfaceChannel, compile_surface_plan};
-use crate::Catalog;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -41,13 +41,6 @@ impl DeveloperRolePolicy {
         required
             .iter()
             .all(|p| self.allowed_sandbox_permissions.contains(p))
-    }
-
-    pub fn can_publish_production(&self, operator_approved: bool) -> Check<()> {
-        if self.requires_operator_approval_for_publish && !operator_approved {
-            return Err("production publish requires explicit operator approval".into());
-        }
-        Ok(())
     }
 }
 
@@ -97,50 +90,127 @@ pub fn discover_tools_for_goal(
     Ok(out)
 }
 
-/// N08 & F07: Secret-free, reproducible project handover bundle verified for independent team operation.
+/// A portable model without workspace data or credentials. Signing and release
+/// authority belong to the authenticated adapter, never to a field on this type.
 #[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PortableProjectBundle {
     pub format: u32,
     pub profile: BusinessModelProfile,
-    #[serde(default)]
     pub definitions: Vec<crate::composition::ModelDefinition>,
     pub lock: Frozen,
     pub digest: String,
-    pub contains_secrets: bool,
-    pub synthetic_data_stripped: bool,
-    pub temporary_tokens_revoked: bool,
-    pub requires_runtime_llm: bool,
     pub surface_task_counts: BTreeMap<String, usize>,
 }
 
-/// N08 & F07: Verify and freeze a profile into a secret-free handover bundle for production adoption.
-pub fn handover_to_production(
-    catalog: &Catalog,
-    profile: &BusinessModelProfile,
-    policy: &DeveloperRolePolicy,
-    operator_approved: bool,
-) -> Check<PortableProjectBundle> {
-    handover_to_production_with_definitions(
-        catalog,
-        profile,
-        policy,
-        operator_approved,
-        Vec::new(),
-    )
+/// Reject secret-bearing parameter names and common credential/PII encodings.
+/// This scan is defense in depth on a typed allowlist, not a proof about arbitrary code.
+pub fn scan_portable(value: &serde_json::Value) -> Check<()> {
+    use serde_json::Value;
+    fn unsafe_text(text: &str) -> bool {
+        let lower = text.to_ascii_lowercase();
+        [
+            "-----begin ",
+            "bearer ",
+            "rac_",
+            "sk_live_",
+            "sk_test_",
+            "sk-proj-",
+            "ghp_",
+            "github_pat_",
+            "akia",
+            "postgres://",
+            "postgresql://",
+            "xoxb-",
+            "password=",
+            "client_secret=",
+            "api_key=",
+            "authorization:",
+        ]
+        .iter()
+        .any(|marker| lower.contains(marker))
+            || text.split_whitespace().any(|token| {
+                token.split_once('@').is_some_and(|(user, domain)| {
+                    !user.is_empty()
+                        && domain.contains('.')
+                        && domain.chars().next().is_some_and(|c| c.is_alphabetic())
+                })
+            })
+    }
+    let reject = || "Credential or personal data marker in handover".to_owned();
+    match value {
+        Value::Array(values) => {
+            for child in values {
+                scan_portable(child)?;
+            }
+        }
+        Value::Object(map) => {
+            for (key, child) in map {
+                let normalized = key.to_ascii_lowercase().replace(['-', '_'], "");
+                if [
+                    "secret",
+                    "password",
+                    "apikey",
+                    "accesstoken",
+                    "refreshtoken",
+                    "privatekey",
+                    "credential",
+                    "authorization",
+                    "sessiontoken",
+                ]
+                .iter()
+                .any(|s| normalized.contains(s))
+                    || normalized == "token"
+                    || unsafe_text(key)
+                {
+                    return Err(reject());
+                }
+                scan_portable(child)?;
+            }
+        }
+        Value::String(s) if unsafe_text(s) => return Err(reject()),
+        _ => (),
+    }
+    Ok(())
 }
 
-/// N08 & F07: Verify and freeze a profile alongside all persisted recursive model definitions without secrets.
-pub fn handover_to_production_with_definitions(
+/// Select only the versions in the persisted graph, even if a newer matching
+/// dependency has since been installed. Recompilation rejects incomplete graphs.
+pub fn portable_project(
     catalog: &Catalog,
     profile: &BusinessModelProfile,
-    policy: &DeveloperRolePolicy,
-    operator_approved: bool,
-    definitions: Vec<crate::composition::ModelDefinition>,
+    all: Vec<crate::composition::ModelDefinition>,
 ) -> Check<PortableProjectBundle> {
-    policy.can_publish_production(operator_approved)?;
+    let mut definitions = Vec::new();
+    if let Some(value) = profile.parameters.get("modelLock") {
+        let model: crate::composition::ModelLock =
+            serde_json::from_value(value.clone()).map_err(|_| "Invalid model lock")?;
+        if model.graph.root_id != profile.id || model.graph.root_version != profile.version {
+            return Err("Wrong root model".into());
+        }
+        let mut versions: BTreeSet<_> = model.graph.instance_models.values().cloned().collect();
+        versions.insert(format!("{}@{}", profile.id, profile.version));
+        let mut registry = crate::composition::ModelRegistry::default();
+        for def in all {
+            if versions.remove(&format!("{}@{}", def.id, def.version)) {
+                registry.register(def.clone())?;
+                definitions.push(def);
+            }
+        }
+        if !versions.is_empty() {
+            return Err("Missing pinned model definition".into());
+        }
+        definitions.sort_by(|a, b| (&a.id, &a.version).cmp(&(&b.id, &b.version)));
+        let graph = registry.compile(&profile.id, &format!("={}", profile.version))?;
+        if graph.instance_models != model.graph.instance_models
+            || graph.parameter_bindings != model.graph.parameter_bindings
+        {
+            return Err("Model no longer reproduces the pinned graph".into());
+        }
+    }
+    scan_portable(&serde_json::json!([profile, definitions]))?;
     let lock = profile.freeze(catalog)?;
-    let digest = plan::digest(&(&plan::resolve(catalog, profile.to_project_spec()?)?, &definitions));
+    let digest = plan::digest(&("veyndo/portable-project/v2", profile, &lock, &definitions));
     let mut surface_task_counts = BTreeMap::new();
     for (name, ch) in [
         ("agent", SurfaceChannel::Agent),
@@ -151,15 +221,11 @@ pub fn handover_to_production_with_definitions(
         surface_task_counts.insert(name.into(), surface.tasks.len());
     }
     Ok(PortableProjectBundle {
-        format: 1,
+        format: 2,
         profile: profile.clone(),
         definitions,
         lock,
         digest,
-        contains_secrets: false,
-        synthetic_data_stripped: true,
-        temporary_tokens_revoked: true,
-        requires_runtime_llm: false,
         surface_task_counts,
     })
 }
@@ -223,13 +289,7 @@ pub fn run(catalog: &Catalog, args: Vec<String>) -> Check<String> {
     let bytes = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
     let profile: BusinessModelProfile =
         serde_json::from_slice(&bytes).map_err(|e| format!("{file}: {e}"))?;
-    let policy = DeveloperRolePolicy {
-        agent_id: "cli-handover".into(),
-        project_id: profile.id.clone(),
-        allowed_sandbox_permissions: BTreeSet::new(),
-        requires_operator_approval_for_publish: true,
-    };
-    let bundle = handover_to_production(catalog, &profile, &policy, true)?;
+    let bundle = portable_project(catalog, &profile, Vec::new())?;
     serde_json::to_string_pretty(&serde_json::json!({
         "bundle": bundle,
         "clients": distribution_manifest(),
@@ -247,32 +307,56 @@ mod tests {
     use super::*;
     use crate::{Binding, Module};
 
+    #[test]
+    fn signed_handover_no_secrets() {
+        for marker in [
+            serde_json::json!({"values":{"apiKey":"test"}}),
+            serde_json::json!({"keys":["Bearer test"]}),
+            serde_json::json!("someone@example.test"),
+        ] {
+            assert!(scan_portable(&marker).is_err());
+        }
+        assert!(scan_portable(&serde_json::json!({"period":"month"})).is_ok());
+    }
+
     fn sample_catalog() -> Catalog {
         let m = |id: &str, req: &[&str]| Module {
             id: id.into(),
             version: "1.2.0".into(),
-            bindings: req.iter().map(|r| ((*r).into(), Binding::Required)).collect(),
+            bindings: req
+                .iter()
+                .map(|r| ((*r).into(), Binding::Required))
+                .collect(),
             operations: BTreeMap::new(),
             ports: vec![],
             routes: vec![],
             events: vec![],
             migrations: vec![],
+            migration_digests: Default::default(),
             surfaces: vec![],
             studio: vec![],
             tables: vec![],
             tests: vec![],
             contract_hash: "a".repeat(64),
             source_hash: "b".repeat(64),
+            ring: crate::module::CompositionRing::Primitives,
             package: None,
+            release: None,
         };
         Catalog::from([
             ("core".into(), m("runtime.transactions", &[])),
             ("catalog".into(), m("catalog.resources", &["core"])),
             ("pricing".into(), m("pricing.quote", &["core"])),
             ("inventory".into(), m("inventory.reservations", &["core"])),
-            ("checkout".into(), m("checkout.purchase", &["core", "pricing"])),
+            (
+                "checkout".into(),
+                m("checkout.purchase", &["core", "pricing"]),
+            ),
             ("orders".into(), m("orders.fulfilment", &["core"])),
-            ("payments".into(), m("payments.settlement", &["core", "orders"])),
+            (
+                "payments".into(),
+                m("payments.settlement", &["core", "orders"]),
+            ),
         ])
     }
 
@@ -287,33 +371,28 @@ mod tests {
             include_str!("../profiles/negotiated-deal.json"),
             include_str!("../profiles/marketplace.json"),
         ];
-        let policy = DeveloperRolePolicy {
-            agent_id: "dev-agent-1".into(),
-            project_id: "proj-1".into(),
-            allowed_sandbox_permissions: BTreeSet::from(["orders.write".into()]),
-            requires_operator_approval_for_publish: true,
-        };
         for raw in derived_files {
             let profile: BusinessModelProfile = serde_json::from_str(raw).unwrap();
-            // Without operator approval, handover must fail (F02/F07).
-            assert!(handover_to_production(&catalog, &profile, &policy, false).is_err());
-
-            // With operator approval, handover produces a secret-free reproducible bundle (N08).
-            let bundle = handover_to_production(&catalog, &profile, &policy, true).unwrap();
-            assert!(!bundle.contains_secrets);
-            assert!(bundle.synthetic_data_stripped);
-            assert!(bundle.temporary_tokens_revoked);
-            assert!(!bundle.requires_runtime_llm);
+            let bundle = portable_project(&catalog, &profile, Vec::new()).unwrap();
+            assert!(bundle.definitions.is_empty());
             assert_eq!(bundle.surface_task_counts.len(), 3);
             assert!(bundle.surface_task_counts.values().all(|&c| c > 0));
 
             // Tool discovery respects permissions (F03).
-            let unprivileged = discover_tools_for_goal(&profile, "payments", &BTreeSet::new()).unwrap();
-            assert!(unprivileged.iter().all(|t| t.action_id != "capture_payment"));
-            let privileged =
-                discover_tools_for_goal(&profile, "payments", &BTreeSet::from(["payments.manage".into()]))
-                    .unwrap();
-            assert!(privileged.iter().any(|t| t.action_id == "capture_payment"));
+            let unprivileged =
+                discover_tools_for_goal(&profile, "payments", &BTreeSet::new()).unwrap();
+            assert!(
+                unprivileged
+                    .iter()
+                    .all(|t| t.action_id != "release_payout")
+            );
+            let privileged = discover_tools_for_goal(
+                &profile,
+                "payments",
+                &BTreeSet::from(["payments.manage".into()]),
+            )
+            .unwrap();
+            assert!(privileged.iter().any(|t| t.action_id == "release_payout"));
         }
 
         let ephem = EphemeralProject {

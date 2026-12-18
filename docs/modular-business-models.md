@@ -124,10 +124,36 @@ veyndo model release-status
 
 Instead of overwhelming an agent context window with all `246` tool schemas, agents call `commerce.tools.discover` (e.g. `{"q": "metering"}`) first and receive only the permitted tool definitions matching their tenant role, delegation budget, and goal. See [`sdks/typescript/examples/modular-app.ts`](../sdks/typescript/examples/modular-app.ts) for an end-to-end external integration example.
 
-### Secret-Free Tenant Handover (`handover/export` & `handover/import`)
+### Reviewed experiences and portable models
 
-- `POST /api/merchant/commerce/handover/export` requires explicit human operator approval (`operatorApproved: true`), strips synthetic/demo records and temporary tokens (`containsSecrets: false`, `syntheticDataStripped: true`), and produces a portable bundle of compiled models and `TaskSpec` definitions.
-- `POST /api/merchant/commerce/handover/import` validates secret absence before importing definitions into any clean target PostgreSQL tenant so a second engineering team can own and evolve the model independently.
+Run the CLI as a personal operator with `channels.manage`. The builder accepts the installed surface returned by the design endpoint. A preview request without generated code uses the controlled renderer. The generated option takes the HTML, source and manifest together.
+
+```bash
+veyndo model design combined-messdienst NordMess > plan.json
+npm --prefix frontend run experience -- "$PWD/plan.json" editorial "$PWD/build.json"
+veyndo model preview build.json > preview.json
+```
+
+Open the returned `previewUrl` with an authenticated merchant client and inspect the source, diff and rendered bytes. Fetch a fresh review after another release. Approval is a separate operator action.
+
+```bash
+veyndo model review "$REVISION" > review.json
+veyndo model approve review.json > approval.json
+veyndo model release approval.json
+```
+
+The operator has ten minutes to deploy the reviewed artifact. The active generation, tenant, storefront, profile, model, surface, metadata, artifact and revision are bound to the change. A second deployment against the same generation fails. Use `veyndo model rollback approval.json` after reviewing and approving a previous deployment again. Rollback appends a deployment and never rewrites agreements. The storefront delivers the exact HTML under a sandbox policy. The build manifest validates declared versions and task bindings. It cannot attest to the provenance or behavior of arbitrary submitted code.
+
+A personal operator with `settings.write` can transfer the selected model and only its pinned transitive definitions. To include a live artifact and its source, also supply its digest and hold `channels.manage`. Use `--revoke-agent-key ID` once per temporary planning key to revoke during export. This requires permission to administer workspace integrations. Other credentials stay untouched. Review source and model inputs before transfer because the credential scanner catches common formats only.
+
+```bash
+veyndo model export "$PROFILE" --artifact-digest "$DIGEST" --revoke-agent-key "$KEY_ID" > handover.json
+veyndo --shop "$TARGET" model import handover.json
+```
+
+The server uses the configured Ed25519 fact signing key with a handover-specific message prefix. The target verifies the signature against the installation key, reconstructs the portable bundle and recompiles the model against its own installed providers. Untrusted signers, changed content, incompatible locks or conflicting model versions abort the transaction. An imported experience becomes a **private preview**. A new review and personal operator approval on the target are required to publish.
+
+Run `python3 scripts/modular_commerce_surfaces_and_release.py --releases-only` against an isolated migrated server with signup and fact signing configured. The suite creates two workspaces and exercises release races, rollback, scoped transfer, credential revocation and model mutation rejection.
 
 ---
 

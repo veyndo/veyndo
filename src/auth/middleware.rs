@@ -15,16 +15,21 @@ use veyndo_core::shop_scope::tenant;
 fn forbidden(s: &str) -> Error {
     Error(StatusCode::FORBIDDEN, s.into())
 }
-/// The Checkout page names its shop in the query; it may not contradict a selected shop.
+/// Checkout and sandboxed storefront frames may name the shop before normal channel admission.
 fn checkout_shop(request: &Request, h: &mut RequestContext, path: &str) -> Result<(), Error> {
-    if path == "/checkout"
+    if (path == "/checkout" || path.starts_with("/store-api/commerce/experience/"))
         && let Ok(url) = reqwest::Url::parse(&format!("http://local{}", request.uri()))
         && let Some((_, shop)) = url.query_pairs().find(|(k, _)| k == "shop")
     {
         if veyndo_core::validate_tenant(&shop).is_err()
             || header(h, "x-tenant").is_some_and(|selected| selected != shop)
+            || request
+                .extensions()
+                .get::<crate::shop_domains::HostShop>()
+                .is_some_and(|host| host.access.tenant != shop)
+            || url.query_pairs().filter(|(k, _)| k == "shop").count() != 1
         {
-            return Err(bad("Checkout shop scope is inconsistent"));
+            return Err(bad("Document shop scope is inconsistent"));
         }
         match shop.parse() {
             Ok(value) => {

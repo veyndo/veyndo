@@ -3,6 +3,7 @@ pub mod app_previews;
 pub mod bulk_exports;
 pub mod catalog_imports;
 pub mod customer_directory;
+pub mod experiences;
 pub mod history;
 pub mod imports;
 pub mod manual_orders;

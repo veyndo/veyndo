@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Live PostgreSQL, HTTP, MCP, Built Frontend, Handover and CLI verification for P1.1a, P1.1b, P1.2 and Release."""
+import concurrent.futures
+import copy
+import hashlib
 import json
 import os
 import pathlib
@@ -46,7 +49,7 @@ def req(path, body=None, headers=None, method=None, expected=200):
         method=method or ("POST" if body is not None else "GET"),
     )
     try:
-        with urllib.request.urlopen(r, timeout=30) as resp:
+        with urllib.request.urlopen(r, timeout=100 if path == "/api/auth/register" else 30) as resp:
             status = resp.status
             payload = json.load(resp)
     except urllib.error.HTTPError as e:
@@ -68,6 +71,115 @@ def run_cli(*args):
         stderr=subprocess.STDOUT,
     )
     return out
+
+
+def document(path, headers):
+    with urllib.request.urlopen(urllib.request.Request(BASE + path, headers=headers), timeout=15) as result:
+        body = result.read()
+        assert "text/html" in result.headers["content-type"]
+        policy = result.headers["content-security-policy"]
+        assert "sandbox allow-scripts" in policy and "allow-same-origin" not in policy
+        assert "connect-src 'none'" in policy and "form-action 'none'" in policy
+        assert hashlib.sha256(body).hexdigest() == result.headers["x-artifact-digest"]
+        return body
+
+
+def releases(auth_a, auth_b):
+    design = "/api/merchant/commerce/design/"
+    public = {"x-tenant": auth_a["x-tenant"]}
+    live = "/store-api/commerce/experience/combined-messdienst"
+    request = {"profileId": "combined-messdienst", "brandName": "NordMess", "directionId": "editorial",
+               "regionPatches": {"hero": "nordmess-hero-custom-v1"}}
+    p = req(design + "preview", request, auth_a)
+    assert p["metadata"]["direction"]["regionOverrides"]["hero"] == "nordmess-hero-custom-v1"
+    before = document(p["previewUrl"], auth_a)
+    assert hashlib.sha256(before).hexdigest() == p["artifactDigest"]
+    req(p["previewUrl"], headers=auth_b, expected=404)
+    req(live, headers=public, expected=404)
+    req(design + "approve", dict(p, artifactDigest="0" * 64), auth_a, expected=409)
+    req(design + "approve", dict(p, environment="staging"), auth_a, expected=409)
+    approved = req(design + "approve", p, auth_a)
+    req(design + "publish", dict(approved, approvalId="wrong"), auth_a, expected=409)
+    req(design + "publish", approved, auth_b, expected=404)
+
+    def publish(_):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(BASE + design + "publish",
+                    data=json.dumps(approved).encode(), headers={**auth_a, "Content-Type": "application/json"}),timeout=15) as result:
+                return result.status
+        except urllib.error.HTTPError as error:
+            return error.code
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        assert sorted(pool.map(publish, range(2))) == [200, 409]
+    assert document(live, public) == before
+    assert document(live + "?shop=" + auth_a["x-tenant"] + "&digest=" + p["artifactDigest"], {}) == before
+    req(live + "?shop=" + auth_b["x-tenant"], headers=public, expected=400)
+    req(live + "?digest=wrong", headers=public, expected=409)
+    req(live, headers={"x-tenant":auth_b["x-tenant"]}, expected=404)
+    p2 = req(design + "preview", dict(request,brandName="Other"), auth_a)
+    req(design + "publish",req(design + "approve",p2,auth_a),auth_a)
+    assert document(live, public) != before
+    review = req(design + "review/" + p["revision"], headers=auth_a)
+    assert review["rollback"] and review["generation"] == 3
+    req(design + "rollback",req(design + "approve",review,auth_a),auth_a)
+    req(design + "publish", approved, auth_a, expected=409)
+    assert document(live,public) == before
+    check("Exact preview, opaque document, cross-tenant denial, concurrent publish CAS and rollback")
+
+    handover = "/api/merchant/commerce/handover/"
+    key = req("/api/workspace/integrations", {"name":"Synthetic bounded agent","permissions":["assistant.use","catalog.read"],
+        "expiresInDays":1,"agentBudget":{"provider":"ollama","model":"fixture-agent","tokens":1000,
+        "costMicros":1000,"pricePerMillionMicros":1000}}, auth_a)
+    agent = dict(public, Authorization="Bearer " + key["key"])
+    rpc = {"jsonrpc":"2.0","id":1,"method":"tools/list"}
+    req("/mcp",rpc,agent)
+    req(design + "approve", p, agent, expected=403)
+    bundle = req(handover + "export", {"profileId":p["profileId"],"artifactDigest":p["artifactDigest"],
+        "revokeAgentKeys":[key["id"]]},auth_a)
+    assert bundle["revokedAgentKeys"] == 1 and key["key"] not in json.dumps(bundle)
+    req("/mcp",rpc,agent,expected=401)
+    target = req(handover+"import",bundle,auth_b)
+    assert document(target["preview"]["previewUrl"],auth_b) == before
+    other = {"x-tenant":auth_b["x-tenant"]}
+    req(live,headers=other,expected=404)
+    req(design+"publish",req(design+"approve",target["preview"],auth_b),auth_b)
+    assert document(live,other) == before
+    check("Revoke real planning identity, import signed artifact privately and reapprove under second operator")
+
+
+def transfer(auth_a, auth_b):
+    root = "handover-custom-bundle"
+    child = {"id":"handover-sub-usage","version":"1.0.0",
+             "parameters":{"period":{"valueType":"string","unit":"calendar_period","required":True,"default":"month"}},
+             "entries":[{"kind":"capability","entryId":"meter","capability":"pricing.quote","version":"^1.0.0"}],
+             "exports":["meter"]}
+    parent = {"id":root,"version":"1.0.0","entries":[
+        {"kind":"capability","entryId":"fulfil","capability":"orders.fulfilment","version":"^1.0.0"},
+        {"kind":"sub_model","instanceId":"u","modelId":child["id"],"version":"^1.0.0","bindings":{"period":"month"}}],
+        "exports":["fulfil","u::meter"]}
+    compile_url = "/api/merchant/commerce/models/compile"
+    req(compile_url,{"rootId":root,"definitions":[parent,child]},auth_a)
+    unrelated = dict(child,id="unrelated")
+    req(compile_url,{"rootId":unrelated["id"],"definitions":[unrelated]},auth_a)
+    handover = "/api/merchant/commerce/handover/"
+    exported = req(handover+"export",{"profileId":root},auth_a)
+    assert {d["id"] for d in exported["definitions"]} == {root,child["id"]}
+    changed = copy.deepcopy(exported)
+    next(d for d in changed["definitions"] if d["id"] == root)["entries"][1]["bindings"]["period"] = "year"
+    req(handover+"import",changed,auth_b,expected=400)
+    req(handover+"import",dict(exported, digest="0"*64),auth_b,expected=400)
+    req(handover+"import",dict(exported, signature="invalid"),auth_b,expected=400)
+    req(handover+"import",{"profile":exported["profile"],"definitions":[],"containsSecrets":False},auth_b,expected=400)
+    imported = req(handover+"import",exported,auth_b)
+    assert imported["importedTenant"] == auth_b["x-tenant"] and imported["importedDefinitions"] == 2
+    assert imported["digest"] == exported["digest"]
+    assert req(handover+"export",{"profileId":root},auth_b)["digest"] == exported["digest"]
+    changed_defs = changed["definitions"]
+    req(compile_url,{"rootId":root,"definitions":changed_defs},auth_b,expected=409)
+    assert req(handover+"export",{"profileId":root},auth_b)["digest"] == exported["digest"]
+    custom = req("/store-api/commerce/tasks/"+root,headers={"x-tenant":auth_b["x-tenant"]})
+    assert custom["profileId"] == root and custom["blocks"]
+    check("Transitive handover only, reject changed period under old digest, reproduce lock and reject mutation")
 
 
 def main():
@@ -98,6 +210,14 @@ def main():
     )
     tenant_b = ws_b["workspace"]
     auth_b = {"x-tenant": tenant_b, "Authorization": "Bearer " + ws_b["token"]}
+
+    releases(auth_a,auth_b)
+    transfer(auth_a,auth_b)
+    status = req("/api/merchant/commerce/release/status", headers=auth_a)["release"]
+    assert status["status"] == "Unverified" and status["reasons"], status
+    check("Release remains unverified without evidence")
+    if "--releases-only" in sys.argv:
+        return
 
     # 1. P1.1a: Frontend catalog parity + built embeddable web components + Admin/Storefront bundles
     kit_cat = (ROOT / "frontend" / "src" / "kit" / "catalog" / "catalog.json").read_text()
@@ -150,21 +270,6 @@ def main():
     assert all(a["passed"] is True for a in dp["audits"])
     assert all(d["tokens"]["contrastRatioBody"] >= 4.5 for d in dp["directions"])
 
-    pub = req(
-        "/api/merchant/commerce/design/publish",
-        {
-            "profileId": "combined-messdienst",
-            "brandName": "NordMess",
-            "directionId": "editorial",
-            "regionPatches": {"hero": "nordmess-hero-custom-v1"},
-        },
-        headers=auth_a,
-    )
-    assert pub["published"]["requiresRuntimeLlm"] is False
-    assert pub["published"]["visuallyEditable"] is True
-    assert pub["direction"]["regionOverrides"]["hero"] == "nordmess-hero-custom-v1"
-    check("P1.1b Three visual directions, WCAG audit, scoped region patch and zero-LLM publish verified")
-
     # 4. P1.2: All 18 derived traces (6 derived profiles x 3 channels) -> 36/36 total without host branches
     derived_traces = 0
     for prof in DERIVED_PROFILES:
@@ -176,87 +281,6 @@ def main():
         assert sf["requiresAiSession"] is False and sf["preservesHostChrome"] is True
     assert core_traces + derived_traces == 36
     check("P1.2 All 18 derived traces (36/36 total traces across all 12 models x 3 channels) verified")
-
-    # 5. P1.2: Live Portable Handover between Tenant A and clean Tenant B (secrets stripped + PG persisted)
-    profile_payload = {
-        "id": "combined-messdienst",
-        "version": "1.0.0",
-        "title": "Combined Messdienst",
-        "capabilities": [
-            {"id": "catalog.resources", "version": "^1.0.0"},
-            {"id": "pricing.quote", "version": "^1.0.0"},
-            {"id": "checkout.purchase", "version": "^1.2.0"},
-            {"id": "orders.fulfilment", "version": "^1.0.0"},
-            {"id": "payments.settlement", "version": "^1.0.0"},
-        ],
-    }
-    # Compile two recursive models in Tenant A BEFORE handover export
-    req(
-        "/api/merchant/commerce/models/compile",
-        {
-            "rootId": "handover-custom-bundle",
-            "versionReq": "^1.0.0",
-            "definitions": [
-                {
-                    "id": "handover-sub-usage",
-                    "version": "1.0.0",
-                    "parameters": {},
-                    "entries": [
-                        {"kind": "capability", "entryId": "meter", "capability": "pricing.metering", "version": "^1.0.0"}
-                    ],
-                    "exports": ["meter"],
-                },
-                {
-                    "id": "handover-custom-bundle",
-                    "version": "1.0.0",
-                    "parameters": {},
-                    "entries": [
-                        {"kind": "capability", "entryId": "fulfil", "capability": "orders.fulfilment", "version": "^1.0.0"},
-                        {"kind": "sub_model", "instanceId": "u", "modelId": "handover-sub-usage", "version": "^1.0.0", "bindings": {}},
-                    ],
-                    "exports": ["fulfil", "u.meter"],
-                },
-            ],
-        },
-        headers=auth_a,
-    )
-    # Tenant A can execute TaskSpec & Storefront surface immediately on its newly compiled custom model
-    custom_sf = req("/store-api/commerce/tasks/handover-custom-bundle", headers=public_a)
-    assert custom_sf["profileId"] == "handover-custom-bundle" and len(custom_sf["blocks"]) >= 1, custom_sf
-
-    req(
-        "/api/merchant/commerce/handover/export",
-        {"profile": profile_payload, "operatorApproved": False},
-        headers=auth_a,
-        expected=400,
-    )
-
-    exported = req(
-        "/api/merchant/commerce/handover/export",
-        {"profileId": "handover-custom-bundle", "operatorApproved": True},
-        headers=auth_a,
-    )
-    assert exported["containsSecrets"] is False and exported["syntheticDataStripped"] is True and exported["temporaryTokensRevoked"] is True
-    assert len(exported["definitions"]) >= 2, exported["definitions"]
-
-    # Reject bundle claiming unstripped secrets
-    req(
-        "/api/merchant/commerce/handover/import",
-        {"profile": exported["profile"], "definitions": [], "containsSecrets": True},
-        headers=auth_b,
-        expected=400,
-    )
-    # Import the EXACT exported bundle unchanged into clean Tenant B
-    imported = req(
-        "/api/merchant/commerce/handover/import",
-        exported,
-        headers=auth_b,
-    )
-    assert imported["importedTenant"] == tenant_b and imported["containsSecrets"] is False
-    assert imported["importedDefinitions"] == len(exported["definitions"])
-    custom_sf_b = req("/store-api/commerce/tasks/handover-custom-bundle", headers={"x-tenant": tenant_b})
-    assert custom_sf_b["profileId"] == "handover-custom-bundle" and len(custom_sf_b["blocks"]) >= 1
-    check("P1.2 Live portable handover export/import across clean PostgreSQL tenants verified")
 
     # 6. P1.2: Real veyndo-cli binary against running server using generated Rust SDK
     import tempfile
@@ -300,7 +324,7 @@ def main():
                 env=env,
             )
         )
-        assert rel_json["operationsCount"] >= 246 and rel_json["modulesCount"] >= 22 and rel_json["templatesCount"] == 8, rel_json
+        assert rel_json["release"]["status"] == "Unverified" and rel_json["release"]["reasons"], rel_json
     check("P1.2 & Release Live veyndo-cli Rust SDK commands (login, model plan, discover, release-status) verified")
 
     print(f"ALL {len(checks)} P1.1a/P1.1b/P1.2/RELEASE E2E CHECKS PASSED", flush=True)

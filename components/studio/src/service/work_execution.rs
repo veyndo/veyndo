@@ -1,5 +1,5 @@
 //! Approved work runs under the existing task lease; each native write is fenced against cancellation and recorded before advancing. Translation steps reuse native draft storage and yield the worker while drafts are prepared.
-use crate::domain::proposal::Step;
+use crate::domain::proposal::{NATIVE, Step};
 use crate::domain::views::{Provider, Providers};
 use crate::ports::WorkHost;
 use crate::store::work_runs as db;
@@ -16,7 +16,7 @@ use veyndo_core::{RequestContext, Result, State, bad, conflict};
 use veyndo_identity::permit;
 use veyndo_identity::store::agent_authority::headers as authority;
 use veyndo_intelligence::service::agent_runs::{CURRENT, Run};
-use veyndo_intelligence::service::run_journal::{authorize, load};
+use veyndo_intelligence::service::run_journal::{authorize, load, save};
 use veyndo_shop::Settings;
 use veyndo_shop::service::read_cache::config;
 
@@ -59,6 +59,43 @@ pub async fn admit_provider(inference: &Inference, choice: &Choice) -> Result<()
 #[serde(default, rename_all = "camelCase")]
 struct ExecuteInput {
     execution: Value,
+    approved_plan_digest: Option<String>,
+}
+
+/// Pin the approved steps and currently admitted operation schemas. On resumption
+/// a removed operation or changed binding must not silently reuse old receipts.
+pub(super) fn plan_digest(
+    tenant: &str,
+    id: &str,
+    steps: &[Step],
+    operations: &[(&str, Value)],
+) -> Result<String> {
+    if steps.is_empty() || steps.len() > 12 {
+        return Err(bad("Invalid work plan size"));
+    }
+    let mut schemas = Vec::new();
+    for step in steps {
+        if let Some(binding) = &step.binding {
+            if step.name != format!("app.{}.{}", binding.app, binding.action)
+                || binding.arguments_json != step.arguments_json
+            {
+                return Err(conflict("Managed work binding changed"));
+            }
+        } else {
+            let schema = operations
+                .iter()
+                .find(|(name, _)| *name == step.name && NATIVE.contains(name))
+                .map(|(_, schema)| schema)
+                .ok_or(conflict("Reviewed operation is unavailable"))?;
+            let args = serde_json::from_str(&step.arguments_json)
+                .map_err(|_| bad("Invalid approved arguments"))?;
+            veyndo_core::model_contract::validate_native(schema, &args)?;
+            schemas.push(schema);
+        }
+    }
+    let mut lock = json!(["work-plan/v1", tenant, id, steps, schemas]);
+    lock.sort_all_objects();
+    Ok(veyndo_core::hash(&lock.to_string()))
 }
 
 /// Executes approved work step by step under the task lease; each native write is fenced and recorded before advancing.
@@ -76,14 +113,39 @@ pub async fn execute<H: WorkHost>(
     let run = CURRENT
         .try_with(Clone::clone)
         .map_err(|_| bad("Work requires its native worker"))?;
+    let digest = plan_digest(t, id, &steps, &host.work_operations(h))?;
+    if input
+        .approved_plan_digest
+        .as_ref()
+        .is_some_and(|approved| approved != &digest)
+    {
+        return Err(conflict("Installed operation or approved plan changed"));
+    }
+    let pinned = load(host, "work-plan-v1").await?;
+    if let Some(lock) = &pinned {
+        if lock.as_str() != Some(&digest) {
+            return Err(conflict("Run no longer matches approved work"));
+        }
+    } else {
+        save(host, "work-plan-v1", &json!(digest)).await?;
+    }
     for (index, step) in steps.iter().enumerate() {
         authorize(host).await?;
         let key = format!("operation-{index}");
-        if load(host, &key).await?.is_some() {
+        if let Some(receipt) = load(host, &key).await? {
+            // Previous releases wrote the same operation identity without the plan digest.
+            if receipt.get("index").and_then(Value::as_u64) != Some(index as u64)
+                || receipt.get("name").and_then(Value::as_str) != Some(&step.name)
+                || receipt.get("completed").and_then(Value::as_bool) != Some(true)
+                || receipt.get("planDigest").is_some_and(|d| d != &digest)
+                || (input.approved_plan_digest.is_some() && receipt.get("planDigest").is_none())
+            {
+                return Err(conflict("Receipt does not match approved operation"));
+            }
             continue;
         }
         if step.name == "merchant.translations.create" {
-            if !advance(host, t, id, (h, &run), index, step).await? {
+            if !advance(host, t, id, (h, &run), index, step, &digest).await? {
                 return Ok(json!({"taskId":id,"applied":false,"queued":true}));
             }
             continue;
@@ -126,7 +188,7 @@ pub async fn execute<H: WorkHost>(
             tx = a.db.begin().await?;
         }
         // Keep only outcome metadata; domain data stays in its existing authorized owner.
-        let receipt = json!({"index":index,"name":step.name,"label":step.label,"completed":true});
+        let receipt = json!({"planDigest":digest,"index":index,"name":step.name,"label":step.label,"completed":true});
         let recorded = db::record_receipt(
             &mut tx,
             t,
@@ -239,6 +301,7 @@ async fn advance<H: WorkHost>(
     (h, run): (&RequestContext, &Run),
     index: usize,
     step: &Step,
+    digest: &str,
 ) -> Result<bool> {
     let a = host.models().core;
     let key = format!("operation-{index}");
@@ -290,7 +353,7 @@ async fn advance<H: WorkHost>(
     )
     .await?;
     if status == "ready" {
-        let receipt = json!({"index":index,"name":step.name,"label":step.label,"completed":true,"translationJobId":job_id});
+        let receipt = json!({"planDigest":digest,"index":index,"name":step.name,"label":step.label,"completed":true,"translationJobId":job_id});
         db::record_step(&mut tx, t, task, &key, &receipt, &run.lease).await?;
     } else {
         // Yield the existing worker instead of holding a connection or busy-waiting.
@@ -298,4 +361,31 @@ async fn advance<H: WorkHost>(
     }
     tx.commit().await?;
     Ok(status == "ready")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Step, plan_digest};
+    use serde_json::json;
+    #[test]
+    fn unavailable_operation_is_rejected() {
+        let mut step = Step {
+            name: "merchant.product.create".into(),
+            label: "new".into(),
+            arguments_json: "{}".into(),
+            binding: None,
+        };
+        let schemas = [("merchant.product.create", json!({"type":"object"}))];
+        assert!(plan_digest("a", "run", std::slice::from_ref(&step), &[]).is_err());
+        let original = plan_digest("a", "run", std::slice::from_ref(&step), &schemas).unwrap();
+        assert_ne!(
+            original,
+            plan_digest("b", "run", std::slice::from_ref(&step), &schemas).unwrap()
+        );
+        step.label = "changed".into();
+        assert_ne!(
+            original,
+            plan_digest("a", "run", &[step], &schemas).unwrap()
+        );
+    }
 }

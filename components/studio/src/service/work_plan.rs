@@ -263,7 +263,11 @@ pub async fn approve<H: WorkHost>(
     if let Some(conversation) = row.conversation_id {
         claim_conversation(&mut tx, t, &conversation, id).await?;
     }
-    merge(&mut request, json!({ "execution": steps }))?;
+    let digest = super::work_execution::plan_digest(t, id, &steps, &host.work_operations(h))?;
+    merge(
+        &mut request,
+        json!({ "execution": steps,"approvedPlanDigest":digest }),
+    )?;
     merge(&mut request, json!({ "history": Value::Null }))?;
     let credential = header(h, "authorization")
         .and_then(|s| s.strip_prefix("Bearer "))

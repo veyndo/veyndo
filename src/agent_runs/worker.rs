@@ -26,6 +26,26 @@ struct RunRequest {
     locale: Option<String>,
 }
 
+/// A stored request may resume only the exact reviewed steps. A malformed
+/// execution must never be treated as a fresh model instruction.
+fn verify_dispatch(fields: &RunRequest, evidence: &Value) -> Result<()> {
+    if fields.execution.is_null() && (fields.scenario.is_object() || fields.scenario.is_null()) {
+        return Ok(());
+    }
+    if fields.scenario.is_null()
+        && fields
+            .execution
+            .as_array()
+            .is_some_and(|steps| !steps.is_empty() && steps.len() <= 12)
+        && evidence.pointer("/proposal/operations") == Some(&fields.execution)
+    {
+        return Ok(());
+    }
+    Err(veyndo_core::conflict(
+        "Saved run and reviewed operations disagree",
+    ))
+}
+
 pub(crate) async fn once(a: &App) -> Result<bool> {
     // A dead worker can be resumed safely between calls; an in-flight provider result is ambiguous.
     store::recover(a).await?;
@@ -42,6 +62,7 @@ pub(crate) async fn once(a: &App) -> Result<bool> {
         trace.clone(),
         async {
             let h = authority::headers(a, &row).await?;
+            verify_dispatch(&fields, &row.get::<Value, _>("proposal"))?;
             let model_authority = super::controls::model_authority(&h);
             let scope = if h.principal.personal_session {
                 veyndo::tenant_scope::Scope::Personal {
@@ -112,4 +133,23 @@ pub(crate) async fn once(a: &App) -> Result<bool> {
         store::fail(a, run, &error).await?;
     }
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{RunRequest, verify_dispatch};
+    use serde_json::json;
+    #[test]
+    fn only_the_reviewed_steps_can_resume() {
+        let mut fields = RunRequest {
+            execution: json!([{"name":"first"}]),
+            ..Default::default()
+        };
+        let evidence = json!({"proposal":{"operations":fields.execution}});
+        assert!(verify_dispatch(&fields, &evidence).is_ok());
+        fields.execution = json!([{"name":"other"}]);
+        assert!(verify_dispatch(&fields, &evidence).is_err());
+        fields.execution = json!("malformed");
+        assert!(verify_dispatch(&fields, &evidence).is_err());
+    }
 }
