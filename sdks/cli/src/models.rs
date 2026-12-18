@@ -35,6 +35,8 @@ pub enum ModelCommand {
         #[arg(long)]
         include_schema: bool,
     },
+    /// Invoke one installed action through the merchant task dispatcher.
+    Invoke(Invocation),
     /// Compile a JSON/YAML-derived model bundle definition file via native `commerce.models.compile`
     Compile {
         /// Path to a JSON model compilation request (`{rootId, versionReq, definitions}`)
@@ -132,6 +134,14 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
                 .post_merchant_commerce_handover_import(payload(&file)?)
                 .await?
         }
+        ModelCommand::Invoke(call) => {
+            let result = client
+                .orders()
+                .post_merchant_commerce_tasks_invoke(call.request()?)
+                .await?;
+            output::json(&result);
+            return task_outcome(&result);
+        }
         ModelCommand::Plan { profile, channel } => {
             let result = client
                 .mcp()
@@ -148,9 +158,10 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
                 val["tasks"].as_array().map_or(&[], Vec::as_slice),
                 &[
                     column("TASK", &["/id"]),
-                    column("CAPABILITY", &["/capability"]),
-                    column("GOAL", &["/goal"]),
-                    column("STATE", &["/state"]),
+                    column("MODULE", &["/module"]),
+                    column("INSTANCE", &["/instanceId"]),
+                    column("GOAL", &["/locales/en/title", "/goalKey"]),
+                    column("STATE", &["/initialState"]),
                 ],
             );
             return Ok(());
@@ -163,6 +174,7 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
             state,
             include_schema,
         } => {
+            let scoped = profile.is_some();
             let result = client
                 .mcp()
                 .call(&CommerceToolsDiscoverInput {
@@ -175,15 +187,16 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
                 })
                 .await?;
             let val = json!(result);
-            output::rows(
-                run.format,
-                &val,
-                val["tools"].as_array().map_or(&[], Vec::as_slice),
-                &[
-                    column("TOOL", &["/name"]),
-                    column("DESCRIPTION", &["/description"]),
-                ],
-            );
+            let mut columns = vec![column("TOOL", &["/name"])];
+            if scoped {
+                columns.extend([
+                    column("TASK", &["/taskId"]),
+                    column("ACTION", &["/actionId"]),
+                    column("STATE", &["/state"]),
+                ]);
+            }
+            columns.push(column("DESCRIPTION", &["/description"]));
+            output::rows(run.format, &val, &result.tools, &columns);
             return Ok(());
         }
         ModelCommand::Compile { file } => {
@@ -213,15 +226,84 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
     Ok(())
 }
 
-fn payload(file: &Path) -> Outcome<RequestOptions> {
+/// Keep the action address and confirmation outside the argument file.
+#[derive(clap::Args, Debug)]
+pub struct Invocation {
+    profile: String,
+    task: String,
+    action: String,
+    #[arg(long, value_parser = ["agent", "admin", "storefront", "embed"])]
+    channel: String,
+    #[arg(long)]
+    state: String,
+    /// JSON object containing only the operation's inputs.
+    #[arg(long)]
+    arguments: PathBuf,
+    /// Confirm this action explicitly. The server still enforces the current permissions.
+    #[arg(long)]
+    confirm: bool,
+    /// Reuse this caller-owned key for the same operation where the contract requires it.
+    #[arg(long)]
+    idempotency_key: Option<String>,
+}
+
+impl Invocation {
+    fn request(self) -> Outcome<RequestOptions> {
+        let arguments = read_json(&self.arguments)?;
+        self.with_arguments(arguments)
+    }
+
+    fn with_arguments(self, arguments: Value) -> Outcome<RequestOptions> {
+        if !arguments.is_object() {
+            return Err(Failure::invalid("Task arguments must be a JSON object"));
+        }
+        let mut request = RequestOptions::json(json!({
+            "profileId": self.profile, "channel": self.channel, "taskId": self.task,
+            "state": self.state, "actionId": self.action, "arguments": arguments, "confirm": self.confirm
+        }));
+        if let Some(key) = self.idempotency_key {
+            if key.trim().is_empty() || key.bytes().any(|b| b.is_ascii_control()) {
+                return Err(Failure::invalid("Invalid idempotency key"));
+            }
+            request.headers.push(("Idempotency-Key".into(), key));
+        }
+        Ok(request)
+    }
+}
+
+/// HTTP 200 can still mean a blocked action. Never retry a write on the caller's behalf.
+fn task_outcome(result: &Value) -> Outcome {
+    let (exit, message) = match result["status"].as_str() {
+        Some("ok")
+            if result.get("data").is_some()
+                && result["nextState"]
+                    .as_str()
+                    .is_some_and(|s| !s.trim().is_empty()) =>
+        {
+            return Ok(());
+        }
+        Some("needsInput") => (Exit::Invalid, "Task needs input"),
+        Some("requiresApproval") => (Exit::Findings, "Task needs approval"),
+        Some("awaitingExternal") => (
+            Exit::Findings,
+            "External result pending. Reconcile before retrying",
+        ),
+        Some("conflict") => (Exit::Conflict, "Task state changed. Review before retrying"),
+        Some("rejected") => (Exit::Findings, "Task rejected"),
+        _ => (Exit::Failure, "Unexpected task result"),
+    };
+    Err(Failure::new(exit, message))
+}
+
+fn read_json(file: &Path) -> Outcome<Value> {
     let raw = std::fs::read(file)
         .map_err(|e| Failure::invalid(format!("Cannot read {}: {e}", file.display())))?;
-    let body = serde_json::from_slice(&raw)
-        .map_err(|e| Failure::invalid(format!("Invalid JSON in {}: {e}", file.display())))?;
-    Ok(RequestOptions {
-        body: Some(body),
-        ..Default::default()
-    })
+    serde_json::from_slice(&raw)
+        .map_err(|e| Failure::invalid(format!("Invalid JSON in {}: {e}", file.display())))
+}
+
+fn payload(file: &Path) -> Outcome<RequestOptions> {
+    Ok(RequestOptions::json(read_json(file)?))
 }
 
 fn check_release(release: &Value, commit: &str, project: &str) -> Outcome {
@@ -284,6 +366,51 @@ async fn release_status(run: &Run, commit: Option<&str>, project: Option<&str>) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arguments_cannot_change_the_selected_action_or_consent() {
+        let invocation = || Invocation {
+            profile: "profile".into(),
+            task: "second.task".into(),
+            action: "read".into(),
+            state: "open".into(),
+            channel: "agent".into(),
+            confirm: false,
+            arguments: PathBuf::new(),
+            idempotency_key: Some("reviewed-key".into()),
+        };
+        let input = json!({"confirm":true,"actionId":"replace","taskId":"first.task"});
+        let req = invocation().with_arguments(input.clone()).unwrap();
+        assert_eq!(
+            req.headers,
+            [("Idempotency-Key".to_string(), "reviewed-key".to_string())]
+        );
+        assert_eq!(
+            req.body.unwrap(),
+            json!({"profileId":"profile","channel":"agent","state":"open",
+            "taskId":"second.task","actionId":"read","confirm":false,"arguments":input})
+        );
+        assert!(invocation().with_arguments(json!([])).is_err());
+    }
+
+    #[test]
+    fn task_results_do_not_confuse_transport_success_with_execution() {
+        task_outcome(&json!({"status":"ok","data":{},"nextState":"accepted"})).unwrap();
+        for (status, exit) in [
+            ("needsInput", Exit::Invalid),
+            ("requiresApproval", Exit::Findings),
+            ("awaitingExternal", Exit::Findings),
+            ("conflict", Exit::Conflict),
+            ("rejected", Exit::Findings),
+            ("unknown", Exit::Failure),
+            ("ok", Exit::Failure),
+        ] {
+            assert_eq!(
+                task_outcome(&json!({"status":status})).unwrap_err().exit,
+                exit
+            );
+        }
+    }
 
     #[test]
     fn release_requires_both_pins_and_a_positive_verdict_without_blockers() {

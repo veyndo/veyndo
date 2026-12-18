@@ -99,3 +99,9 @@ python3 scripts/testing/release_evidence.py \
 - [ ] Unabhängige Ausführung mit echten Berichten und dem aktiven Zielsystem. Der Server meldet Commit und Projektdigest. Für die Zuordnung von Umgebung und Manifest zum Ziel bleibt der vertrauenswürdige Betreiber erforderlich. Die hier geprüften Testprotokolle ersetzen keine unabhängige Freigabe.
 
 Die vollständige Strukturprüfung für diese Änderung steht aus. Die verfügbare Arbeitskopie enthält über die GitHub-Schnittstelle geladene Dateien desselben Commits, aber keinen vollständigen Spiegel der externen Komponenten. `scripts/structure.py` lief bis zur Prüfung des unvollständigen Marketplace-Verzeichnisses. Die Prüfung von Plan, CLI, Protokollen und den formatierten Dateien lief separat. Der erfolgreiche Strukturtest des Vorgänger-Commits gilt nur für dessen Stand.
+
+## P04 · Vom Aufgabenplan zur Ausführung in der CLI
+
+- [x] [Plan und Suche](../../../sdks/cli/src/models.rs) zeigen die im Serververtrag enthaltenen Felder an. Der Aufrufer wählt Profil, Kanal, Aufgabe, Zustand und Aktion ausdrücklich. Die CLI sendet die Eingaben über das generierte Rust-SDK an den [Dispatcher](../../../src/modular_commerce/task_dispatch.rs). Die Argumentdatei kann weder die adressierte Aktion ersetzen noch die Bestätigung erteilen.
+- [x] 24 CLI-Tests mit `cargo test --locked --manifest-path sdks/cli/Cargo.toml`, Formatierung und Clippy. Zusätzlich 13 HTTP-Aufrufe gegen lokale Testantworten über die gebaute CLI. Plan, Suche, Aktionsadresse, Ablehnung eines falschen Zustands, Bestätigung, Idempotenzschlüssel und sechs weitere Ergebnisfälle geprüft. Keine automatische Wiederholung.
+- [ ] Die [CLI-Integration](../../../scripts/cli_client.py) mit `python3 scripts/verify_integration.py --only cli_client` auf der vollständigen Installation gegen PostgreSQL erneut ausführen. Die lokale Prüfung verwendete für diesen Ablauf die HTTP-Testantworten. Die 36 fachlichen Abläufe und die Versionswechsel bleiben separat offen.

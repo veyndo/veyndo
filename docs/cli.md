@@ -210,6 +210,32 @@ integration key, because a personal session expires after 12 hours. The Claude D
 snippet starts `veyndo mcp serve`, a stdio bridge that forwards each JSON-RPC line to the
 server with the stored credential, so no secret goes into the client's configuration.
 
+## Resolve and execute a task
+
+```bash
+veyndo --json model plan "$PROFILE" "$CHANNEL"
+veyndo --json model discover "$QUERY" --profile "$PROFILE" --channel "$CHANNEL" \
+  --task "$TASK" --state "$STATE" --include-schema
+veyndo --json model invoke "$PROFILE" "$TASK" "$ACTION" --channel "$CHANNEL" \
+  --state "$STATE" --arguments "$INPUT_FILE"
+```
+
+Choose the task by its instance and ID in the plan. Start with its `initialState`.
+Use the action ID from discovery and a JSON object matching the operation's input schema.
+The file supplies only the arguments. The caller must pass `--confirm` separately to
+confirm a reviewed action. Supply `--idempotency-key` when the operation requires
+a request header. Input fields such as revisions still belong in the arguments.
+
+The CLI uses the authenticated merchant dispatcher for the selected shop. The server
+resolves the action again and checks the caller's current permissions. A presentation
+channel does not grant buyer credentials or access to another person's cart.
+The CLI prints the structured result, including any receipt, and makes no follow-up call.
+Only `ok` with data and a non-empty `nextState` advances the task. Use that state for
+the next discovery call. For `needsInput` (6) or `conflict` (7), correct the inputs
+or refresh the current state. `requiresApproval`, `awaitingExternal` and `rejected`
+return 10. Reconcile uncertain external effects before deciding whether to retry.
+An unknown result returns 1.
+
 ## Check the active project before a release
 
 `veyndo model release-status` shows the current shop's build commit, project digest, verdict

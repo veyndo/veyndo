@@ -35,6 +35,7 @@ Einzelprüfungen zählen erst mit unabhängiger Gesamtabnahme für das jeweilige
 ## P04 · Typisierte Operationen, Tasks, dynamische Beiträge, SDK
 
 - [29 Aktionen aus Moduldateien auflösen, autorisieren und ausführen. Fehlerhafte Eingaben, fremde Käufer und veraltete Bestätigungen abweisen.](../../../scripts/testing/task_bindings.py)
+- [Die CLI zeigt Modul, Instanz und Zustand an und führt die ausgewählte Aktion über das Rust-SDK aus. Nur ein erfolgreicher Aufruf mit Folgezustand zählt als Abschluss.](../../../docs/evidence/architecture-v2/README.md)
 - [ ] 36 vollständige Endabläufe mit fachlich verschiedenen Ergebnissen und 20 SDK- und Releasewechseln prüfen.
 
 ## P05 · Komplette wirtschaftliche Lifecycle-Module und Modellbibliothek

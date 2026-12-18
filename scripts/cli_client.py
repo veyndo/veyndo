@@ -95,6 +95,32 @@ SECRETS.append(json.loads(credentials.read_text())['credential']['secret'])
 cli('shop', 'use', shop)
 assert cli_json('status')['shop'] == shop
 
+# Resolve a live binding. Keep the task, instance, channel and state selected by its plan.
+def exercise_model_action():
+    profile, channel = 'physical-goods', 'agent'
+    plan = cli_json('model', 'plan', profile, channel)
+    task, action = next((t, a) for t in plan['tasks'] for a in t['actions']
+                        if a['operation'] == 'merchant.products')
+    address = ['--profile', profile, '--channel', channel, '--task', task['id']]
+    tools = cli_json('model', 'discover', action['operation'], *address,
+                     '--state', task['initialState'], '--include-schema')['tools']
+    assert len(tools) == 1 and tools[0]['actionId'] == action['id']
+    assert tools[0]['contract'] == action['contract']
+    assert cli_json('model', 'discover', action['operation'], *address, '--state', 'invalid')['tools'] == []
+    file = WORK / 'task-input.json'
+    file.write_text(json.dumps({'limit': 2}))
+    call = ['model', 'invoke', profile, task['id'], action['id'], '--channel', channel,
+            '--arguments', str(file), '--state']
+    result = cli_json(*call, task['initialState'])
+    assert result['status'] == 'ok' and result['nextState'] == action['toState']
+    assert isinstance(result['data']['elements'], list) and len(result['data']['elements']) <= 2
+    cli(*call, 'invalid', code=4)
+    file.write_text('[]')
+    cli(*call, task['initialState'], code=6)
+
+
+exercise_model_action()
+
 # Integration keys are created by a personal administrator; the CLI signs in with one from stdin.
 session = json.loads(credentials.read_text())['credential']['secret']
 permissions = ['catalog.read', 'catalog.write', 'environments.read', 'environments.manage', 'apps.read',

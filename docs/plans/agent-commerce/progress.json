@@ -806,6 +806,12 @@
           "implementation": "crates/host/src/tasks/bindings.rs",
           "caller": "src/modular_commerce/task_dispatch.rs",
           "proof": "scripts/testing/task_bindings.py"
+        },
+        {
+          "gain": "Die CLI zeigt Modul, Instanz und Zustand an und führt die ausgewählte Aktion über das Rust-SDK aus. Nur ein erfolgreicher Aufruf mit Folgezustand zählt als Abschluss.",
+          "implementation": "sdks/cli/src/models.rs",
+          "caller": "sdks/cli/src/main.rs",
+          "proof": "docs/evidence/architecture-v2/README.md"
         }
       ],
       "remaining": "36 vollständige Endabläufe mit fachlich verschiedenen Ergebnissen und 20 SDK- und Releasewechseln prüfen."
