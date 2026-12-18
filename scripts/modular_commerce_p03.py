@@ -321,10 +321,12 @@ def main():
         headers=auth,
         expected=409,
     )
-    # Public holder read respects tenant isolation
-    listed_own = req("/store-api/commerce/entitlements/ord-mess-1", headers=public)
-    assert len(listed_own["entitlements"]) == 1 and listed_own["entitlements"][0]["usedCount"] == 2
-    listed_foreign = req("/store-api/commerce/entitlements/ord-mess-1", headers={"x-tenant": other_ws["workspace"]})
+    # Holder ids are not authority, even within the same tenant.
+    req("/store-api/commerce/entitlements/ord-mess-1", headers=public, expected=404)
+    req("/store-api/commerce/entitlements/me", headers=public, expected=400)
+    listed_own = req("/api/merchant/commerce/overview", headers=auth)
+    assert [row["usedCount"] for row in listed_own["entitlements"] if row["id"] == ent["id"]] == [2]
+    listed_foreign = req("/api/merchant/commerce/overview", headers=other_auth)
     assert listed_foreign["entitlements"] == []
     # Declined payment suspends; cancelled revokes
     cy2 = req(
@@ -658,6 +660,12 @@ def main():
     policy = req("/store-api/legal", headers=buyer)
     req("/store-api/privacy/consent", {"policyVersion": policy["policyVersion"], "choices": {"analytics": False}}, headers=buyer, method="PUT")
 
+    my_grants = "/store-api/commerce/entitlements/me"
+    assert req(my_grants, headers=buyer)["entitlements"] == []
+    course_quote = req(store_quote, {**selection, "offerVersion": 2, "quantity": 1}, headers=buyer)
+    course_receipt = req(store_accept, {"quoteId": course_quote["quoteId"], "idempotencyKey": "cart-course"}, headers=buyer)
+    course_grant = course_receipt["records"][0]["id"]
+    assert [row["id"] for row in req(my_grants, headers=buyer)["entitlements"]] == [course_grant]
     stale = req(store_quote, chosen, headers=buyer)
     mixed_items = [{"referencedId": phys_sku, "quantity": 1}]
     forged = {"lineId": "forged", "offerId": "mixed", "offerVersion": 1,
@@ -669,6 +677,7 @@ def main():
     cart = req("/store-api/checkout/context", {"revision": cart["revision"], "checkout": sel}, headers=buyer, method="PUT")
     total_minor = str(int(Decimal(str(cart["price"]["totalPrice"])) * 100))
     req(store_accept, {"quoteId": stale["quoteId"], "idempotencyKey": "stale-cart"}, headers=buyer, expected=409)
+    assert [row["id"] for row in req(my_grants, headers=buyer)["entitlements"]] == [course_grant]
     accepted = req(store_quote, chosen, headers=buyer)
     buyer = {**buyer, "x-commerce-quote-id": accepted["quoteId"]}
     purchase_headers = {
@@ -686,6 +695,15 @@ def main():
     kinds = {r["kind"] for r in order["modularCommerce"]["records"]}
     assert kinds == {"entitlement", "capacity_allocation", "rental"}, kinds
     assert order["modularCommerce"]["quoteDigest"] == accepted["digest"]
+    order_grant = next(r["id"] for r in order["modularCommerce"]["records"] if r["kind"] == "entitlement")
+    closed_grants = req(my_grants, headers=buyer)["entitlements"]
+    assert {row["id"] for row in closed_grants} == {course_grant, order_grant}
+    assert all("holderId" not in row and "orderId" not in row for row in closed_grants)
+    req(store_quote, chosen, headers=buyer, expected=409)
+    req(store_accept, {"quoteId": stale["quoteId"], "idempotencyKey": "closed-cart"}, headers=buyer, expected=409)
+    unrelated = req("/store-api/checkout/cart", {}, headers=public)
+    assert req(my_grants, headers={**public, "sw-context-token": unrelated["token"]})["entitlements"] == []
+    check("Cart grants survive revision and checkout, closed carts cannot quote or accept and other carts see no grants")
     assert order["modularCommerce"]["terms"]["modelLock"]["digest"] == mixed_lock["digest"]
     assert len(order["obligations"]) == 4 and len(order["cart"]["lineItems"]) == 1
     req(store_accept, claim, headers=guest, expected=409)
@@ -709,6 +727,9 @@ def main():
     winner = next(i for i, r in enumerate(results) if r is not None)
     assert req("/store-api/commerce/quotes/receipt", claims[winner], headers=guests[winner]) == results[winner]
     assert req(store_accept, claims[winner], headers=guests[winner]) == results[winner]
+    grant_id = next(r["id"] for r in results[winner]["records"] if r["kind"] == "entitlement")
+    assert [row["id"] for row in req(my_grants, headers=guests[winner])["entitlements"]] == [grant_id]
+    assert req(my_grants, headers=guests[(winner+1) % len(guests)])["entitlements"] == []
     after_race = req("/api/merchant/commerce/overview", headers=auth)
     for relation in ("agreements", "entitlements"):
         assert len(after_race[relation]) == len(before_race[relation]) + 1

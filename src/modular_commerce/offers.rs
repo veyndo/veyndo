@@ -246,7 +246,7 @@ pub(super) async fn issue_quote(
     a: &App,
     h: &RequestContext,
     t: &str,
-    actor: String,
+    QuoteActor { actor, holder }: QuoteActor,
     selection: Selection,
 ) -> Result<Value> {
     use sqlx::Acquire;
@@ -293,7 +293,7 @@ pub(super) async fn issue_quote(
     let mut probe = tx.begin().await?;
     let probe_id = uid();
     let obligations = terms.obligations(t, &probe_id)?;
-    apply_obligations(&mut probe, t, &probe_id, &actor, &obligations, false, true).await?;
+    apply_obligations(&mut probe, t, &probe_id, &holder, &obligations, false, true).await?;
     terms.verify_pool_units(&mut probe, t).await?;
     probe.rollback().await?;
     let now = store::now(&mut tx).await?;
@@ -322,7 +322,13 @@ pub(super) async fn issue_quote(
     )
 }
 
-pub(super) fn merchant_actor(h: &RequestContext) -> Result<String> {
+/// Quote authority is revision-bound. Resource ownership must survive a completed cart.
+pub(super) struct QuoteActor {
+    actor: String,
+    holder: String,
+}
+
+pub(super) fn merchant_actor(h: &RequestContext) -> Result<QuoteActor> {
     let p = &h.principal;
     if p.user.is_none() && p.app.is_none() && p.agent_key.is_none() {
         return Err(bad("Principal required"));
@@ -335,7 +341,7 @@ pub(super) fn merchant_actor(h: &RequestContext) -> Result<String> {
     } else {
         None
     };
-    Ok(format!(
+    let actor = format!(
         "merchant:{}",
         digest(&(
             &p.user,
@@ -345,10 +351,18 @@ pub(super) fn merchant_actor(h: &RequestContext) -> Result<String> {
             integration,
             channel(h)
         ))
-    ))
+    );
+    Ok(QuoteActor {
+        holder: actor.clone(),
+        actor,
+    })
 }
 
-fn buyer_actor(h: &RequestContext, cart: Option<&StoredCart>) -> Result<String> {
+fn direct_holder(
+    h: &RequestContext,
+    cart: Option<&StoredCart>,
+    completed_read: bool,
+) -> Result<String> {
     if header(h, "x-rac-channel-preview").is_some()
         || h.agent_purchase.is_some()
         || h.agent_link.is_some()
@@ -357,7 +371,7 @@ fn buyer_actor(h: &RequestContext, cart: Option<&StoredCart>) -> Result<String> 
     }
     if let Some(c) = cart {
         veyndo_shop::domain::cart_admission::request(h, c)?;
-        if c.status != "open"
+        if !(c.status == "open" || completed_read && c.status == "completed")
             || c.data.company.is_some()
             || c.data.pos_actor.is_some()
             || c.data.admin_actor.is_some()
@@ -365,12 +379,11 @@ fn buyer_actor(h: &RequestContext, cart: Option<&StoredCart>) -> Result<String> 
             return Err(conflict("Expected an open direct buyer cart"));
         }
         Ok(format!(
-            "cart:{}",
+            "cart-holder:{}",
             digest(&(
                 &c.tenant,
                 &c.id,
                 &c.token,
-                c.revision,
                 &c.data.customer_id,
                 &c.data.sales_channel
             ))
@@ -386,13 +399,33 @@ fn buyer_actor(h: &RequestContext, cart: Option<&StoredCart>) -> Result<String> 
     }
 }
 
-pub(super) async fn hold_actor(a: &App, h: &RequestContext) -> Result<String> {
-    let cart = if token(h).is_ok() {
-        Some(crate::cart_storage::load_cart(a, h).await?)
-    } else {
-        None
+fn buyer_actor(h: &RequestContext, cart: Option<&StoredCart>) -> Result<QuoteActor> {
+    let holder = direct_holder(h, cart, false)?;
+    let actor = match cart {
+        Some(c) => format!("cart:{}", digest(&(&holder, c.revision))),
+        None => holder.clone(),
     };
-    buyer_actor(h, cart.as_ref())
+    Ok(QuoteActor { actor, holder })
+}
+
+async fn buyer_cart(a: &App, h: &RequestContext) -> Result<Option<StoredCart>> {
+    if token(h).is_ok() {
+        Ok(Some(crate::cart_storage::load_cart(a, h).await?))
+    } else {
+        Ok(None)
+    }
+}
+
+async fn quote_actor(a: &App, h: &RequestContext) -> Result<QuoteActor> {
+    buyer_actor(h, buyer_cart(a, h).await?.as_ref())
+}
+
+pub(super) async fn hold_actor(a: &App, h: &RequestContext) -> Result<String> {
+    Ok(quote_actor(a, h).await?.holder)
+}
+
+pub(super) async fn entitlement_holder(a: &App, h: &RequestContext) -> Result<String> {
+    direct_holder(h, buyer_cart(a, h).await?.as_ref(), true)
 }
 
 struct NativePurchase<'a> {
@@ -405,7 +438,7 @@ async fn accept(
     tx: &mut sqlx::PgConnection,
     h: &RequestContext,
     t: &str,
-    actor: String,
+    QuoteActor { actor, holder }: QuoteActor,
     req: Accept,
     purchase: Option<NativePurchase<'_>>,
 ) -> Result<Value> {
@@ -467,7 +500,7 @@ async fn accept(
         tx,
         t,
         &order_id,
-        &actor,
+        &holder,
         &obligations,
         terms.plan.due_now_minor == 0,
         false,
@@ -578,7 +611,7 @@ pub(super) async fn store_quote_http(
     h: RequestContext,
     Json(req): Json<Selection>,
 ) -> Result<Json<Value>> {
-    let actor = hold_actor(&a, &h).await?;
+    let actor = quote_actor(&a, &h).await?;
     Ok(Json(issue_quote(&a, &h, &tenant(&h)?, actor, req).await?))
 }
 pub(super) async fn store_accept_http(
@@ -650,7 +683,7 @@ pub(super) async fn store_receipt_http(
     h: RequestContext,
     Json(req): Json<Accept>,
 ) -> Result<Json<Value>> {
-    let actor = hold_actor(&a, &h).await?;
+    let actor = quote_actor(&a, &h).await?.actor;
     let mut tx = a.core.db.begin().await?;
     let receipt = store::replay(
         &mut tx,
@@ -712,9 +745,9 @@ pub(super) async fn check_task_scope(
                 return Ok(());
             };
             let actor = if operation == "commerce.quotes.accept" {
-                merchant_actor(h)?
+                merchant_actor(h)?.actor
             } else {
-                hold_actor(a, h).await?
+                quote_actor(a, h).await?.actor
             };
             let mut tx = a.core.db.begin().await?;
             let quote = store::lock_quote(&mut tx, &t, &actor, &req.quote_id)
