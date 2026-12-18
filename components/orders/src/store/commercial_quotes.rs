@@ -1,6 +1,8 @@
 //! Tenant-scoped immutable offer publications, quotes and replayable agreement receipts.
+use semver::{Version, VersionReq};
 use serde_json::Value;
 use sqlx::PgConnection;
+use std::collections::BTreeMap;
 use veyndo_core::{Result, conflict};
 
 pub struct StoredLock {
@@ -8,17 +10,79 @@ pub struct StoredLock {
     pub model_lock: Value,
 }
 
-/// NULL locks belong to historical unverified releases and cannot create new agreements.
+pub struct PublishedModel {
+    pub model_id: String,
+    pub version: String,
+    pub compiled_digest: String,
+}
+
+/// Import order and lexicographic sorting cannot choose a model release. A
+/// historical import must never implicitly downgrade a live model.
+fn newest(rows: Vec<PublishedModel>) -> Result<Vec<PublishedModel>> {
+    let mut models = BTreeMap::<String, (Version, PublishedModel)>::new();
+    for row in rows {
+        let version = Version::parse(&row.version)
+            .map_err(|_| conflict("Invalid published model version"))?;
+        // Match ModelRegistry::resolve("*"). A prerelease requires an explicit pin.
+        if !VersionReq::STAR.matches(&version) {
+            continue;
+        }
+        if models
+            .get(&row.model_id)
+            .is_none_or(|(current, _)| version > *current)
+        {
+            models.insert(row.model_id.clone(), (version, row));
+        }
+    }
+    Ok(models.into_values().map(|(_, row)| row).collect())
+}
+
+/// Only published, verified releases are candidates for the storefront.
+pub async fn current_models(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: Option<&str>,
+) -> Result<Vec<PublishedModel>> {
+    newest(
+        sqlx::query_as!(
+            PublishedModel,
+            r#"SELECT model_id, version, compiled_digest FROM business_model_definitions
+           WHERE tenant=$1 AND ($2::text IS NULL OR model_id=$2) AND model_lock IS NOT NULL"#,
+            tenant,
+            id
+        )
+        .fetch_all(tx)
+        .await?,
+    )
+}
+
+/// An explicitly pinned version always wins for historical offers and agreements.
 pub async fn model(
     tx: &mut PgConnection,
     tenant: &str,
     id: &str,
     version: Option<&str>,
 ) -> Result<Option<StoredLock>> {
-    Ok(sqlx::query_as!(StoredLock,
+    let current;
+    let version = if let Some(version) = version {
+        version
+    } else {
+        let Some(row) = current_models(tx, tenant, Some(id)).await?.pop() else {
+            return Ok(None);
+        };
+        current = row.version;
+        &current
+    };
+    Ok(sqlx::query_as!(
+        StoredLock,
         r#"SELECT compiled_digest, model_lock AS "model_lock!" FROM business_model_definitions
-           WHERE tenant=$1 AND model_id=$2 AND ($3::text IS NULL OR version=$3) AND model_lock IS NOT NULL
-           ORDER BY created_at DESC, version DESC LIMIT 1"#,tenant,id,version).fetch_optional(tx).await?)
+           WHERE tenant=$1 AND model_id=$2 AND version=$3 AND model_lock IS NOT NULL"#,
+        tenant,
+        id,
+        version
+    )
+    .fetch_optional(tx)
+    .await?)
 }
 
 pub struct Offer {
@@ -164,14 +228,50 @@ pub async fn accept(
     Ok(())
 }
 
-pub async fn listed(tx: &mut PgConnection, tenant: &str, model_id: &str) -> Result<Vec<Offer>> {
+pub async fn listed(
+    tx: &mut PgConnection,
+    tenant: &str,
+    model_id: &str,
+    model_version: &str,
+    digest: &str,
+) -> Result<Vec<Offer>> {
     Ok(sqlx::query_as!(
         Offer,
         r#"SELECT DISTINCT ON (offer_id) digest, terms FROM business_model_offers
-       WHERE tenant=$1 AND model_id=$2 ORDER BY offer_id, version DESC LIMIT 100"#,
+       WHERE tenant=$1 AND model_id=$2 AND model_version=$3 AND terms #>> '{offer,compiledDigest}'=$4
+       ORDER BY offer_id, version DESC LIMIT 100"#,
         tenant,
-        model_id
+        model_id,
+        model_version,
+        digest
     )
     .fetch_all(tx)
     .await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{PublishedModel, newest};
+    #[test]
+    fn backfilled_versions_never_downgrade_live_models() {
+        let model = |id: &str, version: &str| PublishedModel {
+            model_id: id.into(),
+            version: version.into(),
+            compiled_digest: format!("{id}@{version}"),
+        };
+        let latest = newest(vec![
+            model("a", "1.10.0"),
+            model("b", "2.1.0"),
+            model("a", "1.10.0-rc.2"),
+            model("a", "1.9.9"),
+            model("b", "1.0.0"),
+            model("b", "3.0.0-rc.1"),
+            model("preview", "1.0.0-rc.1"),
+        ])
+        .unwrap();
+        assert_eq!(latest.len(), 2);
+        assert_eq!(latest[0].compiled_digest, "a@1.10.0");
+        assert_eq!(latest[1].compiled_digest, "b@2.1.0");
+        assert!(newest(vec![model("a", "broken")]).is_err());
+    }
 }
