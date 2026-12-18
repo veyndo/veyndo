@@ -31,6 +31,9 @@ async fn priced_products(
     h: &RequestContext,
     c: &StoredCart,
 ) -> Result<(Vec<Product>, Vec<(String, i64)>)> {
+    if c.data.items.iter().any(|i| i.offer.is_some()) {
+        return Err(bad("Untrusted offer lines require a new server quote"));
+    }
     let ids: Vec<String> = c.data.items.iter().map(|i| i.id.clone()).collect();
     let parents = product_locks::parents(tx, &c.tenant, &ids).await?;
     let mut all = ids;
@@ -109,7 +112,7 @@ pub(super) async fn run<'a, P: Purchase>(
     {
         return Err(conflict("Checkout currency changed; review again"));
     }
-    let payments = port.payments();
+    let payments = port.payments(&c.tenant);
     let config = match payments {
         Some(provider) => provider.methods_locked(tx, c, &code, config).await?,
         None => {
@@ -158,7 +161,7 @@ pub(super) async fn run<'a, P: Purchase>(
         &config,
         settings_revision,
     )?;
-    let promotions = port.promotions();
+    let promotions = port.promotions(&c.tenant);
     let promoted = match promotions {
         Some(provider) => provider.quote(tx, c, base, Pricing::Purchase).await?,
         None => without_promotions(&c.data.coupons, base)?,

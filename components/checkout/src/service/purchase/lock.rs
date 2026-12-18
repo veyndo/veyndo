@@ -82,6 +82,9 @@ fn purchase_document(c: &StoredCart, pos: Option<&PosAdmission>) -> Value {
 
 /// The fingerprint of what the order commits to.
 fn purchase_fingerprint(h: &RequestContext, c: &StoredCart) -> String {
+    if let Some(id) = veyndo_core::shop_scope::header(h, "x-commerce-quote-id") {
+        return hash(&json!((&c.id, purchase_document(c, h.pos.as_ref()), id)).to_string());
+    }
     hash(&format!(
         "{}:{}",
         c.id,

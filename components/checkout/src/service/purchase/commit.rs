@@ -305,7 +305,7 @@ pub(super) async fn run<P: Purchase>(
     )?;
     port.bind_order(&mut tx, &c.tenant, &mut order).await?;
     admin_order(&c, &mut order)?;
-    let has_typed_offers = priced.items.iter().any(|i| i.offer.is_some());
+    let has_typed_offers = header(h, "x-commerce-quote-id").is_some();
     let obligations =
         has_typed_offers.then(|| Obligation::from_items(&c.tenant, &id, &priced.items));
     let party_context = has_typed_offers.then(|| {

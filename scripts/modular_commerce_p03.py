@@ -25,7 +25,7 @@ def req(path, body=None, headers=None, method=None, expected=200):
         method=method or ("POST" if body is not None else "GET"),
     )
     try:
-        with urllib.request.urlopen(r, timeout=30) as resp:
+        with urllib.request.urlopen(r, timeout=180) as resp:
             status = resp.status
             payload = json.load(resp)
     except urllib.error.HTTPError as e:
@@ -122,6 +122,9 @@ def main():
     assert comp_a["digest"] == comp_b["digest"]
     assert "monthly::entitlement" in comp_a["entries"] and "archive::entitlement" in comp_a["entries"]
 
+    for invalid in [{"exports": ["unbound"]}, {"entries": [{**base_sub["entries"][0], "unit": "unknown-unit"}]}]:
+        req("/api/merchant/commerce/models/compile", {"rootId": base_sub["id"], "definitions": [{**base_sub, **invalid}]}, headers=auth, expected=400)
+
     # Cyclic composition fails cleanly
     cyc_a = {
         "id": "cyc-a",
@@ -144,82 +147,65 @@ def main():
         expected=400,
     )
 
-    # Bind open agreement on pricing@1.0.0, upgrade new agreement to pricing@2.0.0
-    agr1 = req(
-        "/api/merchant/commerce/agreements",
-        {
-            "agreementId": "agr-v1",
-            "modelId": "messdienst-bundle",
-            "modelVersion": "1.0.0",
-            "compiledDigest": comp_a["digest"],
-            "providers": {"pricing": "1.0.0"},
-            "obligations": ["ob-1"],
-            "openObligations": 1,
-        },
-        headers=auth,
-    )
-    # Negative control: cannot bind an uncompiled version (2.0.0) with 1.0.0 digest
-    req(
-        "/api/merchant/commerce/agreements",
-        {
-            "agreementId": "agr-uncompiled-v2",
-            "modelId": "messdienst-bundle",
-            "modelVersion": "2.0.0",
-            "compiledDigest": comp_a["digest"],
-            "providers": {"pricing": "2.0.0"},
-            "obligations": ["ob-2"],
-            "openObligations": 1,
-        },
-        headers=auth,
-        expected=409,
-    )
-    # Compile version 2.0.0 explicitly before binding agr-v2
-    bundle_v2 = {**bundle_a, "version": "2.0.0"}
-    comp_v2 = req(
-        "/api/merchant/commerce/models/compile",
-        {"rootId": "messdienst-bundle", "versionReq": "=2.0.0", "definitions": [base_sub, bundle_v2]},
-        headers=auth,
-    )
-    assert comp_v2["digest"] != comp_a["digest"]
-    req(
-        "/api/merchant/commerce/agreements",
-        {
-            "agreementId": "agr-v2",
-            "modelId": "messdienst-bundle",
-            "modelVersion": "2.0.0",
-            "compiledDigest": comp_v2["digest"],
-            "providers": {"pricing": "2.0.0"},
-            "obligations": ["ob-2"],
-            "openObligations": 1,
-        },
-        headers=auth,
-    )
-    req(
-        "/api/merchant/commerce/agreements/retire-check",
-        {"provider": "pricing", "version": "1.0.0"},
-        headers=auth,
-        expected=409,
-    )
-    # Cross-tenant isolation: other tenant cannot see agr-v1
+    # A model is immutable and the child's own digest is not the parent's.
+    wrong_binding = {**bundle_a, "entries": [{**bundle_a["entries"][0], "bindings": {"period": "year"}}, bundle_a["entries"][1]]}
+    req("/api/merchant/commerce/models/compile", {"rootId": bundle_a["id"], "definitions": [base_sub, wrong_binding]}, headers=auth, expected=409)
+    observed = req("/api/merchant/commerce/overview", headers=auth)["models"]
+    assert next(m["compiledDigest"] for m in observed if m["modelId"] == base_sub["id"]) != comp_a["digest"]
+    assert comp_a["entries"]["monthly::entitlement"]["provider"] == "orders"
+    assert comp_a["entries"]["monthly::entitlement"]["version"] == "1.0.0"
+    manual = {"agreementId": "agr-v1", "modelId": bundle_a["id"], "modelVersion": "1.0.0",
+              "compiledDigest": comp_a["digest"], "providers": {"orders": "1.0.0"}, "obligations": ["ob-1"], "openObligations": 1}
+    for mismatch in [{"modelId": base_sub["id"]}, {"modelVersion": "2.0.0"}, {"providers": {"orders": "9.0.0"}}]:
+        req("/api/merchant/commerce/agreements", {**manual, **mismatch}, headers=auth, expected=409)
+    agr1 = req("/api/merchant/commerce/agreements", manual, headers=auth)
     req("/api/merchant/commerce/agreements/agr-v1", headers=other_auth, expected=404)
-    # Settle agr-v1 -> pricing@1.0.0 can retire while pricing@2.0.0 stays blocked
-    req(
-        "/api/merchant/commerce/agreements/settle",
-        {"agreementId": "agr-v1", "revision": agr1["revision"]},
-        headers=auth,
-    )
-    req(
-        "/api/merchant/commerce/agreements/retire-check",
-        {"provider": "pricing", "version": "1.0.0"},
-        headers=auth,
-    )
-    req(
-        "/api/merchant/commerce/agreements/retire-check",
-        {"provider": "pricing", "version": "2.0.0"},
-        headers=auth,
-        expected=409,
-    )
-    check("N05/N06 recursive model compilation, cycle rejection, PostgreSQL version pinning and retirement gates")
+    retirement = {"provider": "orders", "version": "1.0.0"}
+    req("/api/merchant/commerce/agreements/retire-check", retirement, headers=auth, expected=409)
+    req("/api/merchant/commerce/agreements/settle", {"agreementId": "agr-v1", "revision": agr1["revision"]}, headers=auth)
+    req("/api/merchant/commerce/agreements/retire-check", retirement, headers=auth)
+    check("N05/N06 independent child digests, exact providers, immutable releases and retirement gates")
+
+    publish = "/api/merchant/commerce/offers/publish"
+    quote = "/api/merchant/commerce/offers/quote"
+    accept = "/api/merchant/commerce/quotes/accept"
+    digital = {"entry": "monthly::entitlement", "subject": {"tenant": tenant, "source": "app:course",
+               "resourceType": "access", "id": "analytics-pass", "version": "1"},
+               "commitment": {"kind": "grant_access"}, "charge": {"kind": "recurring", "period": "month", "timing": "advance"},
+               "grossMinor": 119, "taxRateBasisPoints": 1900}
+    offer = {"offerId": "course", "offerVersion": 1, "modelId": bundle_a["id"], "modelVersion": "1.0.0",
+             "compiledDigest": comp_a["digest"], "currency": "EUR", "ttlSeconds": 120, "lines": [digital]}
+    release = req(publish, offer, headers=auth)
+    bad_subject = {**digital, "subject": {**digital["subject"], "tenant": other_ws["workspace"]}}
+    req(publish, {**offer, "offerVersion": 6, "lines": [bad_subject]}, headers=auth, expected=400)
+    assert req(publish, offer, headers=auth) == release
+    req(publish, {**offer, "lines": [{**digital, "grossMinor": 1}]}, headers=auth, expected=409)
+    req(publish, {**offer, "offerVersion": 3, "lines": [{**digital, "entry": "archive::entitlement"}]}, headers=auth, expected=409)
+    selection = {"offerId": "course", "offerVersion": 1, "quantity": 2}
+    req(quote, selection, headers=other_auth, expected=404)
+    req(quote, {**selection, "grossMinor": 1}, headers=auth, expected=422)
+    q = req(quote, selection, headers=auth)
+    assert q["terms"]["dueNowMinor"] == 238 and q["terms"]["charges"][0]["taxMinor"] == 38
+    key = {"quoteId": q["quoteId"], "idempotencyKey": "agreement-once"}
+    req(accept, key, headers=other_auth, expected=409)
+    receipt = req(accept, key, headers=auth)
+    assert receipt["quoteDigest"] == q["digest"] and receipt["terms"] == q["terms"]
+    req(accept, {**key, "idempotencyKey": "another-key"}, headers=auth, expected=409)
+    bundle_v2 = {**wrong_binding, "version": "2.0.0"}
+    comp_v2 = req("/api/merchant/commerce/models/compile", {"rootId": bundle_a["id"], "versionReq": "=2.0.0", "definitions": [base_sub, bundle_v2]}, headers=auth)
+    annual = {**digital, "charge": {**digital["charge"], "period": "year"}}
+    upgrade = {**offer, "modelVersion": "2.0.0", "compiledDigest": comp_v2["digest"], "offerVersion": 2}
+    req(publish, upgrade, headers=auth, expected=409)
+    req(publish, {**upgrade, "lines": [annual]}, headers=auth)
+    assert req(accept, key, headers=auth) == receipt
+    persisted = req("/api/merchant/commerce/agreements/" + receipt["agreementId"], headers=auth)
+    assert persisted["compiledDigest"] == comp_a["digest"] and persisted["acceptance"] == receipt
+    import time
+    req(publish, {**offer, "offerVersion": 4, "ttlSeconds": 1}, headers=auth)
+    expired = req(quote, {**selection, "offerVersion": 4}, headers=auth)
+    time.sleep(1.05)
+    req(accept, {"quoteId": expired["quoteId"], "idempotencyKey": "expired-test"}, headers=auth, expected=409)
+    check("Immutable offers, server tax, actor scope, expiry, annual mismatch, replay and historical terms")
 
     # 2. B03 Concurrency against real PostgreSQL: 6 parallel reservation threads for capacity=2
     req(
@@ -245,7 +231,7 @@ def main():
             method="POST",
         )
         try:
-            with urllib.request.urlopen(r, timeout=30) as resp:
+            with urllib.request.urlopen(r, timeout=180) as resp:
                 return resp.status
         except urllib.error.HTTPError as e:
             return e.code
@@ -569,13 +555,8 @@ def main():
 
     # 9. Mixed-Model Checkout: Physical + Digital Entitlement + Capacity Booking + Rental in ONE Cart -> ONE Order
     from decimal import Decimal
-    phys_sku, ent_sku, cap_sku, rent_sku = (str(uuid.uuid4()) for _ in range(4))
-    for sku, label in [
-        (phys_sku, "Mixed Physical Sensor"),
-        (ent_sku, "Mixed Digital Analytics Pass"),
-        (cap_sku, "Mixed Capacity Booking Slot"),
-        (rent_sku, "Mixed Rental Sensor Gear"),
-    ]:
+    phys_sku = str(uuid.uuid4())
+    for sku, label in [(phys_sku, "Mixed Physical Sensor")]:
         req(
             "/api/merchant/products",
             {
@@ -591,68 +572,69 @@ def main():
     cap_room_id = f"cap-room-{suffix}"
     req("/api/merchant/commerce/capacity/pools", {"resourceKey": cap_room_id, "totalCapacity": 1, "unit": "slot"}, headers=auth)
 
+    room = {"kind": "capability", "entryId": "booking", "capability": "inventory.reservations", "version": "^1"}
+    rental = {"kind": "capability", "entryId": "loan", "capability": "orders.fulfilment", "version": "^1"}
+    model = {**bundle_a, "id": "mixed", "entries": [*bundle_a["entries"], room, rental]}
+    mixed_lock = req("/api/merchant/commerce/models/compile", {"rootId": model["id"], "definitions": [base_sub, model]}, headers=auth)
+    window = {"startEpochSecs": int(time.time()) + 3600, "endEpochSecs": int(time.time()) + 7200}
+    slot = {"entry": "booking", "subject": {"tenant": tenant, "source": "inventory", "resourceType": "room",
+            "id": cap_room_id, "version": "1"}, "term": window, "commitment": {"kind": "reserve_window"},
+            "charge": {"kind": "once"}, "grossMinor": 0, "taxRateBasisPoints": 1900}
+    gear = {**slot, "entry": "loan", "subject": {**slot["subject"], "source": "app:garage", "id": "gear"},
+            "commitment": {"kind": "loan_and_return"}}
+    future = {**digital, "charge": {**digital["charge"], "timing": "arrears"}}
+    mix = {**offer, "modelId": "mixed", "offerId": "mixed", "compiledDigest": mixed_lock["digest"], "lines": [future, slot, gear]}
+    req(publish, mix, headers=auth)
+    chosen = {"offerId": "mixed", "offerVersion": 1, "quantity": 1}
+    store_quote = "/store-api/commerce/offers/quote"
+    store_accept = "/store-api/commerce/quotes/accept"
+    guest = {**public, "x-commerce-buyer-token": uuid.uuid4().hex}
+    available = req("/store-api/commerce/offers?profileId=mixed", headers=guest)["offers"]
+    assert [o["offerId"] for o in available] == ["mixed"]
+    req("/store-api/commerce/capacity/never-listed", headers=public, expected=404)
+    held_window = {k: v + 20000 for k, v in window.items()}
+    hold = req("/store-api/commerce/capacity/reserve", {"resourceKey": cap_room_id, "quantity": 1,
+               "startsAt": held_window["startEpochSecs"], "endsAt": held_window["endEpochSecs"]}, headers=guest)
+    listing = req("/store-api/commerce/capacity/" + cap_room_id, headers=public)
+    assert hold["id"] not in json.dumps(listing)
+    req(store_quote, {**chosen, "holds": {"booking": hold["id"]}}, headers=guest, expected=409)
+    req(publish, {**mix, "offerVersion": 3, "lines": [{**slot, "term": held_window}]}, headers=auth)
+    held_selection = {**chosen, "offerVersion": 3, "holds": {"booking": hold["id"]}}
+    req(store_quote, {**held_selection, "quantity": 2}, headers=guest, expected=409)
+    another = {**slot, "subject": {**slot["subject"], "id": "sensor-kit"}, "term": held_window}
+    req(publish, {**mix, "offerVersion": 5, "lines": [another]}, headers=auth)
+    req(store_quote, {**held_selection, "offerVersion": 5}, headers=guest, expected=409)
+    shadow = req("/api/merchant/commerce/models/compile", {"rootId": model["id"], "definitions": [base_sub, model]}, headers=other_auth)
+    foreign = {**slot, "subject": {**slot["subject"], "tenant": other_ws["workspace"]}, "term": held_window}
+    req(publish, {**mix, "offerVersion": 3, "compiledDigest": shadow["digest"], "lines": [foreign]}, headers=other_auth)
+    req(store_quote, held_selection, headers={**guest, "x-tenant": other_ws["workspace"]}, expected=409)
+    hold_quote = req(store_quote, held_selection, headers=guest)
+    hold_receipt = req(store_accept, {"quoteId": hold_quote["quoteId"], "idempotencyKey": "held-once"}, headers=guest)
+    assert hold_receipt["records"][0]["id"] == hold["id"]
+    req(store_quote, held_selection, headers=guest, expected=409)
+    check("Capacity claims bind the exact window, resource and quantity, with private single-use hold ids")
+    existing = req(store_quote, chosen, headers=guest)
+    claim = {"quoteId": existing["quoteId"], "idempotencyKey": "guest-claim"}
+    req(store_accept, claim, headers={**public, "x-commerce-buyer-token": uuid.uuid4().hex}, expected=409)
+    assert existing["terms"]["futureMinor"] == 119
     cart = req("/store-api/checkout/cart", {}, headers=public)
     buyer = {**public, "sw-context-token": cart["token"]}
     policy = req("/store-api/legal", headers=buyer)
     req("/store-api/privacy/consent", {"policyVersion": policy["policyVersion"], "choices": {"analytics": False}}, headers=buyer, method="PUT")
 
-    mixed_items = [
-        {
-            "referencedId": phys_sku,
-            "quantity": 1,
-            "offer": {
-                "lineId": "line-phys",
-                "offerId": "mix-offer",
-                "offerVersion": 1,
-                "subject": {"tenant": tenant, "source": "catalog", "resourceType": "product", "id": phys_sku, "version": "1"},
-                "commitment": {"kind": "deliver"},
-                "charge": {"kind": "once"},
-            },
-        },
-        {
-            "referencedId": ent_sku,
-            "quantity": 1,
-            "offer": {
-                "lineId": "line-ent",
-                "offerId": "mix-offer",
-                "offerVersion": 1,
-                "subject": {"tenant": tenant, "source": "app:course", "resourceType": "access", "id": f"pass-{suffix}", "version": "1"},
-                "commitment": {"kind": "grant_access"},
-                "charge": {"kind": "once"},
-            },
-        },
-        {
-            "referencedId": cap_sku,
-            "quantity": 1,
-            "offer": {
-                "lineId": "line-cap",
-                "offerId": "mix-offer",
-                "offerVersion": 1,
-                "subject": {"tenant": tenant, "source": "inventory", "resourceType": "room", "id": cap_room_id, "version": "1"},
-                "commitment": {"kind": "reserve_window"},
-                "charge": {"kind": "once"},
-                "term": {"startEpochSecs": 5000, "endEpochSecs": 6000},
-            },
-        },
-        {
-            "referencedId": rent_sku,
-            "quantity": 1,
-            "offer": {
-                "lineId": "line-rent",
-                "offerId": "mix-offer",
-                "offerVersion": 1,
-                "subject": {"tenant": tenant, "source": "inventory", "resourceType": "gear", "id": f"gear-{suffix}", "version": "1"},
-                "commitment": {"kind": "loan_and_return"},
-                "charge": {"kind": "once"},
-                "term": {"startEpochSecs": 5000, "endEpochSecs": 6000},
-            },
-        },
-    ]
+    stale = req(store_quote, chosen, headers=buyer)
+    mixed_items = [{"referencedId": phys_sku, "quantity": 1}]
+    forged = {"lineId": "forged", "offerId": "mixed", "offerVersion": 1,
+              **{k: digital[k] for k in ("subject", "commitment", "charge")}}
+    req("/store-api/checkout/cart/line-item", {"items": [{**mixed_items[0], "offer": forged}]}, headers=buyer, expected=400)
     cart = req("/store-api/checkout/cart/line-item", {"items": mixed_items}, headers=buyer)
     addr = {"name": "Mixed Buyer", "firstName": "Mixed", "lastName": "Buyer", "street": "Hauptstr 1", "postalCode": "10115", "city": "Berlin", "country": "DE"}
     sel = {**cart["checkout"], "customerEmail": f"mixed-{suffix}@example.test", "address": addr, "billingAddress": addr}
     cart = req("/store-api/checkout/context", {"revision": cart["revision"], "checkout": sel}, headers=buyer, method="PUT")
     total_minor = str(int(Decimal(str(cart["price"]["totalPrice"])) * 100))
+    req(store_accept, {"quoteId": stale["quoteId"], "idempotencyKey": "stale-cart"}, headers=buyer, expected=409)
+    accepted = req(store_quote, chosen, headers=buyer)
+    buyer = {**buyer, "x-commerce-quote-id": accepted["quoteId"]}
     order = req(
         "/store-api/checkout/order",
         {},
@@ -667,24 +649,34 @@ def main():
     assert order.get("modularCommerce", {}).get("agreementId") == f"agr_{order['id']}", order
     kinds = {r["kind"] for r in order["modularCommerce"]["records"]}
     assert kinds == {"entitlement", "capacity_allocation", "rental"}, kinds
-    # Capacity reservation inside PostgreSQL prevents a second overlapping checkout
-    cart2 = req("/store-api/checkout/cart", {}, headers=public)
-    b2 = {**public, "sw-context-token": cart2["token"]}
-    req("/store-api/privacy/consent", {"policyVersion": policy["policyVersion"], "choices": {"analytics": False}}, headers=b2, method="PUT")
-    cart2 = req("/store-api/checkout/cart/line-item", {"items": [mixed_items[2]]}, headers=b2)
-    cart2 = req("/store-api/checkout/context", {"revision": cart2["revision"], "checkout": {**cart2["checkout"], "customerEmail": f"b2-{suffix}@example.test", "address": addr, "billingAddress": addr}}, headers=b2, method="PUT")
-    req(
-        "/store-api/checkout/order",
-        {},
-        headers={
-            **b2,
-            "Idempotency-Key": f"mixed-overlap-{suffix}",
-            "x-commerce-cart-revision": str(cart2["revision"]),
-            "x-commerce-total-minor": str(int(Decimal(str(cart2["price"]["totalPrice"])) * 100)),
-            "x-commerce-currency": "EUR",
-        },
-        expected=409,
-    )
+    assert order["modularCommerce"]["quoteDigest"] == accepted["digest"]
+    assert order["modularCommerce"]["terms"]["modelLock"]["digest"] == mixed_lock["digest"]
+    assert len(order["obligations"]) == 4 and len(order["cart"]["lineItems"]) == 1
+    req(store_accept, claim, headers=guest, expected=409)
+    req(store_quote, chosen, headers=guest, expected=409)
+    # Race for a fresh last seat. Failed acceptance must roll back earlier grants.
+    later = {**slot, "term": {k: v + 10000 for k, v in window.items()}}
+    req(publish, {**mix, "offerVersion": 2, "lines": [future, later]}, headers=auth)
+    guests = [{**public, "x-commerce-buyer-token": uuid.uuid4().hex} for _ in range(4)]
+    claims = [{"quoteId": req(store_quote, {**chosen, "offerVersion": 2}, headers=g)["quoteId"],
+               "idempotencyKey": str(uuid.uuid4())} for g in guests]
+    before_race = req("/api/merchant/commerce/overview", headers=auth)
+    def race(i):
+        try:
+            return req(store_accept, claims[i], headers=guests[i])
+        except AssertionError as err:
+            assert err.args[0][1] == 409, err
+            return None
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(race, range(4)))
+    assert sum(r is not None for r in results) == 1
+    winner = next(i for i, r in enumerate(results) if r is not None)
+    assert req("/store-api/commerce/quotes/receipt", claims[winner], headers=guests[winner]) == results[winner]
+    assert req(store_accept, claims[winner], headers=guests[winner]) == results[winner]
+    after_race = req("/api/merchant/commerce/overview", headers=auth)
+    for relation in ("agreements", "entitlements"):
+        assert len(after_race[relation]) == len(before_race[relation]) + 1
+    check("Atomic acceptance of last seat, rollback of competing grants and actor-bound receipt recovery")
     # Reconcile mixed order reads PostgreSQL rental + entitlement obligations
     rec_mixed = req("/api/merchant/commerce/reconcile", {"orderId": order["id"], "openBalanceMinor": 0}, headers=auth)
     assert rec_mixed["openObligations"] == 2 and rec_mixed["settled"] is False, rec_mixed

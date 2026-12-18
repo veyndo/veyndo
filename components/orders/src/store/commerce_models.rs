@@ -54,20 +54,25 @@ pub async fn save_model_definition(
     version: &str,
     compiled_digest: &str,
     definition: &Value,
+    model_lock: &Value,
 ) -> Result<()> {
-    sqlx::query!(
-        r#"INSERT INTO business_model_definitions(tenant, model_id, version, compiled_digest, definition)
-           VALUES($1, $2, $3, $4, $5)
-           ON CONFLICT (tenant, model_id, version) DO UPDATE
-           SET compiled_digest = EXCLUDED.compiled_digest, definition = EXCLUDED.definition"#,
-        tenant,
-        model_id,
-        version,
-        compiled_digest,
-        definition
-    )
-    .execute(tx)
-    .await?;
+    let written=sqlx::query!(
+        r#"INSERT INTO business_model_definitions(tenant, model_id, version, compiled_digest, definition, model_lock)
+           VALUES($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (tenant, model_id, version) DO NOTHING"#,
+        tenant,model_id,version,compiled_digest,definition,model_lock
+    ).execute(&mut *tx).await?.rows_affected();
+    if written == 0 {
+        let old = super::commercial_quotes::model(tx, tenant, model_id, Some(version)).await?;
+        if old
+            .as_ref()
+            .is_none_or(|m| m.compiled_digest != compiled_digest || m.model_lock != *model_lock)
+        {
+            return Err(conflict(
+                "Model release already exists with different terms",
+            ));
+        }
+    }
     Ok(())
 }
 
@@ -84,7 +89,11 @@ pub async fn bind_agreement(
     obligations: &Value,
     open_obligations: i64,
 ) -> Result<StoredAgreement> {
-    let status = if open_obligations == 0 { "settled" } else { "open" };
+    let status = if open_obligations == 0 {
+        "settled"
+    } else {
+        "open"
+    };
     sqlx::query!(
         r#"INSERT INTO business_model_agreements(
              tenant, agreement_id, model_id, model_version, compiled_digest, providers, obligations, open_obligations, status
@@ -449,10 +458,7 @@ pub async fn list_model_definitions(
 }
 
 /// List recent version-pinned business-model agreements for `tenant`.
-pub async fn list_agreements(
-    tx: &mut PgConnection,
-    tenant: &str,
-) -> Result<Vec<StoredAgreement>> {
+pub async fn list_agreements(tx: &mut PgConnection, tenant: &str) -> Result<Vec<StoredAgreement>> {
     Ok(sqlx::query_as!(
         StoredAgreement,
         r#"SELECT agreement_id, model_id, model_version, compiled_digest, providers, obligations, open_obligations, status, revision
@@ -483,10 +489,7 @@ pub async fn list_recent_entitlements(
 }
 
 /// List recent rental handovers for `tenant`.
-pub async fn list_recent_rentals(
-    tx: &mut PgConnection,
-    tenant: &str,
-) -> Result<Vec<StoredRental>> {
+pub async fn list_recent_rentals(tx: &mut PgConnection, tenant: &str) -> Result<Vec<StoredRental>> {
     Ok(sqlx::query_as!(
         StoredRental,
         r#"SELECT id, order_id, resource_key, allocation_id, state, deposit_minor, deposit_captured_minor, revision
@@ -494,6 +497,37 @@ pub async fn list_recent_rentals(
            WHERE tenant=$1
            ORDER BY created_at DESC, id ASC LIMIT 25"#,
         tenant
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
+/// Count all tenant definitions and outstanding obligations in one snapshot, independent of UI pagination.
+pub async fn release_totals(tx: &mut PgConnection, tenant: &str) -> Result<(i64, i64)> {
+    let totals = sqlx::query!(
+        r#"SELECT (SELECT count(*) FROM business_model_definitions WHERE tenant=$1) AS "models!",
+                  COALESCE(sum(open_obligations), 0)::bigint AS "outstanding!"
+           FROM business_model_agreements WHERE tenant=$1 AND status='open'"#,
+        tenant
+    )
+    .fetch_one(tx)
+    .await?;
+    Ok((totals.models, totals.outstanding))
+}
+
+/// Resolve the exact pinned transitive closure for a portable handover, irrespective of creation order.
+pub async fn definitions_for(
+    tx: &mut PgConnection,
+    tenant: &str,
+    pins: &[String],
+) -> Result<Vec<StoredModelDefinition>> {
+    Ok(sqlx::query_as!(
+        StoredModelDefinition,
+        r#"SELECT model_id, version, compiled_digest, definition
+        FROM business_model_definitions
+        WHERE tenant=$1 AND (model_id || '@' || version)=ANY($2) ORDER BY model_id,version"#,
+        tenant,
+        pins
     )
     .fetch_all(tx)
     .await?)

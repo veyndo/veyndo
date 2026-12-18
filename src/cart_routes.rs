@@ -78,6 +78,9 @@ pub(crate) async fn edit_cart(
 ) -> Result<Json<Value>> {
     let input: CartRequest = view(&v);
     let items: Vec<Item> = serde_json::from_value(input.items).map_err(|e| bad(e.to_string()))?;
+    if items.iter().any(|i| i.offer.is_some()) {
+        return Err(bad("Use a server-issued quote for offer lines"));
+    }
     let c = if let Some(review) = v.get("review") {
         let review = review
             .as_str()
@@ -97,6 +100,9 @@ pub(crate) async fn preview_cart(
 ) -> Result<Json<Value>> {
     let input: CartRequest = view(&v);
     let items: Vec<Item> = serde_json::from_value(input.items).map_err(|e| bad(e.to_string()))?;
+    if items.iter().any(|i| i.offer.is_some()) {
+        return Err(bad("Use a server-issued quote for offer lines"));
+    }
     let revision = input.revision.ok_or(bad("Cart revision required"))?;
     Ok(Json(
         cart_mutation::preview_items(&a, &h, items, revision).await?,
@@ -109,13 +115,11 @@ pub(crate) async fn add_items(
 ) -> Result<Json<Value>> {
     let c = load_cart(&a, &h).await?;
     let mut items = c.data.items;
-    let rows = view::<CartRequest>(&v)
-        .items
-        .as_array()
-        .ok_or(bad("items array required"))?
-        .iter()
-        .map(view::<AddedItem>)
-        .collect::<Vec<_>>();
+    let rows: Vec<AddedItem> =
+        serde_json::from_value(view::<CartRequest>(&v).items).map_err(|e| bad(e.to_string()))?;
+    if rows.iter().any(|i| i.offer.is_some()) {
+        return Err(bad("Use a server-issued quote for offer lines"));
+    }
     for row in &rows {
         let id = row
             .referenced_id
@@ -126,17 +130,7 @@ pub(crate) async fn add_items(
         if qty > 10000 {
             return Err(bad("Quantity too large"));
         }
-        if let Some(offer) = &row.offer {
-            offer.validate().map_err(|e| bad(e.to_string()))?;
-        }
-        let match_idx = items.iter().position(|i| {
-            i.id == id
-                && match (&i.offer, &row.offer) {
-                    (None, None) => true,
-                    (Some(a), Some(b)) => a.line_id == b.line_id,
-                    _ => false,
-                }
-        });
+        let match_idx = items.iter().position(|i| i.id == id && i.offer.is_none());
         if let Some(idx) = match_idx {
             items[idx].quantity = items[idx]
                 .quantity
@@ -146,7 +140,7 @@ pub(crate) async fn add_items(
             items.push(Item {
                 id: id.into(),
                 quantity: qty as u32,
-                offer: row.offer.clone(),
+                offer: None,
             });
         }
     }
