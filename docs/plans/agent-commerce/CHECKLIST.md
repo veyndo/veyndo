@@ -2,7 +2,7 @@
 
 [Masterplan V3](MASTERPLAN.md) · [README](README.md) · [Prüfbelege](progress.json) · [Layer 2A](LAYER2_OPTIMIZATION.md) · [Layer 2B](LAYER2_BENCHMARK_PILOTS.md)
 
-**2 von 5 Phasen abgenommen** · **9 von 23 Arbeitspaketen** · **1 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
+**3 von 5 Phasen abgenommen** · **14 von 23 Arbeitspaketen** · **3 von 5 Adversarial-Szenarien (A1–A5)** · Release-Status: Unverified
 
 Aus `progress.json` mit `python3 scripts/commerce_plan.py checklist` erzeugt. Frühere V2-Abnahme bleibt unter [`docs/evidence/architecture-v2/`](../../evidence/architecture-v2/README.md) archiviert und zurückgezogen.
 
@@ -31,12 +31,12 @@ Reiner Kernel-Build (`cargo build --no-default-features --bin veyndo-kernel`) oh
 
 Alle 4 Referenzkompositionen (`profiles/dtc-retail`, Geräteflotte, B2B-RFQ, Holdout + Fremd-Wasm inkl. A1/A2) laufen vollständig gegen echtes PostgreSQL ohne Modellnamen im Kernel/Host; unautorisierte Fremdtabellenzugriffe workspace-weit = 0; DTC-Regressionen grün.
 
-- [ ] P2_ALGEBRA_COMPILER
-- [ ] P2_IMMUTABLE_BINDING
-- [ ] P2_STRANGLER_SHOP_DEMOTION
-- [ ] P2_FOREIGN_ACCESS_ZERO
-- [ ] P2_REFERENCE_COMPOSITIONS
-- [ ] Gate G2 Gesamtabnahme
+- [x] P2_ALGEBRA_COMPILER · [Nachweis](../../../docs/evidence/architecture-v3/g2-model-algebra.json)
+- [x] P2_IMMUTABLE_BINDING · [Nachweis](../../../docs/evidence/architecture-v3/g2-algebra-protocol.txt)
+- [x] P2_STRANGLER_SHOP_DEMOTION · [Nachweis](../../../docs/evidence/architecture-v3/g2-model-algebra.json)
+- [x] P2_FOREIGN_ACCESS_ZERO · [Nachweis](../../../docs/evidence/architecture-v2/foreign-table-triage.json)
+- [x] P2_REFERENCE_COMPOSITIONS · [Nachweis](../../../docs/evidence/architecture-v3/g2-model-algebra.json)
+- [x] Gate G2 Gesamtabnahme · [Nachweis](../../../docs/evidence/architecture-v3/g2-model-algebra.json)
 
 ## Phase3 · Economic Instruction Set (EIS) & Dynamischer ActionSpace (Gate G3)
 
@@ -61,8 +61,8 @@ Alle 5 Adversarial-Szenarien (A1–A5) auf demselben Commit grün; vollständige
 
 ## Verpflichtende Adversarial-Szenarien (A1–A5)
 
-- [ ] A1
-- [ ] A2
+- [x] A1 · [Nachweis](../../../docs/evidence/architecture-v3/g2-model-algebra.json)
+- [x] A2 · [Nachweis](../../../docs/evidence/architecture-v3/g2-model-algebra.json)
 - [x] A3 · [Nachweis](../../../docs/evidence/architecture-v3/g1-kernel-protocol.txt)
 - [ ] A4
 - [ ] A5

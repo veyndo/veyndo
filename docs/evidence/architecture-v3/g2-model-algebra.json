@@ -1,0 +1,22 @@
+{
+  "gate": "G2",
+  "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+  "coreModelNameBranches": 0,
+  "foreignReadsCategoryB": 32,
+  "foreignWrites": 0,
+  "checks": {
+    "parameter_and_unit_digest_sensitivity": "passed",
+    "double_submodel_and_unknown_wasm_plugin": "passed (A1)",
+    "upgrade_and_restart_preserves_running_agreements": "passed (A2)",
+    "composition_1_dtc_retail": "passed (partial delivery + return reversal)",
+    "composition_2_equipment_fleet": "passed (time-window + escrow + Wasm meter + 80/20 split, zero shop)",
+    "composition_3_b2b_rfq": "passed (mandate threshold + negotiated offer + close-once + adjustment)",
+    "composition_4_holdout_foreign_wasm": "passed (zero kernel/host patches)",
+    "http_dtc_strangler_and_p03": "passed"
+  },
+  "httpDtcSample": {
+    "orderId": "4db8c36bde634848a6ea9f6f499a9b86",
+    "agreementDigest": "e53ed254c827d0312ffd046bb08659e86d56d78b915f3773a87bc9cf6eb757c6",
+    "p03Regression": "passed"
+  }
+}

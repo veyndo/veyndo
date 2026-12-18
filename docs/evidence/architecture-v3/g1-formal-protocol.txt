@@ -1,7 +1,7 @@
 {
   "status": "passed",
   "scope": "Extracted production policies; NOT full Rust/server correctness",
-  "sourceCommit": "bb5c8caef46b18b3adf077e1950990144926425e",
+  "sourceCommit": "85106e1590eb2e26285d3d5c2e9fb544043944fc",
   "workingTreeChanged": true,
   "leanToolchain": "leanprover/lean4:v4.29.1",
   "policies": 74,
@@ -25,17 +25,17 @@
     "seed": 20261002
   },
   "inventory": {
-    "rustModules": 2043,
+    "rustModules": 2049,
     "extractedPolicyModules": 8,
     "reviewedBindingModules": 84,
-    "unprovedModules": 1942,
+    "unprovedModules": 1948,
     "reviewedSchemaBuildProofInputs": 157,
     "entireCoreProved": false
   },
   "domainInventory": {
-    "domainFunctions": 350,
+    "domainFunctions": 352,
     "bindsProvedRule": 20,
-    "unprovedWithReason": 330,
+    "unprovedWithReason": 332,
     "components": [
       "core",
       "pricing",

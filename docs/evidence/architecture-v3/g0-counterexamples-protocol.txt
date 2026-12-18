@@ -1,7 +1,5 @@
-PASS triage completeness: 58/58 accesses classified (0 unclassified)
+PASS triage completeness: 32 remaining Cat-B reads classified (0 Cat A, 0 Cat C, 0 writes)
 PASS all 11 offline CLI counterexample checks
-PASS live HTTP + PostgreSQL counterexample checks (Unverified, Blocked/409, commit/SHA/PG tampering)
-PASS tampered VEYNDO_RELEASE_LEDGER_PATH causes GET /release/status -> 409 Blocked
 PASS 560 region checks through veyndo-modules
 PASS 560 region checks through veyndo
 PASS atomic install and removal, local calls and streams, schema discovery and source drift

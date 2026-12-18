@@ -37,9 +37,9 @@
         "implementation": "crates/host/src/operations.rs",
         "caller": "scripts/testing/architecture_counterexamples.py",
         "proof": "docs/evidence/architecture-v3/g0-baseline.json",
-        "commit": "bb5c8caef46b18b3adf077e1950990144926425e",
+        "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
-        "proofSha256": "2bd911a4a7c0abaa6724eef5988ebd5da076d87fadd4e096ad727f74b27fd7ca"
+        "proofSha256": "a617c14d7770eaa58b3dc4bd848b039868c424ba10f137dcb12cbca51e30f493"
       }
     },
     "Phase1": {
@@ -82,9 +82,54 @@
         "implementation": "crates/kernel/src/lib.rs",
         "caller": "scripts/testing/kernel_invariants.py",
         "proof": "docs/evidence/architecture-v3/g1-kernel.json",
-        "commit": "bb5c8caef46b18b3adf077e1950990144926425e",
+        "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc",
         "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
-        "proofSha256": "b4d541fe1ce0ed7424b5b6d4a2a5642d133aa843b794ab32cb9b17f879d2b99d"
+        "proofSha256": "de5ff2358d4a3b669c58aebec01136ec0ef84d3dd52c06470c48f39f1ce11737"
+      }
+    },
+    "Phase2": {
+      "gate": "G2",
+      "delivered": {
+        "P2_ALGEBRA_COMPILER": {
+          "gain": "Algebraic model compiler with unit checks, cycle rejection, disjoint double-submodel namespaces, and declarative profiles (zero runtime model branches)",
+          "implementation": "crates/kernel/src/algebra.rs",
+          "caller": "crates/host/src/composition.rs",
+          "proof": "docs/evidence/architecture-v3/g2-model-algebra.json"
+        },
+        "P2_IMMUTABLE_BINDING": {
+          "gain": "Immutable Offer/Quote/Agreement/Amendment binding and close-once metered billing surviving upgrades and restarts",
+          "implementation": "crates/kernel/src/store.rs",
+          "caller": "crates/kernel/tests/pg_model_algebra.rs",
+          "proof": "docs/evidence/architecture-v3/g2-algebra-protocol.txt"
+        },
+        "P2_STRANGLER_SHOP_DEMOTION": {
+          "gain": "Demoted shop checkout & orders to declarative profiles/dtc-retail DraftSelection adapter + rebuildable OrderKernelProjection",
+          "implementation": "components/checkout/src/domain/draft_selection.rs",
+          "caller": "src/modular_commerce.rs",
+          "proof": "docs/evidence/architecture-v3/g2-model-algebra.json"
+        },
+        "P2_FOREIGN_ACCESS_ZERO": {
+          "gain": "Reduced unauthorized foreign table accesses workspace-wide to 0 Cat A / 0 Cat C / 0 writes (32 documented Cat-B read projections)",
+          "implementation": "src/ports/orders_kernel.rs",
+          "caller": "scripts/testing/workspace_boundaries.py",
+          "proof": "docs/evidence/architecture-v2/foreign-table-triage.json"
+        },
+        "P2_REFERENCE_COMPOSITIONS": {
+          "gain": "All 4 orthogonal reference compositions (DTC retail, equipment fleet, B2B RFQ, holdout+foreign Wasm) passed end-to-end against PG 17.11",
+          "implementation": "crates/kernel/tests/pg_model_algebra.rs",
+          "caller": "scripts/testing/model_algebra.py",
+          "proof": "docs/evidence/architecture-v3/g2-model-algebra.json"
+        }
+      },
+      "remaining": [],
+      "integrated": {
+        "gain": "Gate G2 certified on frozen commit 85106e15 with zero model branches in core, zero unauthorized foreign writes, A1/A2, and full DTC regressions passing",
+        "implementation": "crates/kernel/src/algebra.rs",
+        "caller": "scripts/testing/model_algebra.py",
+        "proof": "docs/evidence/architecture-v3/g2-model-algebra.json",
+        "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc",
+        "postgresVersion": "PostgreSQL 17.11 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+        "proofSha256": "6a2fcae6ddea207c9e075e93519887f80e26fc4245a1ee2c607034ad498178fc"
       }
     }
   },
@@ -95,7 +140,21 @@
       "implementation": "crates/kernel/tests/pg_invariants.rs",
       "caller": "scripts/testing/kernel_invariants.py",
       "proof": "docs/evidence/architecture-v3/g1-kernel-protocol.txt",
-      "commit": "bb5c8caef46b18b3adf077e1950990144926425e"
+      "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc"
+    },
+    "A1": {
+      "gain": "Verified A1: twin instances of identical submodel with distinct parameters plus foreign third-party Wasm evaluator with zero host/kernel patches",
+      "implementation": "crates/kernel/tests/pg_model_algebra.rs",
+      "caller": "scripts/testing/model_algebra.py",
+      "proof": "docs/evidence/architecture-v3/g2-model-algebra.json",
+      "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc"
+    },
+    "A2": {
+      "gain": "Verified A2: publishing v2 while v1 agreements have open obligations, open refund, and active billing period, deactivating optional provider, and process restart preserve pinned terms",
+      "implementation": "crates/kernel/tests/pg_model_algebra.rs",
+      "caller": "scripts/testing/model_algebra.py",
+      "proof": "docs/evidence/architecture-v3/g2-model-algebra.json",
+      "commit": "85106e1590eb2e26285d3d5c2e9fb544043944fc"
     }
   },
   "blocker": null
