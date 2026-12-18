@@ -3732,6 +3732,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/agent_eval_tests.py](../scripts/testing/agent_eval_tests.py) | Agent-evaluation tooling rejects malformed scenarios, detects every violation class, gates regressions and replays every provider wire. |
 | [scripts/testing/agent_eval_twin.py](../scripts/testing/agent_eval_twin.py) | Agent-evaluation shop twins: one private sandbox per scenario through native APIs, scenario seeds, credentials, write fingerprints and real agent-surface runs. |
 | [scripts/testing/agent_flow_work.py](../scripts/testing/agent_flow_work.py) | Native product event -> Flow proposal -> personal approval -> original durable work executor. |
+| [scripts/testing/agent_holdout.py](../scripts/testing/agent_holdout.py) | Score externally supplied blind results. The hidden briefs, agents and oracle live outside this repository. |
 | [scripts/testing/agent_work.py](../scripts/testing/agent_work.py) | An actual reviewed model plan writes two private records once through the native task worker. |
 | [scripts/testing/agent_work_restart.py](../scripts/testing/agent_work_restart.py) | Kill the actual approved-work Rust worker during its second managed save; checkpoint and record commit together. |
 | [scripts/testing/agent_work_template.py](../scripts/testing/agent_work_template.py) | Repeat completed native work through real outbox/Flow/approval owners; source evidence stays private. |
@@ -3804,9 +3805,11 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/payment_merchant_fixture.py](../scripts/testing/payment_merchant_fixture.py) | Neutral contract-fixture payment provider for the merchant payment contracts (disputes, payouts, off-session |
 | [scripts/testing/payment_multiple_captures.py](../scripts/testing/payment_multiple_captures.py) | Adversarial provider-neutral capture snapshots must leave native finance unchanged on rejection. |
 | [scripts/testing/payment_snapshot.py](../scripts/testing/payment_snapshot.py) | Force a committed provider receipt between POS cart admission and its status read. |
+| [scripts/testing/physical_baseline.py](../scripts/testing/physical_baseline.py) | Common order path across revisions for architecture_baseline.py. Time only the first commit. |
 | [scripts/testing/plugin_ownership.py](../scripts/testing/plugin_ownership.py) | Keep app implementation in its package; preserve shared runtimes and exact safety boundaries. |
 | [scripts/testing/pooler.py](../scripts/testing/pooler.py) | Owned real PgBouncer fixture: one backend, transaction pooling, never a forced privileged user. |
 | [scripts/testing/production_smoke.py](../scripts/testing/production_smoke.py) | Read-only production smoke checks: API health and build commit, Store API, Studio and Veyndo Start. |
+| [scripts/testing/profile_lifecycles.py](../scripts/testing/profile_lifecycles.py) | Exercise native obligations before and after a successor release, using a fresh minimal DB per selection. |
 | [scripts/testing/project_build.py](../scripts/testing/project_build.py) | Verify every local provider subset against the standard compiler, including missing-code controls. |
 | [scripts/testing/project_footprint.py](../scripts/testing/project_footprint.py) | Measure isolated project installations. The optional commerce run requires a migrated test DB. |
 | [scripts/testing/project_profiles.py](../scripts/testing/project_profiles.py) | Check the real offline host against the published native catalog and sample project changes. |
@@ -3830,6 +3833,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/source_inventory.py](../scripts/testing/source_inventory.py) | Generate/check exact production and verification module inventory; listings are not coverage. |
 | [scripts/testing/stripe_fixture.py](../scripts/testing/stripe_fixture.py) | Deterministic Stripe API fixture for the Stripe provider suite: recorded response shapes, idempotency replay, connected-account scoping; no network and no real keys. |
 | [scripts/testing/task_bindings.py](../scripts/testing/task_bindings.py) | Exercise real task dispatch, instance isolation, approval, validation and cross-channel receipts on an isolated test server. |
+| [scripts/testing/test_agent_holdout.py](../scripts/testing/test_agent_holdout.py) | Fixtures validate grading only. No test creates a production benchmark. |
 | [scripts/testing/test_ci_gate.py](../scripts/testing/test_ci_gate.py) | Negative controls for required-job admission and transferred coverage evidence. |
 | [scripts/testing/test_ci_scope.py](../scripts/testing/test_ci_scope.py) | CI routing regressions exercise real Git renames, missing history and sensitive mixed changes. |
 | [scripts/testing/test_integration_partitions.py](../scripts/testing/test_integration_partitions.py) | Prove complete, disjoint outer-suite admission before parallel CI can pass. |
