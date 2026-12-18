@@ -477,7 +477,26 @@ fn check_release(release: &Value, commit: &str, project: &str) -> Outcome {
             "The active build or project differs from the expected release",
         ));
     }
-    if release["status"] != "Verified" || !release["reasons"].as_array().is_some_and(Vec::is_empty)
+    let ledger = &release["releaseLedger"];
+    let recovery = &release["recovery"];
+    let outstanding = ledger["openObligations"].as_u64();
+    if release["status"] != "Verified"
+        || !release["reasons"].as_array().is_some_and(Vec::is_empty)
+        || ledger["databaseChecked"] != true
+        || ledger["designAuditsPassed"] != true
+        || ledger["externalBenchmarkStatus"] != "verified"
+        || !ledger["unmappedTaskActions"]
+            .as_array()
+            .is_some_and(Vec::is_empty)
+        || !ledger["builtinProfilesChecked"]
+            .as_u64()
+            .is_some_and(|n| n > 0)
+        || !ledger["registeredOperations"]
+            .as_u64()
+            .is_some_and(|n| n > 0)
+        || outstanding.is_none()
+        || recovery["openObligations"].as_u64() != outstanding
+        || recovery["canSwitchVersionSafely"].as_bool() != Some(outstanding == Some(0))
     {
         return Err(Failure::new(
             Exit::Findings,
@@ -519,6 +538,9 @@ async fn release_status(run: &Run, commit: Option<&str>, project: Option<&str>) 
         );
         for key in ["status", "commit", "projectDigest", "reasons"] {
             println!("{key}={}", output::cell(release.get(key)));
+        }
+        for key in ["openObligations", "canSwitchVersionSafely"] {
+            println!("{key}={}", output::cell(release["recovery"].get(key)));
         }
     }
     if let Some((c, p)) = expected {
@@ -604,6 +626,32 @@ mod tests {
         let c = "b".repeat(40);
         let p = "c".repeat(64);
         let mut report = json!({"status":"Verified","reasons":[],"commit":c,"projectDigest":p});
+        assert_eq!(
+            check_release(&report, &c, &p).unwrap_err().exit,
+            Exit::Findings
+        );
+        report["releaseLedger"] = json!({"registeredOperations":1, "builtinProfilesChecked":1,
+            "unmappedTaskActions":[], "openObligations":31, "databaseChecked":true,
+            "externalBenchmarkStatus":"verified", "designAuditsPassed":true});
+        report["recovery"] = json!({"openObligations":31,"canSwitchVersionSafely":false});
+        check_release(&report, &c, &p).unwrap();
+        for (path, replacement) in [
+            ("/releaseLedger/databaseChecked", json!(false)),
+            ("/releaseLedger/registeredOperations", json!(0)),
+            ("/releaseLedger/builtinProfilesChecked", json!(false)),
+            ("/releaseLedger/unmappedTaskActions", json!(["missing"])),
+            ("/recovery/openObligations", json!(25)),
+            ("/recovery/canSwitchVersionSafely", json!(true)),
+        ] {
+            let mut inconsistent = report.clone();
+            *inconsistent.pointer_mut(path).unwrap() = replacement;
+            assert_eq!(
+                check_release(&inconsistent, &c, &p).unwrap_err().exit,
+                Exit::Findings
+            );
+        }
+        report["releaseLedger"]["openObligations"] = json!(0);
+        report["recovery"] = json!({"openObligations":0,"canSwitchVersionSafely":true});
         check_release(&report, &c, &p).unwrap();
         for (commit, project) in [("other", p.as_str()), (c.as_str(), "other")] {
             assert_eq!(

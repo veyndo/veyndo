@@ -98,9 +98,18 @@ def verify(directory, metadata, pin, cli, server, shop):
     if (status['commit'] != metadata['commit'] or status['projectDigest'] != metadata['projectDigest']
             or status['status'] != 'Verified' or status['reasons'] != []):
         raise ValueError('Active project or build is unverified or differs from the CI checkout')
-    if clean_head() != metadata['commit'] or manifest != collect(directory, metadata):
-        raise ValueError('Checkout changed or evidence expired while checking the active project')
-    return {**metadata, 'manifestSha256': pin, 'suites': len(SUITES), 'shop': shop}
+    recovery = status.get('recovery')
+    if not isinstance(recovery, dict):
+        raise ValueError('Missing recovery status')
+    outstanding = recovery.get('openObligations')
+    if (type(outstanding) is not int or outstanding < 0
+            or recovery.get('canSwitchVersionSafely') is not (outstanding == 0)):
+        raise ValueError('Inconsistent version switch status')
+    if (clean_head() != metadata['commit'] or manifest != collect(directory, metadata)
+            or (directory / 'manifest.json').read_bytes() != manifest):
+        raise ValueError('Checkout or evidence changed or expired while checking the active project')
+    return {**metadata, 'manifestSha256': pin, 'suites': len(SUITES), 'shop': shop,
+            'openObligations': outstanding, 'canSwitchVersionSafely': recovery['canSwitchVersionSafely']}
 
 
 if __name__ == '__main__':

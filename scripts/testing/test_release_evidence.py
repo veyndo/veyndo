@@ -35,16 +35,32 @@ class Evidence(unittest.TestCase):
             (root / 'manifest.json').write_bytes(manifest)
             pin = ci.sha(manifest)
             args = (Path('veyndo'), 'https://staging.example.test', 'isolated')
-            active = dict(status='Verified', reasons=[], commit=meta['commit'], projectDigest=meta['projectDigest'])
+            active = dict(status='Verified', reasons=[], commit=meta['commit'], projectDigest=meta['projectDigest'],
+                          recovery=dict(openObligations=31, canSwitchVersionSafely=False))
             with patch.object(ci.subprocess, 'run') as cli:
                 with self.assertRaises(ValueError):
                     ci.verify(root, meta, '0' * 64, *args)
                 cli.assert_not_called()
                 cli.return_value.stdout = json.dumps({'release': active})
-                self.assertEqual(ci.verify(root, meta, pin, *args)['manifestSha256'], pin)
+                report = ci.verify(root, meta, pin, *args)
+                self.assertEqual(report['manifestSha256'], pin)
+                self.assertEqual(report['openObligations'], 31)
+                self.assertIs(report['canSwitchVersionSafely'], False)
+
+                def replace_manifest(*args, **kwargs):
+                    (root / 'manifest.json').write_bytes(manifest + b' ')
+                    return cli.return_value
+
+                cli.side_effect = replace_manifest
+                with self.assertRaisesRegex(ValueError, 'changed'):
+                    ci.verify(root, meta, pin, *args)
+                cli.side_effect = None
+                (root / 'manifest.json').write_bytes(manifest)
                 self.assertEqual(cli.call_args.args[0][-4:],
                                  ['--expect-commit', meta['commit'], '--expect-project', meta['projectDigest']])
-                for change in (dict(status='Unverified'), dict(reasons=['expired']),
+                for change in (dict(status='Unverified'), dict(reasons=['expired']), dict(recovery=None),
+                               dict(recovery=dict(openObligations=31, canSwitchVersionSafely=True)),
+                               dict(recovery=dict(openObligations=False, canSwitchVersionSafely=True)),
                                dict(commit='a' * 40), dict(projectDigest='a' * 64)):
                     cli.return_value.stdout = json.dumps({'release': {**active, **change}})
                     with self.assertRaises(ValueError):

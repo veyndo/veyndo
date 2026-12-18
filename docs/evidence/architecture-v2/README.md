@@ -100,6 +100,12 @@ python3 scripts/testing/release_evidence.py \
 
 Die vollständige Strukturprüfung für diese Änderung steht aus. Die verfügbare Arbeitskopie enthält über die GitHub-Schnittstelle geladene Dateien desselben Commits, aber keinen vollständigen Spiegel der externen Komponenten. `scripts/structure.py` lief bis zur Prüfung des unvollständigen Marketplace-Verzeichnisses. Die Prüfung von Plan, CLI, Protokollen und den formatierten Dateien lief separat. Der erfolgreiche Strukturtest des Vorgänger-Commits gilt nur für dessen Stand.
 
+### Erneute Prüfung nach dem Statusabruf
+
+- [x] Einen Austausch von `manifest.json` während der Statusabfrage im Test erzwungen. Der Prüfer liest auch das Manifest nach der Abfrage erneut. Der zweite Vergleich der Einzelberichte allein hätte diesen Austausch nicht erkannt.
+- [x] Der strikte CLI-Abruf prüft das Urteil gegen Datenbankprüfung, Aufgaben, Betriebsdaten und Zahl offener Verpflichtungen. Die separate Auskunft `canSwitchVersionSafely` bleibt bei offenen Verpflichtungen falsch. Über sieben lokale HTTP-Abrufe mit dem echten Rust-Auswerter, elf synthetischen Testprotokollen und vorgegebenen Zählern für 31 und null offene Verpflichtungen geprüft. Eine falsche Manifestprüfsumme führte zu `Unverified`. 25 CLI-Tests, drei Protokolltests, Formatierung und Clippy bestanden.
+- [ ] Die Zähler aus der echten Mandantendatenbank und die unabhängig erhobenen Protokolle müssen in der Zielumgebung geprüft werden.
+
 ## P04 · Vom Aufgabenplan zur Ausführung in der CLI
 
 - [x] [Plan und Suche](../../../sdks/cli/src/models.rs) zeigen die im Serververtrag enthaltenen Felder an. Der Aufrufer wählt Profil, Kanal, Aufgabe, Zustand und Aktion ausdrücklich. Die CLI sendet die Eingaben über das generierte Rust-SDK an den [Dispatcher](../../../src/modular_commerce/task_dispatch.rs). Die Argumentdatei kann weder die adressierte Aktion ersetzen noch die Bestätigung erteilen.

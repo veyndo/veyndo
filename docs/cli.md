@@ -278,9 +278,10 @@ veyndo --server "$SERVER" --shop "$SHOP" --json model release-status \
 Supply both values from outside the target server. Use the full Git SHA of the reviewed
 checkout and the `lockSha256` returned by the host's `--project-check` for the expected
 tenant lock. With both options, the CLI prints the response and exits with 7 for a
-different build or project, or 10 for a matching target without a verified verdict and
-an empty list of reasons. A successful check performs no deployment. It does not assert
-that the shop has no open obligations.
+different build or project. Exit 10 means the verdict, reasons, task coverage, database
+check, audit results or recovery totals are missing or inconsistent. A verified release
+can still have open obligations. Check `release.recovery.canSwitchVersionSafely` separately
+before switching versions. The status command performs no deployment.
 
 ## Output and exit codes
 

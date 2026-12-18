@@ -740,7 +740,7 @@
           "proof": "docs/evidence/architecture-v2/README.md"
         },
         {
-          "gain": "Die CLI vergleicht den aktiven Mandanten mit Commit und Projekt. Der Prüfer gleicht elf Rohprotokolle und das festgelegte Manifest vor und nach dem Abruf ab.",
+          "gain": "Die CLI vergleicht den aktiven Mandanten mit Commit und Projekt. Der Prüfer liest elf Rohprotokolle und das festgelegte Manifest vor und nach dem Abruf. Offene Verpflichtungen und möglicher Versionswechsel sind getrennt ausgewiesen.",
           "implementation": "sdks/cli/src/models.rs",
           "caller": "sdks/cli/src/main.rs",
           "proof": "scripts/testing/test_release_evidence.py"
