@@ -738,9 +738,15 @@
           "implementation": "crates/host/src/process.rs",
           "caller": "src/bootstrap.rs",
           "proof": "docs/evidence/architecture-v2/README.md"
+        },
+        {
+          "gain": "Die CLI vergleicht den aktiven Mandanten mit Commit und Projekt. Der Prüfer gleicht elf Rohprotokolle und das festgelegte Manifest vor und nach dem Abruf ab.",
+          "implementation": "sdks/cli/src/models.rs",
+          "caller": "sdks/cli/src/main.rs",
+          "proof": "scripts/testing/test_release_evidence.py"
         }
       ],
-      "remaining": "Unabhängigen CI-Bericht gegen denselben Commit und das aktive Projekt prüfen. L02–L04 bleiben offen."
+      "remaining": "Unabhängigen Lauf mit echten Rohprotokollen, extern bestätigter Prüfsumme und passendem Zielsystem nachweisen. L02–L04 bleiben offen."
     },
     "P01": {
       "work": [

@@ -81,3 +81,21 @@ Die [formale Nachprüfung](formal.json) betrifft 74 extrahierte Regeln beim Stan
 Die [Testauszüge](checks.txt) dienen der Nachvollziehbarkeit. Sie können keine Freigabe auslösen. In einem sauberen CI-Checkout zeichnet `scripts/testing/release_evidence.py --directory "$DIR" --environment "$ENV" --project "$DIGEST" SUITE COMMAND ...` die Ausgabe des Prüfauftrags außerhalb des Repositorys auf. Der Digest kommt aus dem aktiven Projekt. Nur eine geschützte Pipeline darf Prüfbefehle auswählen und Belege zusammenstellen. Jede Suite braucht echte Prüfungen mit PASS-Zeilen. Mit `collect` anstelle von Suite und Befehl prüft das Werkzeug alle elf getrennten Protokolle und erzeugt `manifest.json`. Die Deployment-Verantwortlichen setzen den geprüften SHA-256-Wert getrennt als `VEYNDO_RELEASE_SHA256`, den unveränderten Inhalt als `VEYNDO_RELEASE_EVIDENCE` und die Umgebung als `VEYNDO_ENVIRONMENT`. `VEYNDO_BUILD_COMMIT` muss beim Build feststehen. Eine vertrauenswürdige Pipeline und die externen Nachweise stehen noch aus.
 
 Für den Agentenvergleich legt ein unabhängiges Team vor dem ersten Lauf die SHA-256-Werte der unbekannten Briefings, drei Umgebungen, Varianten und Budgets fest. [Auswertung](../../../scripts/testing/agent_holdout.py) und [Negativtests](../../../scripts/testing/test_agent_holdout.py) verwerfen unvollständige Matrizen und wiederverwendete oder veränderte Dateien. Fehlversuche bleiben im Nenner. Pro Versuch müssen Ablauf, Funktionsprüfung, Übernahme durch einen zweiten Agenten und Blindbewertung jeweils separat vorliegen. Die Auswertung prüft Vollständigkeit und Dateiintegrität. Die Unabhängigkeit der Beteiligten und die Qualität der Belege muss das externe Team sicherstellen. Es wurden keine Pilotkunden oder externen Agenten beauftragt.
+
+## P00 · CI-Bericht mit dem aktiven Projekt vergleichen
+
+Die Abnahme läuft in einem separaten, sauberen Checkout des geprüften Commits. Die prüfende Stelle bezieht die Prüfsumme des Manifests aus der geschützten Freigabekonfiguration und den erwarteten Projektdigest aus der geprüften Lockdatei des Mandanten. Die CLI verwendet einen Zugang mit `settings.read`. Der folgende Aufruf liest den bestehenden Bericht und den Status des Shops. Er führt keine der eingereichten Befehlszeilen aus.
+
+```sh
+python3 scripts/testing/release_evidence.py \
+  --directory "$DIR" --environment "$ENV" --project "$DIGEST" \
+  --manifest-sha256 "$EXPECTED_SHA256" --cli "$CLI" \
+  --server "$SERVER" --shop "$SHOP" verify
+```
+
+- [x] Die Prüfung vergleicht alle elf Rohprotokolle mit dem festgelegten Manifest, vor und nach dem Statusabruf. Doppelte JSON-Felder, geänderte Dateien, eingerückte oder farbig markierte Fehler und übersprungene Tests sperren die Prüfung.
+- [x] Die CLI prüft Commit, aktives Projekt und Serverurteil. `cargo test --locked --manifest-path sdks/cli/Cargo.toml`, `python3 scripts/testing/test_release_evidence.py` und `python3 scripts/testing/commerce_plan_test.py` decken die Gegenproben ab. Kopien eines Arbeitsbelegs und wiederverwendete Prüfberichte zählen nicht als unabhängige Abnahme.
+- [x] Die vorherige [CI-Prüfung](https://github.com/veyndo/veyndo/actions/runs/50262100707) brach bei sechs Formatfehlern und der Funktionslänge des CLI-Dispatchers ab. Mit Prettier 3.9.9 und Clippy 1.100.1 lokal reproduziert und behoben. Die CLI bestand 22 Tests. Ein zusätzlicher lokaler HTTP-Test mit synthetischen Antworten prüfte die Rückgabecodes 0, 2, 6, 7 und 10.
+- [ ] Unabhängige Ausführung mit echten Berichten und dem aktiven Zielsystem. Der Server meldet Commit und Projektdigest. Für die Zuordnung von Umgebung und Manifest zum Ziel bleibt der vertrauenswürdige Betreiber erforderlich. Die hier geprüften Testprotokolle ersetzen keine unabhängige Freigabe.
+
+Die vollständige Strukturprüfung für diese Änderung steht aus. Die verfügbare Arbeitskopie enthält über die GitHub-Schnittstelle geladene Dateien desselben Commits, aber keinen vollständigen Spiegel der externen Komponenten. `scripts/structure.py` lief bis zur Prüfung des unvollständigen Marketplace-Verzeichnisses. Die Prüfung von Plan, CLI, Protokollen und den formatierten Dateien lief separat. Der erfolgreiche Strukturtest des Vorgänger-Commits gilt nur für dessen Stand.

@@ -8,7 +8,13 @@ const offerLine = z.object({
   id: z.string().min(1).max(200),
   label: z.string().min(1).max(300),
   commitment: z
-    .enum(["deliver", "grant_access", "reserve_window", "loan_and_return", "process_usage"])
+    .enum([
+      "deliver",
+      "grant_access",
+      "reserve_window",
+      "loan_and_return",
+      "process_usage",
+    ])
     .default("deliver"),
   charge: z.enum(["once", "recurring", "metered"]).default("once"),
   price: amount,
@@ -42,7 +48,8 @@ export const offerBundle = definePart({
     const t = storefrontText(language);
     const commitmentLabel = (c: z.infer<typeof offerLine>["commitment"]) => {
       if (c === "grant_access") return t("digitalKind");
-      if (c === "loan_and_return" || c === "reserve_window") return t("rentalKind");
+      if (c === "loan_and_return" || c === "reserve_window")
+        return t("rentalKind");
       if (c === "process_usage") return t("meteredKind");
       return t("physicalKind");
     };

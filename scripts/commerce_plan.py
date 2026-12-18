@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check Veyndo's implementation order and report the next missing platform capability."""
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -155,24 +156,33 @@ def master(state):
             "Expected P00 through P10 in order")
     open_items = []
     lines = []
+    reviews = set()
+    work = set()
+
+    def fingerprint(record):
+        return hashlib.sha256((ROOT / record["proof"]).read_bytes()).digest()
+
     for key, title in headings:
         stage = stages[key]
         require(isinstance(stage.get("work"), list), f"{key} missing implementation record")
         remaining = stage["remaining"].strip()
         for record in stage["work"]:
             evidence(record, key)
+            work.add(fingerprint(record))
         if remaining:
             open_items.append(key)
         else:
             require(stage["work"] and stage.get("review"), f"{key} needs work and independent review")
             evidence(stage["review"], key)
-            require(stage["review"]["proof"] not in {record["proof"] for record in stage["work"]},
-                    f"{key} needs a separate review report")
             require(not open_items, f"{key} cannot precede {open_items}")
+            report = fingerprint(stage["review"])
+            require(report not in reviews and report not in work, f"{key} needs a separate review report")
+            reviews.add(report)
         lines.extend(["", f"## {key} · {title}", ""])
         for record in stage["work"]:
             lines.append(f"- [{record['gain']}](../../../{record['proof']})")
         lines.append(f"- [ ] {remaining}" if remaining else f"- [x] [Abnahme](../../../{stage['review']['proof']})")
+    require(reviews.isdisjoint(work), "Each completed package needs a separate review report")
     return dict(headings), open_items, lines
 
 

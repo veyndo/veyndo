@@ -11,7 +11,8 @@ Einzelprüfungen zählen erst mit unabhängiger Gesamtabnahme für das jeweilige
 - [Freigabe prüft Build, Projekt, Ablaufzeit und elf getrennte Nachweise. Fehlende Belege liefern Gründe.](../../../scripts/testing/test_release_evidence.py)
 - [Startzeit und Bestellabschluss des Ausgangsstands gemessen](../../../docs/evidence/architecture-v2/f78ede2e.json)
 - [Je 20 physische Bestellungen einschließlich Wiederholung auf dem alten und dem neuen Stand gemessen](../../../docs/evidence/architecture-v2/README.md)
-- [ ] Unabhängigen CI-Bericht gegen denselben Commit und das aktive Projekt prüfen. L02–L04 bleiben offen.
+- [Die CLI vergleicht den aktiven Mandanten mit Commit und Projekt. Der Prüfer gleicht elf Rohprotokolle und das festgelegte Manifest vor und nach dem Abruf ab.](../../../scripts/testing/test_release_evidence.py)
+- [ ] Unabhängigen Lauf mit echten Rohprotokollen, extern bestätigter Prüfsumme und passendem Zielsystem nachweisen. L02–L04 bleiben offen.
 
 ## P01 · Modulvertrag, echte Installation und deterministischer Host
 

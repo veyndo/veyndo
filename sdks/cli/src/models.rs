@@ -1,10 +1,10 @@
 //! Modular business-model CLI commands built directly on the generated Rust SDK (`veyndo model …`).
 use crate::Run;
-use crate::failure::{Failure, Outcome};
+use crate::failure::{Exit, Failure, Outcome};
 use crate::output::{self, column};
 use clap::Subcommand;
 use serde_json::{Value, json};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use veyndo_sdk::RequestOptions;
 use veyndo_sdk::tools::{CommerceTasksPlanInput, CommerceToolsDiscoverInput};
 
@@ -63,23 +63,20 @@ pub enum ModelCommand {
     },
     /// Verify a signed handover and install its definitions and private preview.
     Import { file: PathBuf },
-    /// Show live release-readiness counts & four-tier verification report from the server
-    ReleaseStatus,
+    /// Show release readiness. Supply both pins to fail unless this exact release is verified.
+    ReleaseStatus {
+        /// Expected full build commit, supplied by the CI checkout.
+        #[arg(long, requires = "expect_project")]
+        expect_commit: Option<String>,
+        /// Expected project digest from the verified project lock.
+        #[arg(long, requires = "expect_commit")]
+        expect_project: Option<String>,
+    },
 }
 
 /// Dispatch `veyndo model …` subcommands via the generated `veyndo-sdk` client.
 pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
     let client = run.context.client()?;
-    let payload = |file: &PathBuf| -> Result<RequestOptions, Failure> {
-        let raw = std::fs::read(file)
-            .map_err(|e| Failure::invalid(format!("Cannot read {}: {e}", file.display())))?;
-        let body = serde_json::from_slice(&raw)
-            .map_err(|e| Failure::invalid(format!("Invalid JSON in {}: {e}", file.display())))?;
-        Ok(RequestOptions {
-            body: Some(body),
-            ..Default::default()
-        })
-    };
     let body = |value| RequestOptions {
         body: Some(value),
         ..Default::default()
@@ -190,20 +187,10 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
             return Ok(());
         }
         ModelCommand::Compile { file } => {
-            let raw = std::fs::read_to_string(&file)
-                .map_err(|e| Failure::invalid(format!("Cannot read {}: {e}", file.display())))?;
-            let body: Value = serde_json::from_str(&raw).map_err(|e| {
-                Failure::invalid(format!("Invalid JSON in {}: {e}", file.display()))
-            })?;
-            let val = json!(
-                client
-                    .orders()
-                    .post_merchant_commerce_models_compile(RequestOptions {
-                        body: Some(body),
-                        ..Default::default()
-                    })
-                    .await?
-            );
+            let val = client
+                .orders()
+                .post_merchant_commerce_models_compile(payload(&file)?)
+                .await?;
             if run.json() {
                 println!(
                     "{}",
@@ -215,26 +202,112 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
             }
             return Ok(());
         }
-        ModelCommand::ReleaseStatus => {
-            let val = client
-                .orders()
-                .get_merchant_commerce_release_status(RequestOptions::default())
-                .await?;
-            if run.json() {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&val)
-                        .map_err(|e| Failure::invalid(e.to_string()))?
-                );
-            } else {
-                println!(
-                    "templates={} operations={} modules={}",
-                    val["templatesCount"], val["operationsCount"], val["modulesCount"]
-                );
-            }
-            return Ok(());
+        ModelCommand::ReleaseStatus {
+            expect_commit,
+            expect_project,
+        } => {
+            return release_status(run, expect_commit.as_deref(), expect_project.as_deref()).await;
         }
     };
     output::json(&result);
     Ok(())
+}
+
+fn payload(file: &Path) -> Outcome<RequestOptions> {
+    let raw = std::fs::read(file)
+        .map_err(|e| Failure::invalid(format!("Cannot read {}: {e}", file.display())))?;
+    let body = serde_json::from_slice(&raw)
+        .map_err(|e| Failure::invalid(format!("Invalid JSON in {}: {e}", file.display())))?;
+    Ok(RequestOptions {
+        body: Some(body),
+        ..Default::default()
+    })
+}
+
+fn check_release(release: &Value, commit: &str, project: &str) -> Outcome {
+    if release["commit"] != commit || release["projectDigest"] != project {
+        return Err(Failure::new(
+            Exit::Conflict,
+            "The active build or project differs from the expected release",
+        ));
+    }
+    if release["status"] != "Verified" || !release["reasons"].as_array().is_some_and(Vec::is_empty)
+    {
+        return Err(Failure::new(
+            Exit::Findings,
+            "Release verification is incomplete",
+        ));
+    }
+    Ok(())
+}
+
+async fn release_status(run: &Run, commit: Option<&str>, project: Option<&str>) -> Outcome {
+    let expected = match (commit, project) {
+        (None, None) => None,
+        (Some(c), Some(p))
+            if c.len() == 40
+                && p.len() == 64
+                && c.bytes().chain(p.bytes()).all(|b| b.is_ascii_hexdigit()) =>
+        {
+            Some((c, p))
+        }
+        _ => {
+            return Err(Failure::invalid(
+                "Expected both a 40-digit commit and a 64-digit project digest",
+            ));
+        }
+    };
+    let value = run
+        .context
+        .client()?
+        .orders()
+        .get_merchant_commerce_release_status(RequestOptions::default())
+        .await?;
+    let release = &value["release"];
+    if run.json() {
+        output::json(&value);
+    } else {
+        println!(
+            "templates={} operations={} modules={}",
+            value["templatesCount"], value["operationsCount"], value["modulesCount"]
+        );
+        for key in ["status", "commit", "projectDigest", "reasons"] {
+            println!("{key}={}", output::cell(release.get(key)));
+        }
+    }
+    if let Some((c, p)) = expected {
+        check_release(release, c, p)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn release_requires_both_pins_and_a_positive_verdict_without_blockers() {
+        let c = "b".repeat(40);
+        let p = "c".repeat(64);
+        let mut report = json!({"status":"Verified","reasons":[],"commit":c,"projectDigest":p});
+        check_release(&report, &c, &p).unwrap();
+        for (commit, project) in [("other", p.as_str()), (c.as_str(), "other")] {
+            assert_eq!(
+                check_release(&report, commit, project).unwrap_err().exit,
+                Exit::Conflict
+            );
+        }
+        for (status, reasons) in [
+            ("Unverified", json!([])),
+            ("Verified", json!(["expired"])),
+            ("Verified", Value::Null),
+        ] {
+            report["status"] = json!(status);
+            report["reasons"] = reasons;
+            assert_eq!(
+                check_release(&report, &c, &p).unwrap_err().exit,
+                Exit::Findings
+            );
+        }
+    }
 }

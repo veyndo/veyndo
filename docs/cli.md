@@ -210,6 +210,24 @@ integration key, because a personal session expires after 12 hours. The Claude D
 snippet starts `veyndo mcp serve`, a stdio bridge that forwards each JSON-RPC line to the
 server with the stored credential, so no secret goes into the client's configuration.
 
+## Check the active project before a release
+
+`veyndo model release-status` shows the current shop's build commit, project digest, verdict
+and reasons. The default command succeeds when it retrieves a report, including an
+unverified one. The JSON representation remains the server response.
+
+```bash
+veyndo --server "$SERVER" --shop "$SHOP" --json model release-status \
+  --expect-commit "$COMMIT" --expect-project "$PROJECT_DIGEST"
+```
+
+Supply both values from outside the target server. Use the full Git SHA of the reviewed
+checkout and the `lockSha256` returned by the host's `--project-check` for the expected
+tenant lock. With both options, the CLI prints the response and exits with 7 for a
+different build or project, or 10 for a matching target without a verified verdict and
+an empty list of reasons. A successful check performs no deployment. It does not assert
+that the shop has no open obligations.
+
 ## Output and exit codes
 
 Tables go to stdout and notes to stderr; `--json` makes stdout one JSON document (or one JSON
@@ -226,7 +244,7 @@ line per entry with `app logs --follow`).
 | 6 | Invalid input: file, CSV, plan, manifest or argument value refused |
 | 7 | Conflict with newer state; review again and retry |
 | 8 | Server unreachable, busy, rate limited or over quota |
-| 10 | A check reported findings (`app validate`, `ops check`, `agent eval`) |
+| 10 | A check reported findings (`app validate`, `ops check`, `agent eval`, pinned `model release-status`) |
 
 ## Server address
 

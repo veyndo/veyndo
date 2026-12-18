@@ -33,6 +33,26 @@ class ProofTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'cannot precede'):
             plan.master(state)
 
+    def test_review_cannot_reuse_work_through_alias_or_copy(self):
+        packages = {f'P{i:02}': dict(work=[], remaining='open') for i in range(11)}
+        state = dict(architectureV2=packages)
+        with tempfile.TemporaryDirectory(dir=plan.ROOT) as folder:
+            root = Path(folder)
+            document = root / 'work.md'
+            document.write_text('Implementation evidence')
+            copy_path = root / 'copy.md'
+            copy_path.write_bytes(document.read_bytes())
+            work = dict(self.record, proof=str(document.relative_to(plan.ROOT)))
+            for path in (work['proof'].replace('/work.md', '/./work.md'), str(copy_path.relative_to(plan.ROOT))):
+                packages['P00'].update(work=[work], remaining='', review=dict(self.record, proof=path))
+                with self.assertRaisesRegex(ValueError, 'separate review'):
+                    plan.master(state)
+            copy_path.write_text('Separate assessment')
+            self.assertEqual(plan.master(state)[1][0], 'P01')
+            packages['P01'].update(work=[work], remaining='', review=packages['P00']['review'])
+            with self.assertRaisesRegex(ValueError, 'separate review'):
+                plan.master(state)
+
     def test_partition(self):
         root = plan.PLAN
         self.addCleanup(setattr, plan, 'PLAN', root)

@@ -1,5 +1,6 @@
 """Negative controls for CI evidence provenance, freshness and raw output."""
 import json
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -24,8 +25,50 @@ class Evidence(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ci.collect(root, meta)
 
+    def test_recheck_pinned_report_against_live_build_and_project(self):
+        meta = dict(commit='b' * 40, environment='isolated', projectDigest='c' * 64)
+        with tempfile.TemporaryDirectory() as temp, patch.object(ci, 'clean_head', return_value=meta['commit']):
+            root = Path(temp)
+            for name in ci.SUITES:
+                ci.record(root, name, [sys.executable, '-c', f'print("PASS {name}")'], meta)
+            manifest = ci.collect(root, meta)
+            (root / 'manifest.json').write_bytes(manifest)
+            pin = ci.sha(manifest)
+            args = (Path('veyndo'), 'https://staging.example.test', 'isolated')
+            active = dict(status='Verified', reasons=[], commit=meta['commit'], projectDigest=meta['projectDigest'])
+            with patch.object(ci.subprocess, 'run') as cli:
+                with self.assertRaises(ValueError):
+                    ci.verify(root, meta, '0' * 64, *args)
+                cli.assert_not_called()
+                cli.return_value.stdout = json.dumps({'release': active})
+                self.assertEqual(ci.verify(root, meta, pin, *args)['manifestSha256'], pin)
+                self.assertEqual(cli.call_args.args[0][-4:],
+                                 ['--expect-commit', meta['commit'], '--expect-project', meta['projectDigest']])
+                for change in (dict(status='Unverified'), dict(reasons=['expired']),
+                               dict(commit='a' * 40), dict(projectDigest='a' * 64)):
+                    cli.return_value.stdout = json.dumps({'release': {**active, **change}})
+                    with self.assertRaises(ValueError):
+                        ci.verify(root, meta, pin, *args)
+                cli.side_effect = subprocess.CalledProcessError(10, ['veyndo'])
+                with self.assertRaises(subprocess.CalledProcessError):
+                    ci.verify(root, meta, pin, *args)
+                cli.reset_mock()
+                receipt = root / 'checkout.json'
+                before = receipt.read_text()
+                for bad in (before.replace('"exitCode": 0', '"exitCode": false'),
+                            '{"exitCode": 1,' + before[1:], '{"other": 1,' + before[1:]):
+                    receipt.write_text(bad)
+                    with self.assertRaises(ValueError):
+                        ci.collect(root, meta)
+                receipt.write_text(before)
+                (root / 'checkout.log').write_text('PASS replacement')
+                with self.assertRaises(ValueError):
+                    ci.verify(root, meta, pin, *args)
+                cli.assert_not_called()
+
     def test_reject_incomplete_jobs(self):
-        for log in (b'', b'PASS ', b'SKIP one\nPASS two', b'FAIL'):
+        for log in (b'', b'PASS ', b'SKIP one\nPASS two', b'FAIL',
+                    b'PASS one\n  SKIP two', b'PASS one\n\x1b[31mFAIL two\x1b[0m'):
             with self.assertRaises(ValueError):
                 ci.counts(log)
 
