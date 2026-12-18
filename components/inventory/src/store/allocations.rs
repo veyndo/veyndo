@@ -166,3 +166,17 @@ pub async fn list_for_resource(
     .fetch_all(tx)
     .await?)
 }
+
+/// List recent capacity pools configured for `tenant`.
+pub async fn list_pools(tx: &mut PgConnection, tenant: &str) -> Result<Vec<CapacityPoolRow>> {
+    Ok(sqlx::query_as!(
+        CapacityPoolRow,
+        r#"SELECT resource_key, total_capacity, unit
+           FROM capacity_pools
+           WHERE tenant=$1
+           ORDER BY updated_at DESC, resource_key ASC LIMIT 25"#,
+        tenant
+    )
+    .fetch_all(tx)
+    .await?)
+}

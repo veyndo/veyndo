@@ -194,6 +194,78 @@ const text = {
     fr: "Enregistrer répartition et payer",
     es: "Registrar reparto y liberar pago",
   },
+  overviewRefresh: {
+    en: "Refresh live PostgreSQL state",
+    de: "Live-Bestand aus PostgreSQL laden",
+    fr: "Actualiser l’état PostgreSQL",
+    es: "Actualizar estado en PostgreSQL",
+  },
+  overviewHeading: {
+    en: "Persisted PostgreSQL models, agreements & ledgers",
+    de: "Gespeicherte PostgreSQL-Modelle, Verträge & Bestände",
+    fr: "Modèles, accords et registres PostgreSQL",
+    es: "Modelos, acuerdos y registros en PostgreSQL",
+  },
+  modelsHeading: {
+    en: "Compiled models",
+    de: "Kompilierte Modelle",
+    fr: "Modèles compilés",
+    es: "Modelos compilados",
+  },
+  agreementsHeading: {
+    en: "Version-pinned agreements",
+    de: "Versionierte Abschlüsse",
+    fr: "Accords versionnés",
+    es: "Acuerdos versionados",
+  },
+  poolsHeading: {
+    en: "Capacity pools",
+    de: "Kapazitäts-Pools",
+    fr: "Pools de capacité",
+    es: "Grupos de capacidad",
+  },
+  entitlementsHeading: {
+    en: "Entitlements & rentals",
+    de: "Rechte & Mieten",
+    fr: "Droits et locations",
+    es: "Accesos y alquileres",
+  },
+  splitsHeading: {
+    en: "Splits & rated metering periods",
+    de: "Splits & bewertete Messperioden",
+    fr: "Répartitions et périodes tarifées",
+    es: "Repartos y periodos tarificados",
+  },
+  selectRowBtn: {
+    en: "Load into workbench",
+    de: "Übernehmen",
+    fr: "Charger",
+    es: "Cargar",
+  },
+  customJsonHeading: {
+    en: "Custom recursive ModelDefinition compiler",
+    de: "Eigener rekursiver Modell-Compiler (JSON)",
+    fr: "Compilateur de modèle JSON récursif",
+    es: "Compilador personalizado de modelos (JSON)",
+  },
+  customJsonLabel: {
+    en: "Recursive model bundle JSON",
+    de: "Rekursive Modelldefinition (JSON)",
+    fr: "Définition JSON du modèle récursif",
+    es: "Definición JSON del modelo recursivo",
+  },
+  compileCustomBtn: {
+    en: "Compile & persist custom JSON",
+    de: "Eigenes JSON kompilieren & speichern",
+    fr: "Compiler et enregistrer le JSON",
+    es: "Compilar y guardar JSON",
+  },
+  invalidJsonErr: {
+    en: "Invalid JSON model bundle",
+    de: "Ungültiges JSON-Modellbündel",
+    fr: "Bundle JSON invalide",
+    es: "JSON de modelo inválido",
+  },
   profiles: {
     "physical-goods": {
       en: "Physical goods",

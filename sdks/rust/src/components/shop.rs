@@ -63,6 +63,15 @@ impl ShopApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/commerce/overview` · permission `orders.read`
+    pub async fn get_merchant_commerce_overview(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/commerce/overview", &[], options)
+            .await
+    }
     /// `GET /api/merchant/legal/requests` · permission `customers.read`
     pub async fn get_merchant_legal_requests(
         &self,

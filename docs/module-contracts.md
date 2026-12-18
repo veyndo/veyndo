@@ -26,7 +26,7 @@ Required, optional, projection and host describe the target installation contrac
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 0 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 2 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
-| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 6 | 3 | 164 | 9 | 44 | 4 |
+| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 6 | 3 | 164 | 9 | 45 | 4 |
 | [studio](#studio) | `studio.workspace@1.2.0` | 12 | 8 | 3 | 198 | 16 | 41 | 9 |
 
 ## apps

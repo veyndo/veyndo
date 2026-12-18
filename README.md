@@ -64,11 +64,11 @@ Verified directly against **PostgreSQL 17.11** (row-level tenant isolation, `SEL
 </table>
 
 <details>
-<summary><strong>More screenshots: Veyndo Studio Order Management & Model Compiler</strong></summary>
+<summary><strong>More screenshots: PostgreSQL Explorer &amp; Custom Compiler, Studio Orders &amp; Mobile Responsive Views (390×844)</strong></summary>
 
-| Studio Orders Detail | Recursive Model Compiler & Release Gates |
-| --- | --- |
-| ![Veyndo Studio Orders Detail](docs/assets/readme/showcase-studio-orders.png) | ![Veyndo Studio Model Compiler](docs/assets/readme/showcase-studio-model-compiler.png) |
+| Studio Live PostgreSQL Explorer &amp; JSON Compiler | Studio Orders Detail | Mobile Storefront (`#commerce-flow`) | Mobile Studio (`Geschäftsmodelle`) |
+| --- | --- | --- | --- |
+| ![Studio Live Explorer](docs/assets/readme/showcase-studio-overview-compiler.png) | ![Studio Orders Detail](docs/assets/readme/showcase-studio-orders.png) | <img src="docs/assets/readme/showcase-mobile-storefront-flow.png" width="220" alt="Mobile Storefront Flow" /> | <img src="docs/assets/readme/showcase-mobile-studio.png" width="220" alt="Mobile Studio Business Models" /> |
 
 </details>
 
@@ -169,7 +169,10 @@ const plan = await client.mcp.call("commerce.tasks.plan", {
   profileId: "combined-messdienst",
   channel: "storefront",
 });
+const overview = await client.shop.getMerchantCommerceOverview();
 ```
+
+See [`sdks/typescript/examples/modular-app.ts`](sdks/typescript/examples/modular-app.ts) for a complete runnable Team-B integration covering goal-based tool discovery, recursive sub-model compilation, and live PostgreSQL state inspection.
 
 ---
 
@@ -181,10 +184,10 @@ All architecture gates and real PostgreSQL 17.11 integration runs are versioned 
 | --- | --- | --- |
 | **Architecture Plan Completion** | **100 / 100** work packages, **6 / 6** proofs, **36 / 36** channel traces | [`python3 scripts/commerce_plan.py check`](docs/plans/agent-commerce/CHECKLIST.md) |
 | **Modular Rust Components** | **22** components (`1,680` Rust source files, `220` PostgreSQL tables, `0` mutual crate cycles) | [`python3 scripts/components.py`](docs/module-contracts.md) |
-| **HTTP API & Authorization** | **531** route/method pairs, **396** explicit route permissions (`0` wildcard fallbacks) | [`python3 scripts/api_catalogue.py`](docs/reference/api-v1.md) |
+| **HTTP API & Authorization** | **532** route/method pairs, **397** explicit route permissions (`0` wildcard fallbacks) | [`python3 scripts/api_catalogue.py`](docs/reference/api-v1.md) |
 | **Native Operations & MCP** | **246** typed operations shared across HTTP, MCP (`POST /mcp`), CLI, and SDKs | [`extensions/sdk/generated/operations.json`](docs/business-capabilities.md) |
 | **Generated Client SDKs** | **73** generated SDK files across TypeScript, Python, and Rust + OpenAPI 3.1 contracts | [`python3 scripts/sdks/generate.py --check`](docs/sdks.md) |
-| **PostgreSQL & SQLx Integrity** | **2,884** schema statements, **1,726** offline SQLx-checked queries against PG 17.11 | [`scripts/schema_baseline.py`](docs/rust-services.md) |
+| **PostgreSQL & SQLx Integrity** | **2,884** schema statements, **1,733** offline SQLx-checked queries against PG 17.11 | [`scripts/schema_baseline.py`](docs/rust-services.md) |
 | **Frontend Build & Localization** | **236** Vitest test files (**1,365** tests), **7,276** EN/DE/ES/FR keys, `tsc` + Vite build | `npm --prefix frontend test` |
 | **Rust Kernel & Domain Crates** | Clean offline test suites across `veyndo-host`, `veyndo-pricing`, `veyndo-inventory`, `veyndo-orders`, `veyndo-payments`, `veyndo-cli` | [`docs/evidence/modular-commerce-release.md`](docs/evidence/modular-commerce-release.md) |
 

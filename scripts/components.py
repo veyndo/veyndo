@@ -520,7 +520,8 @@ def main(argv=None):
     broken['components'][busiest]['glob_imports'] -= 1
     assert any('files with a glob import' in line for line in findings(Tree(mapping=broken))[0]), 'a new glob import must fail'
     broken = json.loads(json.dumps(tree.map))
-    broken['components'][busiest]['untyped_access'] = max(0, broken['components'][busiest].get('untyped_access', 0) - 1)
+    untyped_busiest = max(broken['components'], key=lambda name: broken['components'][name].get('untyped_access', 0))
+    broken['components'][untyped_busiest]['untyped_access'] -= 1
     assert any('untyped field accesses' in line for line in findings(Tree(mapping=broken))[0]), 'a new untyped access must fail'
     broken = json.loads(json.dumps(tree.map))
     # The inference crate used to be counted for intelligence, which made identity and intelligence a crate cycle.

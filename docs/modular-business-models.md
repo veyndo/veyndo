@@ -22,7 +22,7 @@ flowchart TB
 
 | Layer | Repository Owners | Guarantee |
 | --- | --- | --- |
-| **Kernel & Compiler** | [`crates/kernel`](../crates/kernel/), [`crates/host`](../crates/host/), [`crates/modules`](../crates/modules/), [`crates/port-contracts`](../crates/port-contracts/) | Deterministic version resolution, cycle rejection, SHA-256 fingerprint, capability & permission contracts (`396` explicit route rights, zero wildcard fallback) |
+| **Kernel & Compiler** | [`crates/kernel`](../crates/kernel/), [`crates/host`](../crates/host/), [`crates/modules`](../crates/modules/), [`crates/port-contracts`](../crates/port-contracts/) | Deterministic version resolution, cycle rejection, SHA-256 fingerprint, capability & permission contracts (`397` explicit route rights, zero wildcard fallback) |
 | **Domain Primitives** | `inventory/0017`, `pricing/0016`, `orders/0018`, `payments/0019` | PostgreSQL 17 persistence with forced Tenant RLS (`FORCE ROW LEVEL SECURITY`), domain-neutral `SubjectRef` / `OfferLineRef` identifiers |
 | **Capabilities** | [`components/`](../components/) (`22` components) | Owned data, forward-only migrations (`0002+`), typed inputs, explicit port traits |
 | **Business Models** | [`crates/host/src/composition.rs`](../crates/host/src/composition.rs), [`crates/host/src/agreement.rs`](../crates/host/src/agreement.rs) | Version-pinned `business_model_agreements`; upgrading or retiring a model never invalidates existing customer obligations |
@@ -88,9 +88,10 @@ Each capability module publishes its workflow contract once as a **`TaskSpec`** 
 
 2. **Embeddable Custom Elements (`<veyndo-commerce-flow>` & Siblings)** ship in `frontend/dist/mcp/storefront-parts.js` (`<veyndo-offer-bundle>`, `<veyndo-capacity-slot>`, `<veyndo-entitlement-list>`, `<veyndo-usage-meter>`, `<veyndo-commerce-flow>`) so any external storefront or web application can host interactive Veyndo business models without rewriting host chrome.
 
-3. **Veyndo Studio (`#merchant` -> Business Models / *Geschäftsmodelle*)** gives operators one workspace to switch profiles/channels, inspect generated `TaskSpec` plans, compile linked sub-models, check release gates, discover permitted tools by keyword, generate 3 WCAG-verified Brand Directions, and execute live PostgreSQL operations (pools, metering, entitlements, rentals, splits, reconciliation):
+3. **Veyndo Studio (`#merchant` -> Business Models / *Geschäftsmodelle*)** gives operators one workspace to switch profiles/channels, inspect generated `TaskSpec` plans, compile linked sub-models or custom recursive `ModelDefinition` JSON bundles directly in PostgreSQL, browse persisted models/agreements/pools/entitlements/rentals/splits/period ratings (`GET /api/merchant/commerce/overview`) with one-click workbench selection, check release gates, discover permitted tools by keyword, generate 3 WCAG-verified Brand Directions, and execute live PostgreSQL operations:
 
    ![Veyndo Studio Business Models & TaskSpec Console](assets/readme/showcase-studio-business-models.png)
+   ![Veyndo Studio PostgreSQL Overview & Custom JSON Compiler](assets/readme/showcase-studio-overview-compiler.png)
 
 ---
 
@@ -121,7 +122,7 @@ veyndo model release-status
 
 ### Goal-Based MCP Discovery (`POST /mcp`)
 
-Instead of overwhelming an agent context window with all `246` tool schemas, agents call `commerce.tools.discover` (e.g. `{"q": "metering"}`) first and receive only the permitted tool definitions matching their tenant role, delegation budget, and goal.
+Instead of overwhelming an agent context window with all `246` tool schemas, agents call `commerce.tools.discover` (e.g. `{"q": "metering"}`) first and receive only the permitted tool definitions matching their tenant role, delegation budget, and goal. See [`sdks/typescript/examples/modular-app.ts`](../sdks/typescript/examples/modular-app.ts) for an end-to-end external integration example.
 
 ### Secret-Free Tenant Handover (`handover/export` & `handover/import`)
 

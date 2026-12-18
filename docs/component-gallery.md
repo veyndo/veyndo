@@ -1195,6 +1195,8 @@ a.vy-button {
 .vy-sf-bundle-head,.vy-sf-slots-head,.vy-sf-entitlements-head,.vy-sf-flow-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.5rem}
 .vy-sf-bundle-lines,.vy-sf-entitlement-rows,.vy-sf-flow-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
 .vy-sf-bundle-line,.vy-sf-entitlement-row,.vy-sf-meter-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem}
+.vy-sf-entitlement-row>div{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.vy-sf-entitlement-row small{color:var(--vy-color-muted);font-size:var(--vy-font-size-xs)}
 .vy-sf-slot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.5rem}
 .vy-sf-slot-card{display:flex;flex-direction:column;gap:.35rem;padding:.75rem;border:1px solid var(--vy-color-border);border-radius:var(--vy-radius-md,8px)}
 .vy-sf-flow-step{padding:.75rem;border:1px solid var(--vy-color-border);border-radius:var(--vy-radius-md,8px);display:flex;flex-direction:column;gap:.4rem}

@@ -969,6 +969,28 @@ async fn release_status_http(State(a): State<App>, h: RequestContext) -> Result<
     })))
 }
 
+async fn commerce_overview_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    let t = merchant(&a, &h)?;
+    let mut tx = a.core.db.begin().await?;
+    let models = order_store::list_model_definitions(&mut tx, &t).await?;
+    let agreements = order_store::list_agreements(&mut tx, &t).await?;
+    let pools = cap_store::list_pools(&mut tx, &t).await?;
+    let entitlements = order_store::list_recent_entitlements(&mut tx, &t).await?;
+    let rentals = order_store::list_recent_rentals(&mut tx, &t).await?;
+    let splits = split_store::list_splits(&mut tx, &t).await?;
+    let period_ratings = meter_store::list_period_ratings(&mut tx, &t).await?;
+    tx.commit().await?;
+    Ok(Json(json!({
+        "models": models,
+        "agreements": agreements,
+        "pools": pools,
+        "entitlements": entitlements,
+        "rentals": rentals,
+        "splits": splits,
+        "periodRatings": period_ratings,
+    })))
+}
+
 fn load_profile(id: &str) -> Result<BusinessModelProfile> {
     if let Some(p) = BusinessModelProfile::builtin(id) {
         return Ok(p);
@@ -1654,5 +1676,10 @@ pub(crate) fn router() -> Router<App> {
             "/api/merchant/commerce/release/status",
             &[("GET", "settings.read")],
             get(release_status_http),
+        )
+        .secure_route(
+            "/api/merchant/commerce/overview",
+            &[("GET", "orders.read")],
+            get(commerce_overview_http),
         )
 }

@@ -205,6 +205,7 @@ export const routeSources = {
   "GET /api/merchant/commerce/methods/{area}/{id}/dependencies":
     "src/routes.rs",
   "POST /api/merchant/commerce/models/compile": "src/modular_commerce.rs",
+  "GET /api/merchant/commerce/overview": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/reconcile": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/release/status": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/rentals": "src/modular_commerce.rs",

@@ -420,3 +420,81 @@ pub async fn list_rentals_for_order(
     .fetch_all(tx)
     .await?)
 }
+
+/// Stored compiled business-model definition summary for Studio & inspection views.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredModelDefinition {
+    pub model_id: String,
+    pub version: String,
+    pub compiled_digest: String,
+    pub definition: Value,
+}
+
+/// List recent compiled business-model definitions for `tenant`.
+pub async fn list_model_definitions(
+    tx: &mut PgConnection,
+    tenant: &str,
+) -> Result<Vec<StoredModelDefinition>> {
+    Ok(sqlx::query_as!(
+        StoredModelDefinition,
+        r#"SELECT model_id, version, compiled_digest, definition
+           FROM business_model_definitions
+           WHERE tenant=$1
+           ORDER BY created_at DESC, model_id ASC LIMIT 25"#,
+        tenant
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
+/// List recent version-pinned business-model agreements for `tenant`.
+pub async fn list_agreements(
+    tx: &mut PgConnection,
+    tenant: &str,
+) -> Result<Vec<StoredAgreement>> {
+    Ok(sqlx::query_as!(
+        StoredAgreement,
+        r#"SELECT agreement_id, model_id, model_version, compiled_digest, providers, obligations, open_obligations, status, revision
+           FROM business_model_agreements
+           WHERE tenant=$1
+           ORDER BY created_at DESC, agreement_id ASC LIMIT 25"#,
+        tenant
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
+/// List recent order entitlements for `tenant`.
+pub async fn list_recent_entitlements(
+    tx: &mut PgConnection,
+    tenant: &str,
+) -> Result<Vec<StoredEntitlement>> {
+    Ok(sqlx::query_as!(
+        StoredEntitlement,
+        r#"SELECT id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision
+           FROM order_entitlements
+           WHERE tenant=$1
+           ORDER BY created_at DESC, id ASC LIMIT 25"#,
+        tenant
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
+/// List recent rental handovers for `tenant`.
+pub async fn list_recent_rentals(
+    tx: &mut PgConnection,
+    tenant: &str,
+) -> Result<Vec<StoredRental>> {
+    Ok(sqlx::query_as!(
+        StoredRental,
+        r#"SELECT id, order_id, resource_key, allocation_id, state, deposit_minor, deposit_captured_minor, revision
+           FROM order_rentals
+           WHERE tenant=$1
+           ORDER BY created_at DESC, id ASC LIMIT 25"#,
+        tenant
+    )
+    .fetch_all(tx)
+    .await?)
+}

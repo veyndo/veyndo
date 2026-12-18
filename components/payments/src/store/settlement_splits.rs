@@ -161,3 +161,20 @@ pub async fn record_refund_split(
 
     Ok(parts)
 }
+
+/// List recent multi-party settlement splits for `tenant`.
+pub async fn list_splits(
+    tx: &mut PgConnection,
+    tenant: &str,
+) -> Result<Vec<StoredSettlementSplit>> {
+    Ok(sqlx::query_as!(
+        StoredSettlementSplit,
+        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision
+           FROM order_settlement_splits
+           WHERE tenant=$1
+           ORDER BY updated_at DESC, order_id ASC LIMIT 25"#,
+        tenant
+    )
+    .fetch_all(tx)
+    .await?)
+}

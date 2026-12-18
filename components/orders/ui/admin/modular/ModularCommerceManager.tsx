@@ -1,5 +1,5 @@
 /** Modular commerce operator console: TaskSpec surface generation, model composition, live PostgreSQL operations, design preview and release checks. */
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button, Notice, TextInput } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import {
@@ -53,6 +53,93 @@ type DesignView = {
   audits: Array<{ passed: boolean; openDecisions: string[] }>;
 };
 
+type OverviewData = {
+  models: Array<{ modelId: string; version: string; compiledDigest: string }>;
+  agreements: Array<{
+    agreementId: string;
+    modelId: string;
+    modelVersion: string;
+    status: string;
+    openObligations: number;
+  }>;
+  pools: Array<{ resourceKey: string; totalCapacity: number; unit: string }>;
+  entitlements: Array<{
+    id: string;
+    orderId: string;
+    subjectId: string;
+    holderId: string;
+    state: string;
+    usedCount: number;
+    maxUses?: number | null;
+  }>;
+  rentals: Array<{
+    id: string;
+    orderId: string;
+    resourceKey: string;
+    state: string;
+    depositMinor: number;
+  }>;
+  splits: Array<{
+    orderId: string;
+    currency: string;
+    grossMinor: number;
+    releasedParties: unknown[];
+  }>;
+  periodRatings: Array<{
+    subscriptionId: string;
+    periodKey: string;
+    totalUnits: number;
+    totalMinor: number;
+    currency: string;
+  }>;
+};
+
+const DEFAULT_CUSTOM_MODEL = JSON.stringify(
+  {
+    rootId: "nordmess-custom",
+    versionReq: "^1.0.0",
+    definitions: [
+      {
+        id: "nordmess-metering-sub",
+        version: "1.0.0",
+        parameters: {},
+        entries: [
+          {
+            kind: "capability",
+            entryId: "metering",
+            capability: "pricing.metering",
+            version: "^1.0.0",
+          },
+        ],
+        exports: ["metering"],
+      },
+      {
+        id: "nordmess-custom",
+        version: "1.0.0",
+        parameters: {},
+        entries: [
+          {
+            kind: "capability",
+            entryId: "fulfilment",
+            capability: "orders.fulfilment",
+            version: "^1.0.0",
+          },
+          {
+            kind: "sub_model",
+            instanceId: "usage",
+            modelId: "nordmess-metering-sub",
+            version: "^1.0.0",
+            bindings: {},
+          },
+        ],
+        exports: ["fulfilment", "usage.metering"],
+      },
+    ],
+  },
+  null,
+  2,
+);
+
 export default function ModularCommerceManager({
   request,
 }: {
@@ -78,6 +165,23 @@ export default function ModularCommerceManager({
   const [tasks, setTasks] = useState<TaskPlanView | null>(null);
   const [tools, setTools] = useState<DiscoverView | null>(null);
   const [design, setDesign] = useState<DesignView | null>(null);
+  const [overview, setOverview] = useState<OverviewData | null>(null);
+  const [customJson, setCustomJson] = useState(DEFAULT_CUSTOM_MODEL);
+
+  const loadOverview = useCallback(async () => {
+    try {
+      const ov = (await request("/api/merchant/commerce/overview")) as OverviewData | undefined;
+      if (ov && typeof ov === "object" && Array.isArray(ov.models)) {
+        setOverview(ov);
+      }
+    } catch {
+      /* optional initial hydration; manual button surfaces any errors */
+    }
+  }, [request]);
+
+  useEffect(() => {
+    void loadOverview();
+  }, [loadOverview]);
 
   async function run<T>(fn: () => Promise<T>, onOk: (val: T) => void) {
     setBusy(true);
@@ -85,6 +189,7 @@ export default function ModularCommerceManager({
     try {
       const val = await fn();
       onOk(val);
+      void loadOverview();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -489,6 +594,23 @@ export default function ModularCommerceManager({
             onClick={() =>
               run(
                 () =>
+                  request("/api/merchant/commerce/overview") as Promise<OverviewData>,
+                (ov) => {
+                  setOverview(ov);
+                  setSummary(`${ov.models.length} / ${ov.agreements.length} / ${ov.pools.length}`);
+                },
+              )
+            }
+          >
+            {m("overviewRefresh")}
+          </Button>
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                () =>
                   request("/api/merchant/commerce/reconcile", {
                     orderId,
                     openBalanceMinor: 0,
@@ -504,6 +626,173 @@ export default function ModularCommerceManager({
           </Button>
         </div>
       </section>
+
+      <section className="panel" aria-label={m("customJsonHeading")}>
+        <h2>{m("customJsonHeading")}</h2>
+        <div className="field-row">
+          <label style={{ width: "100%" }}>
+            <span>{m("customJsonLabel")}</span>
+            <textarea
+              rows={8}
+              value={customJson}
+              onChange={(e) => setCustomJson(e.target.value)}
+              style={{ width: "100%", fontFamily: "monospace" }}
+            />
+          </label>
+        </div>
+        <div className="field-row">
+          <Button
+            type="button"
+            tone="secondary"
+            disabled={busy}
+            onClick={() =>
+              run(
+                async () => {
+                  let parsed: unknown;
+                  try {
+                    parsed = JSON.parse(customJson);
+                  } catch {
+                    throw new Error(m("invalidJsonErr"));
+                  }
+                  return (await request("/api/merchant/commerce/models/compile", parsed)) as {
+                    rootId: string;
+                    digest: string;
+                  };
+                },
+                (compiled) => setSummary(`${compiled.rootId} · ${compiled.digest.slice(0, 12)}`),
+              )
+            }
+          >
+            {m("compileCustomBtn")}
+          </Button>
+        </div>
+      </section>
+
+      {overview && (
+        <section className="panel" aria-label={m("overviewHeading")}>
+          <h2>{m("overviewHeading")}</h2>
+          {overview.models.length > 0 && (
+            <>
+              <h3>{m("modelsHeading")}</h3>
+              <ul>
+                {overview.models.map((mod) => (
+                  <li key={`${mod.modelId}@${mod.version}`}>
+                    <strong>{mod.modelId}</strong>@{mod.version} ·{" "}
+                    <code>{mod.compiledDigest.slice(0, 12)}</code>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {overview.agreements.length > 0 && (
+            <>
+              <h3>{m("agreementsHeading")}</h3>
+              <ul>
+                {overview.agreements.map((agr) => (
+                  <li key={agr.agreementId}>
+                    <strong>{agr.agreementId}</strong> · {agr.modelId}@{agr.modelVersion} ·{" "}
+                    {agr.status} ({agr.openObligations})
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {overview.pools.length > 0 && (
+            <>
+              <h3>{m("poolsHeading")}</h3>
+              <ul>
+                {overview.pools.map((pool) => (
+                  <li key={pool.resourceKey}>
+                    <strong>{pool.resourceKey}</strong> · {pool.totalCapacity} ({pool.unit}){" "}
+                    <Button
+                      type="button"
+                      tone="secondary"
+                      onClick={() => {
+                        setResourceKey(pool.resourceKey);
+                        setCapacity(String(pool.totalCapacity));
+                      }}
+                    >
+                      {m("selectRowBtn")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {(overview.entitlements.length > 0 || overview.rentals.length > 0) && (
+            <>
+              <h3>{m("entitlementsHeading")}</h3>
+              <ul>
+                {overview.entitlements.map((ent) => (
+                  <li key={ent.id}>
+                    <strong>{ent.subjectId}</strong> · {ent.orderId} ({ent.state}) ·{" "}
+                    {ent.usedCount}/{ent.maxUses ?? "∞"}{" "}
+                    <Button
+                      type="button"
+                      tone="secondary"
+                      onClick={() => {
+                        setOrderId(ent.orderId);
+                        setSubjectKey(ent.subjectId);
+                      }}
+                    >
+                      {m("selectRowBtn")}
+                    </Button>
+                  </li>
+                ))}
+                {overview.rentals.map((rent) => (
+                  <li key={rent.id}>
+                    <strong>{rent.resourceKey}</strong> · {rent.orderId} ({rent.state} ·{" "}
+                    {rent.depositMinor}){" "}
+                    <Button
+                      type="button"
+                      tone="secondary"
+                      onClick={() => {
+                        setOrderId(rent.orderId);
+                        setResourceKey(rent.resourceKey);
+                      }}
+                    >
+                      {m("selectRowBtn")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {(overview.splits.length > 0 || overview.periodRatings.length > 0) && (
+            <>
+              <h3>{m("splitsHeading")}</h3>
+              <ul>
+                {overview.splits.map((sp) => (
+                  <li key={sp.orderId}>
+                    <strong>{sp.orderId}</strong> · {sp.grossMinor} {sp.currency} (
+                    {sp.releasedParties.length}){" "}
+                    <Button
+                      type="button"
+                      tone="secondary"
+                      onClick={() => setOrderId(sp.orderId)}
+                    >
+                      {m("selectRowBtn")}
+                    </Button>
+                  </li>
+                ))}
+                {overview.periodRatings.map((rt) => (
+                  <li key={`${rt.subscriptionId}:${rt.periodKey}`}>
+                    <strong>{rt.subscriptionId}</strong> · {rt.periodKey} · {rt.totalUnits} →{" "}
+                    {rt.totalMinor} {rt.currency}{" "}
+                    <Button
+                      type="button"
+                      tone="secondary"
+                      onClick={() => setSubId(rt.subscriptionId)}
+                    >
+                      {m("selectRowBtn")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
 
       {tasks && (
         <section className="panel" aria-label={m("tasksHeading")}>

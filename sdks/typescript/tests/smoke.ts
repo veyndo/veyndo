@@ -56,8 +56,8 @@ const cart = await store.v1.storefrontCartsCreate({}, { idempotencyKey: cartKey 
 const again = await store.v1.storefrontCartsCreate({}, { idempotencyKey: cartKey });
 check(cart.token === again.token && typeof cart.revision === "number", "v1 replays a POST with the same Idempotency-Key");
 
-const found = row(await store.mcp.call("catalog.search", { limit: 2 }));
-check(found.elements.length === 2, "typed catalog.search");
+const found = await store.mcp.call("catalog.search", { limit: 2 });
+check(Array.isArray(found.elements) && found.elements.length === 2, "typed catalog.search");
 const invalid = await expectError(() => store.mcp.call("catalog.search", { limit: 0 }), 400, "validation_error");
 check(invalid.problems[0]?.pointer === "/limit", "tool validation pointer");
 await expectError(() => store.mcp.call("merchant.products", {}), 403, "permission_denied");
@@ -81,7 +81,7 @@ const key = row(
 );
 const integration = anonymous.with({ auth: Auth.integrationKey(key.key), tenant: account.workspace });
 check((await integration.mcp.listTools()).some((tool) => tool.name === "merchant.products"), "integration key sees merchant tools");
-check(Array.isArray(row(await integration.mcp.call("merchant.products", { limit: 5 })).elements), "typed merchant.products");
+check(Array.isArray((await integration.mcp.call("merchant.products", { limit: 5 })).elements), "typed merchant.products");
 check(Array.isArray((await integration.v1.merchantProductsList({ limit: 5, sort: "-price" })).data), "v1 merchant products with an integration key");
 await expectError(() => integration.identity.getWorkspaceIntegrations(), 403, "permission_denied");
 console.log("PASS TypeScript SDK: health, store pagination, typed HTTP/MCP failures, API v1, personal session, integration key and MCP tools");

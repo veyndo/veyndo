@@ -169,3 +169,33 @@ pub async fn rate_period(
         rated,
     })
 }
+
+/// Summary row for a rated metered billing period stored in PostgreSQL.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PeriodRatingRow {
+    pub subscription_id: String,
+    pub period_key: String,
+    pub tariff_version: String,
+    pub currency: String,
+    pub total_units: i64,
+    pub overage_units: i64,
+    pub total_minor: i64,
+}
+
+/// List recent metered period ratings for `tenant`.
+pub async fn list_period_ratings(
+    tx: &mut PgConnection,
+    tenant: &str,
+) -> Result<Vec<PeriodRatingRow>> {
+    Ok(sqlx::query_as!(
+        PeriodRatingRow,
+        r#"SELECT subscription_id, period_key, tariff_version, currency, total_units, overage_units, total_minor
+           FROM usage_period_ratings
+           WHERE tenant=$1
+           ORDER BY rated_at DESC, subscription_id ASC LIMIT 25"#,
+        tenant
+    )
+    .fetch_all(tx)
+    .await?)
+}

@@ -248,6 +248,20 @@ describe("modular commerce UI surfaces", () => {
           ],
         };
       }
+      if (path === "/api/merchant/commerce/overview") {
+        return {
+          models: [{ modelId: "nordmess-bundle", version: "1.0.0", compiledDigest: "deadbeefcafe01" }],
+          agreements: [{ agreementId: "agr-nm-1", modelId: "nordmess-bundle", modelVersion: "1.0.0", status: "open", openObligations: 1 }],
+          pools: [{ resourceKey: "montage-team-a", totalCapacity: 6, unit: "slot" }],
+          entitlements: [],
+          rentals: [],
+          splits: [],
+          periodRatings: [],
+        };
+      }
+      if (path === "/api/merchant/commerce/models/compile") {
+        return { rootId: "nordmess-custom", digest: "customdigest1234" };
+      }
       return { digest: "abcdef123456", operationsCount: 246, modulesCount: 22 };
     });
 
@@ -281,6 +295,18 @@ describe("modular commerce UI surfaces", () => {
         totalCapacity: 4,
         unit: "unit",
       }),
+    );
+
+    await waitFor(() => expect(screen.getByText("nordmess-bundle")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /Load into workbench|Übernehmen/i }));
+    expect((screen.getByLabelText(/Capacity resource key|Kapazitäts-Ressource/i) as HTMLInputElement).value).toBe("montage-team-a");
+
+    fireEvent.click(screen.getByRole("button", { name: /Compile & persist custom JSON|Eigenes JSON kompilieren & speichern/i }));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        "/api/merchant/commerce/models/compile",
+        expect.objectContaining({ rootId: "nordmess-custom" }),
+      ),
     );
   });
 });

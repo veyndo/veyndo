@@ -793,7 +793,7 @@
         "core"
       ],
       "foreign_tables": {},
-      "glob_imports": 8,
+      "glob_imports": 7,
       "untyped_access": 97,
       "sql_outside_store": 0,
       "runtime_sql": 0,

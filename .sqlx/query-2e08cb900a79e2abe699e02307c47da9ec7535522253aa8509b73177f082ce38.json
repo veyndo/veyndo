@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, order_id, resource_key, allocation_id, state, deposit_minor, deposit_captured_minor, revision\n           FROM order_rentals\n           WHERE tenant=$1\n           ORDER BY created_at DESC, id ASC LIMIT 25",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_rentals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_rentals",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "resource_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_rentals",
+            "name": "resource_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "allocation_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_rentals",
+            "name": "allocation_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_rentals",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "deposit_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_rentals",
+            "name": "deposit_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "deposit_captured_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_rentals",
+            "name": "deposit_captured_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "revision",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_rentals",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2e08cb900a79e2abe699e02307c47da9ec7535522253aa8509b73177f082ce38"
+}

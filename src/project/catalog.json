@@ -273,7 +273,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "7deb472763f3e672d7ec8a78b16fa095758902eecc4d610d544df80c36bd5402",
+    "sourceHash": "fa1159964b138157da8c7b82cf00ab22eb075c77434d51a14e42eccf615fc0f7",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -1569,7 +1569,7 @@
       "GET /store-api/commerce/entitlements/{holder}",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "f846dc1d653d17c426ce497d61f1568ebdcce0b0cd3f2315005c66b1b19b332f",
+    "sourceHash": "9a6ca972f992c828f1f53530b866d7935074a86bbfc7a5c3ed75566c83f0e736",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2464,7 +2464,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "4e0bcef478dcdf7f536f25e206a8fd8a1b5f52835bdcd033dbc825c0dbe91161",
+    "sourceHash": "d73bf46fb9f21cf74048c70b498ede6a94875f11968fbd9e2ec93a49e2b03aa9",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2925,7 +2925,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "cb779257492fb2b6b5b2e30a9db11ac76529a48c515cdc0a0191a9e802c5610a",
+    "sourceHash": "f06376768dc2a02fabce54362aedc197b32e34d1b5fcda907535d44859635d34",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -3157,7 +3157,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "41c5086543bc15e297760992dfbf6a34f3fa68c7c0e78831dacd193459252a71",
+    "sourceHash": "1a64e43ca872d90e200c8d34e9426ac55a28752a4ecf9a0719be031ecc8aae19",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -3546,7 +3546,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "a5cafbb32c346136e9d6e7db4470cb9ab8ff0c3419ab5584ef82aba12d46539e",
+    "sourceHash": "f779309d815ddc7288af2cc3f384b1c2883c8387611f715a3e3562a2ba042203",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3682,7 +3682,7 @@
       "pricing": "optional",
       "shipping": "optional"
     },
-    "contractHash": "07e8ccb4e0304580c9800d18efa37256906fed90f1aa12a88f0394a0ab50e19f",
+    "contractHash": "f910f3db0022eb138b6776b4745ac9c10ec566960409e483e0b65f0dc2837703",
     "events": [
       "cache.invalidate.v1.json",
       "commerce.configured.v1.json",
@@ -3781,6 +3781,7 @@
       "GET /api/merchant/commerce/channels/{channel}",
       "PUT /api/merchant/commerce/channels/{channel}",
       "GET /api/merchant/commerce/methods/{area}/{id}/dependencies",
+      "GET /api/merchant/commerce/overview",
       "GET /api/merchant/legal/requests",
       "PUT /api/merchant/legal/requests/{id}",
       "GET /api/platform/ai",
