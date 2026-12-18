@@ -6660,15 +6660,55 @@
       "sha256": "e99baa49ca1c0fa110ee898c07de6a9ed0fed5475c4945bf5b04235f4164cf43",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
+    "crates/kernel/src/allocation.rs": {
+      "status": "unproved",
+      "sha256": "be306a2c8d6f7255b21f3a18928f32be57079ee924899d2397df289021daf51c",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+    },
+    "crates/kernel/src/binding.rs": {
+      "status": "unproved",
+      "sha256": "c1b8986c1de5dcc777e572b952928cb1ace2a6d40cade61cc57903ea9ab9f56e",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+    },
     "crates/kernel/src/contract_tests.rs": {
       "status": "unproved",
       "sha256": "2f1fc8e160d366a59cb713664377c222c0cc38096686baf6a35083bae6d282c0",
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
+    "crates/kernel/src/effects.rs": {
+      "status": "unproved",
+      "sha256": "13004e713a4aa0820b073ef4301a8d0ffb9f91f5609791016b73f65157e6994f",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+    },
+    "crates/kernel/src/ledger.rs": {
+      "status": "unproved",
+      "sha256": "a5fbc6ac8ca81ce9024d463323731f48897ee6e726c5489e366862cb51caf3f2",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+    },
     "crates/kernel/src/lib.rs": {
       "status": "unproved",
-      "sha256": "784b8e9a13aae748af73871464f3921a9ae64bce2f7e6ce0c32f385e17f3ffbd",
-      "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
+      "sha256": "c8ce6bbf35b84ddd068bbf9d5495567ec6b7ae0aba5820eecce436f881946a49",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+    },
+    "crates/kernel/src/obligation_dag.rs": {
+      "status": "unproved",
+      "sha256": "79a91e1c25473b396f556e20f43dfe4057f9b27fca9d2b5e555f6d84bb47b038",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+    },
+    "crates/kernel/src/principal.rs": {
+      "status": "unproved",
+      "sha256": "5f69b19cf070a0110e56d93ff1d8136084be8b603516fcad3694c5b2123bb2ca",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+    },
+    "crates/kernel/src/traits.rs": {
+      "status": "unproved",
+      "sha256": "5d77c760a3936a92749aa3bb9325a2f9d055251136af3de515add54c3658310c",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
+    },
+    "crates/kernel/src/valuation.rs": {
+      "status": "unproved",
+      "sha256": "04d0f25e3f0c26086ceb47e812aa92c946783be25dac6438991f8598c1e54954",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
     "crates/kernel/src/verified_kernel/access.rs": {
       "status": "extracted-policy",
@@ -6709,6 +6749,11 @@
       "status": "extracted-policy",
       "sha256": "9a986555ac16afaa3ad4dfd23075ff73aab36fe6f10aeb71c16c92f4d4d6fd9d",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+    },
+    "crates/kernel/src/wasm.rs": {
+      "status": "unproved",
+      "sha256": "624f90b6af04e889afdbbf5e731e378f2cf43cd073a579def5bb12f1fc69f182",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
     "crates/load/src/compare.rs": {
       "status": "unproved",
@@ -10097,8 +10142,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "b3e9cb7e7257ca031e0e70bdfa385c673f3c982e08ae346bfab62d0b39d72786",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "7a936b525d8a95123f33a1b55a728d474622cbc3fa6e8793daed39bfee778f07",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -10912,8 +10957,8 @@
       "review": "Review checksummed fresh-install projections and transactional completion of procurement tables and their four foreign keys. Check reduced startup, original ledger order, RLS, order preservation and full installations."
     },
     "Cargo.lock": {
-      "sha256": "e95751bf8f7f6bb174489e662923604259faabd88d738523de37ac3b4aba1013",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "956777b1af54d06ab10670756ea2d6d2f93079e7cfe9b28479b2d1a99986b340",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
     "Cargo.toml": {
       "sha256": "4e096bb25d6c25ec86a73b8345d2efdba9ef014f7b0571c6f7a523fafe0480ff",
@@ -11030,6 +11075,10 @@
     "components/core/migrations/0015-operations-telemetry.sql": {
       "sha256": "eeb0bc2262e05cfcf8f5ea7dd91dd522d28cd7289dd4cc6d307d6f73cbe48507",
       "review": "Wave 4 release bundle: R4 API v1, R5 extensibility and R8a operations merged; R8a core migration renumbered 0013 -> 0015 beside R5 0013 and R4 0014; adapters and stores only, nothing newly claimed as proved"
+    },
+    "components/core/migrations/0020-kernel-atoms.sql": {
+      "sha256": "ca041077db758ac5d7290392b193660bcff4d44ea539887ef88a26b1060e2454",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
     "components/customers/migrations/0001-baseline.sql": {
       "sha256": "4223bca9299cbb90099550bbe723648a678b48f822445d381bb915b6d9c02a03",
@@ -11152,8 +11201,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components.json": {
-      "sha256": "2cfd862711145e1431dec3f7c907ae113728573de0bfdec303c7c5248fb317c6",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "625bbaad905312d55dad00ef85c39161c4233b5cc12a9f4aca1a8e440070232c",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
     "components.lock.json": {
       "sha256": "e612f70f99902097d08c451f6f51404954cd5611138375e13e39b14ff20af18a",
@@ -11292,8 +11341,8 @@
       "review": "Extract shared project types, dependency resolution, canonical lock verification and HTTP drain into neutral veyndo-host. Only explicit empty projects skip business startup. Reject partial process selections before bootstrap, preflight tenant locks and retain host admission and workspace validation. Compared three previous plans and locks byte for byte, checked rehashed tampering, four empty process lifecycles, legacy shop and four tenant profiles. No change to extracted policies."
     },
     "crates/kernel/Cargo.toml": {
-      "sha256": "0fbd08914bdb10f97378f135b3e11e0ec5a5763296c92a2f34d31ee82158ee23",
-      "review": "Review compiler-enforced foundation crates with unchanged native owners; native provider read-tool aliases and current authorization, private checkpoint continuation and versioned prompt evidence; fixed subscriber acknowledgements preserve commit gaps, independent quarantine and explicit replay; traced requests/tasks/outbox without payloads; exact decimal-to-minor-unit rounding retains legacy price boundary; real SQL poison-isolation regression passes and workspace unit/clippy checks pass"
+      "sha256": "a68b2902de824876279510d1049047abfd711f339eb4d5a3c9ec4c97a9db2ac8",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
     "crates/load/Cargo.toml": {
       "sha256": "c376bd116035322cdf079065c344f0d36fc0f281a9024eb2fcb513a478aa4798",
@@ -11304,8 +11353,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "34bbc11a5279c0c2b7613943b2aa4aefbe1f6e18abc582d94f875aaebf085fb8",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "49e85ff8032c38e5b36b2441812056f27bf6fddd912a865c482b5180cf7fab22",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -11320,8 +11369,8 @@
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "deploy/Dockerfile": {
-      "sha256": "8f6856327dd7fc1b516fa28547fc584b916deced0d58508d9c5e0221089f01b1",
-      "review": "R1 dataset tool: new workspace member tools/dataset; Cargo.lock adds only veyndo-dataset; deploy/Dockerfile copies tools/ in the build stage only (reviewed and approved by the owner on 2026-11-30)"
+      "sha256": "813d636e685c5153e7cfff15392dd1ecc8b9187707bd59d83bfdc46a44f02012",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
     "extensions/apps/marketplaces/Cargo.lock": {
       "sha256": "2b38dfedc96b9acb5ff19003964e3fcb1daa33df27ef594eb29bf4cdd1821e81",
@@ -11524,8 +11573,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "e8b25b3d47018668ac0de7ae53ac13e6c555018d8cdb1dfbf79d572215b4bafe",
-      "review": "Phase 0 operations.rs unit test isolation fix"
+      "sha256": "207bc6b3ef839ac3fe3ffbb91329c51c82e04cfab5e3b042cf99268ff755d41e",
+      "review": "Phase 1 pure 7-atom microkernel modules and Wasmtime valuation port"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

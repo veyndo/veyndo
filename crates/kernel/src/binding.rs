@@ -1,0 +1,161 @@
+//! Atom 4 (Binding): ModelLock, OfferVersion, Quote, immutable Agreement, and Amendment snapshots.
+use crate::obligation_dag::{ObligationEdge, ObligationNode};
+use crate::traits::{KernelError, canonical_sha256};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+/// Declarative model specification compiled against a ProjectLock.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelDefinition {
+    pub model_id: String,
+    pub version: String,
+    #[serde(default)]
+    pub required_capabilities: Vec<String>,
+    #[serde(default)]
+    pub parameters: BTreeMap<String, serde_json::Value>,
+    #[serde(default)]
+    pub obligations: Vec<ObligationNode>,
+    #[serde(default)]
+    pub edges: Vec<ObligationEdge>,
+}
+
+/// Content-addressed compiled model blueprint; immutable once published.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelLock {
+    pub id: String,
+    pub model_id: String,
+    pub version: String,
+    pub project_lock_digest: String,
+    pub digest: String,
+    pub definition: ModelDefinition,
+}
+
+/// Versioned commercial offer bound to a compiled ModelLock.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfferVersion {
+    pub tenant: String,
+    pub id: String,
+    pub model_lock_id: String,
+    pub offer_version: i32,
+    pub digest: String,
+    pub parameters: BTreeMap<String, serde_json::Value>,
+    pub active: bool,
+}
+
+/// Time-limited server-computed Quote bound to OfferVersion + ValuationPort digest.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Quote {
+    pub tenant: String,
+    pub id: String,
+    pub offer_id: String,
+    pub offer_version: i32,
+    pub principal_id: String,
+    pub digest: String,
+    pub valuation_output: serde_json::Value,
+    pub currency: String,
+    pub total_minor: i64,
+    pub expires_at_epoch_secs: i64,
+    pub consumed: bool,
+}
+
+/// Immutable economic commitment freezing OfferVersion, ModelLock, Quote, and provider digests.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Agreement {
+    pub tenant: String,
+    pub id: String,
+    pub quote_id: String,
+    pub offer_id: String,
+    pub offer_version: i32,
+    pub offer_digest: String,
+    pub model_lock_id: String,
+    pub model_lock_digest: String,
+    pub quote_digest: String,
+    pub pinned_provider_digests: BTreeMap<String, String>,
+    pub agreement_digest: String,
+    pub parties: Vec<String>,
+    pub state: String,
+    pub idempotency_key: String,
+    pub revision: i64,
+}
+
+/// Append-only change proposal / executed amendment on an active Agreement.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Amendment {
+    pub tenant: String,
+    pub id: String,
+    pub agreement_id: String,
+    pub amendment_seq: i32,
+    pub delta_dag: serde_json::Value,
+    pub delta_ledger: serde_json::Value,
+    pub state: String,
+    pub proposer_principal_id: String,
+    pub approved_by_principal_id: Option<String>,
+    pub digest: String,
+    pub idempotency_key: String,
+}
+
+/// Compute cryptographic Agreement digest binding (OfferVersionDigest, ModelLockDigest, QuoteDigest, PinnedProviderDigests).
+pub fn compute_agreement_digest(
+    offer_digest: &str,
+    model_lock_digest: &str,
+    quote_digest: &str,
+    pinned_provider_digests: &BTreeMap<String, String>,
+) -> Result<String, KernelError> {
+    canonical_sha256(&(
+        offer_digest,
+        model_lock_digest,
+        quote_digest,
+        pinned_provider_digests,
+    ))
+    .map_err(KernelError::internal)
+}
+
+/// Bind an unconsumed non-expired Quote into an immutable Agreement.
+pub fn freeze_agreement(
+    quote: &Quote,
+    offer: &OfferVersion,
+    model_lock: &ModelLock,
+    pinned_provider_digests: BTreeMap<String, String>,
+    parties: Vec<String>,
+    idempotency_key: String,
+    now_epoch_secs: i64,
+) -> Result<Agreement, KernelError> {
+    if quote.tenant != offer.tenant {
+        return Err(KernelError::unauthorized("tenant mismatch between quote and offer"));
+    }
+    if quote.consumed {
+        return Err(KernelError::conflict("quote has already been committed into an agreement"));
+    }
+    if now_epoch_secs >= quote.expires_at_epoch_secs {
+        return Err(KernelError::conflict("quote expired; request a fresh quote"));
+    }
+    let agreement_digest = compute_agreement_digest(
+        &offer.digest,
+        &model_lock.digest,
+        &quote.digest,
+        &pinned_provider_digests,
+    )?;
+    Ok(Agreement {
+        tenant: quote.tenant.clone(),
+        id: uuid::Uuid::new_v4().to_string(),
+        quote_id: quote.id.clone(),
+        offer_id: offer.id.clone(),
+        offer_version: offer.offer_version,
+        offer_digest: offer.digest.clone(),
+        model_lock_id: model_lock.id.clone(),
+        model_lock_digest: model_lock.digest.clone(),
+        quote_digest: quote.digest.clone(),
+        pinned_provider_digests,
+        agreement_digest,
+        parties,
+        state: "active".into(),
+        idempotency_key,
+        revision: 1,
+    })
+}

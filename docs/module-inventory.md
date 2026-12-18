@@ -525,8 +525,16 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/surface_channels.rs](../crates/host/src/surface_channels.rs) | Deterministic Storefront, Embedded Web Component and Admin surface derivation from TaskSpec (I03–I05, J01–J05). |
 | [crates/host/src/tasks.rs](../crates/host/src/tasks.rs) | Public TaskSpec contract, deterministic channel planner, protected manual-region merge and UI package contributions (N07, G01–G03, G06–G07, E05). |
 | [crates/host/src/templates.rs](../crates/host/src/templates.rs) | Machine-readable project template catalog shared by CLI and project assistant (K04). |
+| [crates/kernel/src/allocation.rs](../crates/kernel/src/allocation.rs) | Atom 2 (Scarcity & Allocation): Capacity/slot/window pools, logical-TTL holds without workers, and conservation invariant. |
+| [crates/kernel/src/binding.rs](../crates/kernel/src/binding.rs) | Atom 4 (Binding): ModelLock, OfferVersion, Quote, immutable Agreement, and Amendment snapshots. |
 | [crates/kernel/src/contract_tests.rs](../crates/kernel/src/contract_tests.rs) | Executable u64 edge/sequence regressions against independent u128 arithmetic, complementing universal Lean proofs. |
-| [crates/kernel/src/lib.rs](../crates/kernel/src/lib.rs) | Pure extracted admission policies, without transport or database dependencies. |
+| [crates/kernel/src/effects.rs](../crates/kernel/src/effects.rs) | Atom 7 (Effect & Attestation): Strict outbox boundary outside DB TX, Unknown reconciliation, and immutable proofs. |
+| [crates/kernel/src/ledger.rs](../crates/kernel/src/ledger.rs) | Atom 6 (Conserved Ledger): Append-only multi-asset double-entry accounting with conservation invariant. |
+| [crates/kernel/src/lib.rs](../crates/kernel/src/lib.rs) | Pure extracted admission policies plus the 7-atom economic microkernel and Ring-0 runtime. |
+| [crates/kernel/src/obligation_dag.rs](../crates/kernel/src/obligation_dag.rs) | Atom 5 (Obligation DAG): Acyclic bilateral commitments, topological verification, and precondition readiness. |
+| [crates/kernel/src/principal.rs](../crates/kernel/src/principal.rs) | Atom 1 (Principal & Mandate): External-ID-first identities, delegated mandates, budget caps, and approval ceilings. |
+| [crates/kernel/src/traits.rs](../crates/kernel/src/traits.rs) | Core trait contracts, canonical lock resolution, and verb dispatch types for Ring-0 and Ring-1 ports. |
+| [crates/kernel/src/valuation.rs](../crates/kernel/src/valuation.rs) | Atom 3 (Valuation & Policy): Deterministic side-effect-free input/output schemas and native Rust reference evaluator. |
 | [crates/kernel/src/verified_kernel/access.rs](../crates/kernel/src/verified_kernel/access.rs) | Extracted access policies; pure bool/u64 decisions used by native consumers. |
 | [crates/kernel/src/verified_kernel/agents.rs](../crates/kernel/src/verified_kernel/agents.rs) | Planning-only ingress and private continuation admission; identity and time are verified by native adapters. |
 | [crates/kernel/src/verified_kernel/apps.rs](../crates/kernel/src/verified_kernel/apps.rs) | Extracted apps policies; pure bool/u64 decisions used by native consumers. |
@@ -535,6 +543,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/kernel/src/verified_kernel/fulfillment.rs](../crates/kernel/src/verified_kernel/fulfillment.rs) | Extracted fulfillment policies; pure bool/u64 decisions used by native consumers. |
 | [crates/kernel/src/verified_kernel/intelligence.rs](../crates/kernel/src/verified_kernel/intelligence.rs) | Extracted intelligence policies; pure bool/u64 decisions used by native consumers. |
 | [crates/kernel/src/verified_kernel.rs](../crates/kernel/src/verified_kernel.rs) | Public facade for the closed, domain-owned Rust policies extracted to Lean. |
+| [crates/kernel/src/wasm.rs](../crates/kernel/src/wasm.rs) | Ring-1 isolated Wasmtime/WIT ValuationPort with deterministic fuel & memory limits. |
 | [crates/load/src/compare.rs](../crates/load/src/compare.rs) | Comparison: the SLO table of a run, regressions against a baseline run, and a CI exit status. |
 | [crates/load/src/config.rs](../crates/load/src/config.rs) | Scenario, profile, dataset and SLO files: typed, validated, loaded by name from the fixture directory. |
 | [crates/load/src/main.rs](../crates/load/src/main.rs) | `veyndo-load`: command line for runs, comparisons and fixture checks; a client, never part of the server. |
@@ -1258,6 +1267,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/migrations/0013-custom-types.sql](../components/core/migrations/0013-custom-types.sql) | Custom types (expand, R5 extensibility). A custom type is a merchant-defined set of typed |
 | [components/core/migrations/0014-api-idempotency.sql](../components/core/migrations/0014-api-idempotency.sql) | API v1 idempotency keys (expand, R4). Every v1 POST carries an Idempotency-Key; for routes whose |
 | [components/core/migrations/0015-operations-telemetry.sql](../components/core/migrations/0015-operations-telemetry.sql) | Operations telemetry and expiring operator overrides (expand, R8a operator console). |
+| [components/core/migrations/0020-kernel-atoms.sql](../components/core/migrations/0020-kernel-atoms.sql) | Expand migration 0020 (core): Add the 18 authoritative 7-atom microkernel tables, |
 | [components/core/src/access.rs](../components/core/src/access.rs) | Admission facts of one shop and sales channel, read once per request and shared by every later check. |
 | [components/core/src/admission/relay.rs](../components/core/src/admission/relay.rs) | Short, bounded relay admission waiting before contacting the independent Checkout service. |
 | [components/core/src/admission/tests.rs](../components/core/src/admission/tests.rs) | Regression checks for Core admission limits and the Checkout relay retry interval. |

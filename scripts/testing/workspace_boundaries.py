@@ -162,7 +162,7 @@ EXTERNAL = {
     'veyndo-provider-stripe': {'axum', 'base64', 'chrono', 'hmac', 'reqwest', 'serde_json', 'sha2', 'sqlx', 'tokio'},
     'veyndo-app-authority': {'zeroize', 'hmac', 'sha2', 'uuid', 'sqlx', 'reqwest', 'serde', 'serde_json', 'aes-gcm', 'base64'},
     'veyndo-marketplaces': {'axum', 'tokio', 'serde', 'serde_json', 'sha2', 'hmac', 'ring', 'chrono', 'reqwest'},
-    'veyndo-kernel': set(),
+    'veyndo-kernel': {'serde', 'serde_json', 'semver', 'sha2', 'uuid', 'tokio', 'async-trait', 'sqlx', 'wasmtime', 'wat', 'axum'},
     'veyndo-flow-graph': set(),
     'veyndo-automation': {'serde_json', 'chrono', 'chrono-tz'},
     'veyndo-pricing': {'serde', 'serde_json', 'chrono', 'regex', 'reqwest', 'tokio', 'axum', 'sqlx'},
@@ -221,6 +221,10 @@ def check(packages):
                     assert not dependency.get('uses_default_features', True) and set(dependency.get('features', [])) == {'vault'}, 'Cognition imports vault only, without database/OAuth features'
                 elif name == 'veyndo-runtime':
                     assert not set(dependency.get('features', [])) - {'database'}, 'Runtime imports the existing signed database protocol only'
+            if dependency.get('kind') != 'dev' and dep in {'tokio', 'async-trait', 'sqlx', 'wasmtime', 'wat', 'axum'} and name == 'veyndo-kernel':
+                assert dependency.get('optional', False), (name, 'Runtime/DB/Wasm capability must stay optional on veyndo-kernel', dep)
+            if dep == 'veyndo-kernel' and name not in ('veyndo', 'veyndo-host'):
+                assert not dependency.get('features'), (name, 'Only kernel binary/host may enable kernel runtime features', dep)
             if dependency.get('path'):
                 assert dep in ALLOWED[name] and Path(dependency['path']).resolve() == OWNERS[dep].resolve(), (name, 'Path dependency escapes its owner', dep)
             elif dep in ALLOWED[name]:

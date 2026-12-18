@@ -1,5 +1,22 @@
-//! Pure extracted admission policies, without transport or database dependencies.
+//! Pure extracted admission policies plus the 7-atom economic microkernel and Ring-0 runtime.
+pub mod allocation;
+pub mod binding;
+pub mod effects;
+pub mod ledger;
+pub mod obligation_dag;
+pub mod principal;
+pub mod traits;
+pub mod valuation;
 pub mod verified_kernel;
+
+#[cfg(feature = "wasm")]
+pub mod wasm;
+
+#[cfg(feature = "postgres")]
+pub mod store;
+
+#[cfg(feature = "server")]
+pub mod server;
 
 #[cfg(test)]
 mod contract_tests;

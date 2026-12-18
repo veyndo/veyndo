@@ -244,4 +244,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "payments/0019-settlement-splits",
         include_str!("../../components/payments/migrations/0019-settlement-splits.sql"),
     ),
+    (
+        "core/0020-kernel-atoms",
+        include_str!("../../components/core/migrations/0020-kernel-atoms.sql"),
+    ),
 ];

@@ -1209,7 +1209,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "6879be845d1595b62f26e2265ad56f1aeae982a4f33b89ea877f14d5c16cfd66",
+    "contractHash": "4b9bef70c7ec11c00f66c8d4fba703d0f5b37d963e8c2af54f0916f932576afb",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1219,12 +1219,13 @@
       "components/core/migrations/0008-outbox-insert-wake.sql",
       "components/core/migrations/0013-custom-types.sql",
       "components/core/migrations/0014-api-idempotency.sql",
-      "components/core/migrations/0015-operations-telemetry.sql"
+      "components/core/migrations/0015-operations-telemetry.sql",
+      "components/core/migrations/0020-kernel-atoms.sql"
     ],
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "657ebbf8a2f7adc4d6e1a0f4f25cc6ffdd83a160278e3ed51701a90817d74d81",
+    "sourceHash": "c26f3e212a9b31cf23e738660bba35e55976930351acb178e738b9212c0b5463",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1232,6 +1233,24 @@
       "channel_metrics",
       "channel_metrics_hourly",
       "custom_types",
+      "kernel_agreements",
+      "kernel_allocations",
+      "kernel_amendments",
+      "kernel_attestations",
+      "kernel_evaluator_registry",
+      "kernel_ledger_accounts",
+      "kernel_ledger_entries",
+      "kernel_ledger_transactions",
+      "kernel_mandates",
+      "kernel_meter_readings",
+      "kernel_model_locks",
+      "kernel_obligation_edges",
+      "kernel_obligations",
+      "kernel_offers",
+      "kernel_outbox_effects",
+      "kernel_principals",
+      "kernel_quotes",
+      "kernel_resource_pools",
       "outbox",
       "outbox_checkpoints",
       "outbox_subscriber_failures",
@@ -1574,7 +1593,7 @@
       "GET /store-api/commerce/models",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "649fd37b94207c0ab2e2ab595ab61d37beb6e117a6556cb5971580acd2eccee2",
+    "sourceHash": "4a77f8746fb78278e7480fdeb563ee801b4a8d10080333a8823fa190350edf57",
     "studio": [],
     "surfaces": [],
     "tables": [
